@@ -202,7 +202,7 @@ trouver("compte").addEventListener("click", async ({ target }) => {
   ], { entete, classe: "menu-compte" });
 });
 
-// Menu du groupe : sa page, ses réglages, les groupes de la personne, à partir de deux, puis ce qui en ajoute un. Le nom est remplacé à chaque liste reçue.
+// Menu du groupe : les groupes de la personne, à partir de deux, la page et les réglages du groupe affiché, puis ce qui ajoute un groupe. Le nom est remplacé à chaque liste reçue.
 const creerLigneGroupe = ({ cle, nom, serveur, estAffiche, aLire }, rang) => {
   const texte = creer("span", "nom-groupe", nom);
   if (aLire && !estAffiche) texte.append(creer("span", "point-lire"), creer("span", "lecteur-ecran", ", notification non lue"));
@@ -221,10 +221,11 @@ document.querySelector(".barre").addEventListener("click", async ({ target }) =>
   const ancre = target.closest(".nom-equipe");
   if (!ancre) return;
   const groupes = await window.pont.lireGroupes();
+  const plusieurs = groupes.length > 1;
   ouvrirChoix(ancre, "Groupe", [
-    ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ contenu: ["Retirer de cet appareil"], choisir: () => window.pont.retirerGroupe() }]
-      : [{ contenu: ["Page"], adresse: EQUIPE }, { contenu: ["Réglages"], adresse: REGLAGES_EQUIPE }]),
-    ...(groupes.length > 1 ? groupes.map(creerLigneGroupe) : []),
+    ...(plusieurs ? groupes.map(creerLigneGroupe) : []),
+    ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ separe: plusieurs, contenu: ["Retirer de cet appareil"], choisir: () => window.pont.retirerGroupe() }]
+      : [{ separe: plusieurs, contenu: ["Page du groupe"], adresse: EQUIPE }, { contenu: ["Réglages du groupe"], adresse: REGLAGES_EQUIPE }]),
     { separe: true, contenu: [JOINDRE], choisir: () => ouvrirJoindre(ancre) },
     { contenu: [CREER_GROUPE], choisir: () => ouvrirCreerGroupe(ancre) },
     { contenu: [RECUPERER_GROUPE], choisir: () => ouvrirRecuperer(ancre) },

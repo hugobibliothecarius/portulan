@@ -50,7 +50,7 @@ Sur vos autres appareils, installer Tailscale et se connecter au même compte. T
 
 Le propriétaire et les administrateurs peuvent inviter un membre. Portulan n'envoie aucun courriel : la personne qui invite transmet le lien.
 
-1. Dans le menu du nom du groupe, cliquer sur **Réglages**.
+1. Dans le menu du nom du groupe, cliquer sur **Réglages du groupe**.
 2. Dans la section « Membres », cliquer sur **Inviter**.
 3. Inscrire le nom et le courriel de la personne, puis cliquer sur **Inviter**. Le lien est copié dans le presse-papiers.
 4. Transmettre le lien à la personne.
