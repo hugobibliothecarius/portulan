@@ -8,6 +8,7 @@ import { adresserAutreSection, choisirSection, lireSection } from "./section-aff
 import { creerValeurReglable } from "./tableau-reglages.js";
 
 const SECTIONS = "Sections";
+const SECTION = "Section : "; // Primer, « ActionMenu » : un bouton qui affiche le choix a toujours un libellé
 
 let affichee; // sections de la page
 window.addEventListener("popstate", () => affichee?.actualiser());
@@ -71,8 +72,8 @@ export function disposerSections(elements, { estRecherche = () => false, surChoi
     for (const lien of liste.querySelectorAll("a")) lien.ariaCurrent = lien.dataset.section === choisie ? "page" : null;
     for (const section of sections) section.classList.toggle("autre-section", choisie !== undefined && section.dataset.section !== choisie);
     const section = offertes.find(({ dataset }) => dataset.section === choisie);
-    nom.textContent = section ? nommer(section) : SECTIONS; // aucune n'est choisie pendant une recherche
-    bouton.ariaLabel = section ? `${nommer(section)}, ${SECTIONS}` : SECTIONS;
+    nom.replaceChildren(...(section ? [creer("small", "", SECTION), nommer(section)] : [SECTIONS])); // aucune n'est choisie pendant une recherche
+    bouton.ariaLabel = section ? `${SECTION}${nommer(section)}` : SECTIONS;
     menu.hidden = offertes.length < 2;
   }
   bouton.addEventListener("click", () => {
