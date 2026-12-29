@@ -149,7 +149,7 @@ html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) 
 .fleche .pictogramme { margin: 0; }
 .bouton-compte { display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 #compte { display: flex; align-items: center; gap: var(--espace-s); }
-.nom-equipe { position: relative; display: flex; align-items: center; max-width: 176px; height: var(--hauteur-bouton); margin-right: calc(-1 * var(--espace-s)); padding: 0 6px; border: 0; border-radius: var(--arrondi); background: none; font-weight: var(--moyen); cursor: pointer; }
+.nom-equipe { position: relative; display: flex; flex: 0 1 auto; align-items: center; min-width: 0; height: var(--hauteur-bouton); margin-right: calc(-1 * var(--espace-s)); padding: 0 6px; border: 0; border-radius: var(--arrondi); background: none; font-weight: var(--moyen); cursor: pointer; }
 .nom-complet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nom-equipe .pictogramme { flex: none; margin: 0 -4px 0 var(--espace-xs); }
 .initiales-groupe { display: none; flex: none; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: var(--arrondi); background: var(--fond-pastille); font: var(--legende); font-weight: var(--moyen); letter-spacing: -0.3px; box-sizing: border-box; }
@@ -171,6 +171,11 @@ html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) 
 @container (max-width: 59px) { /* sans place pour les deux, le nom a priorité */
   #fil li:has(.acces) { min-width: 0; }
   #fil .acces { display: none; }
+}
+/* Le nom du groupe est au complet tant que le fil a la place de son texte, ou 300 px s'il est plus long. */
+@media (min-width: 1000px) {
+  .barre nav { flex: 1 0 auto; width: calc-size(max-content, min(size, 300px)); container-type: normal; } /* un conteneur ne connaît pas la largeur de son texte */
+  #fil li:first-child:nth-last-child(n + 3) { flex-shrink: 0; } /* l'onglet, au nom court, demeure lisible */
 }
 
 /* Onglets : du texte seulement. Le trait de l'onglet choisi couvre le filet de la barre. Source : composant UnderlineNav de Primer. */
