@@ -46,6 +46,8 @@ export const estFourni = (cible, { cle, membres }) => membres === true || FOURNI
 const ANCIENS = [
   { cle: "role", nom: "Rôle", type: "Texte" }, { cle: "volet", nom: "Volet", type: "Texte" }, { cle: "secteur", nom: "Secteur", type: "Texte" }, { cle: "stats_rcs", nom: "Statistiques", type: "Case à cocher" },
 ];
+// Nom d'un champ d'une version précédente, ou undefined.
+export const nommerAncien = (cle) => ANCIENS.find((ancien) => ancien.cle === cle)?.nom;
 const estAncien = ({ cle }) => ANCIENS.some((ancien) => ancien.cle === cle);
 // Vrai si l'équipe n'a pas changé ce champ : elle peut alors lui donner un autre type, par un profil.
 export const estAncienIntact = ({ cle, nom, type }) => ANCIENS.some((ancien) => ancien.cle === cle && ancien.nom === nom && ancien.type === type);

@@ -223,14 +223,14 @@ export const listerAssociations = ({ domaine, rattachees: { projet, dossier, con
 // --- Liste de l'aperçu ---
 
 const compter = (nombre, singulier, pluriel) => (nombre === 0 ? [] : [`${nombre} ${nombre > 1 ? pluriel : singulier}`]);
-// Ce que la note a de différent dans Portulan, et ce qui n'y a pas de place. avecOneDrive : les pièces jointes vont dans le dossier de la note.
-export function decrireConversion(note, avecOneDrive = false) {
+// Ce que la note a de différent dans Portulan, et ce qui n'y a pas de place. avecOneDrive : les pièces jointes vont dans le dossier de la note. champs et absentes : voir choisirChamps (coffre-champs.js). attribution : voir prevoirAttribution.
+export function decrireConversion(note, { avecOneDrive = false, champs = {}, absentes: sansChamp = [], attribution } = {}) {
   const { liens, perdus, pieces, absentes, domaine, suivi, archive, estDuo } = note;
   const jointes = compter(pieces.length, "pièce jointe", "pièces jointes");
   const [association, ...autres] = listerAssociations(note);
   return {
-    converti: [...(domaine === MANDATS ? ["Dossier en mandat"] : []), ...(estDuo ? ["Duo en rencontre"] : []), ...(simplifier(suivi.type ?? "") === "à classer" ? ["À classer en ressource"] : []), ...compter(liens.length, "lien", "liens"), ...(association ? [`Association à « ${association.titre} »`] : []), ...(archive ? ["Archivage"] : []), ...(avecOneDrive && jointes.length > 0 ? [`${jointes[0]} dans OneDrive`] : [])],
-    manque: [...(avecOneDrive ? [] : jointes), ...compter(absentes.length, "pièce jointe introuvable", "pièces jointes introuvables"), ...compter(perdus.length, "lien sans note importée", "liens sans note importée"), ...compter(autres.length, "autre association", "autres associations")],
+    converti: [...(domaine === MANDATS ? ["Dossier en mandat"] : []), ...(estDuo ? ["Duo en rencontre"] : []), ...(simplifier(suivi.type ?? "") === "à classer" ? ["À classer en ressource"] : []), ...compter(Object.keys(champs).length, "métadonnée", "métadonnées"), ...(attribution ? [`${attribution.nom} : ${attribution.valeur}`] : []), ...compter(liens.length, "lien", "liens"), ...(association ? [`Association à « ${association.titre} »`] : []), ...(archive ? ["Archivage"] : []), ...(avecOneDrive && jointes.length > 0 ? [`${jointes[0]} dans OneDrive`] : [])],
+    manque: [...(attribution?.perdues ?? []).map((valeur) => `${attribution.nom} « ${valeur} », absente de la liste`), ...compter(sansChamp.length, "métadonnée sans champ", "métadonnées sans champ"), ...(avecOneDrive ? [] : jointes), ...compter(absentes.length, "pièce jointe introuvable", "pièces jointes introuvables"), ...compter(perdus.length, "lien sans note importée", "liens sans note importée"), ...compter(autres.length, "autre association", "autres associations")],
   };
 }
 

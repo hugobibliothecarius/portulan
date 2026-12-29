@@ -257,6 +257,8 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   complete.obsidian = ouvrirObsidian({
     bases, locales: complete.locales, activites: complete.activites,
     lireNom: () => complete.liste.lire().nom ?? personne.nom,
+    lireReglages: () => complete.liste.lire()?.equipe?.reglages,
+    lireMembre: () => complete.liste.lire()?.equipe?.membres.find(({ id }) => id === complete.liste.lire().equipe.id),
     listerFiches: () => lireAccessibles(complete).filter((projet) => !estEspaceEquipe(projet) && !estEspaceVisible(projet) && !estNotePartagee(projet)).map(({ id, nom, sorte }) => ({ id, nom, domaine: sorte === MANDAT ? MANDATS : PROJETS })),
     offreMandats: () => offreMandats(complete.liste.lire()),
     creerFiche: (domaine, demande) => (domaine === MANDATS ? creerMandat : creerProjet)(serveur, jeton, demande),
@@ -2041,6 +2043,8 @@ ipcMain.handle("choisir-copies", async ({ sender }, sorte) => {
 
 // Importation d'un coffre de Portulan pour Obsidian (voir obsidian.js). Retourne un message, une chaîne vide, ou undefined si la personne ferme la fenêtre.
 ipcMain.handle("coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.lister());
+ipcMain.handle("metadonnees-coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.listerMetadonnees());
+ipcMain.handle("associer-metadonnees", ({ sender }, choix) => contextes.get(sender.id).personne.obsidian.associerMetadonnees(choix));
 ipcMain.handle("choisir-coffre", async ({ sender }) => {
   const { obsidian } = contextes.get(sender.id).personne;
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_COFFRE, buttonLabel: "Choisir", properties: ["openDirectory"] });

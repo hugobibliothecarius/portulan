@@ -173,12 +173,13 @@ export function modifierPropriete(texte, nom, valeur) {
 }
 
 // Textes d'une propriété, tels qu'ils sont écrits.
+const listerTextes = (valeur) => (isSeq(valeur) ? valeur.items : [valeur]).filter((element) => isScalar(element) && element.value !== null && element.value !== "").map(lireEcrit);
 export function lireTextes(texte, nom) {
   const entete = lireEntete(texte);
-  const valeur = entete && trouverPropriete(entete, nom)?.value;
-  const elements = isSeq(valeur) ? valeur.items : [valeur];
-  return elements.filter((element) => isScalar(element) && element.value !== null && element.value !== "").map(lireEcrit);
+  return listerTextes(entete && trouverPropriete(entete, nom)?.value);
 }
+// Toutes les propriétés d'une note : { nom: textes }. Vide si l'entête est illisible.
+export const lireProprietes = (texte) => Object.fromEntries((lireEntete(texte)?.proprietes ?? []).map(({ key, value }) => [String(key.value), listerTextes(value)]));
 
 // Ajoute à une note les propriétés d'une autre version qu'elle n'a pas. Celles qu'elle a ne changent pas. Une entête illisible est laissée telle quelle.
 export function ajouterManquantes(texte, autre) {

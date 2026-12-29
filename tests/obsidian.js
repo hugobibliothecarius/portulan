@@ -48,7 +48,7 @@ function preparer(t, reglages = {}) {
     ? { texte: locales.lireTexte(note), ecrire: (texte) => writeFileSync(join(textes, "Hors projets", `${locales.lireNom(note)}.md`), texte) }
     : { texte: fiches.get(projet).texte, ecrire: (texte) => { fiches.get(projet).texte = texte; } });
   const ouvrir = () => ouvrirObsidian({
-    bases, locales, activites: ouvrirActivites({ bases }), lireNom: () => "Alice", offreMandats: () => true, delai: 1, lire,
+    bases, locales, activites: ouvrirActivites({ bases }), lireNom: () => "Alice", lireReglages: () => reglages.groupe, lireMembre: () => ({ profil: { attribution: reglages.attribution } }), offreMandats: () => true, delai: 1, lire,
     listerFiches: () => [...fiches.values()].map(({ id, nom, domaine }) => ({ id, nom, domaine })),
     creerFiche: async (domaine, { id, nom, texte }) => {
       demandes.push(id);
@@ -62,6 +62,14 @@ function preparer(t, reglages = {}) {
   const trouver = (titre) => [...fiches.values()].find(({ nom }) => nom === titre)?.texte ?? locales.lireTexte(locales.lister().find(({ nom }) => nom.endsWith(`/${titre}`)).id);
   return { coffre, nuage, reglages, ouvrir, trouver, fiches, demandes, locales };
 }
+// Champs d'un groupe dont les noms diffèrent de ceux du coffre, et un projet du coffre.
+const creerListe = (...noms) => noms.map((nom) => ({ nom }));
+const GROUPE = { projets: { champs: [
+  { cle: "attribution", nom: "Attribution", type: "Sélection unique", membres: true, valeurs: creerListe("Médiation", "Collections") },
+  { cle: "secteur", nom: "Secteur", type: "Sélection unique", valeurs: creerListe("Musées") },
+  { cle: "collaborateurs", nom: "Collaborateurs", type: "Personne" }, { cle: "statistiques", nom: "Statistiques", type: "Case à cocher" },
+] } };
+const ANCIEN = "---\ntype: projet\nvolet: Médiation\nsecteur: Écoles\ncollaborateurs_rcs:\n  - \"[[Louis]]\"\nstats_rcs: false\nbudget: \"012\"\nmois:\n  - 2026-12\n---\nTexte.\n";
 const retenir = (obsidian, portee) => obsidian.lister().filter((element) => element.portee === portee).map(({ id }) => id).sort();
 async function toutImporter(obsidian, coffre) {
   assert.equal(await obsidian.choisir(coffre), "");
@@ -173,4 +181,68 @@ test("une pièce jointe se copie plus tard, quand OneDrive est activé", async (
   assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
   const restants = retenir(obsidian, NON_IMPORTEES);
   assert.ok(restants.includes("Pièces jointes/orpheline.pdf") && restants.includes("Tableau.base") && !restants.includes("Pièces jointes/plan.png"));
+});
+
+test("les métadonnées du coffre vont dans les champs du groupe", async (t) => {
+  const { coffre, reglages, ouvrir, trouver } = preparer(t, { groupe: GROUPE, attribution: "Collections" });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN });
+  const obsidian = ouvrir();
+  await obsidian.choisir(coffre);
+  assert.deepEqual(obsidian.listerMetadonnees().proprietes.map(({ nom, choisi }) => [nom, choisi]), [["budget", ""], ["collaborateurs_rcs", "collaborateurs"], ["secteur", "secteur"], ["stats_rcs", "statistiques"], ["volet", "attribution"]]);
+  const atlas = () => obsidian.lister().find(({ id }) => id === "1. Projets/Atlas");
+  assert.ok(atlas().converti.includes("3 métadonnées") && atlas().manque.includes("1 métadonnée sans champ"));
+  await obsidian.importer(["1. Projets/Atlas"]);
+  assert.match(trouver("Atlas"), /attribution: Médiation\n/);
+  assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "\[\[Louis\]\]"\n/);
+  assert.match(trouver("Atlas"), /statistiques: false\n/);
+  assert.match(trouver("Atlas"), /secteur: Écoles\n/, "une valeur hors de la liste demeure");
+  assert.match(trouver("Atlas"), /budget: "012"\n/, "une métadonnée sans champ demeure");
+  assert.doesNotMatch(trouver("Atlas"), /volet|_rcs/);
+  assert.equal(atlas().portee, IMPORTEES);
+  reglages.groupe = { projets: { champs: [...GROUPE.projets.champs, { cle: "fonds", nom: "Fonds", type: "Texte" }] } };
+  assert.equal(atlas().portee, IMPORTEES);
+});
+
+test("une métadonnée reçoit un champ après l'importation, sans remplacer une valeur écrite dans Portulan", async (t) => {
+  const { coffre, reglages, ouvrir, trouver, fiches } = preparer(t);
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN, "1. Projets/Balado.md": ANCIEN });
+  const obsidian = ouvrir();
+  await toutImporter(obsidian, coffre);
+  assert.match(trouver("Atlas"), /volet: Médiation/);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
+  reglages.groupe = GROUPE;
+  const balado = [...fiches.values()].find(({ nom }) => nom === "Balado");
+  balado.texte = balado.texte.replace("type: projet\n", "type: projet\nattribution: Collections\n");
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), ["1. Projets/Atlas", "1. Projets/Balado"]);
+  await obsidian.importer(retenir(obsidian, A_IMPORTER));
+  assert.match(trouver("Atlas"), /attribution: Médiation/);
+  assert.match(balado.texte, /attribution: Collections/);
+  assert.match(balado.texte, /volet: Médiation/);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
+});
+
+test("le choix de la personne remplace le champ proposé et demeure", async (t) => {
+  const { coffre, ouvrir, trouver } = preparer(t, { groupe: GROUPE, attribution: "Collections" });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN });
+  const obsidian = ouvrir();
+  await obsidian.choisir(coffre);
+  obsidian.associerMetadonnees({ volet: "", budget: "collaborateurs", collaborateurs_rcs: "" });
+  const suivante = ouvrir();
+  await toutImporter(suivante, coffre);
+  assert.match(trouver("Atlas"), /volet: Médiation/);
+  assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "012"/);
+});
+
+test("un projet sans attribution attend celle de la personne", async (t) => {
+  const { coffre, reglages, ouvrir } = preparer(t, { groupe: GROUPE });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN, "1. Projets/Balado.md": ANCIEN.replace("Médiation", "Absente") });
+  const obsidian = ouvrir();
+  await obsidian.choisir(coffre);
+  const lire = (id) => obsidian.lister().find((element) => element.id === id);
+  assert.equal(lire("1. Projets/Atlas").portee, A_IMPORTER);
+  for (const id of ["1. Projets/Balado", "2. Dossiers/Collections/Collections"]) assert.deepEqual(lire(id).manque, ["Attribution à choisir dans les réglages du groupe"]);
+  reglages.attribution = "Collections";
+  assert.equal(lire("2. Dossiers/Collections/Collections").portee, A_IMPORTER);
+  assert.ok(lire("1. Projets/Balado").converti.includes("Attribution : Collections"));
+  assert.ok(lire("1. Projets/Balado").manque.includes("Attribution « Absente », absente de la liste"));
 });
