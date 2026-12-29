@@ -160,7 +160,15 @@ export function creerOnglet(fenetre, { differe, ...options } = {}) {
     etat.titres.set(id, differe.titre);
   }
   page.on("did-navigate", () => lire().surChangement());
-  page.on("did-navigate-in-page", () => lire().surChangement());
+  // Une adresse changée sans charger la page (section de « Réglages ») remet l'agrandissement à 1 : celui d'avant est rétabli.
+  let agrandissement = AGRANDISSEMENT;
+  page.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && isSameDocument) agrandissement = page.getZoomFactor();
+  });
+  page.on("did-navigate-in-page", (_, adresse, estPrincipal) => {
+    if (estPrincipal) page.setZoomFactor(agrandissement);
+    lire().surChangement();
+  });
   page.on("page-title-updated", (_, titre) => {
     if (titre === TITRE_ATTENTE) return;
     lire().titres.set(id, titre);

@@ -493,6 +493,9 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 /* Valeur qui se règle : le texte est aligné sur celui des autres rangées, et le fond le déborde. */
 .valeur-reglable { display: inline-block; max-width: calc(100% + 12px); min-height: 24px; margin: -2px -6px; padding: 2px 6px; border: 0; border-radius: var(--arrondi); background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .valeur-reglable .pictogramme, .valeur > .pictogramme:last-child { margin: 0 -4px 0 var(--espace-xs); vertical-align: middle; stroke: var(--texte-discret); }
+/* Le triangle est dans la marge intérieure du bouton : sans largeur dans la ligne, il demeure à côté du dernier mot. */
+.valeur-reglable:not([aria-disabled]):has(> :not(.pictogramme) + .pictogramme:last-child) { padding-right: 22px; }
+.valeur-reglable > :not(.pictogramme) + .pictogramme:last-child { margin-right: -20px; }
 .valeur-reglable .pictogramme:only-child { margin: 0 -2px; }
 .valeur-reglable[aria-disabled] { color: var(--texte-discret); cursor: default; }
 .valeur-reglable[aria-disabled] .pictogramme { display: none; } /* valeur verrouillée : du texte gris, expliqué au survol */
