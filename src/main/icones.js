@@ -37,7 +37,7 @@ function creerIcone(nom, theme) {
 // Icône de chaque commande des pages, d'après son titre : la même commande a la même icône dans tous les menus.
 const SIGNES = {
   Ouvrir: "ouvrir", [PLACES.onglet]: "onglet", [PLACES.droite]: "colonne", [PLACES.fenetre]: "fenetre", "Copier l'adresse": "copier", "Copier le lien": "copier",
-  Modifier: "modifier", Fusionner: "fusion", Exporter: "exportation", Retirer: "retrait", Supprimer: "suppression", Restaurer: "restauration", Rétablir: "restauration",
+  Modifier: "modifier", Fusionner: "fusion", Exporter: "exportation", Importer: "importation", "Appliquer le domaine": "domaine", "Mots-clés": "mot-cle", Retirer: "retrait", Supprimer: "suppression", Restaurer: "restauration", Rétablir: "restauration",
   "Renouveler l'invitation": "restauration", "Retirer l'invitation": "retrait", "Retirer du groupe": "retrait", Remplacer: "restauration",
   [ARCHIVER]: "archive", [DESARCHIVER]: "restauration",
   "Ajouter un élément attendu": "ajout", Masquer: "masque", Afficher: "visible",

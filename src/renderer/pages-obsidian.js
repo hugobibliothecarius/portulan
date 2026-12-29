@@ -1,20 +1,21 @@
 // Page « Importation Obsidian » : la personne choisit un coffre d'Obsidian, voit et change le domaine et les métadonnées de chaque note, puis importe celles qu'elle choisit. Le coffre n'est jamais modifié.
 import { adresserNote } from "../shared/adresses.js";
 import { basculerValeur } from "../shared/chercher.js";
-import { signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
-import "./barre.js"; // barre du haut
+import { signalerCommande, signalerImportation, surCoupure } from "./banniere.js";
+import { afficherFil } from "./barre.js"; // barre du haut
 import { A_IMPORTER, AUCUN, compterMetadonnees, DOMAINES_COFFRE, IMPORTEES, NON_IMPORTEES, RACINE, retenirCoffre, trierCoffre } from "../shared/coffre.js";
-import { compter, creer, creerMotsCles, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
-import { ecouterMenus, trouverMenu } from "./contexte.js";
+import { compter, creer, creerMotsCles, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
+import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { informerTitres } from "./information.js";
 import { CHOIX, estChoix } from "../shared/onenote-pages.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { APPLIQUER_DOMAINE, DOMAINE, IMPORTER, ouvrirDomaines } from "./onenote-actions.js";
 import { rendreDeroulant } from "./deroulement.js";
+import { creerOuvertures } from "./ouverture.js";
 import { installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
 import { installerSelection } from "./selection.js";
-import { creerAbsence, creerValeurReglable } from "./tableau-reglages.js";
+import { creerValeurReglable } from "./tableau-reglages.js";
 
 const table = trouver("coffre");
 const entetes = table.querySelectorAll("[data-colonne]");
@@ -30,8 +31,10 @@ const listerAffiches = () => trierCoffre(retenir(choix.filtre), choix);
 async function importer(choisies) {
   const { nombre, erreur } = await window.pont.importerCoffre(choisies.map(({ id }) => id));
   signalerCommande(erreur);
-  if (nombre > 0) signalerMessage("ajout", nombre > 1 ? `${nombre} notes importées.` : "1 note importée.", { information: true });
   await actualiser();
+  const ids = new Set(choisies.map(({ id }) => id));
+  const importees = (elements ?? []).filter(({ id, portee, place }) => portee === IMPORTEES && place && ids.has(id)).map(({ titre, place }) => ({ titre, adresse: adresserNote(place) }));
+  if (nombre > 0 && importees.length > 0) signalerImportation(importees);
 }
 
 const attribuer = (choisies) => (domaine) => window.pont.attribuerDomaineCoffre(choisies.map(({ id }) => id), domaine);
@@ -48,7 +51,7 @@ function creerMenu(valeur, nom, ouvrir) {
 // Métadonnée qui reçoit une propriété. Le choix est conservé tout de suite, pour toutes les notes du coffre qui ont cette propriété.
 function creerMetadonnee({ propriete, metadonnee, estReglable: aMenu }) {
   const lue = proprietes.find(({ nom }) => nom === propriete);
-  if (!aMenu || !lue) return metadonnee ?? creerAbsence(AUCUNE);
+  if (!aMenu || !lue) return metadonnee ?? "";
   return creerMenu(metadonnee ?? AUCUNE, propriete, (ancre) => ouvrirChoix(ancre, propriete, [{ cle: "", nom: AUCUNE }, ...lue.options].map(({ cle, nom }) => ({
     contenu: [nom], actif: cle === lue.choisi, choisir: () => window.pont.associerMetadonnees({ [propriete]: cle }),
   }))));
@@ -65,7 +68,7 @@ function creerDetails({ titre, metadonnees }) {
   tableau.createTBody().append(...metadonnees.map((ligne) => {
     const lignes = creer("tr", "");
     const [propriete, valeur, metadonnee] = ["td", "td", "td"].map((balise) => creer(balise, ""));
-    propriete.append(ligne.propriete ?? creerAbsence(AUCUNE));
+    propriete.append(ligne.propriete ?? "");
     valeur.append(ligne.valeurs.join(", "), ...ligne.avis.map((avis) => creer("span", "avis-valeur", avis)));
     metadonnee.append(creerMetadonnee(ligne));
     lignes.append(propriete, valeur, metadonnee);
@@ -79,7 +82,7 @@ function creerDetails({ titre, metadonnees }) {
 function creerNombre(element) {
   const nombre = compterMetadonnees(element);
   const texte = nombre === 0 ? AUCUNE : compter(nombre, "métadonnée", "métadonnées");
-  if (element.metadonnees.length === 0) return creerAbsence(AUCUNE);
+  if (element.metadonnees.length === 0) return "";
   const bouton = creer("button", "deroulant nombre-metadonnees", texte);
   bouton.type = "button";
   bouton.ariaLabel = `${texte} : ${element.titre}`;
@@ -92,6 +95,17 @@ function creerNombre(element) {
   });
   deroulement.derouler(deroulees.has(element.id));
   return bouton;
+}
+
+// Commandes du clic droit : les mêmes que celles des notes cochées, et les ouvertures d'une note déjà importée.
+function listerActions(element, rangee) {
+  const { domaine, type, portee, place } = element;
+  const actions = portee !== A_IMPORTER ? [] : [
+    ...(estReglable(element) ? [{ titre: APPLIQUER_DOMAINE, executer: () => ouvrirDomaines(rangee.querySelector(".valeur-reglable"), { domaine, type }, attribuer([element])) }] : []),
+    { titre: IMPORTER, executer: () => importer([element]) },
+  ];
+  const ouvertures = place ? creerOuvertures((ailleurs) => window.pont.ouvrirPage(ailleurs, adresserNote(place))) : [];
+  return [...ouvertures, ...(ouvertures.length > 0 && actions.length > 0 ? [null] : []), ...actions];
 }
 
 function creerRangees(element) {
@@ -111,19 +125,21 @@ function creerRangees(element) {
     return place;
   };
   rangee.append(
-    portee === A_IMPORTER ? selection.creerCase(element, titre) : creer("td", ""), cellule, remplir(dossier || creerAbsence(RACINE)),
-    remplir(domaine === AUCUN ? creerAbsence(AUCUN) : estReglable(element) ? creerMenu(CHOIX.find((offert) => estChoix(offert, { domaine, type }))?.texte ?? domaine, `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : domaine),
-    remplir(creerNombre(element)), remplir(manque.length > 0 ? manque.join(", ") : creerAbsence("Rien")),
+    portee === A_IMPORTER ? selection.creerCase(element, titre) : creer("td", ""), cellule, remplir(dossier),
+    remplir(domaine === AUCUN ? "" : estReglable(element) ? creerMenu(CHOIX.find((offert) => estChoix(offert, { domaine, type }))?.texte ?? domaine, `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : domaine),
+    remplir(creerNombre(element)), remplir(manque.join(", ")),
   );
-  if (!deroulees.has(element.id) || element.metadonnees.length === 0) return [rangee];
-  return [rangee, creerDetails(element)];
+  const rangees = !deroulees.has(element.id) || element.metadonnees.length === 0 ? [rangee] : [rangee, creerDetails(element)];
+  const commandes = listerActions(element, rangee);
+  if (commandes.length > 0) for (const partie of rangees) associerMenu(partie, () => ({ titre, commandes }));
+  return rangees;
 }
 
 const selection = installerSelection({
   noms: ["note sélectionnée", "notes sélectionnées"],
   lister: () => (choix.portee === A_IMPORTER ? listerAffiches() : []),
   listerCommandes: (choisies) => [
-    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, inactif: !choisies.some(estReglable), executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
+    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, raison: choisies.some(estReglable) ? "" : "Le domaine d'une note déjà importée ne change pas", executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
     { titre: IMPORTER, signe: "importation", finale: true, executer: () => importer(choisies) },
   ],
 });
@@ -135,7 +151,7 @@ const actualiserOutils = installerOutils({
     lister: () => [{ choix: [A_IMPORTER, IMPORTEES, NON_IMPORTEES].map((portee) => ({ valeur: portee, texte: portee, nombre: retenir(choix.filtre, portee).length, actif: portee === choix.portee })) }],
     choisir: (portee) => modifierChoix({ portee }),
   }],
-  noms: ["élément", "éléments"],
+  lireNoms: () => (choix.portee === NON_IMPORTEES ? ["élément", "éléments"] : ["note", "notes"]), // des fichiers ne sont pas des notes
   proprietes: [
     { cle: "dossiers", titre: "Dossier", vide: "Aucune note", champ: "Filtrer les dossiers", lire: ({ dossier }) => [dossier || RACINE] },
     { cle: "domaines", titre: DOMAINE, vide: "Aucune note", lire: ({ domaine }) => [domaine], ordre: [...DOMAINES_COFFRE, AUCUN] },
@@ -149,6 +165,7 @@ const actualiserOutils = installerOutils({
 const VIDES = { [A_IMPORTER]: "Aucune note à importer", [IMPORTEES]: "Aucune note importée", [NON_IMPORTEES]: SANS_RESULTAT };
 function afficher() {
   const affiches = listerAffiches();
+  table.dataset.portee = choix.portee; // les colonnes d'une fenêtre étroite en dépendent
   table.tBodies[0]?.remove();
   table.createTBody().append(...affiches.flatMap(creerRangees));
   for (const entete of entetes) entete.ariaSort = entete.dataset.colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
@@ -168,15 +185,13 @@ function modifierChoix(nouveau) {
 }
 
 const boutons = document.querySelectorAll(".choisir-coffre");
-for (const choisir of boutons) choisir.addEventListener("click", async () => {
-  for (const autre of boutons) autre.disabled = true; // un grand coffre prend quelques secondes
+for (const choisir of boutons) choisir.addEventListener("click", () => occuper(boutons, async () => { // un grand coffre prend quelques secondes
   const refus = await window.pont.choisirCoffre();
-  for (const autre of boutons) autre.disabled = false;
   if (refus === undefined) return; // fenêtre fermée sans choix
   signalerCommande(refus);
   modifierChoix({ portee: A_IMPORTER, filtre: "" });
   await actualiser();
-});
+}));
 
 // Si rien n'a changé, la page ne change pas : le focus du clavier est conservé.
 let affiches;
@@ -196,6 +211,7 @@ for (const entete of entetes) entete.querySelector("button").addEventListener("c
 });
 ecouterMenus(trouverMenu);
 informerTitres();
+afficherFil([{ titre: document.title }]);
 trouver("vide").prepend(creerSigne("importation"));
 await actualiser();
 surCoupure(afficher);

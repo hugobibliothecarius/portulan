@@ -55,6 +55,7 @@ function preparer(t, reglages = {}) {
     listerFiches: () => [...fiches.values()].map(({ id, nom, domaine }) => ({ id, nom, domaine })),
     creerFiche: async (domaine, { id, nom, texte }) => {
       demandes.push(id);
+      await reglages.attente;
       if (reglages.refus) return { erreur: reglages.refus };
       fiches.set(`p-${id}`, { id: `p-${id}`, note: id, nom, domaine, texte });
       return { projet: `p-${id}`, nom };
@@ -372,4 +373,19 @@ test("une propriété n'est proposée que pour une métadonnée qui accepte ses 
   await obsidian.choisir(autre);
   assert.deepEqual(obsidian.listerMetadonnees().map(({ nom, choisi, options }) => [nom, choisi, options.some(({ cle }) => cle === { deadline: "echeance", priority: "priorite", status: "etat" }[nom])]), [["deadline", "", false], ["priority", "", false], ["status", "", false]]);
   assert.deepEqual(obsidian.lister().find(({ id }) => id === "Projets/Balado").manque, ["Propriété «\u00a0status\u00a0»", "Propriété «\u00a0deadline\u00a0»", "Propriété «\u00a0priority\u00a0»"]);
+});
+
+test("un autre coffre n'est pas choisi pendant une importation", async (t) => {
+  const attente = Promise.withResolvers();
+  const { autre, ouvrir } = preparerAutre(t, { attente: attente.promise });
+  const deuxieme = join(dirname(autre), "deuxieme");
+  ecrireCoffre(deuxieme, { "Seconde.md": "Deux.\n" });
+  const obsidian = ouvrir();
+  await obsidian.choisir(autre);
+  const importation = obsidian.importer(["Projets/Balado"]);
+  assert.equal(await obsidian.choisir(deuxieme), "Une importation est déjà en cours.");
+  attente.resolve();
+  assert.equal((await importation).nombre, 1);
+  assert.equal(await obsidian.choisir(deuxieme), "");
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), ["Seconde"]);
 });

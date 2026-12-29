@@ -1,6 +1,6 @@
 // Page « Corbeille » : les projets, les mandats, les notes de projet et les notes hors projet que la personne peut restaurer pendant le délai.
 import { estHorsLigne, restaurer, signalerCommande, signalerEffacement, surCoupure } from "./banniere.js";
-import "./barre.js"; // barre du haut
+import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { annoncerEffacement, avertirEffacement, estEffacable, expliquerCoupure, expliquerRefus, nommerEffacement } from "./effacement.js";
@@ -180,6 +180,7 @@ for (const entete of entetes) {
 }
 informer(trouver("titre-page"), `Les notes peuvent être restaurées pendant ${DELAI_RESTAURATION} jours.`);
 ecouterMenus(trouverMenu);
+afficherFil([{ titre: document.title }]);
 trouver("vide").prepend(creerSigne("suppression"));
 await actualiser();
 surCoupure(afficherNotes);

@@ -23,12 +23,17 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
   if (fermee.ancre === ancre && performance.now() - fermee.moment < 300) return;
   const liste = creer("div", "liste-ouverte liste-choix selecteur");
   liste.popover = "auto"; // Échap ou un clic ailleurs ferme la liste
+  const estMenu = unique && !champ; // même rôle que le menu d'un seul choix (ouvrirChoix)
   liste.role = "group";
   liste.ariaLabel = libelle;
   const saisie = creer("input", "");
   saisie.ariaLabel = recherche ?? libelle;
   if (recherche) saisie.placeholder = FILTRER;
   const contenu = creer("div", "");
+  if (estMenu) {
+    contenu.role = "menu";
+    contenu.ariaLabel = libelle;
+  }
   if (!unique) {
     const { entete, croix } = creerEntete(titre);
     croix.addEventListener("click", () => liste.hidePopover());
@@ -72,6 +77,10 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
     if (aCase) {
       bouton.role = "checkbox";
       bouton.ariaChecked = String(actif);
+    } else if (estMenu) {
+      bouton.role = actif === undefined ? "menuitem" : "menuitemradio";
+      bouton.tabIndex = -1; // les flèches parcourent le menu, Tab le quitte
+      if (actif !== undefined) bouton.ariaChecked = String(actif);
     } else if (actif !== undefined) bouton.ariaPressed = String(actif);
     const libelle = creer("span", description ? "choix-precis" : "", affiche ? "" : texte);
     if (affiche) libelle.append(affiche);
@@ -101,6 +110,7 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
       (suite ?? (champ ? saisie : contenu.querySelector("button")))?.focus();
     });
     const element = creer("li", "");
+    if (estMenu) element.role = "none";
     element.append(bouton);
     return element;
   }
@@ -134,7 +144,14 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
       const groupe = creer("section", "");
       const lignes = creer("ul", "");
       lignes.append(...choix.map(creerLigne));
-      groupe.append(...(nom ? [creer("h2", "", nom)] : []), lignes, ...(message ? [creer("p", "", message)] : []));
+      const entete = creer("h2", "", nom);
+      if (estMenu) {
+        groupe.role = "group";
+        groupe.ariaLabel = nom || libelle;
+        lignes.role = "none";
+        entete.ariaHidden = "true"; // le groupe a déjà ce nom
+      }
+      groupe.append(...(nom ? [entete] : []), lignes, ...(message ? [creer("p", "", message)] : []));
       return groupe;
     }));
     if (basculerTout) actualiserTout();
@@ -145,6 +162,7 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
     actualiser();
   });
   liste.addEventListener("keydown", (evenement) => {
+    if (estMenu && evenement.key === "Tab") return liste.hidePopover(); // le focus revient au bouton, d'où Tab continue
     if (evenement.key === "Enter" && evenement.target === saisie && !evenement.isComposing) {
       evenement.preventDefault();
       if (saisie.value.trim() !== "") contenu.querySelector("button")?.click();
@@ -168,5 +186,5 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
   placer(liste, ancre);
   // Une liste qui s'allonge défile au lieu de remonter dans la fenêtre : ses lignes restent en place.
   if (condition) liste.style.maxHeight = `min(${window.innerHeight - liste.offsetTop - 8}px, 100vh - 16px)`;
-  (champ ? saisie : contenu.querySelector("button"))?.focus();
+  (champ ? saisie : (estMenu && contenu.querySelector("[aria-checked='true']")) || contenu.querySelector("button"))?.focus();
 }

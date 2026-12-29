@@ -25,6 +25,7 @@ const REFUS = { EPERM: "L'appareil n'a pas donné accès à cet emplacement.", E
 REFUS.EACCES = REFUS.EPERM;
 const ACTIVITE = "importation";
 const [ESSAIS, DELAI] = [80, 250]; // attente du texte d'une note que le serveur vient de créer : 20 secondes
+const EN_COURS = "Une importation est déjà en cours.";
 const ATTENTE_PROGRESSION = 500; // en millisecondes. Une importation plus courte n'affiche pas de progression
 const PAUSE = 50; // travail sans arrêt, en millisecondes. Une page affichée répond ainsi pendant une longue importation
 
@@ -149,6 +150,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   async function choisir(racine) {
     try {
       const lu = await lireCoffre(racine);
+      if (enCours) return EN_COURS; // le registre du coffre en cours d'importation ne change pas
       registre = lu.estAutre ? ((conservees.coffres ??= {})[racine] ??= { notes: {} }) : conservees;
       coffre = { racine, lu, fichiers: lu.fichiers, reels: lu.reels, ...analyser(lu) };
     } catch (erreur) {
@@ -309,7 +311,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // Importe des notes du coffre. ids : leurs chemins. Une seule importation à la fois. Retourne { nombre, erreur }.
   async function importer(ids) {
-    if (!coffre || enCours) return { nombre: 0, erreur: enCours ? "Une importation est déjà en cours." : "" };
+    if (!coffre || enCours) return { nombre: 0, erreur: enCours ? EN_COURS : "" };
     enCours = true;
     const refus = [];
     const importees = [];

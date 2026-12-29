@@ -3,8 +3,8 @@ import { basculerValeur, contientTexte } from "../shared/chercher.js";
 import { compterMotsCles, contientMotsCles, epurerMotCle, estMotCle } from "../shared/mots-cles.js";
 import { adresserNote } from "../shared/adresses.js";
 import { estHorsLigne, signalerCommande, signalerImportation, signalerMessage, signalerRetrait, surCoupure } from "./banniere.js";
-import "./barre.js"; // barre du haut
-import { creer, creerMotsCles, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
+import { afficherFil } from "./barre.js"; // barre du haut
+import { creer, creerMotsCles, lireListe, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ESPACE, offreMandats } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
@@ -16,7 +16,7 @@ import { installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
 import { ouvrirSelecteur } from "./selecteur.js";
 import { installerSelection } from "./selection.js";
-import { creerAbsence, creerValeurReglable } from "./tableau-reglages.js";
+import { creerValeurReglable } from "./tableau-reglages.js";
 import { nommerJour } from "../shared/tableau.js";
 import { AJOUTER } from "../shared/verbes.js";
 
@@ -94,12 +94,14 @@ function creerRangee(page) {
   bouton.addEventListener("click", () => ouvrirDomaines(bouton, page, attribuer([page])));
   place.append(bouton);
   const reste = creer("td", manques.length > 0 ? "a-remplir" : "");
-  reste.append(manques.length > 0 ? manques.join(", ") : creerAbsence("Rien"));
+  reste.append(manques.join(", "));
   rangee.append(selection.creerCase(page, titre), cellule, creer("td", "", section), place, reste, creer("td", "date", nommerJour(modification.date, new Date())));
   const raison = expliquer([page]);
   associerMenu(rangee, () => ({ titre, commandes: [
     ...creerOuvertures((ailleurs) => window.pont.ouvrirAilleurs(ailleurs, ESPACE, id)),
     null,
+    { titre: APPLIQUER_DOMAINE, executer: () => ouvrirDomaines(bouton, page, attribuer([page])) },
+    { titre: "Mots-clés", executer: () => ouvrirMotsClesPages(lien, [page]) },
     { titre: raison ? `${IMPORTER} (${raison[0].toLowerCase()}${raison.slice(1)})` : IMPORTER, inactif: Boolean(raison), executer: () => importerPages(lien, [page]) },
     { titre: RETIRER, executer: () => retirer([page]) },
   ] }));
@@ -155,10 +157,8 @@ function modifierChoix(nouveau) {
 
 // Les fichiers sont lus une seule fois, dès que la personne les choisit.
 const choixFichiers = document.querySelectorAll(".choisir-fichiers");
-async function choisirCopies(sorte) {
-  for (const bouton of choixFichiers) bouton.disabled = true; // un long bloc-notes prend quelques secondes
+const choisirCopies = (sorte) => occuper(choixFichiers, async () => { // un long bloc-notes prend quelques secondes
   const { nombre, total, erreur } = await window.pont.choisirCopies(sorte) ?? {};
-  for (const bouton of choixFichiers) bouton.disabled = false;
   if (nombre === undefined) return; // fenêtre fermée sans choix
   signalerMessage("commande", "");
   signalerMessage("ajout", "");
@@ -166,8 +166,9 @@ async function choisirCopies(sorte) {
   await actualiser();
   if (erreur) signalerCommande(erreur);
   else if (nombre === 0) signalerMessage("commande", total > 0 ? "Ces pages sont déjà dans la liste." : "Ces fichiers ne contiennent aucune page.", { information: true });
-}
+});
 for (const bouton of choixFichiers) bouton.addEventListener("click", () => {
+  if (bouton.ariaDisabled) return;
   if (window.pont.estMac) choisirCopies();
   else ouvrirChoix(bouton, CHOISIR_FICHIERS, [{ contenu: ["Fichiers"], choisir: () => void choisirCopies("fichiers") }, { contenu: ["Dossier"], choisir: () => void choisirCopies("dossier") }]);
 });
@@ -194,6 +195,7 @@ for (const entete of entetes) {
 }
 ecouterMenus(trouverMenu);
 informerTitres();
+afficherFil([{ titre: document.title }]);
 trouver("vide").prepend(creerSigne("importation"));
 await actualiser();
 surCoupure(afficherPages);

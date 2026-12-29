@@ -1,7 +1,7 @@
 // Page « Notifications » : les commentaires que la personne a reçus, une ligne par conversation, et le retrait de son rôle de responsable. Le serveur les conserve : hors ligne, la page montre les derniers reçus.
 import { NOTIFICATIONS } from "../shared/adresses.js";
 import { estHorsLigne, surCoupure } from "./banniere.js";
-import "./barre.js"; // barre du haut
+import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerAcces, creerPastille, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { compterAilleurs } from "./filtres.js";
@@ -128,19 +128,13 @@ const actualiserOutils = installerOutils({
   retenir,
 });
 
-// Commandes au haut de la liste. Sans sélection, « Marquer comme lu » s'applique à toutes les notifications affichées. « Marquer comme non lu » exige une sélection.
+// Commandes sur les notifications cochées. Chacune apparaît si elle concerne au moins une notification.
 const selection = installerSelection({
   noms: ["notification sélectionnée", "notifications sélectionnées"],
   lister: () => retenir(choix.filtre),
-  sansSelection: true,
-  listerCommandes(choisies, affichees) {
-    const offertes = [...(choix.portee === "lues" ? [] : ["lire"]), ...(choisies.some(ACTIONS["non-lue"].concerne) ? ["non-lue"] : [])];
-    return offertes.map((action) => {
-      const { titre, signe, concerne } = ACTIONS[action];
-      const cibles = (choisies.length > 0 || action !== "lire" ? choisies : affichees).filter(concerne);
-      return { titre, signe, inactif: cibles.length === 0 || estHorsLigne(), executer: () => regler(action, cibles) };
-    });
-  },
+  listerCommandes: (choisies) => Object.entries(ACTIONS).filter(([, { concerne }]) => choisies.some(concerne)).map(([action, { titre, signe, concerne }]) => ({
+    titre, signe, raison: estHorsLigne() ? "Les notifications ne peuvent pas être modifiées hors ligne" : "", executer: () => regler(action, choisies.filter(concerne)),
+  })),
 });
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
@@ -180,6 +174,7 @@ async function actualiser() {
 
 ecouterMenus(trouverMenu);
 informerTitres();
+afficherFil([{ titre: document.title }]);
 trouver("vide").prepend(creerSigne("notifications"));
 await actualiser();
 conserverChoix();

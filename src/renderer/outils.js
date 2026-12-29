@@ -21,14 +21,14 @@ function creerBoutonMenu(texte, ouvrir, classe = "") {
 // portees : [{ titre, nomme, estUtile, lire, lister, choisir }]. nomme : le bouton affiche aussi le titre, « Mois : tous ». estUtile() : faux si la
 // portée n'a qu'une valeur, et le bouton est alors masqué. lire() : texte du choix affiché. lister() : groupes { titre, choix }, où choix contient
 // { valeur, texte, nombre, actif }. choisir(valeur).
-// noms : singulier et pluriel de ce que la liste contient, ["contact", "contacts"].
+// noms : singulier et pluriel de ce que la liste contient, ["contact", "contacts"]. lireNoms() : les remplace, s'ils changent avec la portée.
 // proprietes : [{ cle, titre, estUtile, champ, vide, lire, ordre, nommer, dessiner, decrire }]. champ : nom du champ de recherche du menu, pour une liste
 // qui s'allonge. titre et estUtile() sont relus à chaque affichage : une propriété que l'équipe a supprimée n'a pas de menu. vide : message d'un menu sans valeur. nommer(valeur) et decrire(valeur) : texte affiché et description. dessiner(valeur) : facultatif, élément affiché à la place du texte.
 // noms et signes : pour « Type », le singulier et le pluriel de chaque valeur, et son icône. Ils ajoutent un total par type. signe : icône du total général, si les types en ont une.
 // enTotaux : vrai pour une propriété qui se choisit seulement par ses totaux, sans menu.
 // lireFiltre() et filtrer(texte) : contenu du champ. retenir(filtre) : éléments de la portée qui correspondent à un filtre.
 // Retourne une fonction à appeler quand la portée ou le filtre change.
-export function installerOutils({ portees, noms, proprietes, lireFiltre, filtrer, retenir }) {
+export function installerOutils({ portees, noms, lireNoms = () => noms, proprietes, lireFiltre, filtrer, retenir }) {
   const boutons = portees.map(({ titre, nomme = false, estUtile = () => true, lire, lister, choisir }) => {
     const { bouton, libelle } = creerBoutonMenu("", (ancre) => ouvrirSelecteur(ancre, {
       libelle: `${FILTRER} : ${titre}`,
@@ -82,11 +82,11 @@ export function installerOutils({ portees, noms, proprietes, lireFiltre, filtrer
   const totaux = trouver("totaux");
   function afficherTotaux() {
     const { total, estEntier, types } = compterTypes(type, lireFiltre(), retenir);
-    trouver("nombre").textContent = compter(retenir(lireFiltre()).length, ...noms);
-    if (types.length === 0) return totaux.replaceChildren(creer("span", "total", compter(total, ...noms)));
+    trouver("nombre").textContent = compter(retenir(lireFiltre()).length, ...lireNoms());
+    if (types.length === 0) return totaux.replaceChildren(creer("span", "total", compter(total, ...lireNoms())));
     const rang = [...totaux.children].indexOf(document.activeElement);
     totaux.replaceChildren(...[{ nombre: total, actif: estEntier }, ...types].map(({ valeur, nombre, actif }) => {
-      const nommer = valeur === undefined ? noms : type.noms[valeur] ?? [`« ${valeur} »`, `« ${valeur} »`]; // type écrit par la personne
+      const nommer = valeur === undefined ? lireNoms() : type.noms[valeur] ?? [`« ${valeur} »`, `« ${valeur} »`]; // type écrit par la personne
       const bouton = creer("button", "total", "");
       bouton.type = "button";
       bouton.ariaPressed = String(actif);

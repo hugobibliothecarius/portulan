@@ -8,7 +8,7 @@ document.body.append(infobulle);
 
 // Donne à un élément sans texte lisible un nom, lu par un lecteur d'écran et affiché au survol.
 export function nommer(element, texte) {
-  element.role = "img";
+  if (!element.matches("a, button")) element.role = "img"; // un bouton demeure un bouton
   element.ariaLabel = element.dataset.infobulle = texte;
 }
 

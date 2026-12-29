@@ -618,7 +618,7 @@ body:has(.fantome) { cursor: grabbing; }
 .selecteur ul { margin: 0; padding: 0; list-style: none; }
 .selecteur > input ~ div ul { max-height: min(272px, 100vh - 240px); overflow-y: auto; } /* une longue liste défile seule : le champ et « Retirer » restent visibles */
 .selecteur p { padding: var(--espace-xs) var(--espace-s); color: var(--texte-discret); }
-.liste-choix.selecteur [aria-pressed="false"] .signe { visibility: hidden; }
+.liste-choix.selecteur :is([aria-pressed="false"], [aria-checked="false"]) .signe { visibility: hidden; }
 .selecteur .case { margin: 0; box-sizing: border-box; }
 .selecteur > .tout { width: calc(100% + 2 * var(--espace-s)); margin: 0 calc(-1 * var(--espace-s)) var(--espace-s); padding: 0 var(--espace-l) var(--espace-s); border-bottom: 1px solid var(--bordure-discrete); border-radius: 0; }
 .selecteur > .condition { position: sticky; bottom: calc(-1 * var(--espace-s)); width: calc(100% + 2 * var(--espace-s)); margin: var(--espace-s) calc(-1 * var(--espace-s)) calc(-1 * var(--espace-s)); padding: var(--espace-s) var(--espace-l); border-top: 1px solid var(--bordure-discrete); border-radius: 0; outline-offset: -2px; background: var(--fond); } /* reste visible sous une longue liste */

@@ -102,6 +102,7 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 .metadonnees-note .avis-valeur { display: block; }
 #coffre .a-remplir, #pages-onenote .a-remplir { color: var(--jaune); }
 .page > .titre-informe { margin-bottom: var(--espace-l); }
+#contacts :is(th, td):nth-child(5), #mandats :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; } /* Projets actifs : un nombre */
 #ressources :is(.pictogramme, .extrait) { margin-left: 0; }
 #ressources th .pictogramme { margin-right: var(--espace-s); vertical-align: text-bottom; }
 #ressources .association a { display: block; width: fit-content; color: inherit; text-decoration: none; }
@@ -169,8 +170,11 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
   #ressources :is(th, td):nth-child(2) { display: none; } /* Type : le pictogramme le montre aussi */
   #ressources th:first-child { width: 55%; }
   #supprimees :is(th, td):nth-child(3), #pages-onenote :is(th, td):is(:nth-child(3), :nth-child(6)), #coffre > * > * > :nth-child(3) { display: none; } /* Origine, Section et Mise à jour, ou Dossier */
-  #coffre > * > * > * { padding-inline: var(--espace-s); }
-  #coffre :is(.valeur-reglable, .nombre-metadonnees) { white-space: normal; }
+  #coffre > * > * > * { padding-inline: var(--espace-xs); }
+  #coffre:not([data-portee="Non importées"]) > * > * > :nth-child(6), #coffre[data-portee="Non importées"] > * > * > :is(:nth-child(4), :nth-child(5)) { display: none; } /* Non importé, ou Domaine et Métadonnées, qui sont alors vides */
+  #coffre > * > * > :first-child { padding-left: 0; }
+  #coffre > * > * > :nth-child(2) { width: auto; overflow-wrap: anywhere; }
+  #coffre .mot-cle { white-space: normal; }
 }
 /* Sous la largeur minimale de la fenêtre : seulement quand la page est agrandie. */
 @media (max-width: 399px) {

@@ -363,3 +363,17 @@ export async function suivreServeur(actualiser) {
   window.addEventListener("focus", demander);
   await demander();
 }
+
+// Bloque des boutons pendant une action qui prend quelques secondes. Avec aria-disabled, et non disabled, le clavier conserve sa place dans la page.
+// Si l'action masque le bouton employé, le focus passe à celui qui le remplace.
+export async function occuper(boutons, action) {
+  if (boutons[0].ariaDisabled) return;
+  for (const bouton of boutons) bouton.ariaDisabled = "true";
+  try {
+    await action();
+  } finally {
+    for (const bouton of boutons) bouton.ariaDisabled = null;
+  }
+  const { activeElement } = document;
+  if (activeElement === document.body || !activeElement.checkVisibility()) [...boutons].find((bouton) => bouton.checkVisibility())?.focus();
+}
