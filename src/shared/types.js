@@ -1,0 +1,56 @@
+// Types d'une note de Journal. La note du jour n'a pas de propriété « type » : son nom est une date, comme dans Portulan. Son type affiché est « Journal ».
+import { lireDossier } from "./renommage.js";
+import { estDate } from "./suivi.js";
+import { JOURNAL, lireSorte } from "./espace.js";
+import { nommerDateEcrite } from "./tableau.js";
+
+export const NOTE = "Note simple";
+export const NOTE_DU_JOUR = "Journal";
+export const RENCONTRE = "Rencontre";
+export const EVENEMENT = "Évènement";
+// Types qui se choisissent, avec la valeur de la propriété « type ». null : une note simple n'a pas cette propriété.
+export const TYPES = { [NOTE]: null, [RENCONTRE]: "rencontre", [EVENEMENT]: "évènement" };
+// Singulier et pluriel de chaque type, pour les totaux de la page « Journal ».
+export const NOMS_TYPES = {
+  [NOTE]: ["note simple", "notes simples"],
+  [RENCONTRE]: ["rencontre", "rencontres"],
+  [EVENEMENT]: ["évènement", "évènements"],
+  [NOTE_DU_JOUR]: ["note de journal", "notes de journal"],
+};
+
+// Propriétés d'une note de Journal qui nomment des contacts, selon son type, comme dans Portulan. cle : leur nom dans le suivi (voir lireSuivi).
+export const NOMS = {
+  [RENCONTRE]: [{ propriete: "participants", cle: "participants", libelle: "Participants", autre: "Ajouter un autre participant", avecOrganisations: false }],
+  [EVENEMENT]: [
+    { propriete: "formateur", cle: "formateurs", libelle: "Formateur", autre: "Ajouter un autre formateur", avecOrganisations: false },
+    { propriete: "organisateur", cle: "organisateurs", libelle: "Organisateur", autre: "Ajouter un autre organisateur", avecOrganisations: true },
+  ],
+};
+// Catégories d'un évènement, avec la valeur que Portulan écrit. Une autre valeur, déjà écrite, est conservée.
+export const CATEGORIES = ["Formation", "Atelier", "Conférence", "Journée d'études", "Présentation", "Autre"];
+
+const reduire = (texte) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+// nom : nom de la note, sans son dossier. type : valeur de la propriété. Un autre type est affiché tel qu'il est écrit.
+export function nommerType(nom, type) {
+  if (!type) return estDate(nom) ? NOTE_DU_JOUR : NOTE;
+  if (reduire(type) === "note") return NOTE; // écrit par un autre logiciel
+  return Object.keys(TYPES).find((titre) => reduire(titre) === reduire(type)) ?? type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+// Titre affiché d'une note : la fin de son nom, ou « Carnet de bord — 27 déc. » pour une note du jour. Le fichier, les liens et les identifiants conservent la date.
+// note : { nom, type }, où nom contient le dossier. type : absent si l'appelant ne le connaît pas.
+// Retourne { titre, fin, precision, cherche }. fin : nom sans son dossier. precision : année d'une note du jour, à montrer où aucune date n'accompagne le titre. cherche : texte où la recherche trouve le titre et la date écrite.
+export function decrireTitre({ nom, type }) {
+  const fin = nom.slice(lireDossier(nom).length);
+  if (lireSorte(nom) !== JOURNAL || !estDate(fin) || nommerType(fin, type) !== NOTE_DU_JOUR) return { titre: fin, fin, cherche: fin };
+  const [annee] = fin.split("-");
+  const titre = `Carnet de bord — ${nommerDateEcrite(fin).replace(` ${annee}`, "")}`;
+  return { titre, fin, precision: annee, cherche: `${titre}\n${fin}` };
+}
+export const nommerTitre = (note) => decrireTitre(note).titre;
+// Le même titre dans un texte sans mise en forme : « Carnet de bord — 27 déc. (2026) ».
+export function nommerTitreComplet(note) {
+  const { titre, precision } = decrireTitre(note);
+  return precision ? `${titre} (${precision})` : titre;
+}

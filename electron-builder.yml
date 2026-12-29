@@ -1,0 +1,48 @@
+# Installateurs de l'application, créés par « npm run installateur » dans le dossier installateurs. Rien n'est publié.
+appId: info.hugobernier.portulan # identité de l'application pour macOS et Windows : ne change plus après la première version
+productName: Portulan
+extraMetadata:
+  name: portulan # nom du dossier de l'application installée sous Windows
+  productName: Portulan # nom de l'application pour Electron. Le trousseau qui protège les accès y est lié : ne change plus après la première version
+copyright: © 2026 Hugo Bernier
+publish: null # une version signée reçoit l'adresse des versions de installateurs.yml, et peut alors se mettre à jour
+protocols: # un lien « portulan:// » ouvre l'application : voir src/shared/lien-invitation.js
+  name: Invitation à un groupe de Portulan
+  schemes: [portulan]
+npmRebuild: false # aucune dépendance à compiler
+directories:
+  output: installateurs
+  buildResources: installateur
+files: # le reste, dont .env et les données, n'est jamais dans l'installateur
+  - src/**
+  - package.json
+  - LICENSE
+  - LICENCES-TIERS.txt
+  - "!src/server/executables.js"
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+# La mise à jour emploie le fichier .zip, et l'installation, le fichier .dmg.
+mac:
+  icon: installateur/icone.png # installateur/icone.icon a aussi la version sombre, pour macOS 26 ou plus récent. Il demande Xcode : npm run installateur -- -c.mac.icon=installateur/icone.icon
+  category: public.app-category.productivity
+  target: [dmg, zip]
+  identity: "-" # signature sans certificat, exigée par les puces d'Apple. À remplacer par le certificat « Developer ID ».
+  hardenedRuntime: false # exigé par cette signature provisoire, à rétablir avec le certificat
+  entitlements: installateur/droits.mac.plist # ceux d'electron-builder, avec la commande d'autres applications
+  extendInfo: # macOS affiche ce texte la première fois que Portulan commande Things
+    NSAppleEventsUsageDescription: Portulan crée et met à jour vos projets dans Things.
+
+win:
+  icon: installateur/icone-windows.png # sans la marge d'une icône de macOS
+  target: { target: nsis, arch: [x64, arm64] }
+  signExecutable: false # aucun certificat pour l'instant
+
+# Installation pour l'utilisateur seulement, sans droit d'administrateur.
+# Un seul fichier contient les deux architectures, x64 et ARM64.
+nsis:
+  artifactName: ${productName}-${version}-${os}.${ext}
+  oneClick: true
+  perMachine: false
+  language: "1036" # français : la version canadienne de NSIS est incomplète
+  installerLanguages: [fr_FR]
+  deleteAppDataOnUninstall: false # les notes et les réglages demeurent

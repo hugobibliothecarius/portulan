@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet, photos des membres et styles de l'éditeur seulement.
+         Un serveur situé sur un autre ordinateur exige une connexion chiffrée (wss). -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; img-src 'self' data:; connect-src ws://127.0.0.1:* wss:; style-src 'self' 'unsafe-inline'">
+    <title>Portulan</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="note.css">
+    <link rel="stylesheet" href="projet.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/projet.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <nav aria-label="Fil d'Ariane"><ol id="fil"></ol></nav>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <p id="attente" role="status">Connexion au serveur…</p>
+      <div id="contenu" hidden>
+        <header class="entete">
+          <h1 id="titre"></h1>
+          <span id="archive" class="etiquette" hidden>Archivé</span>
+          <span id="lecture" class="etiquette" hidden>Lecture seule</span>
+          <div id="commandes">
+            <span id="presence" role="status" hidden></span>
+            <button id="importer" class="bouton" type="button" hidden>Importer</button>
+            <button id="retirer" class="bouton" type="button" hidden>Retirer</button>
+            <button id="transformer" class="bouton" type="button" hidden>Transformer en projet</button>
+            <button id="bouton-mentions" class="bouton" type="button" popovertarget="mentions" disabled>Mentions <span class="compteur" hidden></span></button>
+            <div id="mentions" class="liste-ouverte" popover aria-label="Mentions"></div>
+            <button id="bouton-reglages" class="bouton" type="button" hidden></button>
+            <button id="bouton-barre" class="bouton" type="button" hidden></button>
+            <button id="bouton-colonne" class="bouton" type="button" hidden></button>
+          </div>
+          <dl id="valeurs"></dl>
+        </header>
+        <div id="note"></div>
+        <section id="commentaires" aria-label="Commentaires" hidden></section>
+        <div id="reglages" hidden></div>
+        <aside id="colonne" aria-label="Informations sur la note"></aside>
+      </div>
+    </main>
+  </body>
+</html>

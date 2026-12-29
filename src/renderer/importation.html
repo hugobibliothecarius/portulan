@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Importation OneNote</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="accueil.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/pages-onenote.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div class="page">
+        <h1 data-information="À partir des fichiers de sauvegarde .one, l'outil permet de nettoyer les données avant l'importation.">Importation OneNote</h1>
+        <div id="contenu" hidden>
+          <div id="outils">
+            <div id="portees"></div>
+            <div class="champ-filtre">
+              <input id="filtre" type="search" aria-label="Rechercher dans les pages à importer" placeholder="Rechercher">
+            </div>
+            <div id="proprietes"></div>
+            <button class="bouton choisir-fichiers" type="button">Choisir des fichiers</button>
+          </div>
+          <div id="entete-liste">
+            <input id="tout-choisir" type="checkbox" aria-label="Sélectionner toutes les pages affichées">
+            <span id="nombre" class="lecteur-ecran" role="status"></span>
+            <div id="totaux"></div>
+            <span id="selection" role="status"></span>
+            <div id="commandes-liste"></div>
+          </div>
+          <table id="pages-onenote">
+            <thead>
+              <tr>
+                <th scope="col"><span class="lecteur-ecran">Sélection</span></th>
+                <th scope="col" data-colonne="titre"><button type="button">Titre</button></th>
+                <th scope="col" data-colonne="section"><button type="button">Section de OneNote</button></th>
+                <th scope="col" data-colonne="domaine"><button type="button">Domaine</button></th>
+                <th scope="col" data-colonne="manques"><button type="button">À remplir</button></th>
+                <th scope="col" data-colonne="modification"><button type="button">Mise à jour</button></th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+        <section id="vide" class="page-vide" hidden>
+          <h2></h2>
+          <p></p>
+          <button class="bouton choisir-fichiers" type="button">Choisir des fichiers</button>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

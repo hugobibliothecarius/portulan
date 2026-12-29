@@ -1,0 +1,26 @@
+// Vérifie la page Web d'une invitation : ses textes, son lien vers l'application, et ses cas particuliers.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { creerLien, LIEN_APPLICATION, lireLien } from "../src/shared/lien-invitation.js";
+import { decrireLien } from "../site/textes.js";
+
+const INVITATION = { nom: "David Lavoie", groupe: "Archives orales", auteur: "Alice Martin", expire: "2027-01-04T17:00:00Z", estExpiree: false };
+const decrire = (contenu, statut = 200) => decrireLien({ statut, contenu: { ...INVITATION, ...contenu } });
+
+test("la page nomme le groupe, la personne qui invite et la fin de la validité", () => {
+  assert.deepEqual(decrire(), { titre: "Archives orales", message: "Alice Martin vous invite à joindre ce groupe. L'invitation est valide jusqu'au 4 janv. 2027.", etape: "2. Joindre le groupe", estOuvrable: true });
+  assert.match(decrire({ estAppareil: true }).message, /^Ce lien ajoute un appareil à votre profil\. Il est valide jusqu'à \d+ h 00\.$/);
+  assert.equal(decrire({ estCreation: true }).estOuvrable, undefined, "un lien de création se colle dans « Créer un groupe »");
+});
+
+test("l'installation demeure offerte si le serveur ne répond pas, mais non pour un lien qui n'est plus valide", () => {
+  for (const reponse of [undefined, { statut: 500, contenu: {} }, { statut: 400, contenu: {} }]) assert.equal(decrireLien(reponse).estOuvrable, true);
+  assert.equal(decrireLien(null).etape, "", "sans lien, l'installation seule");
+  for (const absente of [decrire({ estExpiree: true }), decrire({ erreur: "Cette invitation n'est plus valide." }, 404)]) assert.equal(absente.etape, undefined);
+  assert.equal(decrire({ estExpiree: true }).message, "Alice Martin peut renouveler l'invitation.");
+});
+
+test("le lien vers l'application contient le même serveur et le même code", () => {
+  const adresse = { serveur: "wss://groupe.exemple.org", code: "k7QmR2vT9x" };
+  assert.deepEqual(lireLien(`${LIEN_APPLICATION}${new URL(creerLien(adresse)).hash}`), adresse);
+});

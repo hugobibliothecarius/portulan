@@ -1,0 +1,55 @@
+// Fenêtre qui confirme le partage des notes d'un ou de plusieurs domaines. L'avis qui l'ouvre est dans annonces.js.
+import { ECRITURE, estLisible } from "../shared/visibilite.js";
+import { DOMAINES } from "../shared/choix-synchronisation.js";
+import { fort } from "./effets.js";
+import { ouvrirFormulaire } from "./formulaire.js";
+import { enumerer, nommerContenu, NOMS_TYPES } from "../shared/niveaux.js";
+import { nommerFenetre, PARTAGER } from "../shared/verbes.js";
+
+const confirmer = (partages) => window.pont.confirmerPartages(partages.map(({ type, niveau, notes }) => ({ type, niveau, notes: notes.map(({ id }) => id) })));
+const nommerFenetrePartage = (notes) => (notes.length > 1 ? `${PARTAGER} les ${notes.length} notes` : nommerFenetre(PARTAGER, notes[0].titre));
+const decrireAcces = ({ type, niveau, notes }) => {
+  const [contenu, possessif] = estLisible(niveau) && notes.length > 1 ? ["ces notes", "leur"] : [nommerContenu(type, niveau), "son"];
+  return { texte: [fort("Les membres du groupe"), ` pourront consulter ${contenu}${niveau === ECRITURE ? ` et modifier ${possessif} contenu` : ""}.`] };
+};
+const nommerDomaines = (partages) => {
+  const noms = partages.map(({ type }) => `«\u00a0${NOMS_TYPES[type]}\u00a0»`);
+  return noms.length > 1 ? enumerer(noms) : noms[0];
+};
+// La même phrase, quand la fenêtre réunit plusieurs domaines. Les domaines lisibles de même niveau ont une seule phrase.
+const decrireAccesDomaines = ([{ type, niveau }, ...autres]) => ({ texte: [fort("Les membres du groupe"), ` pourront consulter ${estLisible(niveau) ? "" : `${nommerContenu(type, niveau)} de `}vos notes ${nommerDomaines([{ type }, ...autres])}${niveau === ECRITURE ? " et modifier leur contenu" : ""}.`] });
+const decrireAccesChoisis = (choisis) => Object.values(Object.groupBy(choisis, ({ type, niveau }) => (estLisible(niveau) ? niveau : type))).map(decrireAccesDomaines);
+
+// Un mandat partagé et un projet sont déjà conservés sur le serveur : leur ligne serait inutile.
+function decrireServeur(partages) {
+  const deplaces = partages.filter(({ type }) => Object.hasOwn(DOMAINES, type) && type !== "mandats");
+  return deplaces.length > 0 ? [{ texte: [`Toutes vos notes ${nommerDomaines(deplaces)} iront sur le `, fort("serveur"), "."] }] : [];
+}
+
+// partages : voir listerPartages (partages.js).
+export function ouvrirPartage(ancre, partages) {
+  if (partages.length === 1) {
+    const [{ type, notes }] = partages;
+    ouvrirFormulaire({
+      ancre, titre: nommerFenetrePartage(notes), bouton: PARTAGER, champs: [],
+      ...(notes.length > 1 && { objet: notes.map(({ titre }) => ({ signe: type, nom: titre })) }),
+      effets: () => [...partages.map(decrireAcces), ...decrireServeur(partages)],
+      enregistrer: () => confirmer(partages),
+    });
+    return;
+  }
+  // Chaque domaine a son accès, et la personne peut en partager seulement une partie.
+  ouvrirFormulaire({
+    ancre, titre: `${PARTAGER} vos notes`, bouton: PARTAGER,
+    champs: partages.map((partage) => ({
+      nom: partage.type, type: "coche", libelle: `${NOMS_TYPES[partage.type]} (${partage.notes.length})`, valeur: true,
+      preciser: () => [{ signe: partage.type, texte: [partage.notes.map(({ titre }) => titre).join(", ")] }],
+    })),
+    effets(valeurs) {
+      const choisis = partages.filter(({ type }) => valeurs[type]);
+      return [...decrireAccesChoisis(choisis), ...decrireServeur(choisis)];
+    },
+    manquer: (valeurs) => (partages.some(({ type }) => valeurs[type]) ? undefined : "Choisir au moins un domaine"),
+    enregistrer: (valeurs) => confirmer(partages.filter(({ type }) => valeurs[type])),
+  });
+}

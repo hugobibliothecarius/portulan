@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Page jamais affichée : exportation-pdf.js y dessine une note, puis l'enregistre en PDF. Elle n'a accès ni au réseau, ni au reste de l'application. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'none'; style-src 'self' 'unsafe-inline'">
+    <title>Portulan</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="note.css">
+    <link rel="stylesheet" href="exportation.css">
+    <script type="module" src="assemblage/exportation.js"></script>
+  </head>
+  <body></body>
+</html>

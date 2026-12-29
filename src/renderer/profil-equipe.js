@@ -1,0 +1,237 @@
+// Profil d'une équipe : fichier YAML qui contient ses champs, ses états, ses priorités et la politique de partage. Il ne contient aucun membre et aucune note.
+// L'importation ajoute et modifie : ce qui est absent du fichier est conservé. Ce module est sans interface : les tests le lisent.
+import { parseDocument, stringify } from "yaml";
+import { estNiveau } from "../shared/visibilite.js";
+import { completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { lireEtat } from "../shared/mandats-liste.js";
+import { NOMS_DOMAINES, nommerNiveau } from "../shared/niveaux.js";
+import { composerPriorite } from "./priorites.js";
+
+const VERSION = 1; // forme du fichier
+const PRECISIONS = { projets: "", mandats: " des mandats" };
+
+// --- Exportation ---
+
+// equipe : { nom, reglages, visibilite }. Les listes livrées sont écrites aussi : le fichier décrit toute l'équipe.
+// disposition : les champs présents, dans l'ordre. Un champ fourni que l'équipe a renommé y a son nom. Les valeurs d'un champ supprimé ne sont pas écrites.
+export function composerProfil({ nom, reglages, visibilite }) {
+  const completes = completer(reglages);
+  const estEcrit = ({ membres, cle }) => !membres || Object.keys(PRECISIONS).some((cible) => estPresent(cible, cle, completes));
+  const listes = Object.entries(completes).map(([cible, { champs, etats, priorites }]) => [cible, {
+    disposition: composerDisposition(cible, listerDisposition(cible, completes)).map(({ cle, nom: titre }) => (titre ? { cle, nom: titre } : cle)),
+    champs: champs.filter(estEcrit).map(({ cle, nom: titre, type, valeurs, membres }) => ({ cle, nom: titre, type, ...(valeurs && { valeurs: valeurs.map(({ nom: valeur, description, projetsSeulement }) => (description || projetsSeulement ? { nom: valeur, ...(description && { description }), ...(projetsSeulement && { projets_seulement: true }) } : valeur)) }), ...(membres && { membres }) })),
+    ...(estPresent(cible, "etat", completes) && { etats: etats.filter(({ retire }) => !retire).map(({ nom: titre, effet }) => ({ nom: titre, effet })) }),
+    ...(estPresent(cible, "priorite", completes) && { priorites }),
+  }]);
+  return stringify({ profil: VERSION, equipe: nom, ...Object.fromEntries(listes), ...(visibilite && { visibilite }) }, { lineWidth: 0 });
+}
+
+// --- Lecture ---
+
+const estObjet = (valeur) => typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+const estTexte = (valeur) => typeof valeur === "string";
+const INVALIDE = "Ce fichier n'est pas un profil de groupe.";
+
+// Retourne { profil }, ou { erreur }. Toutes les valeurs sont lues comme des textes : « 2027 » reste « 2027 ».
+export function lireProfil(texte) {
+  let contenu;
+  try {
+    const document = parseDocument(texte, { schema: "failsafe" });
+    if (document.errors.length > 0) return { erreur: `Le fichier est illisible, ligne ${document.errors[0].linePos?.[0].line ?? 1}.` };
+    contenu = document.toJS();
+  } catch {
+    return { erreur: INVALIDE };
+  }
+  if (!estObjet(contenu) || !/^\d+$/.test(contenu.profil)) return { erreur: INVALIDE };
+  if (Number(contenu.profil) > VERSION) return { erreur: "Ce profil vient d'une version plus récente de Portulan." };
+  const profil = { visibilite: {} };
+  for (const cible of Object.keys(PRECISIONS)) {
+    const { champs = [], etats = [], priorites = [] } = estObjet(contenu[cible]) ? contenu[cible] : {};
+    if (![champs, etats, priorites].every((liste) => Array.isArray(liste) && liste.every((element) => estObjet(element) && estTexte(element.nom)))) return { erreur: INVALIDE };
+    const disposition = contenu[cible]?.disposition;
+    if (disposition !== undefined && !(Array.isArray(disposition) && disposition.every((place) => estTexte(place) || (estObjet(place) && estTexte(place.cle))))) return { erreur: INVALIDE };
+    if (champs.some(({ valeurs = [] }) => !Array.isArray(valeurs) || !valeurs.every((valeur) => estTexte(valeur) || (estObjet(valeur) && estTexte(valeur.nom))))) return { erreur: INVALIDE };
+    profil[cible] = {
+      ...(disposition && { disposition: disposition.map((place) => (estTexte(place) ? { cle: place } : { cle: place.cle, nom: corrigerTexte(place.nom) })) }),
+      champs: champs.filter(({ masque, membres }) => masque !== "true" || membres === "true").map(({ cle, nom, type, valeurs = [], membres }) => ({ cle, nom: corrigerTexte(nom), type, ...(estSelection({ type }) && { valeurs: valeurs.map((valeur) => (estTexte(valeur) ? { nom: corrigerTexte(valeur) } : { nom: corrigerTexte(valeur.nom), description: corrigerTexte(valeur.description), ...(valeur.projets_seulement === "true" && { projetsSeulement: true }) })) }), ...(membres === "true" && { membres: true }) })),
+      etats: etats.map(({ nom, effet }) => ({ nom: corrigerTexte(nom), effet })),
+      priorites: cible === "projets" ? priorites.map(({ nom, description }) => ({ nom: corrigerTexte(nom), description: corrigerTexte(description) })) : [],
+    };
+  }
+  for (const [type, niveau] of Object.entries(estObjet(contenu.visibilite) ? contenu.visibilite : {})) {
+    if (!estNiveau(type, niveau)) return { erreur: `La politique de partage de « ${type} » est inconnue.` };
+    profil.visibilite[type] = niveau;
+  }
+  return { profil };
+}
+
+// --- Comparaison ---
+
+const compter = (nombre, nom) => `${nombre} ${nom}${nombre > 1 ? "s" : ""}`;
+const enMinuscule = (texte) => texte.charAt(0).toLowerCase() + texte.slice(1);
+// Ordre du profil, si le profil nomme tous les éléments de l'équipe. Sinon, l'ordre de l'équipe ne change pas.
+function ordonner(elements, ordre) {
+  return elements.every((element) => ordre.includes(element)) ? ordre : elements;
+}
+const estDeplace = (avant, apres) => avant.filter((element) => apres.includes(element)).some((element, rang) => element !== apres.filter((autre) => avant.includes(autre))[rang]);
+
+// Compare un profil à l'équipe : { reglages, visibilite, role }. usages : voir compterUsages (serveur.js), facultatif.
+// Retourne { reglages, niveaux, ajouts, modifications, conserves }, où les trois derniers sont des listes de { nom, texte }, ou { erreur }.
+// L'équipe est celle dont la page emploie les listes (voir employerListes). Un champ qu'elle a supprimé revient s'il est dans le fichier.
+// reglages : tous ceux de l'équipe après l'importation. niveaux : ceux à changer, [{ type, niveau }]. Seul le propriétaire les change.
+export function comparerProfil(profil, equipe, usages) {
+  const [ajouts, modifications, conserves] = [[], [], []];
+  const actuels = completer(equipe.reglages);
+  const reglages = {};
+  const attribution = actuels.projets.champs.find(({ membres }) => membres);
+  const cleAttribution = profil.projets.champs.find(({ membres }) => membres)?.cle ?? attribution.cle; // dans le fichier
+
+  for (const [cible, precision] of Object.entries(PRECISIONS)) {
+    const { champs, etats, priorites, disposition } = profil[cible];
+    const listes = actuels[cible];
+    const presents = listerDisposition(cible, actuels);
+    const estAffiche = (cle) => presents.some((champ) => champ.cle === cle);
+    const decrireAjout = ({ type }, valeurs) => `champ${precision}, ${enMinuscule(type ?? "")}${valeurs ? `, ${compter(valeurs.length, "valeur")}` : ""}`;
+    const decrireUsage = (nombre, accord = "") => (usages ? `, ${nombre ? `employé${accord} dans ${compter(nombre, cible.slice(0, -1))}` : `employé${accord} dans aucun ${cible.slice(0, -1)}`}` : "");
+    const additionner = (comptes = {}, estCompte) => Object.entries(comptes).reduce((total, [ecrit, nombre]) => (estCompte(ecrit) ? total + nombre : total), 0);
+
+    // Champs : le même champ a la même propriété, ou le même nom si le fichier n'en donne pas.
+    // « Attribution » est le même champ, quelle que soit sa propriété dans le fichier.
+    let resultat = listes.champs;
+    const ordre = [];
+    const reprises = {}; // { propriété dans le fichier: propriété dans l'équipe } d'un champ d'une version précédente, reconnu à son nom : les notes conservent leurs valeurs
+    for (const { cle, membres, ...champ } of champs) {
+      if (!membres && cle !== undefined && estFourni(cible, { cle })) return { erreur: `Le champ « ${champ.nom} » n'a pas de métadonnée valide.` };
+      const actuel = resultat.find((autre) => (membres ? autre.membres : autre.cle === cle)) ?? trouverNomme(cle === undefined ? resultat : resultat.filter(estAncienIntact), champ.nom);
+      if (!actuel) {
+        const nouveau = { cle: cle ?? creerCle(champ.nom, resultat.map((autre) => autre.cle)), ...champ };
+        resultat = insererChamp(resultat, nouveau);
+        ordre.push(nouveau.cle);
+        ajouts.push({ nom: champ.nom, texte: decrireAjout(champ, champ.valeurs) });
+        continue;
+      }
+      if (!actuel.membres) ordre.push(actuel.cle);
+      if (cle !== undefined && !actuel.membres) reprises[cle] = actuel.cle;
+      if (actuel.type !== champ.type && estAncienIntact(actuel)) {
+        modifications.push({ nom: actuel.nom, texte: `champ, « ${actuel.type} » devient « ${champ.type} »${champ.valeurs ? `, ${compter(champ.valeurs.length, "valeur")}` : ""}` });
+        resultat = resultat.map((autre) => (autre === actuel ? { cle: actuel.cle, ...champ } : autre));
+        continue;
+      }
+      if (actuel.type !== champ.type) return { erreur: `Le champ « ${actuel.nom} » a le type « ${actuel.type} » dans le groupe, et « ${champ.type} » dans le fichier.` };
+      if (actuel.membres) champ.nom = actuel.nom;
+      const change = { ...actuel, nom: champ.nom };
+      if (champ.nom !== actuel.nom) modifications.push({ nom: actuel.nom, texte: `champ${precision}, devient « ${champ.nom} »` });
+      if (champ.valeurs) {
+        const valeurs = [];
+        const estRempli = actuel.valeurs.length > 0;
+        if (!estRempli && champ.valeurs.length > 0 && estAffiche(actuel.cle)) ajouts.push({ nom: champ.nom, texte: compter(champ.valeurs.length, "valeur") });
+        for (const { nom, description, projetsSeulement } of champ.valeurs) { // ce qui est absent du fichier est conservé
+          const connue = trouverNomme(actuel.valeurs, nom);
+          if (connue) {
+            if (connue.nom !== nom) modifications.push({ nom: champ.nom, texte: `valeur « ${connue.nom} », devient « ${nom} »` });
+            if (description && description !== connue.description) modifications.push({ nom: champ.nom, texte: `description de la valeur « ${nom} »` });
+            if (projetsSeulement && !connue.projetsSeulement) modifications.push({ nom: champ.nom, texte: `valeur « ${nom} », est offerte aux projets seulement` });
+            valeurs.push([connue, { ...renommer(connue, nom), description: description || connue.description, projetsSeulement: projetsSeulement || connue.projetsSeulement }]);
+          } else {
+            valeurs.push([undefined, { nom, description, projetsSeulement }]);
+            if (estRempli) ajouts.push({ nom: champ.nom, texte: `valeur « ${nom} »` });
+          }
+        }
+        const absentes = actuel.valeurs.filter((valeur) => !valeurs.some(([connue]) => connue === valeur));
+        for (const valeur of absentes) {
+          conserves.push({ nom: champ.nom, texte: `valeur « ${valeur.nom} »${decrireUsage(additionner(usages?.[cible].valeurs[actuel.cle], (ecrit) => trouverNomme(actuel.valeurs, ecrit) === valeur), "e")}` });
+        }
+        if (estDeplace(actuel.valeurs, valeurs.map(([connue]) => connue))) modifications.push({ nom: champ.nom, texte: "ordre des valeurs" });
+        change.valeurs = [...valeurs.map(([, valeur]) => valeur), ...absentes];
+      }
+      resultat = resultat.map((autre) => (autre === actuel ? change : autre));
+    }
+    if (champs.length > 0) { // une liste absente du fichier n'est pas comparée
+      for (const { cle, nom } of listerAutres(listes.champs)) if (!ordre.includes(cle)) conserves.push({ nom, texte: `champ${precision}${decrireUsage(usages?.[cible].champs[cle])}` });
+    }
+
+    // Champs présents. Un fichier d'une version précédente n'a pas de disposition : un champ fourni y est présent si ses valeurs y sont. L'échéance n'en a pas.
+    const deduire = () => (champs.length + etats.length + priorites.length === 0 ? [] : [
+      ...(profil.projets.champs.some(({ membres }) => membres) ? [{ cle: cleAttribution }] : []), ...(etats.length > 0 ? [{ cle: "etat" }] : []),
+      ...(cible === "projets" ? [{ cle: "echeance" }] : []), ...(priorites.length > 0 ? [{ cle: "priorite" }] : []), ...ordre.map((cle) => ({ cle })),
+    ]);
+    const places = (disposition ?? deduire()).map((place) => (place.cle === cleAttribution ? { ...place, cle: attribution.cle } : { ...place, cle: reprises[place.cle] ?? place.cle }));
+    const predefinis = listerPredefinis(cible, actuels).filter((champ) => estFourni(cible, champ));
+    let suivants = presents.map((champ) => (estFourni(cible, champ) ? champ : resultat.find(({ cle }) => cle === champ.cle)));
+    for (const champ of resultat) if (!estFourni(cible, champ) && !estAffiche(champ.cle)) suivants = insererChamp(suivants, champ);
+    for (const { cle, nom } of places) {
+      const [present, ajoute] = [suivants, predefinis].map((liste) => liste.find((champ) => champ.cle === cle && estFourni(cible, champ)));
+      if (ajoute) {
+        const champ = { ...ajoute, nom: nom || ajoute.nom };
+        const valeurs = { [attribution.cle]: cible === "projets" ? resultat.find(({ membres }) => membres).valeurs : undefined, etat: etats, priorite: priorites }[cle];
+        suivants = insererChamp(suivants, champ);
+        ajouts.push({ nom: champ.nom, texte: decrireAjout(champ, valeurs?.length > 0 ? valeurs : undefined) });
+      } else if (present && disposition) {
+        const nouveau = nom || nommerLivre(cible, present);
+        if (nouveau === present.nom) continue;
+        suivants = suivants.map((champ) => (champ === present ? { ...champ, nom: nouveau } : champ));
+        if (!present.membres || cible === "projets" || !estPresent("projets", cle, actuels)) modifications.push({ nom: present.nom, texte: `champ${present.membres ? "" : precision}, devient « ${nouveau} »` });
+      }
+    }
+    if (disposition) for (const { cle, nom, ...champ } of presents) if (estFourni(cible, { cle, ...champ }) && !places.some((place) => place.cle === cle)) conserves.push({ nom, texte: `champ${precision}${decrireUsage(usages?.[cible].champs[cle])}` });
+    const ordonnes = ordonner(suivants.map(({ cle }) => cle), places.map(({ cle }) => cle)).map((cle) => suivants.find((champ) => champ.cle === cle)).filter(Boolean);
+    if (estDeplace(presents.map(({ cle }) => cle), ordonnes.map(({ cle }) => cle))) modifications.push({ nom: "Champs", texte: `ordre${precision}` });
+    if (champs.length > 0) (reglages[cible] ??= {}).champs = [...resultat.filter(({ membres }) => membres), ...composerChamps(cible, ordonnes.filter((champ) => !estFourni(cible, champ)), actuels).slice(cible === "projets" ? 1 : 0)];
+    // La disposition est conservée seulement si l'équipe en a déjà une, ou si elle diffère de l'ordre livré.
+    const suivante = composerDisposition(cible, ordonnes);
+    const livree = composerDisposition(cible, listerDisposition(cible, { ...actuels, [cible]: { ...listes, champs: reglages[cible]?.champs ?? listes.champs, disposition: undefined } }));
+    if (listes.disposition || JSON.stringify(suivante) !== JSON.stringify(livree)) (reglages[cible] ??= {}).disposition = suivante;
+
+    // États : le même état a le même nom, ou l'a déjà eu.
+    // Dans une équipe sans champ « État », seuls ceux du fichier sont affichés.
+    const aChampEtat = estAffiche("etat");
+    const affiches = aChampEtat ? listes.etats.filter(({ retire }) => !retire) : [];
+    let etatsApres = aChampEtat ? listes.etats : listes.etats.map((etat) => ({ ...etat, retire: true }));
+    const nommes = [];
+    const reconnus = [];
+    for (const { nom, effet } of etats) {
+      const connu = trouverNomme(affiches, nom);
+      nommes.push(nom);
+      if (!connu) {
+        etatsApres = insererEtat(etatsApres, { nom, effet });
+        if (aChampEtat) ajouts.push({ nom, texte: `état${precision}, ${enMinuscule(EFFETS[cible][effet] ?? "")}` });
+        continue;
+      }
+      reconnus.push(connu);
+      if (connu.nom !== nom) modifications.push({ nom: connu.nom, texte: `état${precision}, devient « ${nom} »` });
+      if (connu.effet !== effet) modifications.push({ nom, texte: `état${precision}, « ${EFFETS[cible][connu.effet]} » devient « ${EFFETS[cible][effet] ?? effet} »` });
+      etatsApres = etatsApres.map((autre) => (autre === connu ? { ...renommer(connu, nom), effet } : autre));
+    }
+    if (etats.length > 0) {
+      const aEtat = (etat) => (ecrit) => (cible === "mandats" ? lireEtat({ etat: ecrit }) === etat.nom : trouverNomme(affiches, ecrit) === etat); // le premier état d'un mandat n'est pas écrit dans sa note
+      for (const etat of affiches) if (!reconnus.includes(etat)) conserves.push({ nom: etat.nom, texte: `état${precision}${decrireUsage(additionner(usages?.[cible].etats, aEtat(etat)))}` });
+      const visibles = etatsApres.filter(({ retire }) => !retire);
+      const ordonnes = ordonner(visibles.map(({ nom }) => nom), nommes);
+      if (ordonnes === nommes && estDeplace(affiches, reconnus)) modifications.push({ nom: "États", texte: `ordre${precision}` });
+      (reglages[cible] ??= {}).etats = [...ordonnes.map((nom) => visibles.find((etat) => etat.nom === nom)), ...etatsApres.filter(({ retire }) => retire)];
+    }
+
+    // Priorités : la même priorité a le même numéro.
+    if (priorites.length > 0 && !estAffiche("priorite")) (reglages[cible] ??= {}).priorites = priorites;
+    else if (priorites.length > 0) {
+      const nommer = (priorite, rang) => composerPriorite(rang + 1, priorite.nom);
+      priorites.forEach((priorite, rang) => {
+        const actuelle = listes.priorites[rang];
+        if (!actuelle) ajouts.push({ nom: nommer(priorite, rang), texte: "priorité" });
+        else if (actuelle.nom !== priorite.nom) modifications.push({ nom: nommer(actuelle, rang), texte: `devient « ${nommer(priorite, rang)} »` });
+        else if (actuelle.description !== priorite.description) modifications.push({ nom: nommer(actuelle, rang), texte: "description" });
+      });
+      listes.priorites.forEach((priorite, rang) => {
+        if (rang >= priorites.length) conserves.push({ nom: nommer(priorite, rang), texte: `priorité${decrireUsage(usages?.[cible].priorites[rang + 1], "e")}` });
+      });
+      (reglages[cible] ??= {}).priorites = [...priorites, ...listes.priorites.slice(priorites.length)];
+    }
+  }
+
+  const niveaux = equipe.role === "proprietaire" && equipe.visibilite ? Object.entries(profil.visibilite).filter(([type, niveau]) => ![undefined, niveau].includes(equipe.visibilite[type])).map(([type, niveau]) => ({ type, niveau })) : [];
+  for (const { type, niveau } of niveaux) modifications.push({ nom: NOMS_DOMAINES[type], texte: `« ${nommerNiveau(equipe.visibilite[type])} » devient « ${nommerNiveau(niveau)} »` });
+
+  const corriges = corrigerReglages(Object.fromEntries(Object.keys(PRECISIONS).map((cible) => [cible, { ...equipe.reglages?.[cible], ...reglages[cible] }])));
+  const erreur = verifierReglages(corriges, equipe.reglages);
+  return erreur ? { erreur } : { reglages: corriges, niveaux, ajouts, modifications, conserves };
+}

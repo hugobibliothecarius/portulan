@@ -1,0 +1,35 @@
+name: Bogue
+description: Signaler un comportement qui n'est pas celui attendu
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Ce formulaire est public. N'y inscrire ni lien d'invitation, ni clé de récupération, ni contenu d'une note.
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Ce qui est attendu, ce qui est observé et le texte exact du message d'erreur, s'il y en a un
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Ouvrir…
+        2. Cliquer sur…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Portulan et système
+      description: La fenêtre « À propos » les affiche.
+    validations:
+      required: true
+  - type: dropdown
+    id: serveur
+    attributes:
+      label: Emplacement du serveur du groupe
+      options: [Cet appareil, Serveur dédié, Inconnu]

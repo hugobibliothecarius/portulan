@@ -1,0 +1,183 @@
+/* Écran d'accueil, pages « Journal », « Mandats », « Contacts », « Idées », « Ressources », « Notes supprimées » et « Notifications ». Les règles communes à toutes les fenêtres sont dans commun.css. */
+.page { padding: var(--espace-xl) var(--marge-droite) var(--espace-xl) var(--marge-gauche); }
+
+/* Au-dessus de la liste, les mêmes outils dans toutes les pages (outils.js) : portée, champ, propriétés, bouton « Ajouter ». */
+#outils, #portees, #proprietes, #totaux { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-s); }
+#outils { margin-bottom: var(--espace-l); }
+#portees:not(:has(button:not([hidden]))) { display: none; } /* sans portée, le champ commence à gauche */
+
+/* Au-dessus de la liste : les totaux. */
+#entete-liste { display: flex; flex-wrap: wrap; align-items: center; padding-bottom: var(--espace-s); font: var(--donnees); }
+#totaux[hidden] { display: none; }
+#totaux { gap: var(--espace-xs) var(--espace-l); }
+.total { display: flex; align-items: center; padding: 0; border: 0; border-radius: var(--arrondi); background: none; color: var(--texte-discret); font: var(--donnees); white-space: nowrap; }
+button.total { cursor: pointer; }
+.total:is([aria-pressed="true"], :hover) { color: var(--texte); }
+.total[aria-pressed="true"] { font-weight: var(--gras); }
+.total .pictogramme { margin: 0 var(--espace-s) 0 0; }
+#portees, #proprietes { gap: 0; }
+#portees { margin-left: calc(-1 * var(--espace-s) - 1px); } /* le texte du premier bouton est aligné avec la liste */
+.bouton.portee { background: none; } /* une valeur qui se choisit : son fond apparaît au survol */
+.bouton.discret { background: none; color: var(--texte-discret); font-weight: var(--normal); }
+.bouton-menu { display: flex; align-items: center; white-space: nowrap; }
+.bouton-menu[hidden] { display: none; }
+.bouton-menu .pictogramme { margin: 0 -4px 0 var(--espace-xs); }
+/* Le texte du champ est transparent : le même texte, avec ses valeurs en couleur, est affiché par-dessus, sans gêner la souris. */
+#filtre, .couleurs { position: absolute; inset: 0; font: var(--legende); line-height: 26px; letter-spacing: normal; }
+#filtre { width: 100%; padding: 0 var(--espace-s) 0 29px; border: 0; outline: none; background: none; color: transparent; caret-color: var(--texte); box-sizing: border-box; }
+#filtre::placeholder { color: var(--texte-discret); opacity: 1; }
+#filtre::selection { color: transparent; background: var(--selection); }
+.couleurs { z-index: 1; right: 28px; left: 29px; overflow: hidden; white-space: pre; pointer-events: none; }
+.couleurs > span { display: inline-block; }
+/* Fenêtre étroite : les propriétés passent sous le champ, alignées avec lui. */
+@media (max-width: 767px) {
+  #proprietes { order: 1; flex-basis: 100%; margin-left: calc(-1 * var(--espace-s) - 1px); }
+}
+
+/* Résultats hors de la portée, au bas de la liste ou dans la zone vide. */
+tfoot td { border-top: 1px solid var(--bordure-discrete); color: var(--texte-discret); }
+.page-vide .ailleurs:empty { display: none; }
+.lien { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
+/* Semi-gras : noms et entêtes. Moyen : boutons et étiquettes. Source : @primer/react, src/DataTable. */
+table { width: 100%; font: var(--donnees); border-spacing: 0; }
+th, td { padding: var(--espace-s) var(--espace-m); text-align: left; }
+thead th { padding: var(--espace-s) var(--espace-m); color: var(--texte-discret); font-weight: var(--gras); }
+thead button { padding: 0; border: 0; background: none; cursor: pointer; }
+thead button:is(:hover, :focus-visible) { color: var(--texte); }
+tbody :is(th, td) { height: 24px; border-top: 1px solid var(--bordure-discrete); }
+tbody th { position: relative; font-weight: var(--normal); }
+.etat, .echeance, .personne, .membres, .priorite, thead th { white-space: nowrap; }
+.nom { color: inherit; font-weight: var(--gras); text-decoration: none; }
+th .mot-cle { margin-left: var(--espace-s); }
+table tr > :first-child { padding-left: 0; }
+table tr > :last-child { padding-right: 0; }
+.projet .nouveau { position: absolute; top: 17px; left: -14px; } /* à gauche du nom, sans le décaler */
+[aria-sort="ascending"] button::after { content: " ↑"; }
+[aria-sort="descending"] button::after { content: " ↓"; }
+
+/* Note qui correspond au filtre : sous son projet, en retrait, sans filet entre les deux. */
+.enfant :is(th, td) { padding-top: 0; border-top: 0; }
+table tr.enfant > th { padding-left: var(--espace-xl); }
+.enfant .nom { font-weight: var(--normal); }
+
+/* « Corbeille » : le titre et les mots-clés, puis ce que contient un projet. La case et les autres colonnes sont à la hauteur du titre. */
+#supprimees tbody :is(th, td) { vertical-align: baseline; }
+#supprimees tbody td > input { position: relative; top: -1px; }
+.titre-supprime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espace-s); }
+.titre-supprime .nom { overflow-wrap: anywhere; }
+.titre-supprime .mot-cle { margin-left: 0; }
+.contenu-supprime { padding: 0; border: 0; background: none; color: var(--texte-discret); font-weight: var(--normal); }
+button.contenu-supprime { display: flex; align-items: center; gap: var(--espace-xs); cursor: pointer; }
+button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
+.contenu-supprime .pictogramme { margin: 0 0 0 -4px; }
+.notes-supprimees { max-height: 240px; margin: var(--espace-xs) 0 0; padding: 0 0 0 16px; overflow: auto; list-style: none; }
+.notes-supprimees li { padding: 2px 0; }
+.notes-supprimees label { display: flex; align-items: center; gap: var(--espace-s); cursor: pointer; }
+.notes-supprimees label > span { min-width: 0; overflow-wrap: anywhere; }
+.notes-supprimees input { flex: none; }
+
+/* Mois de « Journal » : une rangée dont tout le contenu est un bouton. Son fond dépasse la liste au survol : le texte reste aligné. */
+.mois th { padding: 0 !important; }
+.mois button { display: flex; align-items: center; gap: var(--espace-s); width: calc(100% + 2 * var(--espace-s)); height: 36px; margin: 0 calc(-1 * var(--espace-s)); padding: 0 var(--espace-s); border: 0; border-radius: var(--arrondi); outline-offset: -2px; background: none; font-weight: var(--gras); cursor: pointer; }
+.mois button:disabled { cursor: default; }
+.mois .pictogramme { margin: 0; }
+#journal th:first-child { width: 50%; }
+#journal th:nth-child(2) { width: 20%; }
+#contacts th:first-child, #idees th:first-child, #mandats th:first-child, #ressources th:first-child { width: 40%; }
+#supprimees tr > :first-child { width: 1%; padding-right: 0; }
+#supprimees :is(th, td):nth-child(2) { width: 32%; }
+#supprimees thead th { white-space: nowrap; }
+#coffre tr > :first-child, #pages-onenote tr > :first-child { width: 1%; padding-right: 0; }
+#coffre :is(th, td):nth-child(2), #pages-onenote :is(th, td):nth-child(2) { width: 36%; }
+#coffre thead th, #pages-onenote thead th { white-space: nowrap; }
+#coffre .a-remplir, #pages-onenote .a-remplir { color: var(--jaune); }
+.page > .titre-informe { margin-bottom: var(--espace-l); }
+#ressources :is(.pictogramme, .extrait) { margin-left: 0; }
+#ressources th .pictogramme { margin-right: var(--espace-s); vertical-align: text-bottom; }
+#ressources .association a { display: block; width: fit-content; color: inherit; text-decoration: none; }
+#ressources .association a:is(:hover, :focus-visible) { text-decoration: underline; }
+/* « Notifications » : une ligne par conversation. Les commandes d'une ligne remplacent sa date, au survol et au clavier. */
+#tout-choisir, :is(#notifications, #supprimees, #coffre, #pages-onenote) input { margin: 0; vertical-align: middle; accent-color: var(--texte); }
+#tout-choisir { margin-right: var(--espace-l); }
+#selection:not(:empty) { font-weight: var(--gras); }
+#commandes-liste { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espace-s); margin-left: auto; }
+#notifications td:first-child { position: relative; width: 1%; }
+#notifications .nouveau { position: absolute; top: calc(50% - 3px); right: -2px; margin: 0; }
+#notifications td:nth-child(3), #notifications td:nth-child(5) { width: 1%; white-space: nowrap; }
+#notifications td:nth-child(4) { width: 72px; }
+#notifications th > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--espace-m); }
+#notifications th .pictogramme { grid-row: span 2; margin: 0; color: var(--texte-discret); }
+.provenance { color: var(--texte-discret); }
+.provenance .etiquette { margin-left: var(--espace-s); }
+#notifications .extrait-notification { overflow: hidden; color: var(--texte-discret); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+#notifications .extrait-notification::after { content: ""; position: absolute; inset: 0; } /* toute la cellule ouvre la note */
+#notifications .non-lue .extrait-notification { color: var(--texte); font-weight: var(--gras); }
+#notifications tbody tr:is(:hover, :focus-within) { background: var(--fond-survol); }
+.auteurs { display: flex; }
+.auteurs .pastille + .pastille { margin-left: -6px; }
+.fin-notification { display: grid; justify-items: end; align-items: center; min-width: 60px; }
+.fin-notification > * { grid-area: 1 / 1; }
+.fin-notification time { color: var(--texte-discret); }
+.fin-notification div { display: flex; gap: var(--espace-xs); opacity: 0; }
+.fin-notification .bouton { display: grid; place-items: center; width: var(--hauteur-bouton); padding: 0; }
+.fin-notification .bouton .pictogramme { margin: 0; }
+#notifications tbody tr:is(:hover, :focus-within) .fin-notification { & div { opacity: 1; } & time { visibility: hidden; } }
+.genre .pictogramme { margin: 0 var(--espace-s) 0 0; vertical-align: text-bottom; }
+
+/* Passage d'une note qui contient le texte cherché. */
+.enfant .extrait { margin-left: 22px; }
+#copies { margin-bottom: var(--espace-l); color: var(--texte-discret); }
+
+/* Fenêtre étroite : les colonnes les moins employées sont masquées. Elles restent dans la page du projet. */
+@media (max-width: 1011px) {
+  table:not(#mandats, #contacts, #idees, #ressources, #supprimees, #coffre, #pages-onenote, #notifications) :is(th, td):nth-child(5) { display: none; } /* Demandeur */
+  #contacts :is(th, td):nth-child(3) { display: none; } /* Unité */
+}
+@media (max-width: 767px) {
+  #notifications :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; } /* Type et Personnes : l'icône et le texte demeurent */
+  #notifications .extrait-notification { white-space: normal; }
+  #tout-choisir ~ #totaux > :not(:first-child) { display: none; } /* le menu « Type » donne les mêmes nombres */
+  #contacts :is(th, td):nth-child(5) { display: none; } /* Projets actifs */
+  #mandats :is(th, td):nth-child(5) { display: none; } /* Responsable */
+  #idees :is(th, td):nth-child(4) { display: none; } /* Projet */
+  #supprimees :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; } /* Supprimée par et Supprimée */
+  table:not(#mandats, #contacts, #idees, #ressources, #journal, #supprimees, #coffre, #pages-onenote, #notifications, .droits) :is(th, td):is(:nth-child(4), :nth-child(6)) { display: none; } /* Priorité et Responsable */
+}
+@media (max-width: 543px) {
+  table:not(#mandats, #journal, #notifications) :is(th, td):nth-child(7) { display: none; } /* Participants */
+  #mandats :is(th, td):nth-child(6) { display: none; } /* Participants */
+  #mandats :is(th, td):nth-child(4), #idees :is(th, td):nth-child(6), #ressources :is(th, td):nth-child(5) { display: none; } /* Mise à jour */
+  #contacts :is(th, td):nth-child(6), #idees :is(th, td):nth-child(5), #ressources :is(th, td):nth-child(4), #journal :is(th, td):nth-child(3) { display: none; } /* Responsable */
+  #ressources :is(th, td):nth-child(2) { display: none; } /* Type : le pictogramme le montre aussi */
+  #ressources th:first-child { width: 55%; }
+  #supprimees :is(th, td):nth-child(3), #pages-onenote :is(th, td):is(:nth-child(3), :nth-child(6)), #coffre :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; } /* Origine, Section et Mise à jour, ou Dossier et Conversion */
+}
+/* Sous la largeur minimale de la fenêtre : seulement quand la page est agrandie. */
+@media (max-width: 399px) {
+  .page { padding: var(--espace-l); }
+  :is(th, td) { padding-inline: var(--espace-s); }
+  table:not(#journal, #idees, #ressources, #supprimees, #coffre, #pages-onenote, .reglages, #notifications) :is(th, td):nth-child(3) { display: none; } /* Échéance ou Projets actifs */
+  #idees :is(th, td):nth-child(2) { display: none; } /* Type */
+  #contacts :is(th, td):nth-child(4) { display: none; } /* Organisation */
+}
+
+/* Pages « Réglages » de l'équipe et « Groupe ». Trois tailles de titre : 20 px pour la page, 16 px pour une section, 14 px dans une section. */
+.page-reglages > .reglages-sections { margin-top: var(--espace-xl); }
+.page-reglages section > :is(h2, .titre-informe) { margin-bottom: var(--espace-s); }
+.titre-onglet { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-s); margin-bottom: var(--espace-xl); }
+.titre-onglet h1 { min-width: 0; overflow-wrap: anywhere; }
+.deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) var(--colonne); align-items: start; gap: var(--espace-xl) var(--ecart-colonne); }
+.deux-colonnes #journal th:first-child { width: 45%; }
+.deux-colonnes #journal th:nth-child(2) { width: auto; }
+.deux-colonnes td.date { white-space: nowrap; }
+#colonne #membres-equipe li { align-items: center; }
+#colonne #membres-equipe li > .pastille { flex: none; }
+#membres-equipe a { color: inherit; }
+/* Fenêtre étroite : la colonne passe sous la liste, puis la liste conserve le titre et la date, comme dans une fenêtre de 400 px. */
+@media (max-width: 1011px) {
+  .deux-colonnes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 543px) {
+  .deux-colonnes #journal :is(th, td):nth-child(2) { display: none; } /* Type */
+}

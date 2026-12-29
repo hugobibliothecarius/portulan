@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Réglages du groupe</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="accueil.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/reglages-equipe.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <nav aria-label="Fil d'Ariane"><ol id="fil"></ol></nav>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div class="page">
+        <div id="contenu" class="page-reglages" hidden>
+          <h1>Réglages</h1>
+          <section data-section="identification">
+            <h2 id="titre-nom" data-information="Nom affiché dans la barre de navigation pour tous les membres.">Identification</h2>
+            <div id="nom"></div>
+          </section>
+          <section data-section="membres">
+            <header>
+              <h2 id="titre-membres" data-information="Personnes qui ont accès au contenu partagé avec le groupe.">Membres</h2>
+              <button id="inviter" class="bouton avec-signe" type="button" hidden>Inviter</button>
+            </header>
+            <div id="membres"></div>
+          </section>
+          <section data-section="roles">
+            <h2 data-information="Droits associés aux rôles, pour le groupe et pour les notes.">Rôles</h2>
+            <div id="droits"></div>
+          </section>
+          <section id="section-partage" data-section="partage">
+            <h2 id="titre-partage" data-information="Accès accordé par défaut aux membres du groupe.">Politique de partage</h2>
+            <div id="partage"></div>
+          </section>
+          <div id="listes">
+            <section data-section="metadonnees">
+              <h2 data-information="Champs des projets et des mandats, avec leurs valeurs.">Métadonnées</h2>
+              <div id="listes-projets"></div>
+              <div id="listes-mandats"></div>
+            </section>
+            <section id="section-profil" data-section="profil">
+              <h2 id="titre-profil" data-information="Contient les métadonnées et la politique de partage.">Profil</h2>
+              <div id="profil"></div>
+            </section>
+          </div>
+          <section id="section-serveur" data-section="serveur">
+            <h2 id="titre-serveur" data-information="Conserve les notes partagées et les transmet aux membres.">Serveur</h2>
+            <div id="serveur"></div>
+          </section>
+          <section id="section-sauvegarde" data-section="sauvegarde">
+            <h2 id="titre-sauvegarde" data-information="Les 30 dernières sauvegardes sont conservées.">Sauvegarde</h2>
+            <div id="sauvegarde"></div>
+          </section>
+          <section id="section-depart" data-section="zone-dangereuse">
+            <h2 data-information="Votre départ, ou la suppression d'un groupe dont vous êtes le seul membre.">Retrait et suppression</h2>
+            <div id="depart"></div>
+          </section>
+        </div>
+        <section id="absence" class="page-vide" hidden>
+          <h2></h2>
+          <p></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

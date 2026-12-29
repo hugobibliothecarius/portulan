@@ -1,0 +1,95 @@
+// Groupes auxquels la personne a accès sur cet appareil, et celui qu'elle affiche. Ce fichier ne dépend pas d'Electron (voir principal.js).
+// Forme de serveurs.json : { personne: { affiche, serveurs: [{ adresse, jeton, chiffre, local }], hotes: [{ id, adresse, groupe }], cles: { adresse: { texte, chiffre, estAConserver, proposee } } } }. Un serveur a un seul groupe : son adresse désigne donc le groupe.
+// local : identifiant du serveur que cet appareil fait fonctionner pour ce groupe, absent pour un serveur dédié (voir serveurs-locaux.js).
+// hotes : serveurs de cet appareil où un groupe a été déplacé. groupe : la première adresse du groupe (voir adresses-serveur.js). Le serveur de départ demeure : il donne la nouvelle adresse aux autres appareils.
+// cles : clé de récupération de chaque groupe, que le propriétaire a créée ou employée sur cet appareil (voir recuperation.js). Un groupe ouvert par le fichier .env en a une aussi, sans être dans « serveurs ». estAConserver : la personne n'a pas encore confirmé qu'elle l'a conservée ailleurs.
+// proposee : { texte, chiffre, remplace, estNotee }, clé que le serveur n'a pas encore reçue (voir cles-groupe.js). Une version précédente écrivait la clé dans « serveurs », sous le nom « cle ».
+// chiffre : vrai si le système chiffre le jeton ou la clé, avec le trousseau de macOS ou son équivalent sous Windows. Un système sans trousseau conserve le jeton tel quel, dans un fichier que seule la personne peut lire.
+import { chmodSync, existsSync, readFileSync } from "node:fs";
+import { remplacerFichier } from "../server/conservation.js";
+
+const listerHotes = ({ serveurs, hotes }) => [...serveurs.filter(({ local }) => local).map(({ local, adresse }) => ({ id: local, adresse, groupe: adresse })), ...hotes];
+
+// chiffrement : { estOffert(), chiffrer(texte), dechiffrer(texte) }.
+export function ouvrirGroupesAppareil(chemin, chiffrement) {
+  // Un fichier illisible arrête l'application : vide, il ferait oublier l'accès aux groupes.
+  let connus = existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : {};
+  const lire = (personne) => ({ serveurs: [], hotes: [], cles: {}, ...connus[personne] });
+  function conserver(personne, valeurs) {
+    const suivants = { ...connus, [personne]: { ...lire(personne), ...valeurs } };
+    remplacerFichier(chemin, JSON.stringify(suivants, null, 2));
+    connus = suivants; // après l'écriture : une valeur que le disque a refusée n'est jamais tenue pour conservée
+    chmodSync(chemin, 0o600);
+  }
+
+  const proteger = (texte) => {
+    const chiffre = chiffrement.estOffert();
+    return { texte: chiffre ? chiffrement.chiffrer(texte) : texte, chiffre };
+  };
+  function lireTexte(adresse, { texte, chiffre }) {
+    if (!chiffre) return texte;
+    try {
+      return chiffrement.dechiffrer(texte);
+    } catch (erreur) {
+      console.error(`Accès au groupe non lu, ${adresse} :`, erreur.message); // les autres groupes s'ouvrent
+      return undefined;
+    }
+  }
+  const lireJeton = ({ adresse, jeton, chiffre }) => lireTexte(adresse, { texte: jeton, chiffre });
+  const lireConservee = (personne, adresse) => lire(personne).cles[adresse] ?? lire(personne).serveurs.find((connu) => connu.adresse === adresse)?.cle ?? {};
+  const conserverCle = (personne, adresse, cle) => conserver(personne, { cles: { ...lire(personne).cles, [adresse]: cle } });
+
+  return {
+    lister: (personne) => lire(personne).serveurs.map((serveur) => ({ serveur: serveur.adresse, jeton: lireJeton(serveur) })).filter(({ jeton }) => jeton),
+    // Un groupe déjà connu reçoit un nouveau jeton.
+    ajouter(personne, { serveur: adresse, jeton, local }) {
+      const { texte, chiffre } = proteger(jeton);
+      const autres = lire(personne).serveurs.filter((connu) => connu.adresse !== adresse);
+      conserver(personne, { serveurs: [...autres, { adresse, jeton: texte, chiffre, ...(local && { local }) }] });
+    },
+    // Clé qui est celle du groupe.
+    noterCle: (personne, adresse, cle) => conserverCle(personne, adresse, { ...proteger(cle), estAConserver: false }),
+    // Clé qui n'est pas encore celle du groupe (voir cles-groupe.js). L'actuelle demeure. remplace : signature de l'actuelle, ou null. estNotee : la personne l'a déjà notée.
+    proposerCle: (personne, adresse, { cle, ...details }) => conserverCle(personne, adresse, { ...lireConservee(personne, adresse), proposee: { ...proteger(cle), ...details } }),
+    // La clé proposée devient celle du groupe.
+    retenirCle(personne, adresse, { estAConserver }) {
+      const { texte, chiffre } = lireConservee(personne, adresse).proposee;
+      conserverCle(personne, adresse, { texte, chiffre, estAConserver });
+    },
+    confirmerCle: (personne, adresse) => conserverCle(personne, adresse, { ...lireConservee(personne, adresse), estAConserver: false }),
+    // Retourne { cle, estAConserver }, ou undefined si la clé n'est pas sur cet appareil.
+    lireCle(personne, adresse) {
+      const conservee = lireConservee(personne, adresse);
+      const cle = lireTexte(adresse, conservee);
+      return cle && { cle, estAConserver: conservee.estAConserver === true };
+    },
+    // Retourne { cle, remplace, estNotee }, ou undefined.
+    lireProposee(personne, adresse) {
+      const { proposee } = lireConservee(personne, adresse);
+      const cle = proposee && lireTexte(adresse, proposee);
+      return cle && { cle, remplace: proposee.remplace, estNotee: proposee.estNotee === true };
+    },
+    // La personne n'a plus accès à ce groupe. Ses notes demeurent dans leur dossier.
+    retirer(personne, adresse) {
+      const { affiche, serveurs, hotes, cles } = lire(personne);
+      conserver(personne, { affiche: affiche === adresse ? undefined : affiche, serveurs: serveurs.filter((connu) => connu.adresse !== adresse), hotes: hotes.filter(({ groupe }) => groupe !== adresse), cles: Object.fromEntries(Object.entries(cles).filter(([autre]) => autre !== adresse)) });
+    },
+    ajouterHote: (personne, hote) => conserver(personne, { hotes: [...lire(personne).hotes, hote] }),
+    retirerHote: (personne, id) => conserver(personne, { hotes: lire(personne).hotes.filter((hote) => hote.id !== id) }),
+    // Serveurs que cet appareil fait fonctionner pour ce groupe : [{ id, adresse }], l'actuel et les précédents.
+    listerHotes: (personne, adresse) => listerHotes(lire(personne)).filter(({ groupe }) => groupe === adresse).map(({ id, adresse: autre }) => ({ id, adresse: autre })),
+    // Vrai si le serveur à cette adresse est celui que l'application démarre pour le groupe. Un serveur dédié en test est aussi à une adresse de l'appareil.
+    estHote: (personne, groupe, adresse) => listerHotes(lire(personne)).some((hote) => hote.groupe === groupe && hote.adresse === adresse),
+    // Serveurs à démarrer avec l'application : [{ id, adresse }].
+    listerLocaux: () => Object.keys(connus).flatMap((personne) => listerHotes(lire(personne))).map(({ id, adresse }) => ({ id, adresse })),
+    lireAffiche: (personne) => lire(personne).affiche,
+    afficher: (personne, affiche) => conserver(personne, { affiche }),
+  };
+}
+
+// Groupes à offrir dans le menu, en ordre alphabétique : { cle, nom, estAffiche, aLire, serveur }. serveur : présent seulement si deux groupes ont le même nom, pour les distinguer.
+export function decrireGroupes(groupes) {
+  const nombres = Map.groupBy(groupes, ({ nom }) => nom);
+  return groupes.map(({ serveur, ...groupe }) => ({ ...groupe, ...(nombres.get(groupe.nom).length > 1 && { serveur: URL.parse(serveur)?.host ?? serveur }) }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, "fr-CA") || (a.serveur ?? "").localeCompare(b.serveur ?? ""));
+}

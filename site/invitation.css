@@ -1,0 +1,14 @@
+/* Page Web d'une invitation : les couleurs, les tailles et les boutons de l'application, avec un texte de 16 px. */
+@import "../src/renderer/commun.css";
+html { font-size: calc(16px * 16 / 14); } /* comme l'agrandissement de l'application (AGRANDISSEMENT, dans disposition-onglets.js) */
+body { margin: 0; background: var(--fond); color: var(--texte); font: var(--corps); }
+main { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+main img { display: block; height: 48px; }
+header { margin: 48px 0 32px; }
+h1 { margin: 0 0 8px; font: var(--titre); overflow-wrap: anywhere; }
+h2 { margin: 0 0 12px; font: var(--titre-section); }
+p { margin: 0; text-wrap: pretty; color: var(--texte-discret); overflow-wrap: anywhere; }
+section { padding: 24px 0; border-top: 1px solid var(--bordure); }
+section .bouton { display: inline-grid; place-items: center; box-sizing: border-box; height: 32px; margin: 0 4px 8px 0; padding: 0 12px; }
+section .bouton[hidden] { display: none; }
+#copie { color: var(--texte-discret); font: var(--legende); }

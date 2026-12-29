@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Notifications</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="accueil.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/notifications.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div class="page">
+        <h1 data-information="Commentaires, avis de modifications d'accès et de suppression.">Notifications</h1>
+        <div id="contenu" hidden>
+          <div id="outils">
+            <div id="portees"></div>
+            <div class="champ-filtre">
+              <input id="filtre" type="search" aria-label="Rechercher dans les notifications" placeholder="Rechercher">
+            </div>
+            <div id="proprietes"></div>
+          </div>
+          <p id="refus" class="retard" role="alert"></p>
+          <div id="entete-liste">
+            <input id="tout-choisir" type="checkbox" aria-label="Sélectionner toutes les notifications affichées">
+            <span id="nombre" class="lecteur-ecran" role="status"></span>
+            <div id="totaux"></div>
+            <span id="selection" role="status"></span>
+            <div id="commandes-liste"></div>
+          </div>
+          <table id="notifications">
+            <thead class="lecteur-ecran">
+              <tr>
+                <th scope="col">Sélection</th>
+                <th scope="col">Notification</th>
+                <th scope="col">Type</th>
+                <th scope="col">Personnes</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+        <section id="vide" class="page-vide" hidden>
+          <h2></h2>
+          <p></p>
+          <p class="ailleurs"></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

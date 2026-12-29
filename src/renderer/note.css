@@ -1,0 +1,134 @@
+/* Texte d'une note, ou de l'une de ses versions. L'identifiant l'emporte sur les styles ajoutés par CodeMirror. */
+:is(#note, #version) { font: var(--corps); }
+/* CodeMirror : mode source. */
+#note .cm-editor { outline: none; }
+#note .cm-content { min-height: 200px; padding: 0; caret-color: var(--texte); font: var(--code); }
+#note .cm-line { padding: 0; box-sizing: border-box; }
+#note .cm-widgetBuffer { position: absolute; } /* repère invisible de CodeMirror */
+
+.lien-texte { cursor: pointer; }
+.lien-texte .passage-commente { text-underline-offset: 6px; } /* le trait doré passe sous celui du lien */
+
+/* Recherche dans la note : elle reste au bas de la fenêtre pendant le défilement. */
+#note .cm-panels { background: var(--fond-discret); color: var(--texte); border: 1px solid var(--bordure); border-radius: var(--arrondi); font: var(--donnees); }
+#note .cm-search { display: grid; grid-template-columns: minmax(0, 280px) auto 1fr; align-items: center; gap: var(--espace-s); padding: var(--espace-s); }
+#note .cm-search > input, #note .champ-compte { box-sizing: border-box; width: 100%; height: var(--hauteur-bouton); margin: 0; border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); }
+#note .cm-search input { padding: 0 var(--espace-s); font: var(--legende); }
+/* Le nombre de résultats prend sa largeur, et le texte cherché occupe le reste du champ. */
+#note .champ-compte { display: flex; align-items: center; }
+#note .champ-compte input { flex: 1; min-width: 0; margin: 0; border: 0; outline: none; background: none; }
+#note .champ-compte:focus-within { border-color: var(--champ); outline: 1px solid var(--champ); outline-offset: -1px; }
+#note .champ-compte .compte { flex: none; color: var(--texte-discret); font: var(--legende); }
+#note .champ-compte .compte:not(:empty) { margin-right: var(--espace-s); }
+#note .cm-search button { margin: 0; white-space: nowrap; }
+#note .cm-search .commandes { display: flex; flex-wrap: wrap; gap: var(--espace-s); } /* chaque bouton a la largeur de son texte */
+#note .cm-search .bouton-croix { justify-self: end; }
+@media (max-width: 543px) { /* chaque champ sur sa rangée, ses boutons dessous */
+  #note .cm-search { grid-template-columns: minmax(0, 1fr) auto; }
+  #note .cm-search .bouton-croix { grid-area: 1 / 2; }
+  #note .cm-search :is(.commandes, [name="replace"]) { grid-column: 1 / -1; }
+}
+#note .panneau-recherche { position: sticky; bottom: 0; z-index: 1; margin-top: var(--espace-l); }
+#note .cm-searchMatch { background: var(--surligne); }
+#note .cm-searchMatch-selected { background: light-dark(#ffd33d, #9e6a03); }
+
+/* Liste des notes pour insérer un lien : l'apparence des autres listes. */
+#note :is(.cm-tooltip-autocomplete, .propositions) { box-sizing: border-box; min-width: 192px; max-width: min(320px, calc(100vw - 16px)); padding: var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); color: var(--texte); }
+#note :is(.cm-tooltip-autocomplete, .propositions) > ul { min-width: 0; max-width: none; max-height: min(264px, 35vh); margin: 0 calc(-1 * var(--espace-s)); padding: 0 var(--espace-s); font: var(--donnees); }
+#note :is(.cm-tooltip-autocomplete, .propositions) li { padding: var(--espace-xs) var(--espace-s); line-height: inherit; white-space: normal; overflow-wrap: anywhere; border-radius: var(--arrondi); }
+#note :is(.cm-tooltip-autocomplete, .propositions) completion-section { padding: var(--espace-xs) var(--espace-s); border: 0; color: var(--texte-discret); font: var(--legende); opacity: 1; }
+#note completion-section > span:has(+ .nom-responsable) { color: var(--texte); } /* le titre se distingue du responsable */
+#note :is(.cm-tooltip-autocomplete, .propositions) li + completion-section { margin: var(--espace-s) calc(-1 * var(--espace-s)) 0; padding: var(--espace-m) var(--espace-l) var(--espace-xs); border-top: 1px solid var(--bordure-discrete); }
+
+/* Texte dans Milkdown. Aucun titre n'est plus petit que le texte, et chaque niveau se distingue du suivant. */
+.visuel .masque { display: none; } /* partie de la note que la page affiche ailleurs */
+#note :is(.cm-editor, .visuel)[hidden] { display: none !important; } /* l'identifiant l'emporte sur le style de CodeMirror */
+.visuel .ProseMirror { position: relative; min-height: 200px; outline: none; caret-color: var(--texte); overflow-wrap: anywhere; white-space: break-spaces; }
+.visuel .ProseMirror > * { box-sizing: border-box; } /* le texte prend toute la largeur de sa colonne */
+.visuel :is(p, ul, ol, blockquote, pre, table, hr) { margin: 0 0 1rem; }
+.visuel :is(h1, h2, h3, h4, h5, h6) { margin: 1.5rem 0 0.5rem; font: var(--corps); font-weight: var(--gras); }
+.visuel .ProseMirror > :is(h1, h2, h3, h4, h5, h6):first-child, .visuel .masque + :is(h1, h2, h3, h4, h5, h6) { margin-top: 0; }
+.visuel .ProseMirror > h1 { padding-bottom: 0.3em; border-bottom: 1px solid var(--bordure-discrete); font: var(--titre); }
+.visuel h2 { font: var(--titre-note); }
+.visuel h3 { font: var(--titre-section); }
+.visuel :is(h5, h6) { color: var(--texte-discret); }
+.visuel strong { font-weight: var(--gras); }
+.visuel :is(ul, ol) { padding-left: 2em; }
+.visuel li > :is(p, ul, ol) { margin-bottom: 0; }
+.visuel li + li { margin-top: 0.25em; }
+.visuel li[data-item-type="task"] { list-style: none; }
+/* Case d'une tâche : même dessin que « .case » (commun.css). */
+.visuel li[data-item-type="task"]::before, .visuel li[data-checked="true"] > p:first-child::before { content: ""; position: absolute; margin: 2px 0 0 -24px; box-sizing: border-box; width: 16px; height: 16px; cursor: pointer; }
+.visuel li[data-item-type="task"]::before { border: 1px solid var(--texte-discret); border-radius: 3px; background: var(--fond); }
+.visuel li[data-checked="true"]::before { border-color: var(--texte); background: var(--texte); }
+.visuel li[data-checked="true"] > p:first-child::before { pointer-events: none; background: var(--fond); clip-path: path("M3.47 9.1L6.29 11.92L12.53 5.67A.75.75 0 0 0 11.47 4.61L6.29 9.8L4.53 8.04A.75.75 0 0 0 3.47 9.1Z"); }
+.visuel blockquote { margin-inline: 0; padding: 0 1em; border-left: 0.25em solid var(--bordure); color: var(--texte-discret); }
+.visuel pre { padding: 1rem; border-radius: var(--arrondi); background: var(--fond-discret); font: var(--code); }
+.visuel :not(pre) > code { padding: 0.2em 0.4em; border-radius: var(--arrondi); background: var(--fond-survol); font: var(--code); line-height: 1; }
+.visuel pre code { font: inherit; }
+.visuel hr { height: 1px; border: 0; background: var(--bordure); }
+/* Tableau : apparence de GitHub (@primer/css, src/markdown/tables.scss). Un tableau trop large défile dans la note. */
+.visuel table { display: block; width: max-content; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.visuel :is(th, td) { box-sizing: border-box; min-width: 64px; max-width: 40ch; padding: 6px 13px; border: 1px solid var(--bordure); text-align: left; vertical-align: top; overflow-wrap: break-word; white-space: pre-wrap; }
+.visuel th { font-weight: var(--gras); }
+.visuel tr:nth-child(2n + 3) { background: var(--fond-discret); }
+.visuel :is(th, td) p { margin: 0; }
+.visuel .selectedCell { background: var(--fond-survol); }
+.visuel > .milkdown { position: relative; } /* place des poignées */
+.poignee-tableau, .plus-tableau { position: absolute; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: var(--arrondi); background: none; touch-action: none; }
+:is(.poignee-tableau, .plus-tableau, .apercu-tableau, .trait-tableau)[hidden] { display: none; }
+.poignee-tableau { cursor: grab; }
+.poignee-tableau:active { cursor: grabbing; }
+.poignee-tableau:is(:hover, [aria-expanded="true"]) { background: var(--fond-survol); }
+.couchee .pictogramme { transform: rotate(90deg); }
+.plus-tableau { cursor: pointer; }
+.plus-tableau .pictogramme { margin: 0; stroke: var(--texte-discret); }
+.plus-tableau:is(:hover, :active) .pictogramme { stroke: var(--texte); }
+.plus-tableau.coin { cursor: nwse-resize; }
+.apercu-tableau { position: absolute; z-index: 1; box-sizing: border-box; border: 2px dashed var(--texte); pointer-events: none; }
+.apercu-tableau::after { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: var(--arrondi); background: var(--fond-infobulle); color: #fff; font: var(--legende); content: attr(data-taille); }
+.trait-tableau { position: absolute; z-index: 1; background: var(--texte); pointer-events: none; }
+#note .propositions { position: fixed; z-index: 100; overflow: hidden; }
+#note .propositions[hidden] { display: none; }
+#note .propositions > ul { overflow-y: auto; list-style: none; }
+#note .propositions completion-section { display: flex; }
+/* Commande « Insérer un lien » : un champ au-dessus de la liste, sous le passage sélectionné. */
+#note .propositions:has(> input:not([hidden])) { width: 320px; }
+#note .propositions > input { width: 100%; height: var(--hauteur-bouton); margin-bottom: var(--espace-xs); padding: 0 var(--espace-s); box-sizing: border-box; border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); font: var(--donnees); }
+#note .propositions > input:focus { border-color: var(--champ); outline: 1px solid var(--champ); outline-offset: -1px; }
+#note .propositions > :is(input, p)[hidden] { display: none; }
+#note .propositions > p { margin: 0; }
+.passage-a-lier { background: var(--selection); color: var(--texte); } /* comme une sélection */
+.visuel mark { background: var(--surligne); color: inherit; }
+.visuel sup[data-type="footnote_reference"] { color: var(--texte); font-size: 0.75em; line-height: 0; }
+.visuel dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espace-s); margin: 0 0 var(--espace-s); color: var(--texte-discret); font: var(--donnees); }
+.visuel dl :is(dd, p) { margin: 0; }
+
+/* Barre de mise en forme : elle demeure sous la barre du haut pendant le défilement. */
+.barre-texte { position: sticky; top: var(--haut-note); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-xs) 0; margin: calc(-1 * var(--espace-s)) 0 var(--espace-s); padding: var(--espace-s) 0; background: var(--fond); }
+.barre-texte[hidden] { display: none; }
+.barre-texte .groupe { display: flex; gap: 2px; margin-left: 17px; }
+.barre-texte .groupe[hidden] { display: none; }
+@media (max-width: 599px) { .barre-texte .groupe { margin-left: var(--espace-s); } } /* une seule rangée */
+.barre-texte button { display: grid; place-items: center; width: var(--hauteur-bouton); height: var(--hauteur-bouton); padding: 0; border: 0; border-radius: var(--arrondi); background: none; color: inherit; font: var(--legende); font-weight: var(--moyen); cursor: pointer; }
+.barre-texte .choix-forme { display: flex; justify-content: space-between; align-items: center; width: 88px; margin-left: calc(-1 * var(--espace-s)); padding: 0 var(--espace-xs) 0 var(--espace-s); } /* son texte est aligné avec celui de la note */
+.barre-texte .pictogramme { margin: 0; }
+.barre-texte [aria-pressed="true"] { background: var(--fond-enfonce); }
+.barre-texte [aria-pressed="true"] .pictogramme { stroke: var(--texte); }
+.barre-texte [aria-disabled="true"] { opacity: var(--icone-inactive); cursor: default; }
+.apercu-titre-1 { font: var(--titre); }
+.apercu-titre-2 { font: var(--titre-note); }
+.apercu-titre-4 { font: var(--corps); font-weight: var(--gras); }
+.apercu-titre-3 { font: var(--titre-section); }
+
+/* Encadré : une citation avec la couleur et le nom de sa sorte (alertes de GitHub). */
+.visuel .encadre { --couleur: var(--texte); border-color: var(--couleur); color: var(--texte); }
+.visuel .encadre-conseil { --couleur: var(--vert); }
+.visuel .encadre-important { --couleur: var(--violet); }
+.visuel .encadre-avertissement { --couleur: var(--jaune); }
+.visuel .encadre-attention { --couleur: var(--rouge); }
+.visuel .nom-encadre { color: var(--couleur); font-weight: var(--moyen); }
+.visuel .encadre p:first-child > .pictogramme { margin: 0 var(--espace-s) 0 0; vertical-align: -3px; stroke: var(--couleur); }
+.visuel .signe-encadre { font-size: 0; }
+.visuel .signe-encadre::before { content: attr(data-nom); font: var(--corps); font-weight: var(--moyen); }
+.visuel .fin-titre { display: block; height: 0; overflow: hidden; }

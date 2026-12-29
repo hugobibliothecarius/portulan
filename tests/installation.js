@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { choisirPort, decrireSysteme, lireOptions, lirePort, reglerSauvegarde, trouverGroupe } from "../src/server/installation.js";
+
+const ACCEPTEES = { groupe: "nom-court", reprendre: "/chemin/des/donnees" };
+
+test("sans nom de groupe, les emplacements et le service ne changent pas", () => {
+  const linux = decrireSysteme("", "linux");
+  assert.deepEqual(
+    [linux.compte, linux.code, linux.donnees, linux.service, linux.commande],
+    ["portulan", "/usr/local/lib/portulan", "/var/lib/portulan", "/etc/systemd/system/portulan.service", "/usr/local/bin/portulan-serveur"],
+  );
+  const mac = decrireSysteme("", "darwin");
+  assert.deepEqual(
+    [mac.compte, mac.code, mac.donnees, mac.service, mac.commande],
+    ["_portulan", "/usr/local/portulan", "/usr/local/var/portulan", "/Library/LaunchDaemons/info.hugobernier.portulan.plist", "/usr/local/bin/portulan-serveur"],
+  );
+  for (const systeme of [linux, mac]) assert.doesNotMatch(systeme.decrire({ compte: "c", executable: "/e", donnees: "/d" }), /PORT/);
+});
+
+test("chaque groupe a ses emplacements, son service et son port", () => {
+  for (const plateforme of ["linux", "darwin"]) {
+    const [seul, recherche, archives] = ["", "recherche", "archives"].map((groupe) => decrireSysteme(groupe, plateforme));
+    for (const champ of ["compte", "code", "donnees", "service", "journal", "commande"]) {
+      assert.equal(new Set([seul[champ], recherche[champ], archives[champ]]).size, 3, `${plateforme} : ${champ}`);
+    }
+    const description = recherche.decrire({ compte: recherche.compte, executable: "/e", donnees: recherche.donnees, port: 4322 });
+    assert.match(description, plateforme === "linux" ? /^Environment=PORT=4322$/m : /<key>PORT<\/key>\s*<string>4322<\/string>/);
+    if (plateforme === "darwin") assert.match(description, /<string>info\.hugobernier\.portulan-recherche<\/string>/);
+  }
+});
+
+test("le dossier de l'exécutable installé désigne son groupe", () => {
+  assert.equal(trouverGroupe("/usr/local/lib/portulan", "linux"), "");
+  assert.equal(trouverGroupe("/usr/local/lib/portulan-archives-orales", "linux"), "archives-orales");
+  assert.equal(trouverGroupe("/usr/local/portulan-recherche", "darwin"), "recherche");
+  for (const dossier of ["/usr/local/lib/portulan-", "/usr/local/lib/portulan-A", "/usr/local/lib/portulan-a/b", "/home/alice/portulan"]) {
+    assert.equal(trouverGroupe(dossier, "linux"), null, dossier);
+  }
+  assert.equal(trouverGroupe("C:\\portulan", "win32"), null);
+});
+
+test("les options se lisent dans n'importe quel ordre, et les autres sont refusées", () => {
+  assert.deepEqual(lireOptions([], ACCEPTEES), {});
+  assert.deepEqual(lireOptions(["--reprendre", "/d", "--groupe", "recherche"], ACCEPTEES), { groupe: "recherche", reprendre: "/d" });
+  for (const options of [["--groupe"], ["groupe", "recherche"], ["--autre", "a"], ["--groupe", "a", "--groupe", "b"], ["--groupe", ""]]) {
+    assert.throws(() => lireOptions(options, ACCEPTEES), /Options acceptées/, options.join(" "));
+  }
+  assert.throws(() => lireOptions(["--reprendre", "/d"], { groupe: "nom-court" }), /Options acceptées : --groupe nom-court$/);
+  for (const nom of ["Recherche", "é", "a b", "../a", "1a", "a-", "a--b", "a".repeat(21)]) {
+    assert.throws(() => lireOptions(["--groupe", nom], ACCEPTEES), /nom court/, nom);
+  }
+});
+
+test("un port réservé par un groupe n'est jamais donné à un autre", async () => {
+  const parent = mkdtempSync(join(tmpdir(), "portulan-"));
+  const base = join(parent, "portulan");
+  const premier = await choisirPort(base);
+  assert.ok(premier > 4321);
+  mkdirSync(join(`${base}-recherche`, "registres"), { recursive: true });
+  writeFileSync(join(`${base}-recherche`, "registres", "port"), `${premier}\n`);
+  assert.equal(lirePort(`${base}-recherche`), premier);
+  assert.equal(lirePort(`${base}-archives`), null);
+  assert.ok(await choisirPort(base) > premier);
+  writeFileSync(join(`${base}-recherche`, "registres", "port"), "abc");
+  await assert.rejects(choisirPort(base), /Port illisible/);
+  rmSync(parent, { recursive: true });
+});
+
+test("le service écrit dans le dossier des sauvegardes, et le journal du Mac est hors des données", () => {
+  const linux = decrireSysteme("", "linux");
+  const decrire = (sauvegarde) => linux.decrire({ compte: "c", executable: "/e", donnees: "/d", sauvegarde });
+  assert.match(decrire(undefined), /^ReadWritePaths=\/d$/m);
+  assert.match(decrire("/mnt/Disque 100 %/portulan"), /^ReadWritePaths=\/d "-\/mnt\/Disque 100 %%\/portulan"$/m);
+  const mac = decrireSysteme("recherche", "darwin");
+  assert.equal(mac.journal, "/usr/local/var/log/portulan-recherche/portulan.log");
+  assert.match(mac.decrire({ compte: "c", executable: "/e", donnees: "/d", journal: mac.journal }), /<string>\/usr\/local\/var\/log\/portulan-recherche\/portulan\.log<\/string>/);
+});
+
+test("une installation sans choix a un dossier des sauvegardes, et une mise à jour conserve le choix déjà fait", () => {
+  const parent = mkdtempSync(join(tmpdir(), "portulan-"));
+  const donnees = join(parent, "portulan-recherche");
+  const inscrire = (texte) => writeFileSync(join(donnees, "registres", "dossier-sauvegarde"), `${texte}\n`);
+  assert.deepEqual(reglerSauvegarde(undefined, donnees, "/var/backups"), { sauvegarde: "/var/backups/portulan-recherche" });
+  mkdirSync(join(donnees, "registres"), { recursive: true });
+  inscrire("/mnt/debranche/portulan-recherche");
+  assert.deepEqual(reglerSauvegarde(undefined, donnees, "/var/backups"), { sauvegarde: "/mnt/debranche/portulan-recherche", estConservee: true });
+  assert.deepEqual(reglerSauvegarde("aucune", donnees, "/var/backups"), { sauvegarde: "" });
+  inscrire("");
+  assert.deepEqual(reglerSauvegarde(undefined, donnees, "/var/backups"), { sauvegarde: "", estConservee: true });
+  rmSync(parent, { recursive: true });
+});

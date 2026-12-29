@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Importation Obsidian</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="accueil.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/pages-obsidian.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div class="page">
+        <h1 data-information="L'outil lit un coffre de Portulan pour Obsidian sans le modifier.">Importation Obsidian</h1>
+        <div id="contenu" hidden>
+          <div id="outils">
+            <div id="portees"></div>
+            <div class="champ-filtre">
+              <input id="filtre" type="search" aria-label="Rechercher dans les notes du coffre" placeholder="Rechercher">
+            </div>
+            <div id="proprietes"></div>
+            <button class="bouton choisir-coffre" type="button">Choisir un coffre</button>
+          </div>
+          <div id="entete-liste">
+            <input id="tout-choisir" type="checkbox" aria-label="Sélectionner toutes les notes affichées">
+            <span id="nombre" class="lecteur-ecran" role="status"></span>
+            <div id="totaux"></div>
+            <span id="selection" role="status"></span>
+            <div id="commandes-liste"></div>
+          </div>
+          <table id="coffre">
+            <thead>
+              <tr>
+                <th scope="col"><span class="lecteur-ecran">Sélection</span></th>
+                <th scope="col" data-colonne="titre"><button type="button">Titre</button></th>
+                <th scope="col" data-colonne="dossier"><button type="button">Dossier d'Obsidian</button></th>
+                <th scope="col" data-colonne="domaine"><button type="button">Domaine</button></th>
+                <th scope="col" data-colonne="converti"><button type="button">Conversion</button></th>
+                <th scope="col" data-colonne="manque"><button type="button">Non importé</button></th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+        <section id="vide" class="page-vide" hidden>
+          <h2></h2>
+          <p></p>
+          <button class="bouton choisir-coffre" type="button">Choisir un coffre</button>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

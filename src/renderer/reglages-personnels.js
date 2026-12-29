@@ -1,0 +1,614 @@
+// Page « Réglages » de la personne : apparence de l'application, raccourcis clavier, sauvegarde automatique et notes synchronisées avec le serveur.
+// Les trois premiers sont conservés sur l'ordinateur, et changent aussi hors ligne. Le serveur conserve le dernier, qui vaut pour tous les ordinateurs de la personne.
+import { contientTexte } from "../shared/chercher.js";
+import { relierAppareils } from "./appareils.js";
+import { APPARENCES, trouverTheme } from "../shared/apparence.js";
+import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
+import { afficherFil } from "./barre.js"; // barre du haut
+import { DOMAINES, estChoisie, trouverDomaine } from "../shared/choix-synchronisation.js";
+import { creer, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
+import { ecouterMenus, trouverMenu } from "./contexte.js";
+import { rendreDeroulant } from "./deroulement.js";
+import { fort } from "./effets.js";
+import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
+import { reglerMotif } from "./infobulle.js";
+import { informerTitres } from "./information.js";
+import { GERE, GERE_REGLAGES } from "../shared/libelles.js";
+import { creerSigne } from "./pictogrammes.js";
+import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
+import { ouvrirSelecteur } from "./selecteur.js";
+import { disposerSections } from "./sections-reglages.js";
+import { nommerJour } from "../shared/tableau.js";
+import { creerValeurReglable } from "./tableau-reglages.js";
+import { lireTouche, reglerTouche, surTouche } from "./touche-recherche.js";
+import { nommerTitreComplet } from "../shared/types.js";
+import { INVISIBLE } from "../shared/visibilite.js";
+import { MODIFIER, nommerFenetre, OUVRIR, RETABLIR, RESOUDRE, SELECTION } from "../shared/verbes.js";
+import { activerService, PARCOURIR, preparerService, SERVICES } from "./services.js";
+import { listerVisibilites, VISIBILITES } from "./visibilites-github.js";
+
+// Thème : texte et triangle, comme toute valeur de « Réglages ». Un choix s'applique aussitôt, dans toutes les fenêtres.
+const THEME = "Thème";
+let theme; // clé du thème employé
+const nomTheme = creer("span", "");
+const boutonTheme = creerValeurReglable(nomTheme);
+boutonTheme.setAttribute("aria-haspopup", "true");
+boutonTheme.addEventListener("click", () => ouvrirChoix(boutonTheme, THEME, APPARENCES.flatMap(({ mode, themes }) => themes.map(({ cle, nom }, rang) => ({
+  ...(rang === 0 && { groupe: mode }), contenu: [nom], actif: cle === theme, choisir: () => window.pont.choisirTheme(cle),
+})))));
+trouver("theme").append(boutonTheme);
+// Les deux modes offrent les mêmes thèmes : la valeur nomme les deux, par exemple « Clair : monochrome ». « Système » est seul.
+function afficherApparence(apparence) {
+  theme = trouverTheme(apparence);
+  const { mode, themes } = APPARENCES.find(({ themes }) => themes.some(({ cle }) => cle === theme));
+  const { nom } = themes.find(({ cle }) => cle === theme);
+  nomTheme.textContent = mode ? `${mode}\u00a0: ${nom.toLowerCase()}` : nom;
+  boutonTheme.ariaLabel = `${nomTheme.textContent}, ${THEME}`;
+}
+window.pont.surCouleurs(afficherApparence);
+
+// Raccourcis clavier : le menu de l'application les donne (voir raccourcis.js).
+let raccourcis = [];
+function creerRaccourci(touches) {
+  const groupe = creer("span", "touches");
+  Object.assign(groupe, { role: "img", ariaLabel: touches.map(([, nom]) => nom).join(", ") });
+  groupe.append(...touches.map(([signe]) => creer("kbd", "", signe)));
+  return groupe;
+}
+const ecrireTouches = (raccourci) => decrireTouches(raccourci, window.pont.estMac).map(([signe]) => signe).join(" ");
+// raccourci : null le retire, et undefined rétablit celui de départ. La touche seule de la recherche appartient aux pages, et les autres au menu.
+async function changerRaccourci(cle, raccourci) {
+  if (cle === CLE_TOUCHE) return void reglerTouche(raccourci);
+  const refus = await window.pont.choisirRaccourci({ cle, raccourci });
+  if (!refus) await afficherRaccourcis();
+  return refus;
+}
+const modifierRaccourci = (ancre, { cle, commande }) => ouvrirFormulaire({
+  ancre, titre: nommerFenetre(MODIFIER, commande),
+  champs: [{ nom: "touches", type: "touches", libelle: cle === CLE_TOUCHE ? "Touche" : "Touches", requis: true, seule: cle === CLE_TOUCHE, decrire: ecrireTouches }],
+  enregistrer: ({ touches }) => changerRaccourci(cle, touches),
+});
+const AUCUNE = "Aucune"; // aucune touche, note ou erreur
+const FIXE = "Raccourci fixe"; // il appartient au système ou à une page
+function creerBoutonRaccourci(ligne) {
+  const { cle, commande, estModifie } = ligne;
+  const bouton = creerValeurReglable(...(ligne.raccourcis.length > 0 ? ligne.raccourcis.map(creerRaccourci) : [AUCUNE]));
+  if (cle) bouton.dataset.cle = cle;
+  reglerMotif(bouton, cle ? undefined : FIXE);
+  const touches = ligne.raccourcis.map((groupe) => groupe.map(([, nom]) => nom).join(", ")).join(" ou ");
+  bouton.ariaLabel = `${touches || AUCUNE}, ${MODIFIER} : ${commande}`;
+  if (cle) bouton.setAttribute("aria-haspopup", "true");
+  if (cle) bouton.addEventListener("click", () => ouvrirChoix(bouton, commande, [
+    { contenu: [MODIFIER], choisir: () => modifierRaccourci(bouton, ligne) },
+    ...(estModifie ? [{ contenu: [RETABLIR], choisir: async () => signalerCommande(await changerRaccourci(cle)) }] : []),
+    ...(ligne.raccourcis.length > 0 ? [{ contenu: ["Retirer"], choisir: async () => signalerCommande(await changerRaccourci(cle, null)) }] : []),
+  ]));
+  return bouton;
+}
+function creerLigneRaccourci(ligne) {
+  const titre = creer("th", "", ligne.commande);
+  titre.scope = "row";
+  const valeur = creer("td", "");
+  valeur.append(creerBoutonRaccourci(ligne));
+  const rangee = creer("tr", "");
+  rangee.append(titre, valeur);
+  return rangee;
+}
+async function afficherRaccourcis() {
+  const touche = lireTouche();
+  raccourcis = (await window.pont.lireRaccourcis()).map((ligne) => (ligne.cle === CLE_TOUCHE ? { ...ligne, raccourcis: touche ? [[[touche, touche]]] : [], estModifie: touche !== TOUCHE_RECHERCHE } : ligne));
+  afficherListeRaccourcis();
+}
+// Pendant une recherche, la liste contient seulement les commandes trouvées, sauf si le titre de la section correspond.
+function afficherListeRaccourcis() {
+  const saisie = trouver("recherche-reglages").value.trim();
+  const correspond = ({ commande, raccourcis }) => contientTexte([commande, ...raccourcis.flatMap((touches) => [touches.map(([signe]) => signe).join(" "), touches.map(([, nom]) => nom).join(" ")])].join(" "), saisie);
+  const estTitre = (saisie === "" || contientTexte([...trouver("raccourcis").querySelectorAll("h2, .information")].map(({ textContent }) => textContent).join(" "), saisie));
+  const affiches = estTitre ? raccourcis : raccourcis.filter(correspond);
+  const liste = trouver("liste-raccourcis");
+  const active = liste.contains(document.activeElement) ? document.activeElement.dataset.cle : undefined;
+  liste.replaceChildren(...affiches.map(creerLigneRaccourci));
+  if (active) liste.querySelector(`[data-cle="${active}"]`)?.focus(); // le bouton a été remplacé
+  trouver("table-raccourcis").hidden = affiches.length === 0;
+}
+surTouche(afficherRaccourcis);
+window.pont.surRaccourcis(afficherRaccourcis); // changés dans une autre fenêtre
+
+// Recherche dans les réglages. Une section est affichée au complet si son titre ou sa description correspond. Sinon, seules ses lignes qui correspondent le sont.
+informerTitres(); // avant la première recherche, qui lit aussi ces textes
+const SECTIONS = [...document.querySelectorAll(".sections > section")];
+const lireSaisie = () => trouver("recherche-reglages").value.trim();
+// Sans recherche, une seule section est affichée. Un choix dans le menu efface la recherche.
+const sections = disposerSections(SECTIONS, {
+  estRecherche: () => lireSaisie() !== "",
+  surChoix() {
+    if (lireSaisie() === "") return;
+    trouver("recherche-reglages").value = "";
+    afficherListeRaccourcis();
+    chercher();
+  },
+});
+document.querySelector(".sections").append(sections.element);
+const ecarter = (element, estEcarte) => element.classList.toggle("sans-correspondance", estEcarte);
+function chercher() {
+  const saisie = trouver("recherche-reglages").value.trim();
+  for (const section of SECTIONS) {
+    const estRaccourcis = section.id === "raccourcis";
+    const estTrouvee = [...section.querySelectorAll("h2, h3, .information")].some(({ textContent }) => contientTexte(textContent, saisie));
+    if (estRaccourcis) {
+      ecarter(section, !estTrouvee && trouver("table-raccourcis").hidden);
+      continue;
+    }
+    const lignes = [...section.querySelectorAll("tbody tr")];
+    for (const ligne of lignes) ecarter(ligne, !estTrouvee && !contientTexte(ligne.textContent, saisie));
+    ecarter(section, !estTrouvee && lignes.every((ligne) => ligne.classList.contains("sans-correspondance")));
+  }
+  const message = SECTIONS.every((section) => section.hidden || section.classList.contains("sans-correspondance")) ? SANS_RESULTAT : "";
+  if (trouver("sans-reglage").textContent !== message) trouver("sans-reglage").textContent = message;
+  sections.actualiser();
+}
+trouver("recherche-reglages").addEventListener("input", () => {
+  afficherListeRaccourcis();
+  chercher();
+});
+for (const section of SECTIONS) new MutationObserver(chercher).observe(section, { childList: true, subtree: true, characterData: true }); // un réglage affiché de nouveau pendant une recherche
+
+// Ligne « Emplacement » : le chemin, puis un menu. Le processus principal connaît le dossier à ouvrir : la page ne le désigne pas.
+// ligne : identifiant de la cellule. lister() : choix du menu. Retourne { bouton, afficher(chemin, motif) }, où motif verrouille la valeur (voir reglerMotif).
+function relierEmplacement(ligne, lister) {
+  const valeur = creer("span", "chemin");
+  const bouton = creerValeurReglable(valeur);
+  bouton.addEventListener("click", async () => bouton.ariaDisabled !== "true" && ouvrirChoix(bouton, EMPLACEMENT, await lister()));
+  trouver(ligne).append(bouton);
+  function afficher(chemin, motif) {
+    valeur.replaceChildren(...chemin.split(/(?<=[\\/])/).map((partie) => creer("span", "", partie))); // un chemin change de ligne après une barre oblique, et non au milieu d'un nom
+    bouton.ariaLabel = `${chemin}, ${EMPLACEMENT}`;
+    bouton.ariaHasPopup = motif ? null : "true";
+    reglerMotif(bouton, motif);
+  }
+  return { bouton, afficher };
+}
+const EMPLACEMENT = "Emplacement";
+const offrirOuverture = (ouvrir) => ({ contenu: [OUVRIR], choisir: async () => signalerCommande(await ouvrir()) });
+
+// Réglage qui s'active : « Désactivé » ou « Activé ». Le même menu sert aux intégrations et à la sauvegarde.
+const [DESACTIVE, ACTIVE, ARRET, REPRISE] = ["Désactivé", "Activé", "aucune", "reprendre"]; // les deux derniers : valeurs reçues par le processus principal
+// nom : celui du réglage. ligne : identifiant de sa ligne dans la page. lire() : { estActif, absence }, où absence est le motif d'un réglage qui ne peut pas changer. activer et desactiver : fonctions.
+function relierActivation({ nom, ligne, lire, activer, desactiver }) {
+  const valeur = creer("span", "");
+  const bouton = creerValeurReglable(valeur);
+  bouton.addEventListener("click", ouvrir);
+  trouver(ligne).append(bouton);
+
+  async function ouvrir() {
+    const { estActif, absence } = await lire();
+    if (absence) return;
+    ouvrirChoix(bouton, nom, [
+      { contenu: [DESACTIVE], actif: !estActif, choisir: () => estActif && desactiver() },
+      { contenu: [ACTIVE], actif: estActif, choisir: () => estActif || activer() },
+    ]);
+  }
+  async function afficher() {
+    const { estActif, absence } = await lire();
+    valeur.textContent = estActif ? ACTIVE : DESACTIVE;
+    bouton.ariaLabel = `${valeur.textContent}, ${nom}`; // le texte affiché vient en premier
+    bouton.ariaHasPopup = absence ? null : "true";
+    reglerMotif(bouton, absence || undefined);
+  }
+  return { bouton, afficher };
+}
+// Sauvegarde automatique. Une archive est créée dès l'enregistrement : le dossier « Portulan » est créé avec elle. Seuls les dossiers en ligne présents sur l'ordinateur sont offerts (voir trouverDossiers, sauvegarde.js).
+async function reglerSauvegarde(choix) {
+  const refus = await window.pont.choisirSauvegarde(choix);
+  if (!refus) await afficherSauvegarde();
+  return refus;
+}
+const emplacementSauvegarde = relierEmplacement("emplacement", async () => {
+  const { dossiers, dossier, date } = await window.pont.lireSauvegarde();
+  const choisir = async (chemin) => signalerCommande(await reglerSauvegarde(chemin));
+  return [
+    ...dossiers.map(({ nom, chemin }) => ({ contenu: [nom], actif: chemin === dossier, choisir: () => chemin !== dossier && choisir(chemin) })),
+    { contenu: [PARCOURIR], separe: true, async choisir() {
+      const choisi = await window.pont.choisirDossierSauvegarde();
+      if (choisi) choisir(choisi.dossier);
+    } },
+    ...(date ? [{ ...offrirOuverture(() => window.pont.ouvrirArchives()), separe: true }] : []), // le dossier est créé avec la première archive
+  ];
+});
+const activationSauvegarde = relierActivation({
+  nom: "Sauvegarde automatique", ligne: "destination", lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
+  activer: async () => signalerCommande(await reglerSauvegarde(REPRISE)), desactiver: async () => signalerCommande(await reglerSauvegarde(ARRET)),
+});
+
+// Intégrations (voir services.js) : « Activé » suffit, sans fenêtre. Les réglages d'un service activé sont des rangées sous la sienne, et chaque choix s'applique aussitôt.
+// Bouton d'un réglage : la valeur, puis le menu ou le champ. nom : celui du réglage, lu avec sa valeur.
+function creerBoutonReglage(service, nom, valeur, choisir) {
+  const bouton = creerValeurReglable(valeur || AUCUNE);
+  bouton.ariaLabel = `${valeur || AUCUNE}, ${nom} : ${SERVICES[service].titre}`;
+  bouton.addEventListener("click", () => choisir(bouton));
+  return bouton;
+}
+function relierIntegration(service, listerReglages = () => []) {
+  const { titre, lire, activer, desactiver, choisirDossier } = SERVICES[service];
+  const rangee = trouver(service).closest("tr");
+  let rangees = [];
+  const { afficher: afficherEtat } = relierActivation({
+    nom: titre, ligne: service, activer: () => executer(() => activerService(service)), desactiver: () => executer(desactiver),
+    async lire() {
+      const { estActif, absence } = await preparerService(service);
+      return { estActif, absence: estActif ? "" : absence }; // un service activé se désactive même si son dossier est introuvable
+    },
+  });
+  async function executer(action) {
+    const refus = await action();
+    signalerCommande(refus);
+    if (!refus) await afficher(); // après un refus, une saisie demeure
+    return refus;
+  }
+  // Un compte est nommé seulement si l'appareil en a plusieurs.
+  function creerDossier({ offerts, dossier }, modifier) {
+    const comptes = new Set(offerts.map(({ compte }) => compte));
+    const nommer = ({ titre: nom, compte }) => (comptes.size > 1 && compte ? `${compte} / ${nom}` : nom);
+    return creerBoutonReglage(service, "Dossier", nommer(offerts.find((offert) => offert.dossier === dossier)), (ancre) => ouvrirChoix(ancre, "Dossier", [
+      ...offerts.map((offert) => ({ contenu: [nommer(offert)], actif: offert.dossier === dossier, choisir: () => modifier({ dossier: offert.dossier }) })),
+      { contenu: [PARCOURIR], separe: true, async choisir() {
+        const choisi = await choisirDossier();
+        if (choisi) modifier({ dossier: choisi.dossier });
+      } },
+    ]));
+  }
+  async function afficher() {
+    await afficherEtat();
+    const etat = await lire();
+    const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, adresse: etat.adresse, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
+    for (const ancienne of rangees) ancienne.remove();
+    rangees = (etat.dossier ? [["Dossier", creerDossier(etat, modifier)], ...listerReglages(etat, modifier)] : []).map(([nom, valeur]) => {
+      const [ligne, intitule, cellule] = [creer("tr", "sous-reglage"), creer("th", "", nom), creer("td", "")];
+      intitule.scope = "row";
+      cellule.append(valeur);
+      ligne.append(intitule, cellule);
+      return ligne;
+    });
+    rangee.after(...rangees);
+  }
+  afficher();
+}
+// Texte réglé sur place : un clic remplace la valeur par son champ. Entrée l'enregistre, et Échap ou un clic ailleurs remet la valeur.
+function creerTexteReglable(service, nom, valeur, modifier) {
+  const bouton = creerBoutonReglage(service, nom, valeur, () => {
+    const formulaire = creer("form", "champ-direct");
+    const champ = creer("input", "");
+    Object.assign(champ, { value: valeur ?? "", ariaLabel: bouton.ariaLabel });
+    const enregistrer = creer("button", "bouton principal", "Enregistrer");
+    enregistrer.hidden = true;
+    champ.addEventListener("input", () => { enregistrer.hidden = champ.value.trim() === (valeur ?? ""); });
+    const fermer = () => {
+      formulaire.replaceWith(bouton);
+      bouton.focus();
+    };
+    champ.addEventListener("keydown", (evenement) => {
+      if (evenement.key !== "Escape") return;
+      evenement.preventDefault();
+      fermer();
+    });
+    formulaire.addEventListener("focusout", ({ relatedTarget }) => !formulaire.contains(relatedTarget) && enregistrer.hidden && formulaire.isConnected && formulaire.replaceWith(bouton));
+    formulaire.addEventListener("submit", (evenement) => {
+      evenement.preventDefault();
+      if (enregistrer.hidden) fermer();
+      else modifier(champ.value.trim());
+    });
+    formulaire.append(champ, enregistrer);
+    bouton.replaceWith(formulaire);
+    champ.focus();
+    champ.select();
+  });
+  bouton.lastElementChild.remove(); // le triangle annonce un menu
+  return bouton;
+}
+relierIntegration("onedrive", ({ adresse }, modifier) => [["Adresse Web", creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }))]]);
+relierIntegration("icloud");
+relierIntegration("things");
+relierIntegration("github", ({ compte, visibilite }, modifier) => [
+  ["Compte", creerTexteReglable("github", "Compte", compte, (saisie) => modifier({ compte: saisie }))],
+  ["Visibilité", creerBoutonReglage("github", "Visibilité", VISIBILITES[visibilite], (ancre) => ouvrirChoix(ancre, "Visibilité", listerVisibilites().map(({ valeur, titre }) => ({
+    contenu: [titre], actif: valeur === visibilite, choisir: () => modifier({ visibilite: valeur }),
+  }))))],
+]);
+
+async function afficherSauvegarde() {
+  const { emplacement, date } = await window.pont.lireSauvegarde();
+  activationSauvegarde.afficher();
+  emplacementSauvegarde.afficher(emplacement ?? "Aucun", emplacement ? undefined : "La sauvegarde automatique est désactivée");
+  trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : "Aucune sauvegarde";
+}
+
+// Dernière erreur de l'application sur cet ordinateur. Le détail est dans les fichiers du dossier.
+const emplacementErreurs = relierEmplacement("dossier-erreurs", () => [offrirOuverture(() => window.pont.ouvrirErreurs())]);
+async function afficherErreurs() {
+  const { dossier, derniere } = await window.pont.lireErreurs();
+  emplacementErreurs.afficher(dossier);
+  trouver("derniere-erreur").replaceChildren(...(derniere ? [creer("div", "", nommerMoment(derniere.date)), creer("div", "detail-erreur", derniere.texte)] : [AUCUNE]));
+}
+
+// Date et heure d'une erreur, ou de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui, 14 h 10 ».
+function nommerHeure(date) {
+  const moment = new Date(date);
+  return `${moment.getHours()} h ${String(moment.getMinutes()).padStart(2, "0")}`;
+}
+const nommerMoment = (date) => `${nommerDate(date)}, ${nommerHeure(date)}`;
+function nommerDate(date) {
+  const jour = nommerJour(date, new Date());
+  return `${jour[0].toUpperCase()}${jour.slice(1)}`;
+}
+
+const afficherAppareils = relierAppareils(nommerMoment);
+
+// Synchronisation : la page affiche un choix par domaine. Un choix ouvre une fenêtre qui en dit les conséquences : rien ne va sur le serveur avant que la personne confirme.
+// Un serveur plus ancien ne connaît pas ce choix : la section est alors absente.
+const PARTAGEE = "Partagée"; // une note qui a des participants est déjà sur le serveur
+const SIGNES = { journal: "journal", mandats: "mandats", contacts: "contacts", idees: "idees", ressources: "ressources" };
+const LIGNES = [["journal", "Journal"], ["projets", "Projets"], ["mandats", "Mandats"], ["ressources", "Ressources"], ["idees", "Idées"], ["contacts", "Contacts"], ["equipe", "Groupe"]];
+let synchronisation = {}; // { etat, date, acces, estProprietaire, notes, partagees }, voir principal.js
+let modifie; // choix que la personne n'a pas encore confirmé
+
+const estPartageDomaine = (domaine) => (synchronisation.acces?.[domaine] ?? INVISIBLE) !== INVISIBLE; // par le propriétaire
+// Les projets, les mandats et les notes de l'équipe sont sur le serveur. Un domaine que le propriétaire partage y est aussi, dès que la personne a confirmé : elle ne le retire plus.
+const estGere = (domaine) => ["projets", "mandats", "equipe"].includes(domaine) || (estPartageDomaine(domaine) && synchronisation.etat.choix?.[domaine] === true);
+// Un mandat créé avant le groupe est encore sur l'ordinateur. L'avis « Partager » l'envoie au serveur. Si le propriétaire ne partage pas ce domaine, il suit le premier choix confirmé.
+const lireChoix = () => ({ ...(modifie ?? synchronisation.etat.choix), ...(!estPartageDomaine("mandats") && { mandats: true }) });
+const decrireChoix = (choix) => (Array.isArray(choix) ? choix.toSorted().join() : choix ?? "");
+const estChange = (domaine) => decrireChoix(lireChoix()[domaine]) !== decrireChoix(synchronisation.etat.choix?.[domaine]);
+
+const retenirDomaine = (notes, domaine) => notes.filter(({ id, nom }) => trouverDomaine(id, nom) === domaine);
+// Notes d'un domaine, partagées comprises : [{ id, titre, estPartagee, choisie }].
+const listerNotes = (domaine) => [...retenirDomaine(synchronisation.notes, domaine), ...retenirDomaine(synchronisation.partagees, domaine).map((note) => ({ ...note, estPartagee: true }))]
+  .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }))
+  .map(({ id, nom, type, estPartagee = false }) => ({ id, titre: nommerTitreComplet({ nom, type }), estPartagee, choisie: estPartagee || estChoisie(lireChoix(), { id, nom }) }));
+const [SELECTIONNEES, TOUTES] = ["Sélectionnées", "Toutes"];
+const compter = (domaine) => listerNotes(domaine).filter(({ choisie }) => choisie).length;
+function nommerChoix(domaine) {
+  if (estGere(domaine) || lireChoix()[domaine] === true) return TOUTES;
+  const nombre = compter(domaine);
+  return nombre === 0 ? AUCUNE : `${SELECTIONNEES} (${nombre} sur ${listerNotes(domaine).length})`;
+}
+
+// Coche ou décoche des notes d'un domaine. Si toutes ses notes sont cochées, les prochaines le sont aussi, comme l'indique « Toutes ».
+// Une note choisie sur un autre ordinateur, et que celui-ci n'a pas encore reçue, demeure choisie.
+function cocher(domaine, ids, estCochee) {
+  const notes = listerNotes(domaine).filter(({ estPartagee }) => !estPartagee);
+  const actuel = lireChoix()[domaine];
+  const choisies = new Set(Array.isArray(actuel) ? actuel : notes.filter(({ choisie }) => choisie).map(({ id }) => id));
+  for (const id of ids) {
+    if (estCochee) choisies.add(id);
+    else choisies.delete(id);
+  }
+  modifie = { ...lireChoix(), [domaine]: notes.every(({ id }) => choisies.has(id)) ? true : [...choisies] };
+  afficherDomaines();
+}
+function choisirDomaine(ancre, domaine, choix) {
+  modifie = { ...lireChoix(), [domaine]: choix };
+  afficherDomaines();
+  confirmerDomaine(ancre, domaine);
+}
+
+const ouvrirDomaine = (ancre, domaine) => ouvrirSelecteur(ancre, {
+  titre: SELECTION,
+  libelle: `${SELECTION} : ${DOMAINES[domaine]}`,
+  champ: true,
+  recherche: "Filtrer les notes",
+  surFermeture: () => confirmerDomaine(ancre, domaine), // une seule fenêtre pour toutes les coches
+  basculerTout: (lignes, estCochee) => cocher(domaine, lignes.map(({ id }) => id), estCochee),
+  lister(saisie) {
+    const notes = listerNotes(domaine);
+    if (notes.length === 0) return [{ message: "Aucune note" }];
+    return [{
+      choix: notes.filter(({ titre }) => contientTexte(titre, saisie)).map(({ id, titre, estPartagee, choisie }) => ({
+        id, texte: titre, actif: choisie, inactif: estPartagee,
+        ...(estPartagee && { precision: PARTAGEE }),
+        choisir: () => cocher(domaine, [id], !choisie),
+      })),
+    }];
+  },
+});
+
+// Un seul menu par domaine. Une note partagée est déjà sur le serveur : « Aucune » ne la retire pas, et le menu le dit. Un domaine que le propriétaire vient de partager offre seulement « Toutes ».
+function listerValeurs(ancre, domaine) {
+  const actuel = nommerChoix(domaine);
+  const notes = listerNotes(domaine);
+  const estPartage = notes.some(({ estPartagee }) => estPartagee);
+  const estImpose = estPartageDomaine(domaine);
+  return [
+    { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur" : "Les notes demeurent sur cet appareil", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
+    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste" : "Aucune note dans ce domaine", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
+    { contenu: [TOUTES], precision: "Les notes actuelles et les prochaines", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
+  ];
+}
+
+// Les lignes sont créées une seule fois : le focus du clavier est conservé quand un choix change.
+function creerLigneDomaine([domaine, nom]) {
+  const ligne = creer("tr", "");
+  const titre = creer("th", "", nom);
+  titre.scope = "row";
+  const choisies = creer("span", "");
+  const bouton = creerValeurReglable(choisies);
+  bouton.setAttribute("aria-haspopup", "true");
+  bouton.addEventListener("click", () => { if (!estGere(domaine)) ouvrirChoix(bouton, `Notes : ${nom}`, listerValeurs(bouton, domaine)); });
+  const valeur = creer("td", "");
+  valeur.append(bouton);
+  ligne.append(titre, valeur);
+  function actualiser() {
+    const estFixe = estGere(domaine);
+    choisies.textContent = nommerChoix(domaine);
+    bouton.ariaLabel = `${choisies.textContent}, Notes : ${nom}`;
+    reglerMotif(bouton, estFixe ? (synchronisation.estProprietaire ? GERE_REGLAGES : GERE) : undefined);
+    bouton.disabled = !estFixe && estHorsLigne();
+  }
+  return { ligne, actualiser };
+}
+const lignes = LIGNES.map(creerLigneDomaine);
+trouver("domaines").append(...lignes.map(({ ligne }) => ligne));
+
+function afficherDomaines() {
+  if (!synchronisation.etat) return; // un serveur plus ancien
+  for (const { actualiser } of lignes) actualiser();
+}
+
+async function afficherSynchronisation() {
+  const precedent = JSON.stringify(synchronisation.etat?.choix);
+  synchronisation = await window.pont.lireSynchronisation();
+  if (JSON.stringify(synchronisation.etat?.choix) !== precedent) modifie = undefined; // choix confirmé ici, ou sur un autre ordinateur
+  const { etat, date } = synchronisation;
+  trouver("synchronisation").hidden = !etat;
+  if (!etat) return;
+  trouver("derniere-synchronisation").firstElementChild.textContent = date ? nommerMoment(date) : "Aucune synchronisation";
+  afficherDomaines();
+}
+
+// Ce que la personne accepte : les notes que le serveur conservera, et celles qu'il ne conservera plus. Annuler remet le choix précédent.
+function confirmerDomaine(ancre, domaine) {
+  const abandonner = () => {
+    modifie = undefined;
+    afficherDomaines();
+  };
+  if (!estChange(domaine)) return abandonner();
+  const [choix, precedent] = [lireChoix(), synchronisation.etat.choix];
+  const ajoutes = Object.keys(DOMAINES).filter((autre) => estChange(autre) && (autre === "mandats" ? listerNotes(autre).length > 0 : choix[autre] === true || choix[autre].length > 0)); // les mandats de l'équipe sont déjà sur le serveur
+  const retirees = synchronisation.notes.filter((note) => estChoisie(precedent, note) && !estChoisie(choix, note));
+  const enregistrer = async () => {
+    const refus = await window.pont.reglerSynchronisation({ choix, precedent });
+    if (!refus) modifie = undefined;
+    await afficherSynchronisation();
+    return refus;
+  };
+  if (ajoutes.length === 0 && retirees.length === 0) return enregistrer().then((refus) => { // rien n'est envoyé ni supprimé
+    if (refus) abandonner();
+    signalerCommande(refus);
+  });
+  const compterNotes = (nombre) => (nombre === 1 ? "1 note" : `${nombre} notes`);
+  const decrire = (autre, contenu) => ({ signe: SIGNES[autre], nom: `${DOMAINES[autre]} : ${contenu}` });
+  const estRetrait = ajoutes.length === 0;
+  ouvrirFormulaire({
+    ancre, titre: estRetrait ? "Retirer du serveur" : "Synchroniser avec le serveur", champs: [], bouton: estRetrait ? "Retirer" : "Synchroniser", danger: estRetrait, enregistrer, surAnnulation: abandonner,
+    objet: estRetrait ? [decrire(domaine, compterNotes(retirees.length))] : ajoutes.map((autre) => decrire(autre, choix[autre] === true ? "toutes les notes" : compterNotes(compter(autre)))),
+    effets: () => [
+      ...(retirees.length === 0 ? [] : [{ texte: estRetrait ? ["Elles demeureront sur vos ", fort("appareils"), "."] : ["Les notes retirées de la sélection seront supprimées du ", fort("serveur"), ", et demeureront sur vos ", fort("appareils"), "."] }]),
+    ],
+  });
+}
+
+// Activité : synchronisations et sauvegardes de cet appareil (voir activites.js), déroulées sous la rangée de la dernière. Une erreur a sa raison, et un menu pour la résoudre.
+const [APERCU, TITRES] = [5, 3]; // lignes affichées au départ, et titres affichés par ligne
+const accorder = (nombre, suite) => `${nombre} ${nombre > 1 ? "notes" : "note"} ${suite}${nombre > 1 ? "s" : ""}`;
+const RESULTATS = {
+  envoyees: (nombre) => `${accorder(nombre, "envoyée")} au serveur`,
+  recues: (nombre) => `${accorder(nombre, "reçue")} du serveur`,
+  "retirees-serveur": (nombre) => `${accorder(nombre, "supprimée")} du serveur`,
+  "retirees-appareil": (nombre) => `${accorder(nombre, "supprimée")} de cet appareil`,
+  archive: () => "Sauvegarde créée",
+  resolue: () => "Résolu",
+};
+const TYPES = {
+  synchronisation: {
+    suite: " Un nouvel essai aura lieu automatiquement.",
+    echec: (nombre) => (nombre > 0 ? accorder(nombre, "non synchronisée") : "Notes non synchronisées"),
+    resoudre: () => window.pont.reessayerSynchronisation(),
+  },
+  sauvegarde: {
+    suite: "",
+    echec: () => "Aucune sauvegarde créée",
+    resoudre: () => emplacementSauvegarde.bouton.click(),
+  },
+};
+
+const enumerer = (elements) => elements.slice(0, TITRES).join(", ") + (elements.length > TITRES ? ` et ${elements.length - TITRES} ${elements.length - TITRES > 1 ? "autres" : "autre"}` : "");
+const finirPhrase = (texte) => texte.replace(/\.?$/, ".");
+const decrireRaisons = (raisons, suite) => raisons.map(({ raison, elements }) => `${elements.length > 0 ? `${enumerer(elements)} : ` : ""}${finirPhrase(raison)}`).join(" ") + suite;
+
+function creerLigneActivite({ date, type, action, elements, raisons }) {
+  const { suite, echec, resoudre } = TYPES[type];
+  const estEchec = action === "echec";
+  const [ligne, moment, resultat] = [creer("tr", "activite"), creer("th", "", nommerMoment(date)), creer("td", "")];
+  moment.scope = "row";
+  if (estEchec) {
+    const texte = echec(elements.length);
+    const bouton = creerValeurReglable(texte, creerSigne("avertissement"));
+    bouton.ariaLabel = `${texte}, ${nommerMoment(date)}`;
+    bouton.ariaHasPopup = "true";
+    bouton.addEventListener("click", () => ouvrirChoix(bouton, texte, [{ contenu: [RESOUDRE], inactif: type === "synchronisation" && estHorsLigne(), choisir: resoudre }]));
+    resultat.append(bouton);
+  } else resultat.append(RESULTATS[action](elements.length));
+  const detail = raisons ? decrireRaisons(raisons, estEchec ? suite : "") : enumerer(elements);
+  if (detail) resultat.append(creer("div", "detail-activite", detail));
+  ligne.append(moment, resultat);
+  return ligne;
+}
+// Dernière erreur d'une fonction, si elle n'est pas résolue : elle est affichée quand l'activité est repliée.
+function afficherEchec(type, activites) {
+  const echec = activites.find(({ action }) => action === "echec");
+  const { length } = echec?.elements ?? [];
+  trouver(`echec-${type}`).replaceChildren(...(echec ? [length > 0 ? TYPES[type].echec(length) : echec.raisons[0].raison, creerSigne("avertissement")] : []));
+}
+function relierActivite(type) {
+  const bouton = trouver(`derniere-${type}`);
+  let activites = [];
+  let lignes = [];
+  let toutAfficher = false;
+  const deroulement = rendreDeroulant(bouton, afficherLignes);
+  function afficherLignes() {
+    const aFocus = lignes.some((ligne) => ligne.contains(document.activeElement));
+    for (const ligne of lignes) ligne.remove();
+    lignes = deroulement.estDeroule() ? activites.slice(0, toutAfficher ? undefined : APERCU).map(creerLigneActivite) : [];
+    if (lignes.length > 0 && lignes.length < activites.length) lignes.push(creerSuite());
+    bouton.closest("tr").after(...lignes);
+    afficherEchec(type, deroulement.estDeroule() ? [] : activites);
+    if (aFocus) bouton.focus(); // l'élément qui avait le focus a été remplacé
+  }
+  function creerSuite() {
+    const [ligne, valeur, suite] = [creer("tr", "activite"), creer("td", ""), creer("button", "suite", `Afficher les ${activites.length}`)];
+    suite.type = "button";
+    suite.addEventListener("click", () => {
+      toutAfficher = true;
+      afficherLignes();
+    });
+    valeur.append(suite);
+    ligne.append(creer("td", ""), valeur);
+    return ligne;
+  }
+  return {
+    derouler() {
+      deroulement.derouler(true);
+      afficherLignes();
+      bouton.scrollIntoView({ block: "center" });
+      bouton.focus({ preventScroll: true });
+    },
+    afficher(toutes) {
+      activites = toutes.filter((activite) => activite.type === type);
+      bouton.disabled = activites.length === 0; // rien à dérouler
+      afficherLignes();
+    },
+  };
+}
+const ACTIVITES = { synchronisation: relierActivite("synchronisation"), sauvegarde: relierActivite("sauvegarde") };
+async function afficherActivites() {
+  const activites = await window.pont.lireActivites();
+  for (const { afficher } of Object.values(ACTIVITES)) afficher(activites);
+}
+surCoupure(afficherActivites); // un nouvel essai demande le serveur
+
+afficherFil([{ titre: "Réglages" }]);
+await Promise.all([lireListe().then(afficherSynchronisation), window.pont.lireTheme().then(afficherApparence), afficherRaccourcis(), afficherSauvegarde(), afficherErreurs(), afficherActivites(), afficherAppareils()]); // la liste donne la pastille de la personne, le nom de l'équipe et l'état de la synchronisation
+chercher();
+trouver("contenu").hidden = false;
+ACTIVITES[new URLSearchParams(location.search).get("activite")]?.derouler(); // lien d'un avis d'erreur
+suivreServeur(() => lireListe().then(afficherSynchronisation)); // un autre ordinateur a pu changer le choix
+window.addEventListener("focus", afficherSauvegarde); // une autre fenêtre a pu la changer
+window.addEventListener("focus", afficherErreurs);
+window.addEventListener("focus", afficherAppareils); // un autre appareil vient peut-être d'être ajouté
+surCoupure(afficherAppareils);
+window.pont.surActivites(afficherActivites);
+window.pont.surSynchronisation(afficherErreurs); // un échec vient peut-être d'être noté
+window.pont.surCopies(lireListe);
+window.pont.surSynchronisation(afficherSynchronisation);
+surCoupure(afficherDomaines); // le serveur conserve le choix
+ecouterMenus(trouverMenu);
+window.pont.surActivites(afficherSauvegarde); // une archive vient peut-être d'être créée

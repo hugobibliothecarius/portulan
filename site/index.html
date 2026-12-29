@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <!-- Fichiers du site seulement. La page se connecte au serveur du groupe, dont l'adresse est dans le lien, et à GitHub pour trouver la dernière version. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+    <title>Portulan</title>
+    <link rel="stylesheet" href="invitation.css">
+    <script type="module" src="invitation.js"></script>
+  </head>
+  <body>
+    <main>
+      <picture>
+        <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+        <img src="logo-nom.svg" alt="Portulan">
+      </picture>
+      <header role="status">
+        <h1 id="titre"></h1>
+        <p id="message"></p>
+      </header>
+      <section id="installer" hidden>
+        <h2>1. Installer Portulan</h2>
+        <a id="macos" class="bouton" href="https://github.com/hugobibliothecarius/portulan/releases/latest">Télécharger pour macOS</a>
+        <a id="windows" class="bouton" href="https://github.com/hugobibliothecarius/portulan/releases/latest">Télécharger pour Windows</a>
+      </section>
+      <section id="joindre" hidden>
+        <h2 id="etape"></h2>
+        <a id="ouvrir" class="bouton">Ouvrir Portulan</a>
+        <button id="copier" class="bouton" type="button">Copier le lien</button>
+        <span id="copie" role="status"></span>
+      </section>
+    </main>
+  </body>
+</html>

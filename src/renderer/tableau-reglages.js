@@ -1,0 +1,97 @@
+// Tableau d'une page « Réglages » : une rangée par élément. Ce qui se règle est un bouton sans cadre, suivi d'un triangle : son fond apparaît au survol.
+import { creer } from "./commun.js";
+import { associerMenu, creerActions } from "./contexte.js";
+import { ouvrirChoix } from "./formulaire.js";
+import { reglerMotif } from "./infobulle.js";
+import { creerSigne } from "./pictogrammes.js";
+
+// contenu : la valeur, en textes ou en éléments. Vide, il reste le triangle seul, à côté d'un lien.
+export function creerValeurReglable(...contenu) {
+  const bouton = creer("button", "valeur-reglable");
+  bouton.type = "button";
+  bouton.append(...contenu.map((element) => (typeof element === "string" ? creer("span", "", element) : element)), creerSigne("triangle")); // le style reconnaît un triangle seul
+  return bouton;
+}
+
+// Case vide d'un tableau : un tiret gris guide l'œil jusqu'à la bonne colonne. Un lecteur d'écran dit le texte.
+export function creerAbsence(texte) {
+  const absence = creer("span", "", "");
+  const tiret = creer("span", "sans-droit", "—");
+  tiret.ariaHidden = "true";
+  absence.append(tiret, creer("span", "lecteur-ecran", texte));
+  return absence;
+}
+
+// titre : identifiant du titre de la section, qui nomme le tableau. colonnes : leurs noms. Sans colonnes, le tableau n'a pas d'entête.
+// rangees : [{ nom, contenu, cellules, lister, motif, commandes, retrait }], où nom est du texte, contenu les éléments affichés à la place du nom (facultatif), et cellules des textes ou des éléments.
+// lister(ancre) retourne les valeurs offertes (voir ouvrirChoix) : la dernière cellule est alors un bouton. motif, à la place de lister : voir reglerMotif.
+// commandes(ancre) retourne les actions sur l'élément au complet (voir ecouterMenus) : « ··· », au bout de la rangée, et le clic droit les offrent.
+// retrait(ancre) retourne la commande qui retire l'élément. Elle est la dernière ligne du menu des valeurs. Sans ce menu, elle est la dernière commande de « ··· ». Sans « ··· », le clic droit l'offre aussi.
+// menu : titre du menu des valeurs. vide : texte affiché sans aucune rangée. classe : style des colonnes.
+export function creerTableauReglages({ titre, colonnes, rangees, menu, vide, classe = "" }) {
+  const aActions = rangees.some(aMenuActions);
+  const table = creer("table", `reglages ${aActions ? "avec-actions" : ""} ${classe}`.replace(/ +/g, " ").trim());
+  table.setAttribute("aria-labelledby", titre);
+  if (colonnes) {
+    const entete = creer("tr", "");
+    entete.append(...colonnes.map((nom) => creer("th", "", nom)));
+    if (aActions) {
+      const colonne = creer("th", "");
+      colonne.append(creer("span", "lecteur-ecran", "Actions"));
+      entete.append(colonne);
+    }
+    for (const colonne of entete.cells) colonne.scope = "col";
+    table.createTHead().append(entete);
+  }
+  table.createTBody().append(...rangees.map((rangee) => creerRangee(rangee, menu, aActions)));
+  if (vide && rangees.length === 0) {
+    const cellule = table.tBodies[0].insertRow().insertCell();
+    cellule.className = "vide";
+    cellule.colSpan = colonnes.length;
+    cellule.textContent = vide;
+  }
+  return table;
+}
+
+const aMenuActions = ({ lister, commandes, retrait }) => Boolean(commandes || (retrait && !lister));
+
+// Les valeurs forment un groupe, nommé pour un lecteur d'écran, distinct de l'action qui le suit (W3C, « Menu and Menubar Pattern »).
+function ajouterRetrait([premiere, ...autres], menu, { titre, inactif, executer }) {
+  return [{ ...premiere, groupe: menu, sansTitre: true }, ...autres, { contenu: [titre], danger: true, inactif, choisir: executer }];
+}
+
+function creerRangee({ nom, contenu = [nom], cellules, lister, motif, commandes, retrait }, menu, aActions) {
+  const rangee = creer("tr", "");
+  const premiere = creer("th", "");
+  premiere.scope = "row";
+  premiere.append(...contenu);
+  const autres = cellules.map((element) => {
+    const cellule = creer("td", "");
+    cellule.append(element);
+    return cellule;
+  });
+  let ancre; // bouton qui ouvre la confirmation d'une commande choisie au clic droit
+  if (lister || motif) {
+    const valeur = cellules.at(-1);
+    const bouton = creerValeurReglable(valeur);
+    ancre = bouton;
+    reglerMotif(bouton, motif);
+    bouton.ariaLabel = `${valeur}, ${menu} : ${nom}`; // le texte affiché vient en premier
+    if (!motif) {
+      bouton.setAttribute("aria-haspopup", "true");
+      bouton.addEventListener("click", () => ouvrirChoix(bouton, menu, retrait ? ajouterRetrait(lister(bouton), menu, retrait(bouton)) : lister(bouton)));
+    }
+    autres.at(-1).replaceChildren(bouton);
+  }
+  rangee.append(premiere, ...autres);
+  if (aActions) {
+    const cellule = creer("td", "");
+    if (aMenuActions({ lister, commandes, retrait })) {
+      ancre = creerActions(nom);
+      cellule.append(ancre);
+    }
+    rangee.append(cellule);
+  }
+  if (commandes || retrait) associerMenu(rangee, () => ({ titre: nom, commandes: [...(commandes?.(ancre) ?? []), ...(retrait && !(lister && commandes) ? [retrait(ancre)] : [])] }));
+  return rangee;
+}

@@ -1,0 +1,6 @@
+/* Aperçu d'un onglet qui glisse : son titre, et ce qu'il deviendra. */
+html, body { height: 100%; overflow: hidden; background: none; }
+body { background: var(--fond-discret); display: grid; align-content: center; gap: 2px; padding: 0 var(--espace-m); border: 2px solid var(--texte); box-sizing: border-box; font: var(--legende); }
+.voile { justify-items: center; }
+#titre { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#legende { color: var(--texte-discret); }

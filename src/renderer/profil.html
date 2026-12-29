@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Profil</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="projet.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/profil.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <nav aria-label="Fil d'Ariane"><ol id="fil"></ol></nav>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div id="contenu" hidden>
+        <header class="entete">
+          <div class="identite">
+            <span id="vignette"></span>
+            <h1 id="titre"></h1>
+          </div>
+          <div id="commandes"><button id="modifier" type="button" hidden></button></div>
+          <div id="details">
+            <p id="role"></p>
+            <p id="renseignements"></p>
+            <p id="presentation"></p>
+          </div>
+        </header>
+        <div id="participations" class="sections"></div>
+      </div>
+      <section id="vide" class="page-vide" hidden>
+        <h2></h2>
+        <p></p>
+      </section>
+    </main>
+  </body>
+</html>

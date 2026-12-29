@@ -1,0 +1,29 @@
+# Dépendances installées par npm
+node_modules/
+
+# Fichiers assemblés par esbuild
+src/renderer/assemblage/
+
+# Lecteur de OneNote, compilé par Cargo
+lecteur-onenote/target/
+
+# Exécutables du serveur
+executables/
+
+# Installateurs de l'application
+installateurs/
+
+# Notes et données conservées par le serveur
+donnees/
+
+# Clés et identifiants
+.env
+
+# Journaux
+*.log
+
+# macOS
+.DS_Store
+
+# Page Web des invitations, assemblée par esbuild
+site/publication/

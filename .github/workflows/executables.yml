@@ -1,0 +1,150 @@
+# Crée et teste l'exécutable du serveur sur chaque système. Rien n'est publié : les fichiers se téléchargent au bas de la page de l'exécution.
+# Sans signature, le nom du fichier contient « non-signe ». Une version est toujours signée, sinon l'exécution échoue : voir publication.yml.
+# Linux n'a pas de signature de système : son exécutable a seulement l'attestation de GitHub.
+name: Exécutables du serveur
+
+on:
+  workflow_dispatch: # lancement à la main, dans l'onglet « Actions »
+    inputs:
+      signer:
+        description: Signer les exécutables
+        type: boolean
+        default: false
+  workflow_call: # lancement par publication.yml
+    inputs:
+      signer: { type: boolean, required: true }
+    secrets:
+      APPLE_CERTIFICAT: { required: true }
+      APPLE_CERTIFICAT_MOT_DE_PASSE: { required: true }
+      APPLE_CLE_API: { required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.nom }}, non signé
+    if: ${{ !inputs.signer }}
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 10
+    strategy: &systemes
+      fail-fast: false # l'échec d'un système n'arrête pas les autres
+      matrix:
+        include:
+          - { nom: Windows, systeme: windows-latest, executable: portulan-serveur.exe, suffixe: win-x64.exe }
+          - { nom: Mac, systeme: macos-26, executable: portulan-serveur, suffixe: mac-arm64 }
+          - { nom: Linux, systeme: ubuntu-latest, executable: portulan-serveur, suffixe: linux-x64 }
+    steps: &etapes
+      # Chaque action est désignée par son empreinte : son code ne peut pas changer.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+      - run: npm ci --ignore-scripts
+      - run: npm run executable
+
+      # Signature et notarisation d'Apple. Le certificat est placé dans un trousseau temporaire.
+      - name: Signer l'exécutable pour Mac
+        if: inputs.signer && runner.os == 'macOS'
+        env:
+          CERTIFICAT: ${{ secrets.APPLE_CERTIFICAT }}
+          MOT_DE_PASSE: ${{ secrets.APPLE_CERTIFICAT_MOT_DE_PASSE }}
+          CLE_API: ${{ secrets.APPLE_CLE_API }}
+          CLE_API_ID: ${{ vars.APPLE_CLE_API_ID }}
+          CLE_API_EMETTEUR: ${{ vars.APPLE_CLE_API_EMETTEUR }}
+          IDENTITE: ${{ vars.APPLE_IDENTITE }}
+        run: |
+          for nom in CERTIFICAT MOT_DE_PASSE CLE_API CLE_API_ID CLE_API_EMETTEUR IDENTITE; do
+            test -n "${!nom}" || { echo "::error::Signature impossible : $nom est vide. Une version non signée est refusée."; exit 1; }
+          done
+          dossier=$(mktemp -d)
+          trousseau="$dossier/signature.keychain-db"
+          trap 'security delete-keychain "$trousseau" || true; rm -rf "$dossier"' EXIT
+          (umask 077 && printf '%s' "$CERTIFICAT" | base64 --decode > "$dossier/certificat.p12" && printf '%s\n' "$CLE_API" > "$dossier/cle-api.p8")
+          cle_du_trousseau=$(uuidgen)
+          security create-keychain -p "$cle_du_trousseau" "$trousseau"
+          security set-keychain-settings "$trousseau" # ne se verrouille pas pendant la signature
+          security unlock-keychain -p "$cle_du_trousseau" "$trousseau"
+          security import "$dossier/certificat.p12" -k "$trousseau" -P "$MOT_DE_PASSE" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$cle_du_trousseau" "$trousseau" > /dev/null
+          security list-keychains -d user -s "$trousseau" login.keychain-db
+          codesign --force --timestamp --options runtime --entitlements installateur/droits-serveur.mac.plist --keychain "$trousseau" --sign "Developer ID Application: $IDENTITE" executables/portulan-serveur
+          ditto -c -k executables/portulan-serveur "$dossier/serveur.zip"
+          xcrun notarytool submit "$dossier/serveur.zip" --key "$dossier/cle-api.p8" --key-id "$CLE_API_ID" --issuer "$CLE_API_EMETTEUR" --wait --output-format json | tee "$dossier/reponse.json"
+          test "$(jq -r .status "$dossier/reponse.json")" = Accepted || { echo "::error::Apple a refusé la notarisation."; exit 1; }
+      # Un exécutable seul ne contient pas le billet de notarisation : macOS le demande à Apple.
+      - name: Vérifier la signature et la notarisation d'Apple
+        if: inputs.signer && runner.os == 'macOS'
+        run: codesign --verify --strict --verbose=2 --check-notarization -R=notarized executables/portulan-serveur
+
+      # Signature de Microsoft, avec le module qu'emploie electron-builder pour l'installateur.
+      - uses: Azure/login@d15488eb7f3005571fa6967c48811bf2fe576819 # v3.1.1
+        if: inputs.signer && runner.os == 'Windows'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Signer l'exécutable pour Windows
+        if: inputs.signer && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ADRESSE: ${{ vars.AZURE_SIGNATURE_ADRESSE }}
+          COMPTE: ${{ vars.AZURE_SIGNATURE_COMPTE }}
+          PROFIL: ${{ vars.AZURE_SIGNATURE_PROFIL }}
+          EDITEUR: ${{ vars.WINDOWS_EDITEUR }}
+        run: |
+          foreach ($nom in "ADRESSE", "COMPTE", "PROFIL", "EDITEUR") {
+            if (-not (Get-Item "env:$nom" -ErrorAction SilentlyContinue).Value) { Write-Output "::error::Signature impossible : $nom est vide. Une version non signée est refusée."; exit 1 }
+          }
+          $fichier = (Get-Item executables/portulan-serveur.exe).FullName
+          Install-Module -Name TrustedSigning -RequiredVersion 0.5.0 -Force -Repository PSGallery -Scope CurrentUser
+          Invoke-TrustedSigning -Endpoint $env:ADRESSE -CodeSigningAccountName $env:COMPTE -CertificateProfileName $env:PROFIL -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -Files $fichier
+          $signature = Get-AuthenticodeSignature $fichier
+          $nom = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo("SimpleName", $false) }
+          if ($signature.Status -ne "Valid" -or $nom -ne $env:EDITEUR -or -not $signature.TimeStamperCertificate) {
+            Write-Output "::error::Signature refusée ($($signature.Status), $nom)."
+            exit 1
+          }
+
+      # Les tests viennent après la signature : ils emploient le fichier qui sera publié.
+      - run: node --test tests/executable.js
+      # Installe le serveur comme service sur la machine de GitHub, puis le retire.
+      - if: runner.os != 'Windows'
+        run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
+
+      - name: Nommer le fichier
+        id: fichier
+        shell: bash
+        env:
+          DEBUT: ${{ inputs.signer && 'portulan-serveur' || 'portulan-serveur-non-signe' }}
+        run: |
+          nom="$DEBUT-$(node -p 'require("./package.json").version')-${{ matrix.suffixe }}"
+          mv "executables/${{ matrix.executable }}" "executables/$nom"
+          echo "chemin=executables/$nom" >> "$GITHUB_OUTPUT"
+      # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un répertoire public seulement, sauf avec Enterprise Cloud.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: inputs.signer && !github.event.repository.private
+        with:
+          subject-path: ${{ steps.fichier.outputs.chemin }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.fichier.outputs.chemin }}
+          archive: false # le fichier se télécharge tel quel, sans archive .zip
+          if-no-files-found: error
+          retention-days: 3 # ces fichiers occupent l'espace inclus du compte GitHub
+
+  # Les secrets et les identifiants sont dans l'environnement « signature » de GitHub, jamais dans le code.
+  version:
+    name: ${{ matrix.nom }}, signé
+    if: ${{ inputs.signer }}
+    runs-on: ${{ matrix.systeme }}
+    environment: signature
+    timeout-minutes: 60 # la notarisation d'Apple peut être longue
+    permissions:
+      contents: read
+      id-token: write # connexion à Microsoft et attestation
+      attestations: write
+    strategy: *systemes
+    steps: *etapes

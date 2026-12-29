@@ -1,0 +1,40 @@
+/* Barre des onglets, à la place de la barre de titre. Sa hauteur, 46 px à l'écran, et celle du filet, 6 px, sont aussi dans disposition-onglets.js : ici, elles sont divisées par l'agrandissement. */
+html, body { height: 40.25px; overflow: hidden; }
+body { display: flex; align-items: center; background: var(--fond-discret); font: var(--legende); user-select: none; app-region: drag; } /* le reste de la barre déplace la fenêtre */
+button { app-region: no-drag; }
+#moities { display: flex; min-width: 0; }
+
+/* Les boutons du système occupent un coin de la barre : à gauche sur macOS, à droite ailleurs. */
+.moitie { display: flex; align-items: center; flex: none; gap: var(--espace-xs); padding: 0 var(--espace-s); box-sizing: border-box; }
+.moitie:first-child { padding-left: calc(env(titlebar-area-x, 0px) + var(--espace-s)); }
+.moitie:last-child { padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 40px); } /* 40 px : une place libre pour déplacer la fenêtre */
+.moitie + .moitie { margin-left: 5.25px; }
+/* Filet entre les deux moitiés, sur toute la hauteur de la fenêtre : un trait de 1 px dans une zone à saisir de 5,25 px, comme le composant PageLayout de Primer. Cette largeur est aussi dans disposition-onglets.js. */
+.filet { position: fixed; top: 0; bottom: 0; width: 5.25px; background: linear-gradient(var(--fond-discret) 40.25px, var(--fond) 40.25px); cursor: col-resize; touch-action: none; app-region: no-drag; }
+.filet::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bordure-forte), var(--bordure-forte)) center / 1px 100% no-repeat; }
+.filet:is(:hover, .saisi)::before { background-color: var(--fond-survol); }
+.filet:focus-visible { outline-offset: -2px; }
+.menu { position: absolute; left: 6px; }
+.menu ~ #moities .moitie:first-child { padding-left: 40px; }
+
+.liste-onglets { display: flex; align-items: end; align-self: end; min-width: 0; height: 34px; overflow-x: auto; scrollbar-width: none; }
+.onglet { position: relative; display: flex; align-items: center; width: 200px; min-width: 72px; height: 100%; border: 1px solid transparent; border-bottom: 0; border-radius: var(--arrondi) var(--arrondi) 0 0; box-sizing: border-box; }
+.onglet > [role="tab"] { flex: 1; min-width: 0; height: 100%; padding: 0 0 0 var(--espace-m); border: 0; background: none; color: var(--texte-discret); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.onglet > [role="tab"]:focus-visible { outline-offset: -2px; border-radius: var(--arrondi); }
+.onglet.affiche { border-color: var(--bordure-discrete); background: var(--fond); }
+.onglet.affiche > [role="tab"] { color: var(--texte); }
+.active .onglet.affiche > [role="tab"] { font-weight: var(--gras); }
+.onglet:not(.affiche):hover { background: var(--fond-survol); }
+
+.onglet.glisse { opacity: 0.5; }
+/* Place où l'onglet glissé sera déposé */
+:is(.depot-avant, .depot-apres)::before { content: ""; position: absolute; z-index: 1; top: 4px; bottom: 4px; left: -1px; width: 2px; border-radius: 1px; background: var(--texte); }
+.depot-apres::before { left: auto; right: -1px; }
+
+:is(.fermer, .bouton-barre) { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.fermer { width: 20px; height: 20px; margin: 0 6px; opacity: 0; }
+:is(.onglet:hover, .affiche) > .fermer, .fermer:focus-visible { opacity: 1; }
+.bouton-barre { width: 28px; height: 28px; }
+:is(.fermer, .bouton-barre):is(:hover, :focus-visible) { background: var(--fond-survol); }
+:is(.fermer, .bouton-barre):active { background: var(--fond-enfonce); }
+:is(.fermer, .bouton-barre) .pictogramme { margin: 0; }

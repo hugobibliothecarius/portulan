@@ -1,0 +1,99 @@
+// Appareils d'un membre : chacun a son jeton. Un appareil perdu est retiré seul, et les autres demeurent liés.
+// appareils.json contient { appareils: { empreinte: { personne, nom, connexion, estNomme, retire } }, codes: { personne: { code, expire, remplace } } }.
+// empreinte : celle du jeton de l'appareil. connexion : date de la dernière. estNomme : la personne a choisi le nom, que l'appareil ne remplace plus. retire : son jeton est refusé.
+// Le premier appareil d'un membre a le jeton d'acces.json ou de membres.json. Il est inscrit ici à sa première connexion.
+// codes : partie secrète du lien qui ajoute un appareil. Un seul par personne, valide 15 minutes, à usage unique.
+import { randomBytes } from "node:crypto";
+import { calculerEmpreinte, lireAppareils, lireRegistre } from "./acces.js";
+import { remplacerFichier } from "./conservation.js";
+import { corrigerNom } from "./equipe.js";
+import { situerRegistre } from "./fichiers-serveur.js";
+
+const DUREE = 15 * 60_000;
+const DELAI = 10 * 60_000; // la date de la dernière connexion est exacte à 10 minutes près : le fichier n'est pas écrit à chaque demande
+const LONGUEUR = 100; // nombre maximal de caractères d'un nom
+const PERIME = "Ce lien n'est plus valide. Ajoutez de nouveau l'appareil.";
+
+const conserver = (donnees, contenu) => remplacerFichier(situerRegistre(donnees, "appareils"), `${JSON.stringify(contenu, null, 2)}\n`);
+const conserverAppareil = (donnees, empreinte, appareil) => {
+  const contenu = lireAppareils(donnees);
+  conserver(donnees, { ...contenu, appareils: { ...contenu.appareils, [empreinte]: appareil } });
+};
+const nommer = (empreinte) => empreinte.slice(0, 16); // identifiant donné à l'application
+const estExpire = ({ expire }, maintenant) => Date.parse(expire) <= maintenant;
+const corriger = (nom) => corrigerNom(nom).slice(0, LONGUEUR);
+
+// Retourne { code, expire }. Un nouveau lien remplace le précédent.
+// remplace : vrai pour un appareil qui remplace tous ceux de la personne.
+export function creerCodeAppareil(donnees, personne, maintenant = Date.now(), remplace = false) {
+  const contenu = lireAppareils(donnees);
+  const code = { code: randomBytes(16).toString("base64url"), expire: new Date(maintenant + DUREE).toISOString() };
+  conserver(donnees, { ...contenu, codes: { ...contenu.codes, [personne]: { ...code, ...(remplace && { remplace }) } } });
+  return code;
+}
+
+// Retourne { personne, expire, estExpire }, ou undefined si le code est inconnu.
+export function lireCodeAppareil(donnees, code, maintenant = Date.now()) {
+  const [personne, lien] = Object.entries(lireAppareils(donnees).codes).find(([, autre]) => autre.code === code) ?? [];
+  return lien && { personne, expire: lien.expire, estExpire: estExpire(lien, maintenant), ...(lien.remplace && { remplace: true }) };
+}
+
+// Inscrit un appareil, avec le jeton qu'il a créé. Retourne l'identifiant de la personne.
+export function ajouterAppareil(donnees, { code, nom, jeton }, maintenant = Date.now()) {
+  const lien = lireCodeAppareil(donnees, code, maintenant);
+  if (!lien || lien.estExpire) throw new Error(PERIME);
+  if (lien.remplace) {
+    remplacerAppareils(donnees, lien.personne, { nom, jeton }, maintenant);
+    return lien.personne;
+  }
+  const { appareils, codes: { [lien.personne]: _, ...codes } } = lireAppareils(donnees);
+  conserver(donnees, { appareils: { ...appareils, [calculerEmpreinte(jeton)]: { personne: lien.personne, nom: corriger(nom), connexion: new Date(maintenant).toISOString() } }, codes });
+  return lien.personne;
+}
+
+// Inscrit un appareil à la place de tous ceux de la personne, qui les a perdus : leur jeton est refusé, comme celui de son lien en attente.
+export function remplacerAppareils(donnees, personne, { nom, jeton }, maintenant = Date.now()) {
+  const { appareils, codes: { [personne]: _, ...codes } } = lireAppareils(donnees);
+  const connexion = new Date(maintenant).toISOString();
+  const premier = lireRegistre(donnees).personnes[personne].empreinte; // celui d'acces.json ou de membres.json n'est peut-être pas encore dans la liste
+  const anciens = Object.entries({ [premier]: { personne, nom: "", connexion }, ...appareils }).filter(([, appareil]) => appareil.personne === personne);
+  conserver(donnees, { appareils: { ...appareils, ...Object.fromEntries(anciens.map(([empreinte, appareil]) => [empreinte, { ...appareil, retire: true }])), [calculerEmpreinte(jeton)]: { personne, nom: corriger(nom), connexion } }, codes });
+}
+
+// nom : celui que l'appareil donne à chaque demande de la liste.
+export function noterConnexion(donnees, personne, jeton, nom, maintenant = Date.now()) {
+  const empreinte = calculerEmpreinte(jeton);
+  const connu = lireAppareils(donnees).appareils[empreinte];
+  const nomActuel = connu?.estNomme ? connu.nom : corriger(nom);
+  if (connu?.nom === nomActuel && maintenant - Date.parse(connu.connexion) < DELAI) return;
+  conserverAppareil(donnees, empreinte, { ...connu, personne, nom: nomActuel, connexion: new Date(maintenant).toISOString() });
+}
+
+// Appareils liés à la personne : [{ id, nom, connexion, estActuel }], dans l'ordre alphabétique après celui qui fait la demande.
+export function listerAppareils(donnees, personne, jeton) {
+  const actuelle = calculerEmpreinte(jeton);
+  return Object.entries(lireAppareils(donnees).appareils)
+    .filter(([, appareil]) => appareil.personne === personne && !appareil.retire)
+    .map(([empreinte, { nom, connexion }]) => ({ id: nommer(empreinte), nom, connexion, estActuel: empreinte === actuelle }))
+    .sort((a, b) => b.estActuel - a.estActuel || a.nom.localeCompare(b.nom, "fr", { numeric: true }));
+}
+
+function trouver(donnees, personne, id) {
+  const trouve = Object.entries(lireAppareils(donnees).appareils).find(([empreinte, appareil]) => nommer(empreinte) === id && appareil.personne === personne && !appareil.retire);
+  if (!trouve) throw new Error("Cet appareil n'est plus lié à votre profil.");
+  return trouve;
+}
+
+export function nommerAppareil(donnees, personne, { id, nom }) {
+  const [empreinte, appareil] = trouver(donnees, personne, id);
+  const nomCorrige = corriger(nom);
+  if (nomCorrige === "") throw new Error("Le nom est vide.");
+  conserverAppareil(donnees, empreinte, { ...appareil, nom: nomCorrige, estNomme: true });
+}
+
+// jeton : celui de l'appareil qui fait la demande. Il ne se retire pas de cette façon : la personne perdrait l'accès au groupe.
+export function retirerAppareil(donnees, personne, { id }, jeton) {
+  const [empreinte, appareil] = trouver(donnees, personne, id);
+  if (empreinte === calculerEmpreinte(jeton)) throw new Error("Retirez cet appareil à partir d'un autre.");
+  conserverAppareil(donnees, empreinte, { ...appareil, retire: true });
+}

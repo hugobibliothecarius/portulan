@@ -1,0 +1,649 @@
+// Notes hors projet : elles sont sur l'ordinateur, et n'ont pas de document partagé sur le serveur.
+// Leur fichier est dans un dossier par sorte, par exemple « Journal/Rencontre du comité.md » (voir dossiers.js). Dans l'application, leur chemin commence par « Hors projets ».
+// La personne peut les synchroniser entre ses ordinateurs : voir synchronisation.js.
+// Forme de locales.json : { notes: { identifiant: "Journal/nom" }, fusions: { identifiant: identifiant de la note conservée },
+// suppressions: { identifiant: { nom: "Journal/nom", date } }, partages: { identifiant: "projet" ou "projet/identifiant" } }.
+// Une note supprimée est dans le dossier « corbeille » des fichiers internes pendant le délai de restauration, puis dans la corbeille de l'ordinateur.
+// Une version antérieure l'y plaçait immédiatement, et conservait seulement son nom : "Journal/nom".
+// Une note supprimée définitivement a la forme { nom, effacee: true }.
+// partages : mandats envoyés à l'équipe, et ressources placées dans un projet, avec l'identifiant de leur note. Le serveur les conserve ensuite.
+// Ce registre est distinct de noms.json : copies.js y retire de l'ordinateur toute note que le serveur ne connaît pas.
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { remplacerFichier } from "../server/conservation.js";
+import { reunir } from "../server/fusions.js";
+import { corrigerLiens, lireDossier, retirerLiens } from "../shared/renommage.js";
+import { estDate, lireSuivi } from "../shared/suivi.js";
+import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, separerNoms, TYPES_CONTACT } from "../shared/contacts-liste.js";
+import { CONTACTS, ESPACE, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, SORTES } from "../shared/espace.js";
+import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
+import { ETATS_IDEE } from "../shared/idees-liste.js";
+import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
+import { deplacerLiens } from "../shared/liens-deplaces.js";
+import { ecrireNiveau, trouverType } from "../shared/niveaux.js";
+import { composerMandat, composerNote, composerRessource, modifierListe, modifierPropriete, reporterRessource } from "../shared/modification.js";
+import { trouverSection } from "../shared/note.js";
+import { choisirTitre, estCheminValide, numeroter, simplifier, verifierNouveauNom } from "../shared/notes.js";
+import { aRessources } from "../shared/ressources-liste.js";
+import { estDansDelai, estPerimee } from "../shared/suppressions-liste.js";
+import { decrireTitre, nommerTitreComplet, TYPES } from "../shared/types.js";
+
+const finDe = (nom) => nom.slice(lireDossier(nom).length);
+const lireJour = (date) => date.toLocaleDateString("sv-SE"); // AAAA-MM-JJ, à l'heure locale
+
+// dossiers : fichiers .md de la personne (voir dossiers.js). bases : dossier des fichiers internes de la personne (voir fichiers-internes.js).
+// jeter(chemin) : place un fichier dans la corbeille de l'ordinateur.
+// lireVisibilite() : niveau des nouvelles notes de chaque type, choisi dans l'équipe. undefined si l'équipe n'est pas connue.
+export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => undefined }) {
+  const chemin = situerRegistre(bases, "locales");
+  const { notes, fusions, suppressions, partages, vierges } = lireRegistre();
+  const lues = new Map(); // propriétés de chaque fichier, relues seulement quand il change
+
+  // Un registre absent ou abîmé est vide : les notes sont retrouvées d'après leurs fichiers.
+  function lireRegistre() {
+    try {
+      const { notes = {}, fusions = {}, suppressions = {}, partages = {}, vierges = {} } = JSON.parse(readFileSync(chemin, "utf8"));
+      const dater = ([id, suppression]) => [id, typeof suppression === "string" ? { nom: suppression } : suppression]; // forme de la version antérieure
+      return { notes, fusions, suppressions: Object.fromEntries(Object.entries(suppressions).map(dater)), partages, vierges };
+    } catch {
+      return { notes: {}, fusions: {}, suppressions: {}, partages: {}, vierges: {} };
+    }
+  }
+  const conserver = () => remplacerFichier(chemin, JSON.stringify({ notes, fusions, suppressions, partages, vierges }, null, 2));
+  const cheminTexte = (nom) => dossiers.situer(`${ESPACE}/${nom}`);
+  // Écrit le texte d'une note. Ses liens désignent les dossiers de l'ordinateur.
+  const deposer = (nom, texte) => dossiers.ecrire(`${ESPACE}/${nom}`, texte);
+  const cheminBase = (nom) => situerVersion(bases, `${ESPACE}/${nom}`);
+
+  const listerNoms = (sorte) => dossiers.lister(sorte).filter((nom) => estCheminValide(`${ESPACE}/${nom}`));
+
+  function lireNote(nom, fichier = cheminTexte(nom)) {
+    const { mtimeMs, size, mtime } = statSync(fichier);
+    const connue = lues.get(fichier);
+    if (connue?.mtimeMs === mtimeMs && connue.size === size) return connue.proprietes;
+    const { type = "", date, creation, etat = "", motsCles = [], projets = [], participants, formateurs, organisateurs, contact, categorie, mandats, visibilite, archive } = lireSuivi(readFileSync(fichier, "utf8").replaceAll("\r\n", "\n"));
+    const titre = finDe(nom);
+    const debut = titre.slice(0, 10);
+    const proprietes = {
+      type, etat, motsCles, projets, ...(participants && { participants }), ...(formateurs && { formateurs }), ...(organisateurs && { organisateurs }), ...(contact && { contact }), ...(categorie && { categorie }), ...(mandats && { mandats }), ...(visibilite && { visibilite }), ...(archive && { archive }),
+      date: decrireTitre({ nom, type }).precision ? titre : date ?? creation ?? (estDate(debut) ? debut : lireJour(mtime)), // date écrite dans la note, puis dans son nom. Celle d'une note du jour est toujours son nom
+      modification: { date: mtime.toISOString() },
+    };
+    lues.set(fichier, { mtimeMs, size, proprietes });
+    return proprietes;
+  }
+
+  // Un fichier ajouté dans le dossier par un autre logiciel reçoit aussi un identifiant.
+  function lister() {
+    const connus = new Map(Object.entries(notes).map(([id, nom]) => [simplifier(nom), id]));
+    let change = false;
+    const liste = SORTES.flatMap(listerNoms).flatMap((nom) => {
+      let id = connus.get(simplifier(nom));
+      if (!id) {
+        id = randomUUID();
+        change = true;
+      }
+      if (notes[id] !== nom) {
+        notes[id] = nom;
+        change = true;
+      }
+      try {
+        return [{ id, nom, nouveau: false, ...lireNote(nom) }];
+      } catch (erreur) {
+        console.error(`Note « ${nom} » illisible :`, erreur.message);
+        return []; // retiré ou illisible : les autres notes restent dans la liste
+      }
+    });
+    if (change) conserver();
+    return liste;
+  }
+
+  const lireNomNote = (id) => (Object.hasOwn(notes, id) && existsSync(cheminTexte(notes[id])) ? notes[id] : undefined);
+  // Fichier d'une note, supprimée ou non, ou celui des ressources non associées.
+  const trouverFichier = (id) => (lireChemin(id) === undefined ? cheminSupprimee(id) : cheminTexte(lireChemin(id)));
+  const lireChemin = (id) => (id === NON_ASSOCIEES ? id : Object.hasOwn(notes, id) ? notes[id] : undefined); // undefined pour une note supprimée, dont le fichier est ailleurs
+  const lireTexte = (id) => {
+    const nom = lireChemin(id);
+    const texte = nom === undefined ? readFileSync(cheminSupprimee(id), "utf8") : dossiers.lire(`${ESPACE}/${nom}`);
+    if (texte === null && id !== NON_ASSOCIEES) throw new Error("Fichier absent");
+    return (texte ?? "").replaceAll("\r\n", "\n");
+  };
+  // Enregistre le texte d'une note, ou du fichier des ressources non associées, modifié à partir d'une autre page.
+  // conserverDate : vrai pour un changement que la personne n'a pas écrit, comme un partage. La note demeure à sa place dans les listes.
+  function ecrireTexte(id, texte, { conserverDate = false } = {}) {
+    const fichier = trouverFichier(id);
+    const date = conserverDate && statSync(fichier).mtime;
+    if (lireChemin(id) === undefined) remplacerFichier(fichier, texte);
+    else deposer(lireChemin(id), texte);
+    if (date) utimesSync(fichier, date, date);
+  }
+  const trouver = (nom) => lister().find((note) => simplifier(note.nom) === simplifier(nom))?.id;
+
+  // Note qui a reçu le texte d'une note fusionnée, même après plusieurs fusions.
+  function suivreFusions(id) {
+    let actuelle = id;
+    while (Object.hasOwn(fusions, actuelle)) actuelle = fusions[actuelle];
+    return actuelle;
+  }
+
+  // La nouvelle note a l'accès choisi dans l'équipe pour son type. Un accès plus ouvert, choisi ensuite, attend la confirmation de la personne.
+  function inscrireVisibilite(nom, texte) {
+    const type = trouverType(lireSorte(nom));
+    const niveau = type && ecrireNiveau(type, lireVisibilite()?.[type]);
+    return niveau ? modifierPropriete(texte, "visibilite", niveau) ?? texte : texte;
+  }
+  function ajouter(nom, texte) {
+    const id = randomUUID();
+    deposer(nom, inscrireVisibilite(nom, texte));
+    inscrire(id, nom);
+    return id;
+  }
+  // Une ancienne note du même nom, retirée du dossier, cède son nom.
+  function inscrire(id, nom) {
+    rmSync(cheminBase(nom), { force: true }); // version commune d'une note disparue
+    for (const [autre, ancien] of Object.entries(notes)) if (simplifier(ancien) === simplifier(nom)) delete notes[autre];
+    notes[id] = nom;
+    conserver();
+  }
+
+  // --- Pages de OneNote à préparer (voir onenote.js). Leur dossier n'est pas celui d'une sorte : aucune liste ne les montre, et le serveur ne les reçoit pas. ---
+
+  // domaine : sous-dossier de la page. Un titre déjà pris reçoit un numéro.
+  const nommerLibre = (dossier, titre) => {
+    const pris = listerNoms(dossier).map(finDe);
+    return `${dossier}/${pris.some((autre) => simplifier(autre) === simplifier(titre)) ? numeroter(titre, pris) : titre}`;
+  };
+  const ajouterAttente = (domaine, titre, texte) => ajouter(nommerLibre(`${IMPORTATION}/${domaine}`, titre), texte);
+  const estEnAttente = (id) => lireNomNote(id)?.startsWith(`${IMPORTATION}/`) ?? false;
+  // Retourne la forme d'une note de la liste, où le nom commence par le domaine, ou undefined.
+  function lireAttente(id) {
+    if (!estEnAttente(id)) return undefined;
+    try {
+      return { id, nom: notes[id].slice(IMPORTATION.length + 1), nouveau: false, ...lireNote(notes[id]) };
+    } catch (erreur) {
+      console.error(`Page « ${notes[id]} » illisible :`, erreur.message);
+      return undefined;
+    }
+  }
+  // Place une page à préparer dans un autre domaine ou, si estPrete est vrai, parmi les notes du domaine. calculer(texte) : retourne son nouveau texte, ou null si ses propriétés sont illisibles.
+  // titre : celui de la page par défaut. deplacer : voir renommer. Retourne un message, ou une chaîne vide.
+  function placerAttente(id, domaine, { estPrete = false, calculer = (texte) => texte, titre = finDe(notes[id]) }, deplacer) {
+    const ancien = notes[id];
+    const texte = calculer(lireTexte(id));
+    if (texte === null) return "Les métadonnées de cette page sont à corriger en mode source";
+    const dossier = estPrete ? domaine : `${IMPORTATION}/${domaine}`;
+    const nom = ancien === `${dossier}/${titre}` ? ancien : nommerLibre(dossier, titre);
+    deplacer(`${ESPACE}/${nom}`, () => {
+      deposer(ancien, estPrete ? inscrireVisibilite(nom, texte) : texte);
+      if (nom === ancien) return;
+      dossiers.deplacer(`${ESPACE}/${ancien}`, `${ESPACE}/${nom}`);
+      rmSync(cheminBase(nom), { force: true }); // version commune d'une note disparue
+      if (existsSync(cheminBase(ancien))) {
+        mkdirSync(dirname(cheminBase(nom)), { recursive: true });
+        renameSync(cheminBase(ancien), cheminBase(nom));
+      }
+      notes[id] = nom;
+      conserver();
+    });
+    return "";
+  }
+  // Retire une page qui n'attend plus. remplacante : note qui a reçu son texte. Sans elle, la page n'était pas modifiée : OneNote la contient encore.
+  function retirerAttente(id, remplacante) {
+    if (!estEnAttente(id)) return;
+    rmSync(cheminTexte(notes[id]), { force: true });
+    rmSync(cheminBase(notes[id]), { force: true });
+    delete notes[id];
+    if (remplacante) fusions[id] = remplacante;
+    conserver();
+  }
+
+  // Écrit une note importée, sous l'identifiant choisi par l'importation (voir obsidian.js). Le titre est déjà vérifié. estPrivee : la note ne reçoit pas l'accès choisi pour son type. date : dernière modification dans l'autre logiciel. Retourne le texte écrit, qui contient l'accès de la note.
+  function importer(id, nom, texte, date, estPrivee = false) {
+    const complet = estPrivee ? texte : inscrireVisibilite(nom, texte);
+    recevoir(id, nom, complet, date);
+    return complet;
+  }
+  // Écrit une note reçue d'un autre ordinateur de la personne, sous le même identifiant. date : celle de sa dernière modification, que le fichier conserve.
+  function recevoir(id, nom, texte, date) {
+    if (id !== NON_ASSOCIEES && !lireNomNote(id)) {
+      rmSync(cheminBase(nom), { force: true }); // version commune d'une note disparue
+      for (const registre of [suppressions, fusions, partages]) delete registre[id];
+      rmSync(dossierSupprimee(id), { recursive: true, force: true }); // restaurée sur l'autre ordinateur
+      notes[id] = nom;
+      conserver();
+    }
+    ecrireTexte(id, texte);
+    if (date) utimesSync(cheminTexte(id === NON_ASSOCIEES ? id : notes[id]), new Date(), new Date(date));
+  }
+  // La note de cet ordinateur est la même que celle d'un autre, par exemple la note du jour : elle reçoit son identifiant.
+  function adopter(ancien, id) {
+    notes[id] = notes[ancien];
+    delete notes[ancien];
+    fusions[ancien] = id;
+    delete vierges[ancien];
+    conserver();
+  }
+  const lireModification = (id) => statSync(cheminTexte(id === NON_ASSOCIEES ? id : notes[id]), { throwIfNoEntry: false })?.mtime.toISOString();
+  // Vrai si la personne a supprimé, fusionné ou partagé la note dans Portulan. Un fichier seulement absent du dossier n'est pas une suppression.
+  const estRetiree = (id) => [suppressions, fusions, partages].some((registre) => Object.hasOwn(registre, id));
+
+  // entete : autres propriétés du formulaire (voir composerNote).
+  // Un titre de Journal déjà pris reçoit la date de la note, puis un numéro. Retourne { id }, ou { erreur }.
+  function creer({ titre, type, date, entete }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!Object.hasOwn(TYPES, type)) return { erreur: "Ce type de note n'existe pas" };
+    const demande = titre.normalize("NFC");
+    const erreur = verifierNouveauNom(demande, []);
+    if (erreur) return { erreur };
+    const nom = choisirTitre(demande, date, listerNoms(JOURNAL).map(finDe));
+    return { id: ajouter(`${JOURNAL}/${nom}`, composerNote({ type: TYPES[type], date, entete })) };
+  }
+
+  // Un mandat classe des projets. Deux mandats ne peuvent pas avoir le même nom. Retourne { id }, ou { erreur }.
+  function creerMandat({ nom, date, etat }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    const demande = nom.normalize("NFC");
+    const erreur = verifierNouveauNom(demande, listerNoms(MANDATS).map(finDe));
+    if (erreur) return { erreur };
+    return { id: ajouter(`${MANDATS}/${demande}`, composerMandat({ date, etat })) };
+  }
+
+  // Contact : une personne, dont le titre est « Prénom Nom », ou une organisation. demande : { genre, prenom, nom, date } et les
+  // renseignements de la fiche. Une propriété vide n'est pas écrite. Retourne { id }, ou { erreur }.
+  // connus : noms qui ont déjà une fiche sur le serveur.
+  // Pour une organisation, personnes : noms à y inscrire. Une personne sans fiche en reçoit une, et l'organisation est écrite dans la fiche de chaque personne.
+  function creerContact({ genre, date, personnes = [], connus = [], ...demande }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!Object.hasOwn(TYPES_CONTACT, genre)) return { erreur: "Ce type de contact n'existe pas" };
+    const noms = genre === PERSONNE ? ["prenom", "nom"] : ["nom"];
+    const titre = noms.map((nom) => demande[nom]).filter(Boolean).join(" ").normalize("NFC");
+    const erreur = verifierNouveauNom(titre, [...listerNoms(CONTACTS).map(finDe), ...connus], "nom");
+    if (erreur) return { erreur };
+    const proprietes = [["type", TYPES_CONTACT[genre]], ...(genre === PERSONNE ? noms : []).map((nom) => [nom, demande[nom]]),
+      ...PROPRIETES_CONTACT[genre].map((nom) => [nom, demande[nom]]), ["creation", date]];
+    const texte = proprietes.filter(([, valeur]) => valeur).reduce((resultat, [nom, valeur]) => (nom === "responsables" ? modifierListe(resultat, nom, valeur.split("\n")) : modifierPropriete(resultat, nom, valeur)), "");
+    const id = ajouter(`${CONTACTS}/${titre}`, texte);
+    for (const personne of genre === ORGANISATION ? personnes.filter((nom) => !connus.some((connu) => simplifier(connu) === simplifier(nom))) : []) inscrireOrganisation(personne, titre, date);
+    return { id };
+  }
+  function inscrireOrganisation(personne, organisation, date) {
+    const fiche = lister().find(({ nom }) => lireSorte(nom) === CONTACTS && simplifier(finDe(nom)) === simplifier(personne));
+    if (!fiche) {
+      creerContact({ genre: PERSONNE, ...separerNom(personne), organisation, date }); // un nom qui ne peut pas être celui d'un fichier n'a pas de fiche
+      return;
+    }
+    const texte = modifierPropriete(lireTexte(fiche.id), "organisation", organisation);
+    if (texte !== null) ecrireTexte(fiche.id, texte);
+  }
+
+  // Idée : son texte est la description de la demande. Deux idées ne peuvent pas avoir le même nom. Une propriété vide n'est pas écrite.
+  // demande : { titre, etat, categorie, description, date }. Retourne { id }, ou { erreur }.
+  function creerIdee({ titre, etat, categorie, description = "", date }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!ETATS_IDEE.includes(etat)) return { erreur: "Cet état d'une idée n'existe pas" };
+    const demande = titre.normalize("NFC");
+    const erreur = verifierNouveauNom(demande, listerNoms(IDEES).map(finDe));
+    if (erreur) return { erreur };
+    const entete = [["type", "idée"], ["categorie", categorie], ["etat", etat], ["creation", date]].filter(([, valeur]) => valeur)
+      .reduce((texte, [nom, valeur]) => modifierPropriete(texte, nom, valeur), "");
+    const texte = description.replaceAll("\r\n", "\n").trim();
+    return { id: ajouter(`${IDEES}/${demande}`, texte ? `${entete}\n${texte}\n` : entete) };
+  }
+
+  // Ressource écrite comme une note. Deux ressources ne peuvent pas avoir le même titre. Retourne { id }, ou { erreur }.
+  function creerRessource({ titre, date, entete }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    const demande = titre.normalize("NFC");
+    const erreur = verifierNouveauNom(demande, listerNoms(RESSOURCES).map(finDe));
+    if (erreur) return { erreur };
+    return { id: ajouter(`${RESSOURCES}/${demande}`, composerRessource(date, undefined, entete)) };
+  }
+
+  // Prépare le lien vers une ressource dans la section « Ressources » des notes choisies, et son retrait des autres. chemin : celui de la ressource, « projet/note ».
+  // choisies : identifiants. Retourne { ecrire() }, ou { erreur } : aucune note n'est modifiée avant l'appel d'ecrire.
+  function preparerAssociation({ chemin, titre }, choisies) {
+    const liste = lister();
+    const noms = liste.map(({ nom }) => nom);
+    const ecritures = [];
+    for (const { id, nom, type } of liste.filter(aRessources)) {
+      const texte = lireTexte(id);
+      const dossier = lireDossier(nom);
+      const actuel = trouverSection(texte, "Ressources")?.elements.find(({ adresse }) => simplifier(trouverChemin(adresse, { projet: ESPACE, dossier, noms }) ?? "") === simplifier(chemin));
+      if (Boolean(actuel) === choisies.includes(id)) continue;
+      const resultat = actuel ? reporterRessource(texte, actuel) : reporterRessource(texte, undefined, { titre, adresse: ecrireAdresse(`${ESPACE}/${dossier}`, chemin), description: "" });
+      if (resultat.erreur) return { erreur: `« ${nommerTitreComplet({ nom, type })} » : ${resultat.erreur}` };
+      ecritures.push(() => deposer(nom, resultat.texte));
+    }
+    return { ecrire: () => ecritures.forEach((ecrire) => ecrire()) };
+  }
+
+  // Écrit le prénom et le nom d'une personne, après le renommage de sa fiche. Retourne un message, ou une chaîne vide.
+  function inscrireNom(id, { prenom, nom }) {
+    const texte = lireTexte(id);
+    const nouveau = Object.entries({ prenom, nom }).reduce((resultat, [cle, valeur]) => (resultat === null ? null : modifierPropriete(resultat, cle, valeur)), texte);
+    if (nouveau === null) return "Les métadonnées de cette note sont à corriger en mode source";
+    if (nouveau !== texte) deposer(notes[id], nouveau);
+    return "";
+  }
+
+  // Un contact a un nouveau nom : les notes de Journal et les organisations qui le nomment le suivent, y compris celles qui peuvent être restaurées.
+  function suivreContact(ancien, nouveau) {
+    for (const { id, ...note } of [...lister(), ...listerSupprimees()]) {
+      const texte = Object.entries({ participants: note.participants, formateur: note.formateurs, organisateur: note.organisateurs, responsables: separerNoms(note.contact?.responsables) }).reduce((resultat, [propriete, noms = []]) => (
+        resultat === null || !noms.some((autre) => simplifier(autre) === simplifier(ancien)) ? resultat
+          : modifierListe(resultat, propriete, noms.map((autre) => (simplifier(autre) === simplifier(ancien) ? `[[${nouveau}]]` : autre)))), lireTexte(id));
+      if (texte !== null && texte !== lireTexte(id)) ecrireTexte(id, texte);
+    }
+  }
+
+  // Une organisation a un nouveau nom : la fiche de ses personnes le suit.
+  function renommerOrganisation(ancien, nouveau) {
+    for (const { nom, id, contact } of [...lister(), ...listerSupprimees()]) {
+      if (lireSorte(nom) !== CONTACTS || !contact?.organisation || simplifier(contact.organisation) !== simplifier(ancien)) continue;
+      const texte = modifierPropriete(lireTexte(id), "organisation", nouveau);
+      if (texte !== null) ecrireTexte(id, texte);
+    }
+  }
+
+  // Place un projet dans les mandats choisis, et le retire des autres. choisis : identifiants. Le mandat nomme ses projets, et la note
+  // de projet ne change pas : les autres membres du projet ne voient pas ce classement. Retourne un message, ou une chaîne vide.
+  function classer(projet, choisis) {
+    for (const { id, nom, projets } of lister().filter((note) => lireSorte(note.nom) === MANDATS)) {
+      const estMeme = (autre) => simplifier(autre) === simplifier(projet);
+      if (projets.some(estMeme) === choisis.includes(id)) continue;
+      const texte = modifierListe(lireTexte(id), "projet", choisis.includes(id) ? [...projets, `[[${projet}]]`] : projets.filter((autre) => !estMeme(autre)));
+      if (texte === null) return `Les métadonnées de la note « ${finDe(nom)} » sont à corriger en mode source`;
+      deposer(nom, texte);
+    }
+    return "";
+  }
+
+  // Note du jour : son nom est la date, et son mot-clé est celui de Portulan. Retourne son identifiant.
+  function ouvrirJour(date) {
+    const nom = `${JOURNAL}/${date}`;
+    const presente = trouver(nom);
+    if (presente) return presente;
+    const [retiree] = Object.entries(vierges).find(([id, vierge]) => vierge.nom === nom && !Object.hasOwn(notes, id) && !estRetiree(id)) ?? []; // elle reprend son identifiant
+    if (retiree) return remettreVierge(retiree);
+    const id = ajouter(nom, modifierPropriete(modifierPropriete("", "date", date), "tags", ["journal"]));
+    vierges[id] = { nom, texte: lireTexte(id) };
+    conserver();
+    return id;
+  }
+
+  // --- Notes du jour demeurées vides. Un clic sur la date crée la note : si la personne n'y ajoute rien, elle est retirée quand elle n'est plus affichée. ---
+  // vierges : { identifiant: { nom, texte } }, où texte est celui de la création. Seules les notes créées par ouvrirJour y sont. L'entrée demeure après le retrait : la page précédente, ou un onglet rouvert, retrouve la note.
+
+  // Vrai si la note a encore le nom et le texte de sa création : aucun texte, et aucune métadonnée ajoutée.
+  function estVierge(id) {
+    const vierge = Object.hasOwn(vierges, id) && vierges[id];
+    return Boolean(vierge) && lireNomNote(id) === vierge.nom && lireTexte(id).trim() === vierge.texte.trim();
+  }
+  const listerVierges = () => Object.keys(vierges).filter(estVierge);
+  // Le fichier ne va pas dans la corbeille : il ne contient rien que la personne a écrit.
+  function retirerVierge(id) {
+    if (!estVierge(id)) return;
+    const { nom } = vierges[id];
+    const depot = dossierSupprimee(id);
+    mkdirSync(depot, { recursive: true });
+    dossiers.sortir(`${ESPACE}/${nom}`, join(depot, "note.md"));
+    rmSync(depot, { recursive: true, force: true });
+    rmSync(cheminBase(nom), { force: true });
+    delete notes[id];
+    conserver();
+  }
+  // Remet une note retirée, avec son identifiant. Retourne celui de la note de cette date, qui a pu être créée entre-temps par un autre logiciel, ou undefined.
+  function remettreVierge(id) {
+    if (!Object.hasOwn(vierges, id) || Object.hasOwn(notes, id) || estRetiree(id)) return undefined;
+    const { nom, texte } = vierges[id];
+    const presente = trouver(nom);
+    if (presente) return presente;
+    deposer(nom, texte);
+    inscrire(id, nom);
+    return id;
+  }
+  // La note est sur le serveur : un autre appareil peut l'afficher, et elle est ensuite conservée comme les autres.
+  function noterEnvoi(id) {
+    if (!Object.hasOwn(vierges, id)) return;
+    delete vierges[id];
+    conserver();
+  }
+
+  // Corrige les liens des notes hors projet vers une note renommée. projet : celui de la note renommée.
+  // Une note ouverte reçoit la correction comme une modification externe de son fichier. Une note supprimée la reçoit aussi, car elle peut être restaurée.
+  const corriger = (projet, ancien, nouveau) => modifierLiens(projet, nouveau, (texte, liens) => corrigerLiens(texte, { ...liens, ancien, nouveau }), listerSupprimees());
+  // Retire les liens des notes hors projet vers une note supprimée : leur texte reste écrit.
+  const retirerMentions = (projet, nom) => modifierLiens(projet, nom, (texte, liens) => retirerLiens(texte, { ...liens, cible: nom }));
+
+  // designee : nom actuel de la note que les liens désignent. calculer(texte, liens) : retourne le nouveau texte (voir reconnaitre).
+  // supprimees : notes supprimées à modifier aussi.
+  function modifierLiens(projet, designee, calculer, supprimees = []) {
+    const liste = lister();
+    for (const { id, nom } of [...liste, ...supprimees]) {
+      try {
+        const texte = lireTexte(id);
+        const autres = projet === ESPACE ? liste.map((note) => note.nom).filter((autre) => autre !== designee && autre !== nom) : [];
+        const corrige = calculer(texte, { source: nom, autres, projetSource: ESPACE, projetCible: projet });
+        if (corrige !== texte) ecrireTexte(id, corrige);
+      } catch (erreur) {
+        console.error(`Note « ${nom} », liens non corrigés :`, erreur.message);
+      }
+    }
+  }
+
+  // Un projet ou un mandat a un nouveau nom : la propriété des notes liées le suit. cle : « projets » ou « mandats ».
+  function suivreNom(cle, propriete, ancien, nouveau) {
+    for (const { id, [cle]: noms = [] } of [...lister(), ...listerSupprimees()]) {
+      if (!noms.some((autre) => simplifier(autre) === simplifier(ancien))) continue;
+      const suivis = noms.map((autre) => (simplifier(autre) === simplifier(ancien) ? nouveau : autre));
+      const texte = modifierListe(lireTexte(id), propriete, suivis.filter((autre, rang) => suivis.findIndex((candidat) => simplifier(candidat) === simplifier(autre)) === rang)
+        .map((autre) => (autre === nouveau ? `[[${autre}]]` : autre)));
+      if (texte !== null) ecrireTexte(id, texte);
+    }
+  }
+  const renommerProjet = (ancien, nouveau) => suivreNom("projets", "projet", ancien, nouveau);
+  const renommerMandat = (ancien, nouveau) => suivreNom("mandats", "mandat", ancien, nouveau);
+
+  // deplacer(chemin, renommer) : renomme les fichiers pendant que le lien des pages ouvertes est fermé (voir fichiers.js).
+  // Retourne un message, ou une chaîne vide.
+  function renommer(id, titre, deplacer) {
+    const ancien = lireNomNote(id);
+    if (!ancien) return "Cette note n'existe plus";
+    const demande = titre.normalize("NFC");
+    const dossier = lireDossier(ancien);
+    const erreur = verifierNouveauNom(demande, listerNoms(dossier.slice(0, -1)).filter((nom) => nom !== ancien).map(finDe), dossier.endsWith(`${CONTACTS}/`) ? "nom" : "titre");
+    if (erreur) return erreur;
+    const nouveau = dossier + demande;
+    if (nouveau === ancien) return "";
+    deplacer(`${ESPACE}/${nouveau}`, () => {
+      dossiers.deplacer(`${ESPACE}/${ancien}`, `${ESPACE}/${nouveau}`);
+      if (simplifier(nouveau) !== simplifier(ancien)) rmSync(cheminBase(nouveau), { force: true }); // version commune d'une note disparue
+      if (existsSync(cheminBase(ancien))) renameSync(cheminBase(ancien), cheminBase(nouveau));
+      notes[id] = nouveau;
+      conserver();
+    });
+    corriger(ESPACE, ancien, nouveau);
+    if (lireSorte(ancien) === MANDATS) renommerMandat(finDe(ancien), demande);
+    if (lireSorte(ancien) === CONTACTS) {
+      suivreContact(finDe(ancien), demande);
+      renommerOrganisation(finDe(ancien), demande);
+    }
+    return "";
+  }
+
+  // Une fiche fusionnée complète celle qui est conservée : seules les propriétés absentes sont ajoutées.
+  function completerContact(texte, ajoute) {
+    const [conservee, autre] = [texte, ajoute].map((contenu) => lireSuivi(contenu));
+    if (lireGenre(conservee) !== lireGenre(autre)) return texte;
+    return PROPRIETES_CONTACT[lireGenre(conservee)].filter((nom) => autre.contact?.[nom] && !conservee.contact?.[nom])
+      .reduce((resultat, nom) => (nom === "responsables" ? modifierListe(resultat, nom, separerNoms(autre.contact[nom])) : modifierPropriete(resultat, nom, autre.contact[nom])) ?? resultat, texte);
+  }
+
+  // Les projets du mandat ou de l'idée retirés passent dans la note conservée. cle et propriete : voir suivreNom.
+  function reunirClassement(texte, ajoute, cle = "projets", propriete = "projet") {
+    const [connus, autres] = [texte, ajoute].map((contenu) => lireSuivi(contenu)[cle] ?? []);
+    const nouveaux = autres.filter((nom) => !connus.some((connu) => simplifier(connu) === simplifier(nom)));
+    return nouveaux.length === 0 ? texte : modifierListe(texte, propriete, [...connus, ...nouveaux.map((nom) => `[[${nom}]]`)]) ?? texte;
+  }
+  // L'idée conservée garde son état. Elle reçoit le type de l'autre si elle n'en a pas.
+  function completerIdee(texte, ajoute) {
+    const [{ categorie }, { categorie: autre }] = [texte, ajoute].map((contenu) => lireSuivi(contenu));
+    const typee = !categorie && autre ? modifierPropriete(texte, "categorie", autre) ?? texte : texte;
+    return reunirClassement(reunirClassement(typee, ajoute), ajoute, "mandats", "mandat");
+  }
+
+  // Ajoute le texte d'une note à la fin d'une autre, puis place la première dans la corbeille de l'ordinateur.
+  async function fusionner(id, cible) {
+    const [ajout, conservee] = [lireNomNote(id), lireNomNote(cible)];
+    if (!ajout || !conservee || id === cible) return "Cette note n'existe plus";
+    const [texte, ajoute] = [lireTexte(cible), lireTexte(id)];
+    const reuni = reunir(texte, ajoute);
+    const completer = { [MANDATS]: (contenu) => reunirClassement(contenu, ajoute), [CONTACTS]: (contenu) => completerContact(contenu, ajoute), [IDEES]: (contenu) => completerIdee(contenu, ajoute) }[lireSorte(conservee)] ?? ((contenu) => contenu);
+    deposer(conservee, completer(reuni));
+    await jeter(cheminTexte(ajout));
+    rmSync(cheminBase(ajout), { force: true });
+    delete notes[id];
+    fusions[id] = cible;
+    conserver();
+    corriger(ESPACE, ajout, conservee);
+    if (lireSorte(ajout) === MANDATS) suivreNom("mandats", "mandat", finDe(ajout), finDe(conservee));
+    return "";
+  }
+
+  // Fichier d'une note supprimée : « corbeille/identifiant/Titre.md ». Son titre reste ainsi celui du fichier dans la corbeille de l'ordinateur.
+  const dossierSupprimee = (id) => situerCorbeille(bases, id);
+  const cheminSupprimee = (id) => join(dossierSupprimee(id), `${finDe(suppressions[id].nom)}.md`);
+  // Notes que la personne peut restaurer, avec la forme de celles de la liste. date : celle de la suppression.
+  const listerSupprimees = () => Object.entries(suppressions).flatMap(([id, { nom, date }]) => {
+    if (!estDansDelai({ date }) || !existsSync(cheminSupprimee(id))) return [];
+    try {
+      return [{ id, nom, ...lireNote(nom, cheminSupprimee(id)), date }];
+    } catch (erreur) {
+      console.error(`Note supprimée « ${nom} » illisible :`, erreur.message);
+      return []; // illisible : les autres notes restent dans la liste
+    }
+  });
+
+  // Retire une note de la liste, et conserve son fichier pendant le délai de restauration. Son nom reste écrit dans les autres notes.
+  // liens : vrai pour y retirer les liens vers elle. Retourne un message, ou une chaîne vide.
+  function supprimer(id, liens = false) {
+    const nom = lireNomNote(id);
+    if (!nom) return ""; // déjà retirée
+    suppressions[id] = { nom, date: new Date().toISOString() };
+    conserver(); // avant le déplacement du fichier : une panne ne le laisse jamais sans nom
+    try {
+      mkdirSync(dossierSupprimee(id), { recursive: true });
+      dossiers.sortir(`${ESPACE}/${nom}`, cheminSupprimee(id));
+    } catch (erreur) {
+      delete suppressions[id];
+      conserver();
+      console.error(`Note « ${nom} » non supprimée :`, erreur.message);
+      return "La note n'est pas supprimée : l'appareil a refusé la suppression.";
+    }
+    rmSync(cheminBase(nom), { force: true });
+    delete notes[id];
+    conserver();
+    if (liens) retirerMentions(ESPACE, nom);
+    return "";
+  }
+  const estSupprimee = (id) => Object.hasOwn(suppressions, id);
+  const estNomSupprime = (nom) => Object.values(suppressions).some((autre) => simplifier(autre.nom) === simplifier(nom));
+
+  // Remet une note supprimée dans la liste, avec son identifiant et son texte. Si son titre est pris, elle reçoit un numéro.
+  // Les liens retirés à la suppression ne reviennent pas. Retourne { id, nom }, ou { erreur }.
+  function restaurer(id) {
+    if (lireNomNote(id)) return { id, nom: notes[id] }; // la même demande, reçue deux fois
+    if (!estSupprimee(id) || !estDansDelai(suppressions[id]) || !existsSync(cheminSupprimee(id))) return { erreur: "Cette note ne peut plus être restaurée" };
+    const { nom: ancien } = suppressions[id];
+    const pris = listerNoms(lireSorte(ancien)).map(finDe);
+    const titre = finDe(ancien);
+    const nom = lireDossier(ancien) + (pris.some((autre) => simplifier(autre) === simplifier(titre)) ? numeroter(titre, pris) : titre);
+    inscrire(id, nom); // avant le déplacement du fichier : après une panne, la note peut encore être restaurée
+    try {
+      dossiers.entrer(cheminSupprimee(id), `${ESPACE}/${nom}`);
+    } catch (erreur) {
+      delete notes[id];
+      conserver();
+      console.error(`Note « ${ancien} » non restaurée :`, erreur.message);
+      return { erreur: "La note n'est pas restaurée : l'appareil a refusé de déplacer son fichier." };
+    }
+    rmSync(dossierSupprimee(id), { recursive: true, force: true });
+    delete suppressions[id];
+    conserver();
+    return { id, nom };
+  }
+
+  // Supprime définitivement une note déjà supprimée : son fichier ne va pas dans la corbeille de l'ordinateur. Son nom demeure connu : un lien dit encore que la note a été supprimée.
+  // Retourne un message, ou une chaîne vide.
+  function effacer(id) {
+    if (!estSupprimee(id)) return "Cette note n'est plus supprimée";
+    try {
+      rmSync(dossierSupprimee(id), { recursive: true, force: true });
+    } catch (erreur) {
+      console.error(`Note « ${suppressions[id].nom} » non supprimée définitivement :`, erreur.message);
+      return "La note n'est pas supprimée définitivement : l'appareil a refusé d'effacer son fichier.";
+    }
+    suppressions[id] = { nom: suppressions[id].nom, effacee: true };
+    conserver();
+    return "";
+  }
+  const estEffacee = (id) => Boolean(suppressions[id]?.effacee);
+
+  // Place dans la corbeille de l'ordinateur les notes dont le délai de restauration est terminé. Un échec est suivi d'une nouvelle tentative.
+  async function effacerPerimees() {
+    for (const [id, suppression] of Object.entries(suppressions)) {
+      if (!estPerimee(suppression) || !existsSync(dossierSupprimee(id))) continue;
+      try {
+        if (existsSync(cheminSupprimee(id))) await jeter(cheminSupprimee(id));
+        rmSync(dossierSupprimee(id), { recursive: true, force: true });
+      } catch (erreur) {
+        console.error(`Note « ${suppression.nom} » non supprimée définitivement :`, erreur.message);
+      }
+    }
+  }
+
+  // Texte d'un mandat ou d'une ressource à envoyer à l'équipe. Sa note sera dans le dossier du mandat ou du projet : ses liens partent de cette place.
+  // projet : celui qui reçoit la ressource. L'identifiant d'un nouveau mandat n'est pas encore connu.
+  const lirePartage = (id, projet = "mandat") => deplacerLiens(lireTexte(id), { depart: `${ESPACE}/${lireDossier(notes[id])}`, arrivee: `${projet}/`, noms: lister().map(({ nom }) => nom) });
+
+  // Une note a une autre place, « projet/note » : les liens des notes hors projet vers elle la suivent. retires : noms des notes qui viennent de quitter cet espace.
+  function suivreDeplacement(ancien, nouveau, retires = []) {
+    const liste = lister();
+    const noms = [...retires, ...liste.map(({ nom }) => nom)];
+    const suivre = (chemin) => (simplifier(chemin) === simplifier(ancien) ? nouveau : chemin);
+    for (const { id, nom } of [...liste, ...listerSupprimees()]) {
+      const texte = lireTexte(id);
+      const corrige = deplacerLiens(texte, { depart: `${ESPACE}/${lireDossier(nom)}`, noms, suivre });
+      if (corrige !== texte) ecrireTexte(id, corrige);
+    }
+  }
+
+  // Le serveur conserve maintenant ce mandat ou cette ressource : son fichier va dans la corbeille, et les notes hors projet qui désignent la note mènent à celle de l'équipe.
+  // projet : identifiant du mandat, ou du projet qui a reçu la ressource. titre : nom de la note. note : son identifiant, absent pour un mandat. Retourne la promesse d'un message, ou d'une chaîne vide.
+  async function partager(id, { projet, titre, note }) {
+    const ancien = lireNomNote(id);
+    if (!ancien) return "";
+    try {
+      await jeter(cheminTexte(ancien));
+    } catch (erreur) {
+      console.error(`Note « ${ancien} » non retirée :`, erreur.message);
+      return "La note est sur le serveur, mais l'appareil a refusé de supprimer l'ancien fichier";
+    }
+    rmSync(cheminBase(ancien), { force: true });
+    suivreDeplacement(`${ESPACE}/${ancien}`, `${projet}/${titre}`, [ancien]);
+    if (lireSorte(ancien) === MANDATS) renommerMandat(finDe(ancien), titre);
+    delete notes[id];
+    partages[id] = note ? `${projet}/${note}` : projet;
+    conserver();
+    return "";
+  }
+  // Retourne { projet, note }, où note est null pour un mandat, ou undefined.
+  function trouverPartage(id) {
+    const [projet, note = null] = partages[suivreFusions(id)]?.split("/") ?? [];
+    return projet && { projet, note };
+  }
+
+  for (const sorte of SORTES) mkdirSync(dossiers.situerDomaine(sorte), { recursive: true });
+  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, trouverPartage, corriger, suivreDeplacement, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
+}

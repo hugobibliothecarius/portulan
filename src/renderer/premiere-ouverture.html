@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+    <title>Portulan</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="premiere-ouverture.css">
+    <script type="module" src="assemblage/premiere-ouverture.js" blocking="render"></script>
+  </head>
+  <body>
+    <main>
+      <header id="marque"></header>
+      <section>
+        <div>
+          <h1>Créer un groupe</h1>
+          <p>Ouvrez un nouvel espace pour vos notes et vos projets.</p>
+        </div>
+        <button id="creer" class="bouton" type="button" aria-label="Créer un groupe">Créer</button>
+      </section>
+      <section>
+        <div>
+          <h1>Joindre un groupe</h1>
+          <p>Accédez à un espace existant grâce à votre lien d'invitation.</p>
+        </div>
+        <button id="joindre" class="bouton" type="button" aria-label="Joindre un groupe">Joindre</button>
+      </section>
+      <section>
+        <div>
+          <h1>Récupérer un groupe</h1>
+          <p>Permet de vous reconnecter si vous perdez votre appareil.</p>
+        </div>
+        <button id="recuperer" class="bouton" type="button" aria-label="Récupérer un groupe">Récupérer</button>
+      </section>
+    </main>
+  </body>
+</html>

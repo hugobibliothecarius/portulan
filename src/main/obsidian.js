@@ -1,0 +1,269 @@
+// Importation d'un coffre de Portulan pour Obsidian. Le coffre est seulement lu, et ses notes entrent dans Portulan à la demande de la personne.
+// Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, pieces } } }, où chemin est celui de la note dans le coffre. projet : absent pour une note personnelle.
+// source : empreinte de la note du coffre à son importation. copie : empreinte du texte importé, qui dit si la personne l'a modifié ensuite. Absente tant que le texte d'une note du serveur n'est pas revenu sur l'appareil.
+// estCommencee : la demande est partie, sans réponse encore. La même demande, reprise avec le même identifiant, ne crée pas une deuxième note.
+// pieces : { chemin dans le coffre: { nom, adresse } }, pièces jointes copiées dans le dossier OneDrive de la note. adresse : absente si la personne ne l'a pas inscrite.
+import { createHash, randomUUID } from "node:crypto";
+import { constants, copyFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as attendre } from "node:timers/promises";
+import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, decrireConversion, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
+import { adresserDossier } from "../shared/adresses-onedrive.js";
+import { ESPACE, MANDATS, RESSOURCES } from "../shared/espace.js";
+import { ajouterManquantes } from "../shared/modification.js";
+import { PROJETS } from "../shared/noms-dossiers.js";
+import { simplifier } from "../shared/notes.js";
+import { lireDossier } from "../shared/renommage.js";
+import { remplacerFichier } from "../server/conservation.js";
+import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireCoffre } from "./coffre-lecture.js";
+
+const calculerEmpreinte = (texte) => createHash("sha256").update(texte).digest("base64url").slice(0, 22);
+const REFUS = { EPERM: "L'appareil n'a pas donné accès à cet emplacement.", ENOENT: "Cet emplacement est introuvable." };
+REFUS.EACCES = REFUS.EPERM;
+const ACTIVITE = "importation";
+const [ESSAIS, DELAI] = [80, 250]; // attente du texte d'une note que le serveur vient de créer : 20 secondes
+
+// locales : voir locales.js. lireNom() : nom de la personne. listerFiches() : projets et mandats du groupe que la personne peut ouvrir, [{ id, nom, domaine }]. offreMandats() : le serveur conserve les mandats.
+// creerFiche(domaine, { id, nom, texte }) : crée un projet ou un mandat, et retourne { projet, nom } ou { erreur }. associer(id, { projet, titre }) : place une ressource dans un projet, et retourne un message ou une chaîne vide.
+// nommer(id) : chemin d'une note du serveur, « projet/note ». lire({ projet, note }) : { texte, ecrire } ou { erreur }. actualiser() : demande la liste au serveur.
+// aOneDrive() : OneDrive est activé. preparerPieces({ projet, note }) : crée le dossier OneDrive de la note, et retourne { chemin, adresse } ou { erreur }.
+export function ouvrirObsidian({ bases, locales, activites, lireNom, listerFiches, offreMandats, creerFiche, associer, nommer, lire, actualiser, aOneDrive, preparerPieces, surChangement = () => {}, delai = DELAI }) {
+  const chemin = situerRegistre(bases, "obsidian");
+  const registre = lireRegistre();
+  let coffre; // dernier coffre lu, jusqu'à la fermeture de l'application
+  let enCours = false;
+
+  function lireRegistre() {
+    try {
+      return { notes: {}, ...JSON.parse(readFileSync(chemin, "utf8")) };
+    } catch {
+      return { notes: {} };
+    }
+  }
+  const conserver = () => remplacerFichier(chemin, JSON.stringify(registre, null, 2));
+
+  // --- Notes déjà importées ---
+
+  // Place d'une note importée : { projet, note, chemin }, ou undefined si elle n'est plus dans Portulan. fiches : celles du groupe.
+  function situer({ id, projet, estCommencee }, fiches) {
+    if (estCommencee) return undefined;
+    const partage = projet ? { projet, note: id } : locales.trouverPartage(id);
+    if (partage) {
+      const fiche = fiches.find((autre) => autre.id === partage.projet);
+      const note = partage.note ?? id;
+      return fiche && { projet: fiche.id, note, chemin: nommer(note) ?? `${fiche.id}/${fiche.nom}` };
+    }
+    const actuelle = locales.suivreFusions(id);
+    const nom = locales.lireNom(actuelle);
+    return nom && { projet: ESPACE, note: actuelle, chemin: `${ESPACE}/${nom}` };
+  }
+  function lireActuel(place) {
+    try {
+      return lire(place).texte;
+    } catch {
+      return undefined; // fichier retiré par un autre logiciel
+    }
+  }
+  const estPersonnelle = ({ domaine }) => domaine !== PROJETS && !(domaine === MANDATS && offreMandats());
+
+  // État de chaque note du coffre : { note, portee, raison, place }.
+  function evaluer() {
+    const fiches = listerFiches();
+    const titres = new Set([...fiches.map(({ domaine, nom }) => `${domaine}/${simplifier(nom)}`), ...locales.lister().map(({ nom }) => `${lireDossier(nom)}${simplifier(nom.slice(lireDossier(nom).length))}`)]);
+    return coffre.notes.map((note) => {
+      const refuser = (raison) => ({ note, portee: NON_IMPORTEES, raison });
+      if (note.raison) return refuser(note.raison);
+      const connue = registre.notes[note.chemin];
+      const place = connue && situer(connue, fiches);
+      if (!place) return !connue?.estCommencee && titres.has(`${note.domaine}/${simplifier(note.titre)}`) ? refuser("Titre déjà dans Portulan") : { note, portee: A_IMPORTER };
+      if (connue.source === calculerEmpreinte(note.texte)) return { note, portee: listerPiecesACopier(note).length > 0 ? A_IMPORTER : IMPORTEES, place };
+      return calculerEmpreinte(lireActuel(place) ?? "") === connue.copie ? { note, portee: A_IMPORTER, place } : refuser("Modifiée aussi dans Portulan");
+    });
+  }
+
+  const listerPiecesACopier = ({ chemin: cle, pieces }) => (aOneDrive() ? pieces.filter((piece) => !registre.notes[cle]?.pieces?.[piece]) : []);
+
+  // --- Lecture ---
+
+  // Lit un coffre. Retourne un message, ou une chaîne vide.
+  async function choisir(racine) {
+    try {
+      const { notes, fichiers, reels } = await lireCoffre(racine);
+      coffre = { racine, fichiers, reels, ...analyserCoffre({ notes, fichiers, personne: lireNom() }) };
+    } catch (erreur) {
+      console.error("Coffre d'Obsidian non lu :", erreur.message);
+      return erreur.code ? REFUS[erreur.code] ?? "Cet emplacement n'a pas pu être lu." : erreur.message;
+    }
+    relier(); // un lien demeuré en attente à la dernière importation
+    surChangement();
+    return "";
+  }
+
+  const decrireNote = ({ note, portee, raison, place }) => ({
+    id: note.chemin, titre: note.titre, dossier: note.dossier.slice(0, -1), domaine: raison ? AUCUN : note.domaine, motsCles: note.suivi.motsCles ?? [], portee,
+    ...(raison ? { converti: [], manque: [raison] } : decrireConversion(note, aOneDrive())), ...(place && { place: { projet: place.projet, id: place.note }, estDejaImportee: portee === A_IMPORTER }),
+  });
+  function decrireFichier(fichier) {
+    const titre = fichier.slice(fichier.lastIndexOf("/") + 1);
+    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, converti: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau d'Obsidian"] };
+  }
+  // Éléments du coffre pour la page, ou null si aucun coffre n'est choisi.
+  // Une pièce jointe d'une note fait partie de cette note. Les autres sont dans la liste.
+  function lister() {
+    if (!coffre) return null;
+    const evaluees = evaluer();
+    const jointes = new Set(aOneDrive() ? evaluees.flatMap(({ note, raison }) => (raison ? [] : note.pieces)) : []);
+    return [
+      ...evaluees.map(decrireNote), ...coffre.fichiers.filter((fichier) => !jointes.has(fichier)).map(decrireFichier),
+      { id: DOSSIER_PORTULAN, titre: DOSSIER_PORTULAN, dossier: "", domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, converti: [], manque: ["Réglages et modèles"] },
+    ];
+  }
+
+  // --- Importation ---
+
+  const composer = (note) => convertirNote(note, note.domaine === MANDATS ? listerProjetsDe(note, coffre.notes) : []);
+
+  // Crée une note. Retourne un message, ou une chaîne vide.
+  async function creer(note) {
+    const { titre, domaine, modification } = note;
+    const connue = registre.notes[note.chemin];
+    const id = connue?.estCommencee ? connue.id : randomUUID();
+    const entree = { id, titre, source: calculerEmpreinte(note.texte) };
+    const texte = composer(note);
+    if (estPersonnelle(note)) {
+      registre.notes[note.chemin] = { ...entree, copie: calculerEmpreinte(locales.importer(id, `${domaine}/${titre}`, texte, modification, note.estDuo)) };
+      conserver();
+      return "";
+    }
+    registre.notes[note.chemin] = { ...entree, estCommencee: true };
+    conserver();
+    const { projet, erreur } = await creerFiche(domaine, { id, nom: titre, texte });
+    if (erreur) return erreur;
+    registre.notes[note.chemin] = { ...entree, projet };
+    conserver();
+    return "";
+  }
+  // La note a changé dans le coffre, et non dans Portulan : elle reçoit le nouveau texte. Une propriété que Portulan a ajoutée, comme l'accès de la note, est conservée.
+  function remplacer(note, place) {
+    if (registre.notes[note.chemin].source === calculerEmpreinte(note.texte)) return ""; // seules ses pièces jointes sont à copier
+    const { texte, ecrire, erreur } = lire(place);
+    if (erreur) return erreur;
+    const nouveau = ajouterManquantes(composer(note), texte);
+    ecrire(nouveau);
+    Object.assign(registre.notes[note.chemin], { source: calculerEmpreinte(note.texte), copie: calculerEmpreinte(nouveau) });
+    conserver();
+    return "";
+  }
+
+  // Chemins des notes importées dont le texte est encore celui de l'importation.
+  function listerIntactes() {
+    const fiches = listerFiches();
+    return new Set(Object.entries(registre.notes).filter(([, connue]) => {
+      const place = situer(connue, fiches);
+      return !connue.copie || (place && calculerEmpreinte(lireActuel(place) ?? "") === connue.copie);
+    }).map(([cle]) => cle));
+  }
+  // Convertit les liens des notes importées, dont le texte actuel peut avoir changé. intactes : voir listerIntactes. Retourne le nombre de notes dont le texte n'est pas encore sur l'appareil.
+  function relier(intactes = listerIntactes()) {
+    const fiches = listerFiches();
+    const places = new Map(coffre.notes.map((note) => [note, registre.notes[note.chemin] && situer(registre.notes[note.chemin], fiches)]));
+    let attendues = 0;
+    for (const [note, place] of places) {
+      if (!place) continue;
+      const { texte, ecrire } = lire(place);
+      if (texte === undefined) {
+        attendues += 1;
+        continue;
+      }
+      const connue = registre.notes[note.chemin];
+      const converti = convertirLiens(texte, { dossier: note.dossier, arrivee: lireDossier(place.chemin), situer: (cible) => places.get(cible)?.chemin, trouver: coffre.trouver, trouverPiece: coffre.trouverPiece, adresser: (piece) => connue.pieces?.[piece]?.adresse });
+      if (converti !== texte) ecrire(converti, { conserverDate: true });
+      if (intactes.has(note.chemin)) connue.copie = calculerEmpreinte(converti);
+    }
+    conserver();
+    return attendues;
+  }
+
+  // Place les ressources importées dans leur projet ou leur mandat, une seule fois : la personne peut ensuite les associer autrement.
+  async function associerRessources(noter) {
+    const fiches = listerFiches();
+    for (const note of coffre.notes) {
+      const connue = registre.notes[note.chemin];
+      const [cible] = listerAssociations(note);
+      if (note.domaine !== RESSOURCES || !cible || !connue || connue.estAssociee || situer(connue, fiches)?.projet !== ESPACE) continue;
+      const destination = registre.notes[cible.chemin] && situer(registre.notes[cible.chemin], fiches);
+      if (!destination || destination.projet === ESPACE) continue;
+      const refus = await associer(connue.id, { projet: destination.projet, titre: note.titre });
+      if (refus) noter(note, refus);
+      else Object.assign(connue, { estAssociee: true, copie: undefined });
+      conserver();
+    }
+  }
+
+  // Copie les pièces jointes d'une note dans son dossier OneDrive. Un fichier du même nom est conservé : la copie reçoit un numéro, sauf si le contenu est le même.
+  async function copierPieces(note) {
+    const pieces = listerPiecesACopier(note);
+    const connue = registre.notes[note.chemin];
+    if (pieces.length === 0) return "";
+    const { chemin: dossier, adresse, erreur } = await preparerPieces(situer(connue, listerFiches()));
+    if (erreur || !dossier) return erreur || "le dossier OneDrive est introuvable";
+    for (const piece of pieces) {
+      const source = join(coffre.racine, ...coffre.reels.get(piece).split("/"));
+      const [, debut, fin = ""] = piece.slice(piece.lastIndexOf("/") + 1).match(/^(.+?)(\.[^.]+)?$/);
+      try {
+        const contenu = readFileSync(source);
+        const estPris = (nom) => existsSync(join(dossier, nom)) && !contenu.equals(readFileSync(join(dossier, nom)));
+        let nom = debut + fin;
+        for (let rang = 2; estPris(nom); rang += 1) nom = `${debut} (${rang})${fin}`;
+        if (!existsSync(join(dossier, nom))) copyFileSync(source, join(dossier, nom), constants.COPYFILE_EXCL);
+        connue.pieces = { ...connue.pieces, [piece]: { nom, ...(adresse && { adresse: adresserDossier(adresse, [nom]) }) } };
+      } catch (echec) {
+        console.error("Pièce jointe non copiée :", echec.message);
+        return `la pièce jointe « ${debut}${fin} » n'a pas pu être copiée dans OneDrive`;
+      } finally {
+        conserver();
+      }
+    }
+    return "";
+  }
+
+  // Importe des notes du coffre. ids : leurs chemins. Une seule importation à la fois. Retourne { nombre, erreur }.
+  async function importer(ids) {
+    if (!coffre || enCours) return { nombre: 0, erreur: enCours ? "Une importation est déjà en cours." : "" };
+    enCours = true;
+    const refus = [];
+    const importees = [];
+    const noter = ({ titre }, raison) => refus.push(`« ${titre} » : ${raison}`);
+    try {
+      const choisies = evaluer().filter(({ note, portee }) => portee === A_IMPORTER && ids.includes(note.chemin));
+      // Les projets et les mandats sont les premiers : les autres notes leur sont associées.
+      for (const { note, place } of choisies.toSorted((a, b) => estPersonnelle(a.note) - estPersonnelle(b.note))) {
+        const erreur = place ? remplacer(note, place) : await creer(note);
+        if (erreur) noter(note, erreur);
+        else importees.push(note.titre);
+      }
+      await actualiser();
+      await associerRessources(noter);
+      await actualiser();
+      const intactes = listerIntactes(); // l'adresse d'un dossier OneDrive, écrite ensuite, n'est pas une modification de la personne
+      for (const { note } of choisies) {
+        const erreur = registre.notes[note.chemin] && situer(registre.notes[note.chemin], listerFiches()) ? await copierPieces(note) : "";
+        if (erreur) noter(note, erreur);
+      }
+      let attendues = relier(intactes);
+      for (let essai = 0; attendues > 0 && essai < ESSAIS; essai += 1) {
+        await attendre(delai);
+        attendues = relier(intactes);
+      }
+      if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le coffre pour terminer.");
+    } finally {
+      enCours = false;
+    }
+    activites.noter(ACTIVITE, "importees", importees);
+    surChangement();
+    return { nombre: importees.length, erreur: refus.length > 1 ? `${refus[0]} ${refus.length - 1} autre${refus.length > 2 ? "s" : ""} avis.` : refus[0] ?? "" };
+  }
+
+  return { choisir, lister, importer };
+}

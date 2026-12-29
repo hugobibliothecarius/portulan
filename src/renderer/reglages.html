@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8">
+    <!-- Règle de sécurité : fichiers du projet et photos des membres seulement. La page ne se connecte pas au serveur. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+    <title>Réglages</title>
+    <link rel="stylesheet" href="commun.css">
+    <link rel="stylesheet" href="projet.css">
+    <!-- La page est affichée une fois sa barre et ses avis prêts : ils ne clignotent pas d'une page à l'autre. -->
+    <script type="module" src="assemblage/reglages-personnels.js" blocking="render"></script>
+  </head>
+  <body>
+    <header class="haut">
+      <div class="barre">
+        <a class="logo" href="accueil.html">
+          <picture>
+            <source srcset="logo-sombre.svg" media="(max-width: 767px) and (prefers-color-scheme: dark)">
+            <source srcset="logo.svg" media="(max-width: 767px)">
+            <source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)">
+            <img src="logo-nom.svg" alt="Portulan : liste des projets" height="28">
+          </picture>
+        </a>
+        <nav aria-label="Fil d'Ariane"><ol id="fil"></ol></nav>
+        <div id="fleches"></div>
+        <span id="compte"></span>
+      </div>
+      <nav id="onglets" aria-label="Navigation principale"></nav>
+    </header>
+    <main>
+      <div id="coupure" role="status"></div>
+      <div id="contenu" hidden>
+        <header class="entete">
+          <h1 id="titre-page">Réglages</h1>
+        </header>
+        <div class="sections">
+          <div class="champ-filtre"><input id="recherche-reglages" type="search" aria-label="Rechercher dans les réglages" placeholder="Rechercher"></div>
+          <p id="sans-reglage" role="status"></p>
+          <section data-section="apparence">
+            <h2 id="titre-apparence">Apparence</h2>
+            <table class="renseignements" aria-labelledby="titre-apparence">
+              <tbody>
+                <tr>
+                  <th scope="row">Thème</th>
+                  <td id="theme"></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section id="raccourcis" data-section="raccourcis">
+            <h2 id="titre-raccourcis">Raccourcis clavier</h2>
+            <table id="table-raccourcis" class="reglages raccourcis" aria-labelledby="titre-raccourcis">
+              <thead>
+                <tr>
+                  <th scope="col">Commande</th>
+                  <th scope="col">Touches</th>
+                </tr>
+              </thead>
+              <tbody id="liste-raccourcis"></tbody>
+            </table>
+          </section>
+          <section id="synchronisation" data-section="synchronisation" hidden>
+            <h2 id="titre-synchronisation" data-information="Notes accessibles à partir de vos autres appareils.">Synchronisation</h2>
+            <table class="reglages domaines" aria-labelledby="titre-synchronisation">
+              <thead>
+                <tr>
+                  <th scope="col">Domaine</th>
+                  <th scope="col">Notes synchronisées</th>
+                </tr>
+              </thead>
+              <tbody id="domaines"></tbody>
+            </table>
+            <table class="renseignements apres-tableau" aria-labelledby="titre-synchronisation">
+              <tbody>
+                <tr>
+                  <th scope="row">Activité</th>
+                  <td><button id="derniere-synchronisation" class="valeur-reglable deroulant" type="button" aria-description="Activité"><span></span></button><div id="echec-synchronisation"></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section id="section-appareils" data-section="appareils" hidden>
+            <header>
+              <h2 id="titre-appareils" data-information="Appareils liés à votre profil.">Appareils</h2>
+              <button id="ajouter-appareil" class="bouton" type="button">Ajouter</button>
+            </header>
+            <div id="appareils"></div>
+          </section>
+          <section data-section="sauvegarde">
+            <h2 id="titre-sauvegarde" data-information="Les 30 dernières sauvegardes sont conservées.">Sauvegarde</h2>
+            <table class="renseignements" aria-labelledby="titre-sauvegarde">
+              <tbody>
+                <tr>
+                  <th scope="row">État</th>
+                  <td id="destination"></td>
+                </tr>
+                <tr>
+                  <th scope="row">Emplacement</th>
+                  <td id="emplacement"></td>
+                </tr>
+                <tr>
+                  <th scope="row">Activité</th>
+                  <td><button id="derniere-sauvegarde" class="valeur-reglable deroulant" type="button" aria-description="Activité"><span></span></button><div id="echec-sauvegarde"></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section id="integrations" data-section="integrations">
+            <h2 id="titre-integrations">Intégrations</h2>
+            <table class="renseignements" aria-labelledby="titre-integrations">
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">État</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités.">OneDrive</span></th>
+                  <td id="onedrive"></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités.">iCloud Drive</span></th>
+                  <td id="icloud"></td>
+                </tr>
+                <tr>
+                  <th scope="row">Things</th>
+                  <td id="things"></td>
+                </tr>
+                <tr>
+                  <th scope="row">GitHub</th>
+                  <td id="github"></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section id="erreurs" data-section="erreurs">
+            <h2 id="titre-erreurs">Erreurs</h2>
+            <table class="renseignements" aria-labelledby="titre-erreurs">
+              <tbody>
+                <tr>
+                  <th scope="row">Emplacement</th>
+                  <td id="dossier-erreurs"></td>
+                </tr>
+                <tr>
+                  <th scope="row">Dernière erreur</th>
+                  <td id="derniere-erreur"></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

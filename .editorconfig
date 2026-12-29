@@ -1,0 +1,16 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Rust emploie quatre espaces.
+[*.rs]
+indent_size = 4
+
+# Deux espaces à la fin d'une ligne sont un retour à la ligne en Markdown. Des tests en contiennent.
+[{*.md,tests/**}]
+trim_trailing_whitespace = false

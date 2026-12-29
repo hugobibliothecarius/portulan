@@ -1,0 +1,783 @@
+/* Règles de style communes à toutes les fenêtres. Une taille, une graisse, un espacement ou une couleur
+   est défini ici seulement. Valeurs de Primer (@primer/primitives 11.10.1) : https://primer.style/product/primitives */
+
+:root {
+  /* Couleurs des thèmes « Blanc », puis « Noir », choisis au départ. L'autre thème de chaque mode est sous ce bloc.
+     Encre et rouge de la marque de Portulan. Aucun bleu dans l'application : --voile signale l'onglet affiché, un élément non lu, le contour du clavier
+     et le curseur d'une autre personne. Un champ de texte a un contour blanc ou noir : celui de la voile ressemblerait à une erreur. --rouge est réservé à un retard, à une erreur et à une suppression, toujours avec un texte ou une icône. */
+  color-scheme: light dark;
+  --texte: light-dark(#1b1b1b, #f0f6fc); /* encre de la marque; aussi la couleur d'un survol, d'une case cochée et d'un choix */
+  --texte-discret: light-dark(#5e5e5e, #9a9a9a);
+  --icone-inactive: 0.7; /* opacité d'une icône inactive : contraste de 3 ou plus dans les quatre thèmes */
+  --fond: light-dark(#fff, #000);
+  --fond-discret: light-dark(#f2f2f2, #161616);
+  --fond-bouton: light-dark(#f2f2f2, #1f1f1f);
+  --fond-survol: light-dark(#1b1b1b0f, #ffffff1a);
+  --fond-enfonce: light-dark(#1b1b1b1a, #ffffff26);
+  --fond-principal: light-dark(#1b1b1b, #e4e4e7); /* bouton qui confirme une saisie : le contraire de la page */
+  --texte-principal: light-dark(#fff, #1b1b1b);
+  --fond-infobulle: light-dark(#1b1b1b, #3a3a3a);
+  --bordure: light-dark(#d6d6d6, #3a3a3a);
+  --bordure-discrete: light-dark(#e4e4e4, #2a2a2a); /* filet sous un titre */
+  --bordure-forte: light-dark(#878787, #6b6b6b); /* contraste d'au moins 3 pour 1 */
+  --ombre: 0 6px 12px -3px light-dark(#25292e0a, #01040966), 0 6px 18px 0 light-dark(#25292e1f, #01040966);
+  --fond-ajout: light-dark(#e4e4e4, #2e2e2e); /* action principale d'une liste */
+  --fond-pastille: light-dark(#ececec, #262626); /* initiales d'une personne */
+  --voile: #c8382a; /* rouge de la voile : contraste de 3 ou plus avec chaque fond */
+  --champ: var(--texte); /* contour du champ où la personne écrit */
+  --selection: light-dark(#c8c8c8, #4a4a4a); /* gris du thème, plus marqué que le fond au survol. Le texte sélectionné y prend la couleur --texte */
+  --vert: light-dark(#1a7f37, #3fb950);
+  --jaune: light-dark(#9a6700, #d29922);
+  --rouge: light-dark(#d1242f, #f85149);
+  --violet: light-dark(#8250df, #ab7df8);
+  --fond-attention: light-dark(#fff8c5, #bb800926); /* bannière d'avertissement */
+  --fond-critique: light-dark(#ffebe9, #f851491a); /* bannière d'une action sans retour possible */
+  --bordure-critique: light-dark(#ff818266, #f8514966);
+  --bordure-attention: light-dark(#d4a72c66, #bb800966);
+  --surligne: light-dark(#fff8c5, #bb800966);
+
+  /* Polices de l'ordinateur : San Francisco sous macOS, Segoe UI sous Windows. L'application n'en contient aucune. */
+  --police: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --police-code: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --normal: 400;
+  --moyen: 500; /* boutons et étiquettes */
+  --gras: 600; /* titres, libellés des champs et élément choisi */
+
+  /* Styles de texte : graisse, taille et hauteur de ligne. Quatre tailles seulement, avec la même règle dans toutes les pages.
+     L'application agrandit toutes ces mesures dans le même rapport : 14 px en donnent 16 à l'écran (AGRANDISSEMENT, dans disposition-onglets.js).
+     20 et 16 px : titres. 14 px : texte d'une note, fil d'Ariane, onglets, titre d'un formulaire et messages.
+     12 px : toute donnée et toute commande, soit la liste des projets, l'entête et la colonne d'une note, la recherche, les menus et les formulaires. */
+  --titre: var(--gras) 1.25rem/1.625 var(--police); /* 20 px : titre d'une page, ou titre de niveau 1 dans une note */
+  --titre-note: var(--gras) 1.125rem/1.5 var(--police); /* 18 px : titre de niveau 2 dans une note */
+  --titre-section: var(--gras) 1rem/1.5 var(--police); /* 16 px : titre d'une section, ou titre de niveau 3 dans une note */
+  --corps: var(--normal) 0.875rem/1.5 var(--police); /* 14 px */
+  --code: var(--normal) 0.875rem/1.5 var(--police-code); /* 14 px */
+  --legende: var(--normal) 0.75rem/1.25 var(--police); /* 12 px : information secondaire, sur une ligne */
+
+  --donnees: var(--normal) 0.75rem/calc(20 / 12) var(--police); /* 12 px, sur une ligne de 20 px : la ligne d'un menu a 28 px avec ses marges, comme un bouton (ActionList « small » et DataTable de Primer) */
+
+  /* Espacements et arrondis. Même règle verticale dans toutes les pages, avec les valeurs de Primer (stack : condensed 8, normal 16, spacious 24) :
+     24 px autour d'une page et entre ses zones, et entre le cadre d'une note et son texte; 16 px entre deux sections, entre deux champs
+     et de chaque côté d'un filet; 8 px dans une section; 4 px entre les lignes d'une liste, ou entre un libellé et son champ. */
+  --espace-xs: 4px;
+  --espace-s: 8px;
+  --espace-m: 12px; /* à l'horizontale seulement */
+  --espace-l: 16px;
+  --espace-xl: 24px;
+  --hauteur-bouton: 28px; /* boutons et champs : petite taille (small) de Primer, avec un texte de 12 px */
+  --colonne: 272px; /* colonne de droite d'une note, du profil et de la page du groupe */
+  --ecart-colonne: 32px; /* le reste de la page est au texte de la note */
+  /* Une page a au plus 1120 px, soit 1280 px à l'écran (Primer, « Layout »). Elle est centrée dans la fenêtre, et non à côté de la barre de défilement : rien ne bouge d'une page à l'autre. */
+  --marge-gauche: max(var(--espace-xl), calc((100vw - 1120px) / 2 + var(--espace-xl)));
+  --marge-droite: max(var(--espace-xl), calc(100% - var(--marge-gauche) - 1072px));
+  --hauteur-barre: 97px; /* les deux étages et le filet */
+  --arrondi: 6px;
+  --arrondi-grand: 12px; /* menus et listes qui s'ouvrent */
+  --arrondi-complet: 999px;
+}
+/* « Papier et encre », choisi pour l'un des modes, ou pour les deux (couleurs.js). Le papier, ou l'encre, devient le fond. Chaque texte et chaque état y ont un contraste de 4,5 ou plus. */
+@media (prefers-color-scheme: light) {
+  :root[data-clair="papier"] {
+    --fond: #f4efe4; --texte-discret: #5f594c; --fond-discret: #ebe5d7; --fond-bouton: #ebe5d7;
+    --bordure: #cfc7b4; --bordure-discrete: #ddd6c6; --fond-ajout: #dcd2bb; --fond-pastille: #e4dccb; --selection: #c6c3bb;
+    --vert: #176f32; --jaune: #835600; --rouge: #b81f2a; --violet: #7a45d6;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-sombre="papier"] {
+    --fond: #1b1b1b; --texte-discret: #a8a49b; --fond-discret: #262523; --fond-bouton: #2a2927;
+    --fond-survol: #ffffff14; --fond-enfonce: #ffffff21; --bordure: #454340; --bordure-discrete: #33322f;
+    --fond-ajout: #3a3734; --fond-pastille: #34322f; --selection: #545350;
+  }
+}
+
+body { margin: 0; background: var(--fond); color: var(--texte); font: var(--corps); }
+button, input, select { font: inherit; color: inherit; }
+
+/* Champ de choix. base-select permet de lui donner, avec sa liste, l'apparence du reste de la page. Flèches et position : composant Select de Primer. */
+select, ::picker(select) { appearance: base-select; border: 1px solid var(--bordure); color: var(--texte); }
+select { display: flex; align-items: center; width: 100%; height: var(--hauteur-bouton); padding: 0 var(--espace-xs) 0 var(--espace-s); border-radius: var(--arrondi); background: var(--fond); font: var(--legende); white-space: nowrap; overflow: hidden; box-sizing: border-box; cursor: pointer; }
+select::picker-icon { content: ""; flex: none; width: 16px; height: 16px; margin-left: auto; background: var(--texte-discret); clip-path: path("M4.88 8.97C4.93 8.84 5.06 8.75 5.2 8.75H10.8C10.94 8.75 11.07 8.84 11.12 8.97C11.18 9.1 11.15 9.25 11.05 9.35L8.25 12.15C8.11 12.28 7.89 12.28 7.75 12.15L4.95 9.35C4.85 9.25 4.82 9.1 4.88 8.97ZM4.88 7.03C4.93 7.17 5.06 7.25 5.2 7.25H10.8C10.94 7.25 11.07 7.17 11.12 7.03C11.18 6.9 11.15 6.75 11.05 6.65L8.25 3.85C8.11 3.72 7.89 3.72 7.75 3.85L4.95 6.65C4.85 6.75 4.82 6.9 4.88 7.03Z"); }
+selectedcontent { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+::picker(select) { width: max-content; min-width: clamp(192px, anchor-size(width), 320px); max-width: 320px; margin-top: var(--espace-xs); padding: var(--espace-s); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); box-sizing: border-box; }
+option { min-height: 0; padding: var(--espace-xs) var(--espace-s); outline-offset: -2px; border-radius: var(--arrondi); font: var(--donnees); white-space: normal; overflow-wrap: anywhere; }
+option:has(.choix-precis) + option { position: relative; margin-top: 17px; overflow: visible; }
+option:has(.choix-precis) + option::before { content: ""; position: absolute; top: -9px; right: calc(-1 * var(--espace-s)); left: calc(-1 * var(--espace-s)); border-top: 1px solid var(--bordure-discrete); } /* filet, comme dans un menu */
+selectedcontent .choix-precis small { display: none; } /* la description reste dans la liste */
+/* Croix qui vide un champ de recherche. */
+::-webkit-search-cancel-button { opacity: 1; appearance: none; width: 16px; height: 16px; background: var(--texte-discret); clip-path: path(evenodd, "M8 0.83C4.04 0.83 0.83 4.04 0.83 8C0.83 11.96 4.04 15.17 8 15.17C11.96 15.17 15.17 11.96 15.17 8C15.17 4.04 11.96 0.83 8 0.83ZM6.47 5.76C6.27 5.57 5.96 5.57 5.76 5.76C5.57 5.96 5.57 6.27 5.76 6.47L7.29 8L5.76 9.53C5.57 9.73 5.57 10.04 5.76 10.24C5.96 10.43 6.27 10.43 6.47 10.24L8 8.71L9.53 10.24C9.73 10.43 10.04 10.43 10.24 10.24C10.43 10.04 10.43 9.73 10.24 9.53L8.71 8L10.24 6.47C10.43 6.27 10.43 5.96 10.24 5.76C10.04 5.57 9.73 5.57 9.53 5.76L8 7.29L6.47 5.76Z"); cursor: pointer; }
+h1, h2, p { margin: 0; }
+h1 { font: var(--titre); }
+h2 { font: var(--titre-section); }
+:focus-visible { outline: 2px solid var(--voile); outline-offset: 2px; }
+:is(input:not([type="checkbox"]), textarea, select):focus-visible { outline-color: var(--champ); }
+::selection { background: var(--selection); color: var(--texte); }
+.lecteur-ecran { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Avis : bannière de Primer, au-dessus du titre, dans sa présentation compacte, avec le titre masqué (hideTitle). Elle reste visible pendant le défilement.
+   Mesures : https://github.com/primer/react/blob/main/packages/react/src/Banner/Banner.module.css */
+#coupure:not(:empty) { position: sticky; top: var(--hauteur-barre); z-index: 2; margin-bottom: calc(-1 * var(--espace-s)); padding: var(--espace-l) var(--marge-droite) var(--espace-s) var(--marge-gauche); background: var(--fond); } /* avec la marge, il reste 24 px sous la bannière */
+html.entiere { overflow: hidden; } /* toute la page est visible : voir commun.js */
+html { scroll-padding-top: var(--hauteur-barre); } /* un élément atteint au clavier reste sous la barre du haut, et sous la bannière */
+html:has(.banniere) { scroll-padding-top: calc(var(--hauteur-barre) + 96px); }
+html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) + 148px); }
+.banniere { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; padding: var(--espace-xs); border: 1px solid var(--bordure-attention); border-radius: var(--arrondi); background: var(--fond-attention); font: var(--donnees); } /* même taille que les données et les commandes de la page */
+.banniere .pictogramme { height: 16px; margin: 0; padding: var(--espace-s); stroke: var(--jaune); }
+.banniere + .banniere { margin-top: var(--espace-s); }
+.banniere > div { margin: 6px 0; }
+.banniere > :is(.bouton, .bouton-croix) { margin-block: 2px; } /* au centre de la première ligne */
+.banniere.information { border-color: var(--bordure); background: var(--fond-discret); }
+.banniere.critique { border-color: var(--bordure-critique); background: var(--fond-critique); } /* action sans retour possible, dans une confirmation */
+.banniere.critique > .pictogramme { stroke: var(--rouge); }
+.banniere.information > .pictogramme { stroke: var(--texte); }
+.banniere .bouton-croix .pictogramme { padding: 0; stroke: currentColor; }
+
+#attente { margin-bottom: var(--espace-l); color: var(--texte-discret); } /* « Connexion au serveur… » */
+
+/* Barre du haut, visible pendant le défilement. Premier étage : logo, fil d'Ariane, flèches et pastille de la personne. Deuxième étage : onglets. */
+.haut { position: sticky; top: 0; z-index: 2; height: var(--hauteur-barre); padding: 0 var(--marge-droite) 0 var(--marge-gauche); background: var(--fond); box-sizing: border-box; }
+/* Un filet apparaît sous une barre fixe quand la page défile dessous. */
+:is(.haut, .barre-texte) { container-type: scroll-state; }
+@container scroll-state(stuck: top) { :is(.haut, .barre-texte)::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; border-bottom: 1px solid var(--bordure-discrete); } }
+.barre { display: flex; align-items: center; gap: var(--espace-s); height: 56px; }
+.barre > * { flex: none; }
+.logo { margin-right: var(--espace-xs); border-radius: var(--arrondi); } /* logo et nom de Portulan, ou le logo seul dans une fenêtre étroite */
+.logo img { position: relative; top: 1.5px; display: block; } /* le nom de Portulan est sur la même ligne que le texte du fil */
+#fleches { display: flex; margin-left: auto; } /* à droite, avec ou sans fil */
+.fleche { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.fleche:disabled { opacity: var(--icone-inactive); cursor: default; }
+.fleche .pictogramme { margin: 0; }
+.bouton-compte { display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#compte { display: flex; align-items: center; gap: var(--espace-s); }
+.nom-equipe { position: relative; display: flex; align-items: center; max-width: 176px; height: var(--hauteur-bouton); margin-right: calc(-1 * var(--espace-s)); padding: 0 6px; border: 0; border-radius: var(--arrondi); background: none; font-weight: var(--moyen); cursor: pointer; }
+.nom-complet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nom-equipe .pictogramme { flex: none; margin: 0 -4px 0 var(--espace-xs); }
+.initiales-groupe { display: none; flex: none; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: var(--arrondi); background: var(--fond-pastille); font: var(--legende); font-weight: var(--moyen); letter-spacing: -0.3px; box-sizing: border-box; }
+#compte .pastille { display: grid; width: var(--hauteur-bouton); height: var(--hauteur-bouton); }
+/* Un fil trop long est coupé à partir de la fin : le nom de la note est au complet dans le titre de la page. */
+.barre nav { flex: 1; min-width: 0; overflow: clip; container-type: inline-size; } /* le fil ne passe jamais sur les flèches */
+#fil { display: flex; margin: 0; padding: 0; list-style: none; }
+#fil li { display: flex; align-items: center; min-width: 32px; white-space: nowrap; }
+#fil li:last-child { flex-shrink: 100000; }
+:is(#fil li + li, .nom-equipe + nav #fil li:first-child)::before { content: "/"; margin: 0 2px; color: var(--texte-discret); }
+#fil :is(a, [aria-current]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 4px 6px; border-radius: var(--arrondi); box-sizing: border-box; color: inherit; text-decoration: none; } /* mesures du composant Breadcrumbs de Primer */
+#fil :focus-visible { outline-offset: -2px; } /* le contour n'est pas coupé avec le texte */
+#fil [aria-current] { font-weight: var(--gras); }
+#fil .acces { margin: 0 2px; border-radius: 2px; } /* 8 px après le nom, comme dans une liste */
+#fil li:has(.acces) { min-width: 60px; } /* l'icône reste visible après un nom coupé */
+/* Sans place, l'onglet disparaît du fil en premier : il est déjà souligné. */
+@container (max-width: 299px) { #fil li:first-child:nth-last-child(n + 3) { display: none; } }
+@container (max-width: 129px) { #fil li:first-child:nth-last-child(2) { display: none; } }
+@container (max-width: 59px) { /* sans place pour les deux, le nom a priorité */
+  #fil li:has(.acces) { min-width: 0; }
+  #fil .acces { display: none; }
+}
+
+/* Onglets : du texte seulement. Le trait de l'onglet choisi couvre le filet de la barre. Source : composant UnderlineNav de Primer. */
+#onglets { display: flex; margin-left: calc(-1 * var(--espace-s)); }
+#onglets > * { position: relative; display: flex; align-items: center; height: 32px; padding: 0 var(--espace-s); border-radius: var(--arrondi); color: inherit; text-decoration: none; }
+#onglets .plus-onglets { display: none; border: 0; background: none; font: inherit; cursor: pointer; }
+#onglets .plus-onglets .pictogramme { margin: 0 -4px 0 var(--espace-xs); }
+#onglets [aria-current] { font-weight: var(--gras); }
+#onglets [aria-current]::after { content: ""; position: absolute; inset: auto var(--espace-s) -9px; height: 2px; background: var(--voile); }
+
+/* Numéro d'une priorité, dans un petit carré devant son intitulé, ou devant son champ dans « Réglages ». */
+.priorite { white-space: nowrap; }
+.numero { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin: -1px 2px -1px 0; padding: 0 var(--espace-xs); border-radius: 4px; background: var(--fond-pastille); color: var(--texte); font: var(--legende); font-weight: var(--gras); line-height: 1; box-sizing: border-box; vertical-align: middle; }
+
+/* Étiquette, par exemple « Lecture seule ». */
+.etiquette { white-space: nowrap; margin-left: var(--espace-s); padding: 2px 0; color: var(--texte-discret); font: var(--legende); font-weight: var(--moyen); }
+
+.format { flex: none; }
+:is(.proposition, #ressources a) .etiquette { margin-left: 0; } /* l'espace vient de la ligne */
+
+/* Note partagée, après son nom. */
+.acces { display: inline-block; flex: none; width: 16px; height: 16px; margin-left: var(--espace-s); vertical-align: -3px; }
+.proposition .acces { margin: 0; } /* l'espace vient de la ligne */
+.acces .pictogramme { display: block; margin: 0; }
+
+/* Nombre à côté d'un libellé. */
+.compteur { color: var(--texte-discret); font: var(--legende); }
+.compteur[hidden] { display: none; }
+
+/* Mot-clé : un lien vers la liste, réduite à ce mot-clé. */
+.mot-cle { display: inline-block; color: var(--texte-discret); font: var(--legende); font-weight: var(--moyen); line-height: 20px; white-space: nowrap; text-decoration: none; }
+.mot-cle:hover { color: var(--texte); }
+
+/* Nom d'un projet que la personne ne peut pas ouvrir : l'allure d'un texte, sans couleur au survol. */
+.sans-lien { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; user-select: text; cursor: default; }
+.sans-lien.nom { font-weight: var(--gras); }
+
+/* Personnes : pastilles et liste des accès. */
+.pastille { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fond-pastille); color: var(--texte); font: var(--legende); font-weight: var(--moyen); letter-spacing: -0.3px; box-sizing: border-box; }
+.pastille:has(img) { vertical-align: -7px; } /* à la hauteur d'une pastille avec des initiales */
+.pastille img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.nom-membre { color: inherit; text-decoration: none; }
+.nom-membre:is(:hover, :focus-visible) { color: var(--texte); }
+.bouton-membres { display: inline-flex; align-items: center; margin: -4px; padding: var(--espace-xs); border: 0; border-radius: var(--arrondi-complet); background: none; cursor: pointer; }
+.bouton-membres .pastille + .pastille { margin-left: var(--espace-xs); }
+.autres { margin-left: var(--espace-xs); color: var(--texte-discret); font: var(--legende); }
+/* Une seule règle pour tout ce qui s'ouvre (mesures de Overlay, ActionList et Dialog dans @primer/react) :
+   - à 4 px du bouton, aligné sur son bord gauche, ou sur son bord droit si la place manque (placer, dans formulaire.js);
+   - contenu à 16 px des bords. Le fond d'une ligne et le champ d'un menu sont à 8 px, et leur texte à 8 px de plus;
+   - filets d'un bord à l'autre, avec 8 px au-dessus et au-dessous;
+   - menu : largeur du contenu, de 192 à 320 px. Fenêtre : 480 ou 640 px. */
+.liste-ouverte { min-width: 192px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; overflow-wrap: anywhere; box-sizing: border-box; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; position-area: bottom span-right; margin: var(--espace-xs) 0; padding: var(--espace-s) var(--espace-l); border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); color: var(--texte); font: var(--donnees); list-style: none; }
+.liste-ouverte li { padding: var(--espace-xs) 0; }
+.liste-membres li { display: flex; align-items: center; gap: var(--espace-s); }
+/* Responsable à côté du titre d'un mandat que deux personnes ont. */
+.nom-responsable { color: var(--texte-discret); font: var(--legende); }
+:is(.proposition, .textes li) > .nom-responsable { flex: none; }
+.nom-attribue, .nom-precis { display: inline-block; min-width: 0; vertical-align: middle; }
+.nom-attribue small, .nom-precis small { display: block; color: var(--texte-discret); font: var(--legende); }
+.personnes .nom-precis { max-width: calc(100% - 28px - var(--espace-s)); } /* un texte long passe à la ligne à côté de la pastille */
+.role { flex: none; margin-left: auto; padding-left: var(--espace-l); color: var(--texte-discret); font: var(--legende); }
+
+/* Liste vide : pictogramme, titre, explication, puis action s'il y en a une. Blankslate de Primer (@primer/react, src/Blankslate), petite taille avec espace. */
+.page-vide { padding: 44px 28px; text-align: center; text-wrap: balance; }
+.page-vide .pictogramme { stroke-width: 1.5; width: 24px; height: 24px; margin: 0 0 var(--espace-s); }
+.page-vide p { margin-top: var(--espace-xs); color: var(--texte-discret); }
+.page-vide .bouton .pictogramme { stroke-width: 2; width: 16px; height: 16px; margin: 0; }
+.page-vide .bouton { margin-top: var(--espace-l); }
+
+/* États, échéances et nouveautés. */
+.pictogramme { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: var(--texte-discret); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* trait de 1,33 px, un peu plus épais que celui d'Iconoir (1 px), pour demeurer net */
+.a-commencer { stroke-dasharray: 4.4 2.67; } /* cercle en pointillé */
+.en-cours { stroke: var(--vert); }
+.en-attente { stroke: var(--jaune); }
+.termine { stroke: var(--violet); }
+.en-retard { stroke: var(--rouge); }
+.jour { color: var(--jaune); }
+.retard { color: var(--rouge); }
+.nouveau { width: 6px; height: 6px; border-radius: 50%; background: var(--voile); }
+
+.infobulle { inset: auto; max-width: 320px; overflow-wrap: anywhere; margin: 0; padding: var(--espace-xs) var(--espace-s); border: 0; border-radius: var(--arrondi); background: var(--fond-infobulle); color: #fff; font: var(--legende); pointer-events: none; }
+
+/* Boutons « + », « ··· » et icône d'information. */
+:is(.plus, .actions, .informer) { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -2px 0; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.plus[hidden] { display: none; }
+:is(.plus, .actions, .informer) .pictogramme { margin: 0; }
+
+/* Fenêtre au centre de la page, qui contient un formulaire. Largeur « large », marges et titre au-dessus d'un filet : Dialog de Primer (@primer/react, src/Dialog). */
+.fenetre { width: 480px; max-width: calc(100vw - 64px); max-height: calc(100vh - 64px); padding: 0; overflow: hidden; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); color: var(--texte); box-sizing: border-box; }
+.fenetre.large { width: 640px; }
+.fenetre[open] { display: flex; }
+:is(.fenetre, .recherche)::backdrop { background: light-dark(#1b1b1b33, #00000080); }
+html:has(:modal) { overflow: hidden; } /* la page ne défile pas sous une fenêtre */
+html:not(.entiere):has(:modal) { scrollbar-gutter: stable; } /* et ne se déplace pas quand sa barre de défilement disparaît */
+.formulaire { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+:is(.formulaire header, .a-propos > header) { display: flex; align-items: center; flex: none; gap: var(--espace-s); padding: var(--espace-s) var(--espace-s) var(--espace-s) var(--espace-l); border-bottom: 1px solid var(--bordure); }
+:is(.formulaire, .a-propos) h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--corps); font-weight: var(--gras); }
+.barre-titre { cursor: grab; touch-action: none; user-select: none; } /* elle déplace sa fenêtre : voir fenetres.js */
+.barre-titre:active { cursor: grabbing; }
+.bouton-croix { display: grid; place-items: center; flex: none; width: var(--hauteur-bouton); height: var(--hauteur-bouton); padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+header > .bouton-croix { margin-right: 2px; } /* l'icône finit à 16 px du bord */
+.bouton-croix .pictogramme { margin: 0; }
+.champs { display: flex; flex-direction: column; gap: var(--espace-l); padding: var(--espace-l); overflow-y: auto; font: var(--donnees); }
+/* Un filet au-dessus des boutons seulement si les champs défilent. */
+.champs { --defile: 0; border-bottom: calc(1px * var(--defile)) solid var(--bordure); animation: defilement; animation-timeline: scroll(self); }
+@keyframes defilement { from, to { --defile: 1; } }
+.champ label { display: block; margin-bottom: var(--espace-xs); font-weight: var(--gras); }
+.champ input:where(:not(.case)) { width: 100%; height: var(--hauteur-bouton); padding: 0 var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); color: inherit; font: var(--legende); box-sizing: border-box; }
+.champ-coche { display: flex; align-items: center; gap: var(--espace-s); }
+.champ-coche[hidden] { display: none; }
+.champ-coche:has(.effets) { flex-wrap: wrap; }
+.champ-coche .effets { flex-basis: 100%; margin-top: 0; padding-left: 24px; } /* sous le libellé, et non sous la case */
+.champ-coche label { margin: 0; }
+.groupe-cases { display: flex; flex-direction: column; gap: var(--espace-xs); }
+.champ.groupe-cases > .intitule { margin: 0; font: inherit; font-weight: var(--gras); }
+.groupe-cases[hidden] { display: none; }
+.cases-dessous { display: flex; flex-direction: column; gap: var(--espace-xs); min-width: 0; margin: 0; padding: 0 0 0 26px; border: 0; }
+.cases-dessous[hidden] { display: none; }
+.cases-dessous > .champ:not(.champ-coche) { margin: var(--espace-xs) 0; }
+.precision-case { margin: 0 0 var(--espace-xs); color: var(--texte-discret); font: var(--legende); }
+.champ-coche + .precision-case { padding-left: 26px; }
+.champ-coche:has(:disabled) label { color: var(--texte-discret); }
+.champ textarea { display: block; width: 100%; min-height: 80px; padding: 5px var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); color: inherit; font: var(--legende); box-sizing: border-box; resize: vertical; }
+.champ ::placeholder { color: var(--texte-discret); opacity: 1; }
+.textes { margin: 0; padding: 0; list-style: none; }
+.textes:not(:empty) { margin-top: var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi); }
+.saisie-recherche[hidden] + .textes { margin-top: 0; } /* l'élément prend la place du champ */
+.textes li { display: flex; align-items: center; gap: var(--espace-s); padding: 3px 3px 3px var(--espace-s); font: var(--legende); overflow-wrap: anywhere; }
+.textes li + li { border-top: 1px solid var(--bordure); }
+.textes li > .pictogramme { flex: none; margin: 0; color: var(--texte-discret); }
+.textes select { flex: none; width: auto; height: 24px; }
+.textes:not(.valeurs) select { border-color: transparent; background: none; } /* rôle à côté d'un nom : une valeur qui se choisit, comme dans « Réglages » */
+.textes:not(.valeurs) select::picker-icon { clip-path: path("M4.88 6.47C4.93 6.34 5.06 6.25 5.2 6.25H10.8C10.94 6.25 11.07 6.34 11.12 6.47C11.18 6.6 11.15 6.75 11.05 6.85L8.25 9.65C8.11 9.78 7.89 9.78 7.75 9.65L4.95 6.85C4.85 6.75 4.82 6.6 4.88 6.47Z"); }
+.textes .texte { flex: 1; min-width: 0; padding: 4.5px 0; }
+.retirer-texte { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.retirer-texte .pictogramme { margin: 0; }
+.champ input:read-only:where(:not(.case)) { background: var(--fond-discret); color: var(--texte-discret); }
+.champ :is(input, select, textarea):focus { border-color: var(--champ); outline: 1px solid var(--champ); outline-offset: -1px; }
+.propositions { min-width: 0; max-width: none; max-height: 264px; font: var(--legende); }
+.propositions p { padding: var(--espace-xs) var(--espace-s); color: var(--texte-discret); }
+.propositions .pastille { flex: none; }
+.propositions .proposition > .texte { padding: 0; flex: 1; min-width: 0; }
+:is(.propositions .proposition, .textes li) > .texte:has(+ .nom-responsable) { flex: 0 1 auto; }
+:is(.propositions .proposition, .textes li) > .nom-responsable { flex: 1; }
+.saisie-recherche { position: relative; }
+.saisie-recherche .pictogramme { position: absolute; top: 6px; left: 9px; margin: 0; color: var(--texte-discret); }
+.champ .saisie-recherche input { padding-left: 32px; }
+.saisie-bouton { position: relative; }
+.saisie-bouton input { padding-right: var(--hauteur-bouton); }
+/* Calendrier d'un champ de date : le jour choisi a la couleur d'une case cochée, et le jour même est souligné. */
+.calendrier { width: max-content; min-width: 0; padding: var(--espace-s); font: var(--donnees); }
+.entete-calendrier { display: flex; align-items: center; }
+.entete-calendrier .mois { flex: 1; padding-left: var(--espace-s); font-weight: var(--gras); }
+.calendrier table { width: auto; margin: var(--espace-xs) 0; border-collapse: collapse; }
+.calendrier :is(th, td) { width: var(--hauteur-bouton); height: var(--hauteur-bouton); padding: 0; border: 0; text-align: center; }
+.calendrier th { color: var(--texte-discret); font: var(--legende); }
+.calendrier td button { width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--arrondi); outline-offset: -2px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.calendrier td .voisin { color: var(--texte-discret); }
+.calendrier td button:hover { background: var(--fond-survol); }
+.calendrier [aria-current="date"] { font-weight: var(--gras); text-decoration: underline; text-underline-offset: 3px; }
+.calendrier [aria-selected="true"] button { background: var(--texte); color: var(--fond); }
+.pied-calendrier { display: flex; justify-content: space-between; }
+.pied-calendrier .bouton { --fond-bouton: transparent; }
+.bouton-champ { position: absolute; inset: 2px 2px 2px auto; display: grid; place-items: center; width: 24px; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.bouton-champ .pictogramme { margin: 0; }
+.formulaire p:empty { display: none; }
+.objet { display: flex; align-items: center; gap: var(--espace-s); }
+.objet strong { min-width: 0; font-weight: var(--gras); overflow-wrap: anywhere; }
+.objets { max-height: 40vh; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--bordure); border-radius: var(--arrondi); list-style: none; }
+.objets .objet { padding: var(--espace-s); }
+.objets .objet + .objet { border-top: 1px solid var(--bordure); }
+.effets { display: grid; gap: var(--espace-s); margin: 0; padding: 0; list-style: none; } /* une conséquence par ligne */
+.effets:empty { display: none; }
+.champ .effets { margin-top: var(--espace-s); }
+.champ-dessous:not([hidden]) { margin-top: calc(var(--espace-s) - var(--espace-l)); } /* complète le champ du dessus */
+:is(.effets, #echec-sauvegarde, #echec-synchronisation, #echec-importation) .avertissement { stroke: var(--jaune); } /* problème à corriger */
+.effets li { display: flex; gap: var(--espace-s); }
+.effets span { min-width: 0; overflow-wrap: anywhere; }
+.effets strong { font-weight: var(--gras); }
+:is(.objet, .effets) .pictogramme { flex: none; margin: 2px 0; }
+.choix-facultatif { display: flex; gap: var(--espace-s); padding-top: var(--espace-l); border-top: 1px solid var(--bordure); cursor: pointer; }
+.choix-facultatif:first-child { padding-top: 0; border-top: 0; } /* aucune conséquence au-dessus */
+.choix-notes [hidden] { display: none; }
+/* Notes d'un projet à supprimer avec lui (voir choix-notes.js). */
+.choix-notes > p { margin: 0 0 var(--espace-s); font: var(--legende); }
+.choix-notes > input { margin-bottom: var(--espace-s); }
+.choix-notes > div { border: 1px solid var(--bordure); border-radius: var(--arrondi); overflow: hidden; }
+.choix-notes label { display: flex; align-items: center; gap: var(--espace-s); padding: 5px var(--espace-s); font: var(--legende); cursor: pointer; }
+.choix-notes div > label { border-bottom: 1px solid var(--bordure); font-weight: var(--moyen); }
+.choix-notes ul { max-height: 204px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.choix-notes li + li { border-top: 1px solid var(--bordure-discrete); }
+.choix-notes label > span { min-width: 0; overflow-wrap: anywhere; }
+.choix-notes li small { flex: 1; min-width: 40%; color: var(--texte-discret); font-size: inherit; text-align: right; }
+.choix-notes .vide { margin: 0; padding: 5px var(--espace-s); }
+.choix-facultatif small { display: block; color: var(--texte-discret); font-size: inherit; }
+.boutons { display: flex; flex: none; justify-content: flex-end; gap: var(--espace-s); padding: var(--espace-l); }
+.bouton { height: var(--hauteur-bouton); padding: 0 var(--espace-s); border: 1px solid transparent; border-radius: var(--arrondi); background: var(--fond-bouton); font: var(--legende); font-weight: var(--moyen); cursor: pointer; }
+:is(#outils, .page-vide) > .bouton { --fond-bouton: var(--fond-ajout); } /* « Ajouter », action principale d'une liste */
+:is(.entete, .titre-onglet) .bouton { --fond-bouton: transparent; } /* le fond apparaît au survol */
+:is(#commandes, .titre-onglet > .bouton) { margin-right: -5px; } /* l'icône est alignée avec celles de la colonne */
+a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; color: inherit; text-decoration: none; } /* une page à ouvrir : un lien, avec l'apparence d'un bouton */
+.bouton:disabled { opacity: 0.5; cursor: default; }
+.bouton[aria-disabled] { opacity: 0.5; cursor: default; }
+.bouton.avec-signe:not([hidden]) { display: inline-flex; flex: none; align-items: center; gap: var(--espace-xs); white-space: nowrap; }
+/* Le dessin d'une icône ne touche pas son bord de 16 px : ces marges retirent le vide, et l'espace est égal de chaque côté du bouton. */
+.bouton.avec-signe .pictogramme { flex: none; margin: 0 0 0 -1px; }
+.bouton.avec-signe .etroit { margin: 0 -2px 0 -3px; }
+.bouton:is(.danger, .principal) .pictogramme { stroke: currentColor; }
+.danger { color: var(--rouge); }
+/* Roue dentée de l'en-tête, qui ouvre les réglages : la même dans une note et dans la page « Groupe ». */
+:is(#bouton-barre, #bouton-reglages, #bouton-colonne):not([hidden]) { display: grid; flex: none; place-items: center; width: var(--hauteur-bouton); padding: 0; }
+:is(#bouton-barre, #bouton-reglages, #bouton-colonne) .pictogramme { margin: 0; }
+.principal { background: var(--fond-principal); color: var(--texte-principal); } /* confirme une saisie, ou invite à compléter un profil vide : les seuls boutons pleins */
+.annuler { background: none; color: var(--texte-discret); }
+.liste-choix { position-area: none; inset: auto; margin: 0; padding: var(--espace-s); }
+.liste-choix li { padding: 0; }
+.liste-choix button { display: flex; align-items: center; gap: var(--espace-s); width: 100%; padding: var(--espace-xs) var(--espace-s); border: 0; border-radius: var(--arrondi); background: none; text-align: left; white-space: nowrap; cursor: pointer; }
+.liste-choix [aria-disabled] { color: var(--texte-discret); cursor: default; }
+.liste-choix .pictogramme { flex: none; margin: 0; }
+.liste-choix .sans-coche { visibility: hidden; }
+.liste-choix .danger .pictogramme { stroke: currentColor; }
+.choix-precis { min-width: 0; }
+.choix-precis small { display: block; white-space: normal; color: var(--texte-discret); font: var(--legende); }
+
+/* Filet entre deux groupes, au-dessus d'une action risquée et entre deux choix décrits. */
+.liste-choix li:is(.separe, .danger, li:has(.choix-precis small) + li):not(:first-child) { position: relative; margin-top: 17px; }
+.liste-choix li:is(.separe, .danger, li:has(.choix-precis small) + li):not(:first-child)::before { content: ""; position: absolute; top: -9px; right: calc(-1 * var(--espace-s)); left: calc(-1 * var(--espace-s)); border-top: 1px solid var(--bordure-discrete); }
+
+/* Menu de la pastille : la personne, puis ses liens. */
+.menu-compte { min-width: 208px; }
+.vignette-groupe { display: grid; flex: none; place-items: center; box-sizing: border-box; min-width: 28px; height: 20px; margin: -2px 0; padding: 0 var(--espace-xs); border-radius: var(--arrondi); background: var(--fond-pastille); font: var(--legende); font-weight: var(--moyen); letter-spacing: -0.3px; }
+.vignette-groupe::before { content: attr(data-initiales); }
+.liste-choix button:is(:hover, :focus-visible) .vignette-groupe { background: var(--fond); } /* le fond du survol a la même couleur que celui des initiales */
+.nom-groupe { display: flex; flex: 1; align-items: center; gap: var(--espace-l); min-width: 0; white-space: normal; }
+.point-lire { flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--voile); }
+.identite-compte { display: flex; align-items: center; gap: var(--espace-s); padding: var(--espace-xs) var(--espace-s) var(--espace-s); }
+.identite-compte .pastille { flex: none; }
+.identite-compte div { min-width: 0; overflow-wrap: anywhere; }
+.identite-compte div > * { display: block; font: var(--donnees); }
+.identite-compte div strong { font-weight: var(--gras); }
+.identite-compte div span { color: var(--texte-discret); }
+
+/* Fenêtre « À propos », carrée. Comme dans les pages, aucun fond ni cadre : l'espace et les filets séparent les parties. La liste des logiciels défile. Dans une fenêtre basse, les parties défilent aussi. */
+.a-propos { width: 640px; height: 640px; outline: none; } /* elle reçoit le focus à l'ouverture */
+.a-propos[open] { flex-direction: column; }
+.parties { display: grid; flex: 1; grid-template: auto auto minmax(160px, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--espace-l); min-height: 0; overflow-y: auto; padding: var(--espace-l); font: var(--donnees); }
+.partie { display: flex; flex-direction: column; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.identite-portulan { grid-column: 1 / -1; gap: var(--espace-m); padding-bottom: var(--espace-l); border-bottom: 1px solid var(--bordure-discrete); }
+.logiciels { grid-column: 1 / -1; margin-right: calc(-1 * var(--espace-m)); padding-right: var(--espace-m); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bordure-forte) transparent; } /* la barre de défilement est dans la marge */
+.partie .discret { color: var(--texte-discret); }
+.lien-discret { color: inherit; text-decoration: underline 1px; text-underline-offset: 3px; } /* seul le soulignement distingue le lien du texte gris */
+.lien-discret:is(:hover, :focus-visible) { color: var(--texte); }
+.partie :is(h3, dt) { margin: 0; font: var(--donnees); font-weight: var(--gras); } /* tous les libellés ont le même style */
+.partie dd { margin: 0; }
+.etat-version > .discret { margin-left: var(--espace-xs); }
+.etat-version > div.discret { margin-left: 0; }
+.etat-version > .bouton { display: block; margin-top: var(--espace-xs); }
+.identite-portulan img { display: block; height: 48px; }
+.slogan { font: var(--corps); font-weight: var(--gras); text-wrap: balance; } /* sur une seule ligne, sauf dans une fenêtre étroite */
+.logiciels header { position: sticky; top: 0; display: flex; justify-content: space-between; padding-bottom: var(--espace-s); background: var(--fond); } /* le titre demeure visible pendant le défilement */
+.logiciels ul { margin: 0; padding: 0; list-style: none; }
+.logiciels .lien { font-weight: var(--gras); }
+.logiciels li { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); padding: var(--espace-s) 0; border-top: 1px solid var(--bordure-discrete); }
+@media (max-width: 543px) { .parties { grid-template: auto auto auto minmax(160px, 1fr) / repeat(2, minmax(0, 1fr)); } }
+
+/* Tableau à deux colonnes, sans entête : réglages de la personne, projets et mandats d'un membre. */
+.renseignements { width: 100%; border-spacing: 0; font: var(--donnees); }
+.renseignements :is(th, td) { height: var(--hauteur-bouton); padding: var(--espace-s) var(--espace-l); text-align: left; overflow-wrap: anywhere; }
+.renseignements th { width: 40%; font-weight: var(--gras); }
+@media (min-width: 544px) { #contenu:not(:has(#colonne)) .renseignements th { width: 50%; } } /* comme les tableaux à deux colonnes des réglages du groupe */
+:is(.renseignements, .reglages) :is(th, td):first-child { padding-left: 0; } /* le texte est aligné avec le titre */
+:is(.renseignements, .reglages) :is(th, td):last-child { padding-right: 0; }
+.renseignements :is(td, thead th:last-child) { padding-left: var(--espace-m); } /* la même marge que dans .reglages : les valeurs sont alignées d'une section à l'autre */
+:is(.renseignements tr + tr, .renseignements thead + tbody tr) > * { border-top: 1px solid var(--bordure-discrete); }
+.renseignements.apres-tableau { margin-top: var(--espace-l); } /* une rangée qui n'est pas de la même sorte que celles du tableau */
+table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* aucune rangée trouvée : ses intitulés sont masqués aussi */
+/* Réglages d'un service activé, sous sa rangée : sans filet, et en retrait. */
+.renseignements tr.sous-reglage > * { height: auto; padding-top: 0; border-top: 0; }
+.renseignements tr.sous-reglage > th { padding-left: var(--espace-l); font-weight: var(--normal); }
+/* Rangée d'une section « Retrait et suppression ». */
+.rangee-dangereuse { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-s) var(--espace-l); padding: var(--espace-m) var(--espace-l); border: 1px solid var(--bordure-critique); border-radius: var(--arrondi); font-weight: var(--gras); }
+.rangee-dangereuse:not(:last-child) { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+.rangee-dangereuse + .rangee-dangereuse { border-start-start-radius: 0; border-start-end-radius: 0; }
+/* Menu des sections d'une page « Réglages » (sections-reglages.js) : il demeure visible pendant le défilement d'une longue section. */
+.reglages-sections { display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; gap: var(--ecart-colonne); }
+.menu-sections { position: sticky; top: calc(var(--haut-sections, var(--hauteur-barre)) + var(--espace-l)); }
+.menu-sections ul { display: grid; gap: 2px; margin: 0; padding: 0 0 0 var(--espace-s); list-style: none; }
+.menu-sections a { position: relative; display: block; padding: var(--espace-xs) var(--espace-s); border-radius: var(--arrondi); color: inherit; font: var(--donnees); text-decoration: none; overflow-wrap: anywhere; }
+.menu-sections [aria-current] { background: var(--fond-survol); font-weight: var(--gras); }
+.menu-sections [aria-current]::before { content: ""; position: absolute; inset: var(--espace-xs) auto var(--espace-xs) calc(-1 * var(--espace-s)); width: 3px; border-radius: 3px; background: var(--voile); }
+.choix-section.choix-section, .autre-section { display: none; }
+.menu-sections[hidden] + .zone-sections { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .reglages-sections { grid-template-columns: minmax(0, 1fr); gap: var(--espace-l); }
+  .menu-sections { position: static; font: var(--donnees); }
+  .menu-sections ul { display: none; }
+  .choix-section.choix-section { display: inline-block; }
+}
+/* Section d'une page « Réglages » : son titre, et un bouton au bout de la ligne. */
+:is(.page-reglages section, #section-appareils) > header { display: flex; align-items: center; gap: var(--espace-s); margin-bottom: var(--espace-s); }
+:is(.page-reglages section, #section-appareils) > header > :is(h2, .titre-informe) { flex: 1; }
+.chemin > span { display: inline-block; max-width: 100%; } /* un dossier par élément : le chemin change de ligne entre deux dossiers */
+:is(#echec-sauvegarde, #echec-synchronisation):not(:empty) { display: flex; align-items: center; gap: var(--espace-s); margin-top: var(--espace-xs); color: var(--texte); }
+:is(#echec-sauvegarde, #echec-synchronisation) .avertissement { flex: none; margin: 0; }
+.detail-erreur { overflow-wrap: anywhere; } /* un message n'a pas toujours d'espace */
+.detail-erreur { color: var(--texte-discret); }
+
+/* Engrenage ou « + » : règle ce qui est à côté. */
+.reglage { display: grid; place-items: center; width: 24px; height: 24px; margin: -4px; padding: 0; border: 0; border-radius: var(--arrondi); background: none; cursor: pointer; }
+.reglage[hidden] { display: none; }
+.reglage[aria-disabled] { opacity: 0.5; cursor: default; }
+.reglage .pictogramme { margin: 0; }
+
+/* Tableau d'une page « Réglages » : équipe, partage et accès. Une rangée a la même hauteur avec ou sans bouton. */
+/* Valeur qui se règle : le texte est aligné sur celui des autres rangées, et le fond le déborde. */
+.valeur-reglable { display: inline-block; max-width: calc(100% + 12px); min-height: 24px; margin: -2px -6px; padding: 2px 6px; border: 0; border-radius: var(--arrondi); background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.valeur-reglable .pictogramme, .valeur > .pictogramme:last-child { margin: 0 -4px 0 var(--espace-xs); vertical-align: middle; stroke: var(--texte-discret); }
+.valeur-reglable .pictogramme:only-child { margin: 0 -2px; }
+.valeur-reglable[aria-disabled] { color: var(--texte-discret); cursor: default; }
+.valeur-reglable[aria-disabled] .pictogramme { display: none; } /* valeur verrouillée : du texte gris, expliqué au survol */
+/* Libellé ou valeur qui déroule la suite sur place (deroulement.js). Le chevron le distingue d'un menu. */
+.deroulant { cursor: pointer; }
+.deroulant:disabled { cursor: default; }
+.deroulant:disabled .pictogramme { display: none; }
+.intitule > .deroulant { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.deroulant.deroulant .pictogramme { margin: 0 0 0 var(--espace-s); vertical-align: middle; stroke: var(--texte-discret); }
+/* Texte modifié à sa place (saisie.js) : le champ a la position du texte, et son contour le déborde. */
+.saisie-place { flex: 1; min-width: 0; }
+.saisie-place textarea { display: block; width: calc(100% + 12px); margin: -2px -6px; padding: 2px 6px; border: 0; border-radius: var(--arrondi); outline: 1px solid var(--champ); background: var(--fond); color: var(--texte); font: inherit; box-sizing: border-box; field-sizing: content; resize: none; overflow-wrap: anywhere; }
+.saisie-place .refus { margin: var(--espace-xs) 0 0; color: var(--rouge); font: var(--legende); }
+.saisie-place .refus:empty { display: none; }
+/* Champ qui se modifie sur place, dans un tableau. */
+.champ-direct { display: flex; gap: var(--espace-s); margin: -2px 0 -2px calc(-1 * var(--espace-s) - 1px); }
+.champ-direct input { flex: 1; min-width: 0; height: var(--hauteur-bouton); padding: 0 var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); font: inherit; box-sizing: border-box; }
+.champ-direct .bouton[hidden] { display: block !important; visibility: hidden; } /* sa place est réservée : le champ ne bouge pas quand il apparaît */
+.reglages { width: 100%; border-spacing: 0; font: var(--donnees); }
+.reglages :is(th, td) { padding: var(--espace-s) var(--espace-m); text-align: left; }
+.reglages :is(th, td):first-child { width: 50%; }
+.reglages :is(thead + tbody tr, tr + tr) > * { border-top: 1px solid var(--bordure-discrete); }
+@media (max-width: 543px) { .reglages.domaines :is(th, td):first-child { width: 40%; } } /* comme .renseignements */
+.reglages > tbody:first-child > tr:first-child > * { border-top: 0; } /* sans entête visible, aucun filet au-dessus de la première rangée */
+:is(.reglages, .renseignements) td > .bouton:first-child { margin-left: calc(-1 * var(--espace-s) - 1px); } /* le texte du bouton est aligné sur les valeurs des autres rangées, comme celui d'un champ */
+:is(.reglages, .renseignements) td > * + .bouton { margin-left: var(--espace-s); }
+:is(.reglages, .renseignements) thead th { color: var(--texte-discret); font-weight: var(--gras); }
+.reglages tbody :is(th, td) { height: var(--hauteur-bouton); }
+.reglages tbody th { font-weight: var(--gras); overflow-wrap: anywhere; }
+.reglages .actions { vertical-align: middle; }
+.reglages.avec-actions :is(th, td):last-child:last-child { width: 24px; padding-left: 0; text-align: right; }
+.reglages.avec-attribution { table-layout: fixed; }
+.reglages.avec-attribution :is(th, td):first-child { width: 32%; }
+.reglages.avec-attribution :is(th, td):nth-child(2) { width: 40%; }
+.avec-attribution .nom-attribue small { display: none; } /* dans sa colonne */
+.reglages.trois-colonnes { table-layout: fixed; }
+.reglages.trois-colonnes :is(th, td):first-child { width: 28%; }
+.reglages.trois-colonnes :is(th, td):nth-child(2) { width: 20%; }
+/* Droits de chaque rôle : une coche par rôle, au centre de sa colonne. */
+#droits h3 { margin: var(--espace-l) 0 var(--espace-s); font: var(--corps); font-weight: var(--gras); }
+#droits h3:first-child { margin-top: 0; }
+.reglages.droits { table-layout: fixed; }
+.reglages.droits :is(th, td):first-child { width: 46%; }
+.reglages.droits :is(th, td):not(:first-child) { width: auto; padding-inline: var(--espace-xs); text-align: center; }
+.reglages.droits tbody th { font-weight: var(--normal); }
+.reglages.droits .pictogramme { margin: 0; stroke: var(--vert); }
+.role-decrit { border-radius: var(--arrondi); cursor: help; }
+.sans-droit { color: var(--texte-discret); opacity: 0.6; }
+.reglages .vide { color: var(--texte-discret); }
+.reglages td { overflow-wrap: anywhere; }
+#listes-mandats { margin-top: var(--espace-xl); }
+.liste-equipe header { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); min-height: var(--hauteur-bouton); margin-bottom: var(--espace-s); }
+.liste-equipe h3 { margin: 0; font: var(--corps); font-weight: var(--gras); }
+
+/* Fichier choisi, et aperçu d'une importation. */
+.champ .intitule { margin: 0 0 var(--espace-s); font: var(--legende); font-weight: var(--gras); }
+.fichier-choisi { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-s); font: var(--legende); overflow-wrap: anywhere; }
+.fichier-choisi .bouton { flex: none; }
+.copie-champ { justify-self: start; margin-top: var(--espace-s); } /* sous le champ dont il copie le texte */
+.fichier-choisi + div > * { margin: var(--espace-l) 0 0; font: var(--legende); }
+.apercu h3 { margin: 0 0 var(--espace-xs); font: var(--donnees); font-weight: var(--gras); }
+.apercu ul { margin: 0; padding: 0 0 0 var(--espace-m); border-left: 2px solid var(--bordure); list-style: none; }
+.apercu.ajout ul { border-color: #238636; }
+.apercu.modification ul { border-color: #9e6a03; }
+.apercu li { padding: 3px 0; overflow-wrap: anywhere; }
+.apercu strong { font-weight: var(--gras); }
+
+/* Poignée d'une rangée ou d'une valeur (voir deplacement.js). Elle apparaît au survol de la ligne et au clavier. */
+body:has(.fantome) { cursor: grabbing; }
+:is(.reglages tbody, .valeurs) { position: relative; }
+:is(.reglages tbody th, .valeurs li) { position: relative; }
+:is(.reglages, .valeurs) .poignee { position: absolute; top: calc(50% - 10px); left: -20px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--arrondi); background: none; opacity: 0; cursor: grab; outline-offset: -2px; touch-action: none; }
+.valeurs .poignee { left: -18px; }
+:is(.reglages tr, .valeurs li):is(:hover, .origine, .fantome) .poignee, :is(.reglages, .valeurs) .poignee:focus-visible { opacity: 1; }
+.poignee .pictogramme { margin: 0; stroke: var(--texte-discret); }
+.reglages tr:has(.poignee) { user-select: none; }
+.reglages .origine > *, .valeurs .origine > * { opacity: 0.4; }
+:is(.reglages, .valeurs) .trait { position: absolute; z-index: 3; right: 0; left: 0; display: block; height: 2px; padding: 0; border: 0; background: var(--texte); pointer-events: none; }
+:is(.reglages, .valeurs) .trait[hidden] { display: none; }
+:is(.reglages, .valeurs) .fantome { position: fixed; z-index: 2; display: flex; align-items: center; box-sizing: border-box; border-radius: var(--arrondi); background: var(--fond); box-shadow: 0 0 0 1px var(--bordure), var(--ombre); pointer-events: none; }
+.reglages .fantome > * { flex: none; box-sizing: border-box; height: auto; border: 0; }
+.entete-valeurs { display: flex; align-items: center; justify-content: space-between; }
+.champ .entete-valeurs .intitule { margin: 0; }
+.textes.valeurs { border: 0; }
+.valeurs li { gap: var(--espace-s); padding: 0; }
+.valeurs li + li { margin-top: var(--espace-xs); border: 0; }
+.valeurs li input { flex: 1; min-width: 0; }
+.colonnes-valeurs { display: flex; gap: var(--espace-s); margin-top: var(--espace-s); padding-right: calc(20px + var(--espace-s)); color: var(--texte-discret); font: var(--legende); }
+.colonnes-valeurs span { flex: 1; min-width: 0; }
+.colonnes-valeurs span:not(.numero) { padding: 0 9px; } /* aligné sur le texte des champs */
+.colonnes-valeurs + .valeurs { margin-top: var(--espace-xs); }
+.valeurs .retirer-texte { margin-right: -4px; } /* l'icône est alignée sur celle de l'entête */
+.valeurs li > .detail, .colonnes-valeurs .detail { flex: 1.8; width: 0; }
+:is(.valeurs li, .colonnes-valeurs):has(.detail + .detail) > .detail { flex: 0.8; } /* trois colonnes : le nom est la plus large */
+:is(.valeurs li, .colonnes-valeurs) > .detail + .detail.detail { box-sizing: border-box; flex: none; width: 212px; }
+.valeurs li > .detail { height: var(--hauteur-bouton); }
+:is(.valeurs, .colonnes-valeurs) .numero { flex: none; margin: 0; }
+.colonnes-valeurs .numero { background: none; } /* sans titre : sa place seulement */
+.valeurs.numerotees li:not(:last-child, :only-child) .retirer-texte, .valeurs.numerotees li:only-child .retirer-texte { visibility: hidden; }
+.personnes th > :is(.pastille, .pictogramme) { margin-right: var(--espace-s); }
+.personnes th > .pictogramme { width: 24px; vertical-align: middle; } /* à la place d'une pastille */
+
+/* Case à cocher : composant Checkbox de Primer, 16 px, alignée sur la première ligne du texte. Dans un menu, la ligne entière est la case (aria-checked). */
+.case { display: grid; flex: none; appearance: none; width: 16px; height: 16px; margin: 2px 0; border: 1px solid var(--texte-discret); border-radius: 3px; background: var(--fond); cursor: pointer; }
+:is(.case:checked, .case:indeterminate, :is([aria-checked="true"], [aria-checked="mixed"]) > .case) { border-color: var(--texte); background: var(--texte); }
+:is(.case:checked, [aria-checked="true"] > .case)::before { content: ""; width: 16px; height: 16px; margin: -1px; background: var(--fond); clip-path: path("M3.47 9.1L6.29 11.92L12.53 5.67A.75.75 0 0 0 11.47 4.61L6.29 9.8L4.53 8.04A.75.75 0 0 0 3.47 9.1Z"); }
+:is(.case:indeterminate, [aria-checked="mixed"] > .case)::before { content: ""; place-self: center; width: 8px; height: 2px; background: var(--fond); }
+
+/* Liste à cocher, avec ou sans champ. Elle reste ouverte. Avec un champ, sa largeur ne change pas pendant la frappe. */
+.selecteur:has(> input) { width: 256px; }
+.selecteur:has(> input):has(li .etiquette) { width: 320px; }
+.selecteur button > span.etiquette:last-child { flex: 0 1 auto; max-width: 45%; } /* le titre a le plus de place */
+/* Même entête que celui d'une fenêtre (« .formulaire header »). */
+.liste-choix > header { display: flex; align-items: center; gap: var(--espace-s); margin: calc(-1 * var(--espace-s)) calc(-1 * var(--espace-s)) var(--espace-s); padding: var(--espace-s) var(--espace-s) var(--espace-s) var(--espace-l); border-bottom: 1px solid var(--bordure); }
+.liste-choix > header h2 { flex: 1; min-width: 0; padding: 0; color: inherit; font: var(--corps); font-weight: var(--gras); }
+.liste-choix:not(.selecteur) ul { margin: 0; padding: 0; list-style: none; }
+.liste-choix > header .bouton-croix { justify-content: center; width: var(--hauteur-bouton); padding: 0; }
+.selecteur > input { width: 100%; height: var(--hauteur-bouton); margin-bottom: var(--espace-s); padding: 0 var(--espace-s); border: 1px solid var(--bordure); border-radius: var(--arrondi); background: var(--fond); font: var(--legende); box-sizing: border-box; }
+.selecteur > input::placeholder { color: var(--texte-discret); opacity: 1; }
+.selecteur > input:focus { border-color: var(--champ); outline: 1px solid var(--champ); outline-offset: -1px; }
+.selecteur section + section { margin: var(--espace-s) calc(-1 * var(--espace-s)) 0; padding: var(--espace-s) var(--espace-s) 0; border-top: 1px solid var(--bordure-discrete); }
+.liste-choix h3, .selecteur h2 { margin: 0; padding: var(--espace-xs) var(--espace-s); color: var(--texte-discret); font: var(--legende); font-weight: var(--gras); }
+.selecteur ul { margin: 0; padding: 0; list-style: none; }
+.selecteur > input ~ div ul { max-height: min(272px, 100vh - 240px); overflow-y: auto; } /* une longue liste défile seule : le champ et « Retirer » restent visibles */
+.selecteur p { padding: var(--espace-xs) var(--espace-s); color: var(--texte-discret); }
+.liste-choix.selecteur [aria-pressed="false"] .signe { visibility: hidden; }
+.selecteur .case { margin: 0; box-sizing: border-box; }
+.selecteur > .tout { width: calc(100% + 2 * var(--espace-s)); margin: 0 calc(-1 * var(--espace-s)) var(--espace-s); padding: 0 var(--espace-l) var(--espace-s); border-bottom: 1px solid var(--bordure-discrete); border-radius: 0; }
+.selecteur > .condition { position: sticky; bottom: calc(-1 * var(--espace-s)); width: calc(100% + 2 * var(--espace-s)); margin: var(--espace-s) calc(-1 * var(--espace-s)) calc(-1 * var(--espace-s)); padding: var(--espace-s) var(--espace-l); border-top: 1px solid var(--bordure-discrete); border-radius: 0; outline-offset: -2px; background: var(--fond); } /* reste visible sous une longue liste */
+.selecteur > .condition:is(:hover, :focus-visible) { background: linear-gradient(var(--fond-survol) 0 0), var(--fond); }
+.selecteur > :is(.tout, .condition)[hidden] { display: none; }
+.selecteur .etiquette { margin: -2px 0; }
+.selecteur button > :is(span:nth-child(2), span:first-child:not(.case)) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.precision { color: var(--texte-discret); font: var(--legende); }
+
+/* Recherche dans les notes : bouton de la barre du haut, puis fenêtre. */
+mark { background: var(--surligne); color: inherit; }
+.barre #compte { margin-left: 7px; }
+:is(.bouton-recherche, .bouton-jour, .bouton-creer, .bouton-notifications) { display: flex; align-items: center; flex: none; height: var(--hauteur-bouton); padding: 0 5px; border: 1px solid transparent; border-radius: var(--arrondi); background: none; color: var(--texte); font: var(--legende); white-space: nowrap; box-sizing: border-box; cursor: pointer; } /* sans fond ni contour : ils apparaissent au survol */
+.bouton-jour { gap: 6px; font-weight: var(--moyen); } /* même taille et même graisse que « Mentions » et la pastille : le texte demeure en proportion de son icône */
+.bouton-creer { padding: 0 1px 0 4px; } /* le triangle a sa propre marge : l'écart visible est le même entre toutes les commandes */
+.bouton-notifications { position: relative; }
+:is(.bouton-recherche, .bouton-jour, .bouton-creer, .bouton-notifications) .pictogramme { flex: none; margin: 0; }
+.bouton-notifications[hidden] { display: none; }
+.bouton-notifications .pictogramme { margin: 0; }
+:is(.bouton-notifications, .nom-equipe).a-lire::after { content: ""; position: absolute; top: -5px; right: -5px; width: 8px; height: 8px; border: 2px solid var(--fond); border-radius: 50%; background: var(--voile); }
+kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font: var(--legende); line-height: 18px; }
+.recherche { width: calc(100vw - 48px); max-width: 1072px; max-height: calc(100vh - 16px); margin: var(--espace-xs) auto; padding: var(--espace-s) 0; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); color: var(--texte); font: var(--donnees); box-sizing: border-box; }
+.champ-recherche { display: flex; align-items: center; margin: 0 var(--espace-s) var(--espace-s); padding-left: 7px; border: 1px solid var(--champ); border-radius: var(--arrondi); outline: 1px solid var(--champ); outline-offset: -1px; background: var(--fond); }
+.champ-recherche input { flex: 1; min-width: 0; height: var(--hauteur-bouton); padding: 0 var(--espace-s); border: 0; outline: none; background: none; }
+.champ-recherche .pictogramme, .proposition .pictogramme { flex: none; margin: 0; }
+.recherche .groupe { padding: 0 var(--espace-s); }
+.recherche .groupe + .groupe { margin-top: var(--espace-s); padding-top: var(--espace-s); border-top: 1px solid var(--bordure-discrete); }
+.recherche h2 { padding: var(--espace-xs) var(--espace-s); color: var(--texte-discret); font: var(--legende); font-weight: var(--gras); }
+.proposition { display: flex; align-items: center; gap: var(--espace-s); min-height: var(--hauteur-bouton); padding: 0 var(--espace-s); border-radius: var(--arrondi); cursor: pointer; }
+.proposition > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proposition .precision { flex: none; margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.extrait { display: block; margin-top: var(--espace-xs); color: var(--texte-discret); overflow-wrap: anywhere; }
+.proposition:has(.extrait) { padding: var(--espace-xs) var(--espace-s); }
+.proposition .extrait { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.valeur-filtre { color: var(--texte); }
+.recherche footer { margin-top: var(--espace-s); padding: var(--espace-s) var(--espace-l) 0; border-top: 1px solid var(--bordure-discrete); font: var(--legende); }
+.recherche footer button { padding: var(--espace-xs) 0; border: 0; background: none; cursor: pointer; }
+.recherche footer dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--espace-xs) var(--espace-l); margin: var(--espace-s) 0; }
+.recherche footer dl[hidden] { display: none; }
+.recherche footer dt { font-family: var(--police-code); }
+.recherche footer dd { margin: 0; color: var(--texte-discret); }
+.recherche footer p { padding: var(--espace-xs) 0; color: var(--texte-discret); }
+
+/* Colonne d'une note et de la page « Groupe » : des sections, chacune avec son crayon ou son « + ». */
+#colonne { min-width: 0; font: var(--donnees); }
+#colonne section:not([hidden]) ~ section { margin-top: 28px; }
+#colonne header { display: flex; align-items: center; margin-bottom: var(--espace-s); }
+#colonne h2 { flex: 1; color: var(--texte-discret); font: var(--legende); font-weight: var(--gras); }
+#colonne h2 .compteur { margin-left: var(--espace-s); }
+.vide { color: var(--texte-discret); font: var(--legende); }
+#colonne ul:not(.liste-ouverte) { margin: 0; padding: 0; list-style: none; }
+#colonne ul:not(.liste-ouverte) > li { display: flex; align-items: start; gap: var(--espace-s); padding: var(--espace-xs) 0; }
+#colonne ul:not(.liste-ouverte) > li > :not(.case) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#colonne a { text-decoration: none; }
+.titre-document { min-width: 0; overflow-wrap: anywhere; } /* un nom long continue sur la ligne suivante : le format et le point restent visibles */
+.suite { display: flex; align-items: center; padding: var(--espace-xs) 0 0; border: 0; background: none; color: var(--texte-discret); font: var(--legende); cursor: pointer; }
+.suite .pictogramme { width: 12px; height: 12px; margin: 0 0 0 var(--espace-xs); }
+#colonne .suite { padding-left: 24px; } /* sous le texte des éléments, et non sous leur icône */
+#colonne :is(#ressources, #ressources-equipe, #projets, #personnes, #journal, #emplacements) li > :is(a, .sans-lien, .ouvrir-liste) { display: flex; gap: var(--espace-s); }
+#colonne :is(#ressources, #ressources-equipe) li > a { color: inherit; }
+#colonne :is(#ressources, #ressources-equipe, #projets, #personnes, #journal, #emplacements) li .pictogramme { flex: none; margin: 2px 0 0; }
+#colonne :is(#ressources, #ressources-equipe) .etiquette { flex: none; align-self: start; margin-top: -1px; margin-bottom: -1px; }
+
+@media (max-width: 999px) {
+  .initiales-groupe { display: grid; } /* elles remplacent le nom, pour laisser la place au fil */
+  .nom-complet { display: none; }
+}
+@media (max-width: 767px) {
+  .banniere .bouton { grid-area: 2 / 2; justify-self: start; } /* sous le texte, pour ne pas le comprimer */
+  .banniere .bouton-croix { grid-area: 1 / 4; }
+  .bouton-jour span { display: none; }
+}
+@media (max-width: 599px) {
+  #onglets .replie { display: none; } /* les derniers onglets sont dans le menu « Plus » */
+  #onglets .plus-onglets { display: flex; }
+}
+@media (max-width: 543px) {
+  #fil li:nth-last-child(n + 3) { display: none; } /* la page et celle qui la contient */
+  .barre:not(:has(.nom-equipe)) #fil li:nth-last-child(2)::before { content: none; }
+  .reglages.droits { overflow-wrap: normal; }
+  .reglages.droits :is(th, td):first-child { width: 88px; padding-inline: var(--espace-s) 0; }
+  .reglages.droits :is(th, td):not(:first-child) { padding-inline: 0; }
+  .reglages.avec-attribution { table-layout: auto; }
+  .reglages.avec-attribution :is(th, td):first-child { width: 65%; }
+  .avec-attribution :is(th, td):nth-child(2) { display: none; } /* la valeur est sous le nom */
+  .avec-attribution .nom-attribue small { display: block; }
+}
+/* Sous la largeur minimale de la fenêtre : seulement quand la page est agrandie. */
+@media (max-width: 399px) {
+  :root { --hauteur-barre: 137px; } /* deux rangées d'onglets */
+  #onglets { flex-wrap: wrap; }
+  .bouton-jour { display: none; } /* le nom de la note reste lisible */
+}
+
+/* Survols, à la souris et au clavier, et boutons enfoncés ou dont le menu est ouvert. Les règles sont ici seulement.
+   Le contour de la couleur de la voile est réservé au clavier (:focus-visible).
+   1. Barre du haut, menus et boutons sans cadre : un fond gris arrondi (control-transparent-bgColor-hover de Primer). */
+:is(#fil a, #onglets > *, .nom-equipe, .fleche, .bouton-recherche, .bouton-jour, .bouton-creer, .bouton-notifications, .bouton-membres, .plus, .actions, .retirer-texte, .bouton-champ, .bouton-croix, .barre-texte button:not([aria-disabled="true"], [aria-pressed="true"]), .entete .valeur:not([aria-disabled]), .liste-choix button:not([aria-disabled]), .mention, .valeur-reglable:not([aria-disabled]), .menu-sections a, .textes:not(.valeurs) select, option):not(:disabled) {
+  &:is(:hover, :focus-visible) { background: var(--fond-survol); }
+  &:is(:active, [aria-expanded="true"], :open, :has(+ :popover-open)) { background: var(--fond-enfonce); }
+}
+:is(.proposition, #note :is(.cm-tooltip-autocomplete, .propositions) li):is(:hover, [aria-selected="true"]) { background: var(--fond-survol); }
+#note :is(.cm-tooltip-autocomplete, .propositions) li[aria-selected] { color: inherit; }
+.mois button:is(:hover, :focus-visible):not(:disabled) { background: var(--fond-survol); } /* un mois ouvert n'a pas de fond */
+.bouton-notifications[aria-current] { background: var(--fond-enfonce); } /* sa page est affichée */
+.bouton:not(:disabled, [aria-disabled]) {
+  &:is(:hover, :focus-visible) { background: linear-gradient(var(--fond-survol) 0 0), var(--fond-bouton); }
+  &:is(:active, [aria-expanded="true"], :has(+ :popover-open)) { background: linear-gradient(var(--fond-enfonce) 0 0), var(--fond-bouton); }
+}
+.principal:not(:disabled, [aria-disabled]) {
+  &:is(:hover, :focus-visible) { background: light-dark(#2e2e2e, #f4f4f5); }
+  &:is(:active, [aria-expanded="true"]) { background: light-dark(#454545, #d4d4d8); }
+}
+.annuler:not(:disabled):is(:hover, :focus-visible, :active) { background: none; color: var(--texte); } /* un texte, qui s'éclaircit */
+.bouton-compte:is(:hover, :focus-visible, [aria-expanded="true"]) { box-shadow: 0 0 0 4px var(--fond-survol); } /* autour des initiales ou de la photo */
+/* 2. Noms de la liste, sections de la colonne, crayons et « + » sans cadre de toutes les pages : le texte ou l'icône prend la couleur du texte. */
+.reglage:is(:hover, :focus-visible, :active, [aria-expanded="true"]):not(:disabled, [aria-disabled]) .pictogramme { stroke: var(--texte); }
+:is(.nom:not(.sans-lien), #colonne :is(a:not(.mot-cle), .valeur, .nombre, .suite, .ouvrir-liste):not(.liste-ouverte *)):is(:hover, :focus-visible):not(:disabled) { color: var(--texte); }
+/* Un nom déjà de la couleur du texte ne peut pas s'éclaircir : il est souligné. */
+:is(.nom:not(.sans-lien), .nom-membre, #colonne a:not(.mot-cle, .liste-ouverte *), #colonne :is(#jalons, #objectifs) .valeur:not([aria-disabled])):is(:hover, :focus-visible) { text-decoration: underline 1px; text-underline-offset: 3px; }
+#colonne :is(a, .valeur, .nombre):not(.liste-ouverte *):is(:hover, :focus-visible):not(:disabled) .pictogramme { stroke: var(--texte); }
+/* 3. Lien dans un texte, ou parmi des valeurs : souligné, sans couleur. Le trait prend la couleur du texte au survol.
+   Le nom d'une note, dans une liste ou une section de liens, n'est pas souligné : toute la liste est faite de liens. */
+:is(.lien-texte, .visuel a, .texte-commentaire a, #colonne dl a, .banniere a, .effets a, .lien, .recherche footer button) { color: var(--texte); text-decoration: underline 1px var(--texte-discret); text-underline-offset: 3px; }
+:is(.lien-texte, .visuel a, .texte-commentaire a, #colonne dl a, .banniere a, .effets a, .lien, .recherche footer button):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+.ouvrir-liste:is(:hover, :focus-visible) { text-decoration: underline; }
+
+/* Cadrage d'une photo : l'image, assombrie hors du cadre rond. Les coins dépassent de l'image quand le cadre la touche. */
+.cadrage { position: relative; width: fit-content; margin: 0 auto; }
+.cadrage .vue { position: relative; overflow: hidden; border-radius: var(--arrondi); }
+.cadrage canvas { display: block; max-width: 100%; max-height: calc(100vh - 240px); }
+.cadrage :is(.rond, .prise) { position: absolute; box-sizing: border-box; }
+.cadrage .rond { border: 1.5px dashed #fff; border-radius: 50%; box-shadow: 0 0 0 1000px rgb(1 4 9 / 55%); }
+.cadrage .prise { cursor: move; touch-action: none; }
+.cadrage .coin { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px; }
+.cadrage .coin::after { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(1 4 9 / 40%); content: ""; }
+.cadrage .nord { top: 0; }
+.cadrage .sud { top: 100%; }
+.cadrage .ouest { left: 0; }
+.cadrage .est { left: 100%; }
+.cadrage :is(.nord.ouest, .sud.est) { cursor: nwse-resize; }
+.cadrage :is(.nord.est, .sud.ouest) { cursor: nesw-resize; }
+
+/* Bouton sous un tableau de « Réglages ». */
+/* Titre suivi de son icône d'information (information.js). */
+.titre-informe { display: flex; align-items: center; gap: var(--espace-xs); min-width: 0; }
+.titre-informe.titre-informe > :is(h1, h2, h3) { flex: 0 1 auto; margin: 0; }
+.renseignements th > .titre-informe.titre-informe { margin: 0; } /* rangée d'un tableau : le titre est aligné avec sa valeur */
+
+/* Champ de recherche d'une liste ou de « Réglages ». */
+.champ-filtre { position: relative; flex: 1 1 160px; min-width: 0; height: var(--hauteur-bouton); background: var(--fond) url("loupe.svg") var(--espace-s) center / 16px no-repeat; border: 1px solid var(--bordure); border-radius: var(--arrondi); box-sizing: border-box; }
+.champ-filtre:focus-within { border-color: var(--champ); outline: 1px solid var(--champ); outline-offset: -1px; }
+.champ-filtre #recherche-reglages { position: absolute; inset: 0; width: 100%; padding: 0 var(--espace-s) 0 29px; border: 0; outline: none; background: none; color: inherit; font: var(--legende); box-sizing: border-box; }
+.sections .champ-filtre { margin-bottom: var(--espace-xl); }
+.sans-correspondance { display: none !important; } /* écarté par la recherche */
+
+/* Raccourcis clavier, dans « Réglages » : une commande, puis ses touches. */
+.raccourcis tbody th { font-weight: var(--normal); }
+.touches { display: inline-flex; gap: var(--espace-xs); vertical-align: middle; white-space: nowrap; }
+.touches kbd { min-width: 20px; box-sizing: border-box; text-align: center; }
+
+/* Activité de l'appareil, déroulée dans « Réglages » sous la rangée de la dernière : moment, résultat et détail. */
+.renseignements .activite > * { vertical-align: top; }
+.renseignements .activite th { padding-left: var(--espace-l); color: var(--texte-discret); font-weight: var(--normal); }
+.renseignements .activite .suite { padding: 0; font: inherit; }
+.detail-activite { margin-top: 2px; color: var(--texte-discret); }
+.activite .avertissement { stroke: var(--jaune); }

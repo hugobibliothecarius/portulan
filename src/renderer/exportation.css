@@ -1,0 +1,28 @@
+/* Note exportée en PDF : les styles de la note (note.css), à la taille d'une feuille. Le format et les marges sont dans exportation-pdf.js. */
+:root {
+  color-scheme: light; /* encre sur papier blanc, quel que soit le thème choisi */
+  --texte: #000;
+  --titre: var(--gras) 18pt/1.3 var(--police);
+  --titre-section: var(--gras) 13pt/1.4 var(--police);
+  --corps: var(--normal) 11pt/1.5 var(--police);
+  --code: var(--normal) 10pt/1.5 var(--police-code);
+}
+h1.titre { margin: 0 0 12pt; overflow-wrap: anywhere; }
+.proprietes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4pt 18pt; margin: 0 0 18pt; font: var(--normal) 10pt/1.5 var(--police); }
+.proprietes dt { color: var(--texte-discret); }
+.proprietes dd { margin: 0; overflow-wrap: anywhere; }
+a { color: inherit; }
+
+/* La note occupe la largeur de la feuille. Un titre reste avec le texte qui le suit, et une rangée ou un encadré n'est pas coupé. */
+.visuel .ProseMirror { min-height: 0; }
+.visuel .ProseMirror > * { max-width: none; }
+.visuel .ProseMirror > h1 { font: var(--gras) 15pt/1.4 var(--police); }
+.visuel :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+.visuel :is(p, li) { orphans: 2; widows: 2; }
+.visuel :is(tr, .encadre) { break-inside: avoid; }
+.visuel pre { white-space: pre-wrap; }
+/* Une feuille ne défile pas : le texte d'un tableau large change de ligne. */
+.visuel table { display: table; width: 100%; font-size: 10pt; }
+.visuel :is(th, td) { min-width: 0; max-width: none; padding: 5pt 8pt; overflow-wrap: anywhere; }
+.visuel tbody tr:nth-child(n) { background: none; }
+.visuel tbody tr:nth-child(2n) { background: var(--fond-discret); }

@@ -1,0 +1,25 @@
+// Thèmes offerts dans « Réglages », réunis par mode. Le premier, « Système », est celui du départ et n'a pas de mode. Les couleurs sont dans commun.css.
+// apparence : forme de reglages.json. « theme » a les valeurs d'Electron (nativeTheme.themeSource) : l'application suit le système, ou demeure claire ou sombre.
+export const APPARENCES = [
+  { themes: [
+    { cle: "systeme", nom: "Système", apparence: { theme: "system", clair: "blanc", sombre: "noir" } },
+  ] },
+  { mode: "Clair", themes: [
+    { cle: "clair", nom: "Monochrome", apparence: { theme: "light", clair: "blanc", sombre: "noir" } },
+    { cle: "clair-papier", nom: "Papier et encre", apparence: { theme: "light", clair: "papier", sombre: "papier" } },
+  ] },
+  { mode: "Sombre", themes: [
+    { cle: "sombre", nom: "Monochrome", apparence: { theme: "dark", clair: "blanc", sombre: "noir" } },
+    { cle: "sombre-papier", nom: "Papier et encre", apparence: { theme: "dark", clair: "papier", sombre: "papier" } },
+  ] },
+];
+const THEMES = APPARENCES.flatMap(({ themes }) => themes);
+
+export const trouverApparence = (cle) => THEMES.find((theme) => theme.cle === cle)?.apparence;
+
+// Thème d'une apparence conservée. « Système » a un seul thème : une personne qui l'employait avec « Papier et encre » conserve « Système ».
+export function trouverTheme({ theme, clair, sombre } = {}) {
+  if (theme !== "light" && theme !== "dark") return "systeme";
+  const estPapier = (theme === "light" ? clair : sombre) === "papier";
+  return THEMES.find(({ apparence }) => apparence.theme === theme && (apparence.clair === "papier") === estPapier).cle;
+}

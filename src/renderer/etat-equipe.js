@@ -1,0 +1,31 @@
+// Ce que les pages « Groupe » et « Réglages » de l'équipe ont en commun : l'ordre des membres, et le message qui remplace une équipe non disponible.
+import { trouver } from "./commun.js";
+import { ROLES_EQUIPE } from "../shared/libelles.js";
+import { creerSigne } from "./pictogrammes.js";
+
+const ABSENCES = {
+  retire: ["Vous n'êtes plus membre de ce groupe", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
+  appareil: ["Cet appareil n'est plus lié à votre profil", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
+  groupe: ["Ce groupe est supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  groupeSien: ["Ce groupe est supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
+  ancien: ["Groupe non disponible", "Le serveur est à mettre à jour."],
+  horsLigne: ["Groupe non disponible hors ligne", "Les membres apparaîtront dès que le serveur sera disponible."],
+};
+// Raison pour laquelle une liste n'a pas d'équipe, ou undefined. liste : null si l'ordinateur n'en a encore reçu aucune.
+export const trouverAbsence = (liste) => (!liste ? "horsLigne" : liste.equipe ? undefined : liste.retire ? (liste.retire === "groupe" && liste.etaitProprietaire ? "groupeSien" : typeof liste.retire === "string" ? liste.retire : "retire") : liste.refus ? "refus" : "ancien");
+
+// Affiche la raison à la place de l'équipe, dont contenu est l'élément. Sans raison, l'équipe est affichée.
+export function afficherAbsence(raison, contenu) {
+  const [titre, texte] = ABSENCES[raison] ?? [];
+  const zone = trouver("absence");
+  if (!zone.querySelector(".pictogramme")) zone.prepend(creerSigne("partage"));
+  zone.hidden = !raison;
+  zone.querySelector("h2").textContent = titre ?? "";
+  zone.querySelector("p").textContent = texte ?? "";
+  contenu.hidden = Boolean(raison);
+}
+
+// Le propriétaire est en premier, puis les administrateurs et les autres membres, dans l'ordre alphabétique.
+const RANGS = Object.keys(ROLES_EQUIPE);
+export const trierMembres = (membres) => membres.toSorted((a, b) => RANGS.indexOf(a.role) - RANGS.indexOf(b.role) || a.nom.localeCompare(b.nom, "fr"));
