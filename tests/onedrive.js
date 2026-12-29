@@ -42,11 +42,11 @@ test("Seuls les comptes d'une organisation sont offerts", () => {
   assert.deepEqual(trouverComptes({ environnement: { ONEDRIVE_DOSSIER: "/essai/OneDrive" }, trouver }), [{ nom: "OneDrive", chemin: "/essai/OneDrive" }]);
 });
 
-test("Rien n'est créé avant l'activation, ni après la désactivation", (t) => {
+test("Rien n'est créé avant l'activation, ni après la désactivation", async (t) => {
   const { nuage, groupe, ouvrir } = preparer(t);
   const onedrive = ouvrir();
   assert.ok(onedrive.creer("p1", lister("Guide")).erreur);
-  assert.equal(onedrive.activer({ dossier: groupe, adresse: `${RACINE}/Autre` }), "");
+  assert.equal(await onedrive.activer({ dossier: groupe, adresse: `${RACINE}/Autre` }), "");
   assert.equal(existsSync(join(nuage, "Portulan")), false);
   assert.equal(ouvrir().lire().adresse, RACINE); // conservé
   onedrive.desactiver();
@@ -64,10 +64,10 @@ test("Le dossier proposé suit le groupe, et celui qui est activé demeure", (t)
   assert.equal(ouvrir().nommer(join(nuage, "Travail")), "Travail");
 });
 
-test("Une activation est refusée hors de OneDrive ou avec une autre adresse", (t) => {
+test("Une activation est refusée hors de OneDrive ou avec une autre adresse", async (t) => {
   const { ailleurs, groupe, ouvrir } = preparer(t);
-  assert.ok(ouvrir().activer({ dossier: ailleurs, adresse: RACINE }));
-  assert.ok(ouvrir().activer({ dossier: groupe, adresse: "https://exemple.org" }));
+  assert.ok(await ouvrir().activer({ dossier: ailleurs, adresse: RACINE }));
+  assert.ok(await ouvrir().activer({ dossier: groupe, adresse: "https://exemple.org" }));
 });
 
 test("Le dossier d'un projet est créé, et un dossier existant est conservé", (t) => {
@@ -255,12 +255,12 @@ test("L'adresse du dossier d'une note est connue avant sa création, après l'ac
   assert.equal(onedrive.adresser("p1", lister("Guide")), prevue);
 });
 
-test("Sans adresse Web, le lien demeure sur l'appareil, puis il est écrit dans la note", (t) => {
+test("Sans adresse Web, le lien demeure sur l'appareil, puis il est écrit dans la note", async (t) => {
   const { groupe, projets, ouvrir } = preparer(t);
   const mois = { cle: "j1", domaine: "Journal/2026/2026-12", contenues: [] };
   const lireNotes = (nom) => [...lister(nom), mois];
   const onedrive = ouvrir();
-  assert.equal(onedrive.activer({ dossier: groupe, adresse: "" }), "");
+  assert.equal(await onedrive.activer({ dossier: groupe, adresse: "" }), "");
   for (const cle of ["p1", "j1"]) assert.deepEqual(onedrive.creer(cle, lireNotes("Guide")), {});
   assert.equal(onedrive.adresser("p1", lireNotes("Guide")), undefined);
   assert.deepEqual(ouvrir().lire().liens, { p1: "Portulan / Archives / Projets / Guide", j1: "Portulan / Archives / Journal / 2026 / 2026-12" });
@@ -283,7 +283,7 @@ test("Sans adresse Web, le lien demeure sur l'appareil, puis il est écrit dans 
 
 test("Un lien retiré ne suit plus la note, et un nouveau nom du groupe le corrige", (t) => {
   const { nuage, groupe, ouvrir } = preparer(t);
-  ouvrir().activer({ dossier: groupe });
+  ouvrir().activer({ dossier: groupe, adresse: "" });
   ouvrir().creer("p1", lister("Guide"));
   const onedrive = ouvrir("Musée");
   onedrive.suivreGroupe(lister("Guide"), () => assert.fail());

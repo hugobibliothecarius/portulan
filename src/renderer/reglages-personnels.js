@@ -263,7 +263,7 @@ function relierIntegration(service, listerReglages = () => []) {
   async function afficher() {
     await afficherEtat();
     const etat = await lire();
-    const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, adresse: etat.adresse, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
+    const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
     for (const ancienne of rangees) ancienne.remove();
     rangees = (etat.dossier ? [["Dossier", creerDossier(etat, modifier)], ...listerReglages(etat, modifier)] : []).map(([nom, valeur]) => {
       const [ligne, intitule, cellule] = [creer("tr", "sous-reglage"), creer("th", "", nom), creer("td", "")];
@@ -308,7 +308,8 @@ function creerTexteReglable(service, nom, valeur, modifier) {
   bouton.lastElementChild.remove(); // le triangle annonce un menu
   return bouton;
 }
-relierIntegration("onedrive", ({ adresse }, modifier) => [["Adresse Web", creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }))]]);
+// Portulan trouve l'adresse à l'activation (voir reglages-onedrive.js). La rangée est présente seulement si la personne doit l'inscrire.
+relierIntegration("onedrive", ({ adresse, estLue }, modifier) => (estLue ? [] : [["Adresse Web", creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }))]]));
 relierIntegration("icloud");
 relierIntegration("things");
 relierIntegration("github", ({ compte, visibilite }, modifier) => [

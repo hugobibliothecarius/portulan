@@ -33,7 +33,7 @@ export async function activerService(service) {
   if (erreur) return erreur;
   if (etat.precedent && await activer(etat.precedent) === "") return "";
   const dossier = etat.offerts?.[0]?.dossier ?? (await choisirDossier?.())?.dossier;
-  return activer({ ...reglages, dossier, adresse: etat.precedent?.adresse, visibilite: etat.precedent?.visibilite });
+  return activer({ ...reglages, dossier, visibilite: etat.precedent?.visibilite });
 }
 
 // Service dans une fenêtre qui l'offre, activé ou non. Retourne { service, titre, estActif, absence, option }.

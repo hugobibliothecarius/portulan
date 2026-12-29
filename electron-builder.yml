@@ -29,8 +29,9 @@ mac:
   identity: "-" # signature sans certificat, exigée par les puces d'Apple. À remplacer par le certificat « Developer ID ».
   hardenedRuntime: false # exigé par cette signature provisoire, à rétablir avec le certificat
   entitlements: installateur/droits.mac.plist # ceux d'electron-builder, avec la commande d'autres applications
-  extendInfo: # macOS affiche ce texte la première fois que Portulan commande Things
+  extendInfo: # textes que macOS affiche avec une demande d'autorisation : Things, puis les réglages de OneDrive (voir src/main/reglages-onedrive.js)
     NSAppleEventsUsageDescription: Portulan crée et met à jour vos projets dans Things.
+    NSAppDataUsageDescription: Portulan lit une seule fois l'adresse Web de votre OneDrive.
 
 # Fenêtre du fichier .dmg. Elle prend la taille du fond, créé à partir de fond-dmg.svg en deux tailles : macOS emploie @2x pour un écran Retina.
 dmg:

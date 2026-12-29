@@ -1,12 +1,13 @@
 // OneDrive : dossier d'une note, créé dans le dossier que OneDrive synchronise sur cet ordinateur. Aucun compte n'est relié à Portulan.
-// Forme de integrations.json : { onedrive: { dossier, adresse, groupe }, dossiers, deplacements }. dossier : celui qui reçoit un dossier par domaine, puis un par note. adresse : celle des documents
-// de la personne (voir adresses-onedrive.js), absente si la personne ne l'a pas inscrite. dossiers : { [cle]: { nom, chemin, estLocal } }, ceux qui suivent le titre de leur note. estLocal : sans adresse, le lien n'est pas dans la note, et cet appareil seulement le connaît, comme pour iCloud Drive. Il est écrit dans la note quand la personne inscrit l'adresse (voir completer). Une note est décrite ainsi : { cle, domaine, nom }, où domaine peut avoir plusieurs niveaux, comme « Journal/2026/2026-12 ». Sans nom, la note n'a pas son propre dossier : ses documents vont dans celui de son domaine, avec ceux des autres notes (voir listerDossiers, principal.js). groupe : nom du dossier du groupe, absent si la personne a choisi un autre dossier.
+// Forme de integrations.json : { onedrive: { dossier, adresse, estLue, groupe }, dossiers, deplacements }. dossier : celui qui reçoit un dossier par domaine, puis un par note. adresse : celle des documents
+// de la personne (voir adresses-onedrive.js), absente si Portulan ne l'a pas trouvée et si la personne ne l'a pas inscrite. estLue : Portulan l'a trouvée dans les réglages de OneDrive. dossiers : { [cle]: { nom, chemin, estLocal } }, ceux qui suivent le titre de leur note. estLocal : sans adresse, le lien n'est pas dans la note, et cet appareil seulement le connaît, comme pour iCloud Drive. Il est écrit dans la note quand la personne inscrit l'adresse (voir completer). Une note est décrite ainsi : { cle, domaine, nom }, où domaine peut avoir plusieurs niveaux, comme « Journal/2026/2026-12 ». Sans nom, la note n'a pas son propre dossier : ses documents vont dans celui de son domaine, avec ceux des autres notes (voir listerDossiers, principal.js). groupe : nom du dossier du groupe, absent si la personne a choisi un autre dossier.
 // deplacements : [{ ancien, nouveau, restantes }], adresses à corriger dans les notes après un nouveau nom du groupe. restantes : clés des notes à vérifier.
 // onedrive est absent tant que la personne ne l'a pas activé, et après une désactivation : ses réglages sont alors dans onedrivePrecedent, pour une nouvelle activation.
 import { mkdirSync, realpathSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { adresserDossier, lireRacine, remplacerAdresse, situerAdresse } from "../shared/adresses-onedrive.js";
 import { choisirChemin, deplacerDossier, estApplication, estDossier, listerNiveaux, nommerNiveaux, ouvrirIntegrations, prevoirSuite, renommerRacine, situer, suivreCles, suivreRacine } from "./dossiers-synchronises.js";
+import { lireAdresseOneDrive } from "./reglages-onedrive.js";
 import { trouverDossiers } from "./sauvegarde.js";
 
 const INTROUVABLE = "Le dossier OneDrive est introuvable sur cet appareil";
@@ -24,32 +25,41 @@ export function trouverComptes({ environnement = process.env, trouver = trouverD
 // Noms que OneDrive refuse, en plus de ceux que nommerDossier corrige (voir noms-dossiers.js).
 const estRefuse = (nom) => /^desktop\.ini$|^~\$|_vti_/i.test(nom);
 
-// integrations : voir ouvrirIntegrations. lireGroupe : nom du dossier du groupe sur cet ordinateur (voir emplacements.js).
-export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases), comptes = trouverComptes, lireGroupe = () => undefined }) {
+// integrations : voir ouvrirIntegrations. lireAdresse : voir lireAdresseOneDrive. lireGroupe : nom du dossier du groupe sur cet ordinateur (voir emplacements.js).
+export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases), comptes = trouverComptes, lireAdresse = lireAdresseOneDrive, lireGroupe = () => undefined }) {
   const trouverCompte = (dossier) => comptes().find(({ chemin }) => situer(chemin, dossier));
   const nommer = (dossier) => nommerNiveaux(trouverCompte(dossier)?.chemin, dossier);
 
-  // offerts : dossiers à choisir. dossier et adresse : absents si OneDrive n'est pas activé. liens : { [cle]: niveaux du dossier }, ceux que cet appareil seulement connaît. precedent : { dossier, adresse } d'avant la désactivation.
+  // offerts : dossiers à choisir. dossier et adresse : absents si OneDrive n'est pas activé. estLue : l'adresse vient des réglages de OneDrive. liens : { [cle]: niveaux du dossier }, ceux que cet appareil seulement connaît. precedent : { dossier, adresse } d'avant la désactivation.
   function lire() {
-    const { dossier, adresse } = integrations.lire().onedrive ?? {};
+    const { dossier, adresse, estLue = false } = integrations.lire().onedrive ?? {};
     const [presents, niveaux] = [comptes(), listerNiveaux(lireGroupe())];
     const offerts = presents.map(({ nom, chemin }) => ({ dossier: join(chemin, ...niveaux), titre: niveaux.join(" / "), compte: nom }));
     if (dossier && !offerts.some((offert) => offert.dossier === dossier)) {
       offerts.push({ dossier, titre: nommer(dossier), ...(trouverCompte(dossier) ? { compte: trouverCompte(dossier).nom } : { absence: "Introuvable sur cet appareil" }) });
     }
-    return { offerts, dossier, adresse, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
+    return { offerts, dossier, adresse, estLue, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
   }
 
   const listerLocaux = () => Object.fromEntries(Object.entries(integrations.lire().dossiers ?? {}).filter(([, { estLocal }]) => estLocal).map(([cle, { chemin }]) => [cle, nommer(chemin)]));
 
-  function activer({ dossier, adresse }) {
-    if (!trouverCompte(dossier)) return "Ce dossier n'est pas dans OneDrive";
+  // adresse : celle que la personne inscrit, une chaîne vide si elle l'efface, ou undefined. Elle est alors cherchée sur l'appareil, sauf si elle est déjà connue pour ce compte : macOS ne demande l'autorisation qu'une fois.
+  async function activer({ dossier, adresse }) {
+    const compte = trouverCompte(dossier);
+    if (!compte) return "Ce dossier n'est pas dans OneDrive";
+    const connue = integrations.lire().onedrive ?? integrations.lire().onedrivePrecedent;
+    if (adresse !== undefined && adresse !== connue?.adresse) return enregistrer(dossier, adresse, false);
+    if (connue?.adresse && trouverCompte(connue.dossier)?.chemin === compte.chemin) return enregistrer(dossier, connue.adresse, connue.estLue);
+    const lue = await lireAdresse({ chemin: compte.chemin, estSeul: comptes().length === 1 });
+    return enregistrer(dossier, lue, Boolean(lue));
+  }
+  function enregistrer(dossier, adresse, estLue) {
     const racine = adresse ? lireRacine(adresse) : undefined;
     if (adresse && !racine) return "Cette adresse n'est pas celle d'un dossier OneDrive de votre organisation";
     const { onedrive, onedrivePrecedent } = integrations.lire();
     const [actuel, groupe] = [onedrive ?? onedrivePrecedent, lireGroupe()];
     const suivi = dossier === actuel?.dossier ? actuel.groupe : dossier === join(trouverCompte(dossier).chemin, ...listerNiveaux(groupe)) ? groupe : undefined;
-    integrations.modifier({ onedrive: { dossier, adresse: racine, groupe: suivi }, onedrivePrecedent: undefined });
+    integrations.modifier({ onedrive: { dossier, adresse: racine, estLue: estLue || undefined, groupe: suivi }, onedrivePrecedent: undefined });
     return "";
   }
   function desactiver() {
@@ -91,7 +101,7 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
   }
 
   // Crée le dossier d'une note, dans celui de son domaine. Un dossier du même nom est conservé, avec son contenu, sauf s'il est celui d'une autre note : « Guide (2) ».
-  // Retourne { adresse }, absente si la personne ne l'a pas inscrite, ou { erreur }.
+  // Retourne { adresse }, absente si elle n'est pas connue, ou { erreur }.
   function creer(cle, notes) {
     const note = notes.find((autre) => autre.cle === cle);
     if (!note) return { erreur: "Le dossier de cette note est introuvable" };

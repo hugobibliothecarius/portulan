@@ -262,7 +262,7 @@ async function ajouterOneDrive(cle) {
 }
 const DEJA_AJOUTE = "Déjà dans les emplacements de cette note";
 // Lignes du menu « + » pour OneDrive et iCloud Drive : un clic active le service au besoin, puis crée le dossier de la note. Celui d'un projet, d'un mandat, d'une idée ou d'un contact suit le titre de sa note.
-// cle : voir listerDossiers (principal.js). aParticipants : la note a d'autres participants que la personne. OneDrive demande alors son adresse Web, si elle manque : sans elle, ils n'auraient pas le lien.
+// cle : voir listerDossiers (principal.js). aParticipants : la note a d'autres participants que la personne. Portulan demande alors l'adresse Web de OneDrive, s'il ne l'a pas trouvée : sans elle, ils n'auraient pas le lien.
 // aLienICloud : la note a déjà un dossier iCloud Drive. surChangement() : le lien est à afficher.
 export async function listerNuages(ancre, { cle, aParticipants, aLienICloud }, surChangement) {
   const [adresse, onedrive, icloud] = await Promise.all([window.pont.adresserDossierOneDrive(cle), preparerService("onedrive"), preparerService("icloud")]);
@@ -278,8 +278,10 @@ export async function listerNuages(ancre, { cle, aParticipants, aLienICloud }, s
     return "";
   }
   async function choisirOneDrive() {
-    const { adresse: connue, precedent } = await window.pont.lireOneDrive();
-    if (!aParticipants || connue || precedent?.adresse) return signalerRefus(await terminer("onedrive", () => ajouterOneDrive(cle)));
+    const refus = await activerService("onedrive"); // l'adresse est cherchée à l'activation
+    if (refus) return signalerCommande(refus);
+    const { adresse: connue } = await window.pont.lireOneDrive();
+    if (!aParticipants || connue) return signalerRefus(await terminer("onedrive", () => ajouterOneDrive(cle)));
     ouvrirFormulaire({
       ancre, titre: "Ajouter un dossier OneDrive", bouton: AJOUTER, champs: [{ nom: "adresse", libelle: "Adresse Web de OneDrive", requis: true }],
       enregistrer: (saisie) => terminer("onedrive", async () => {
