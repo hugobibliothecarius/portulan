@@ -133,8 +133,9 @@ contextBridge.exposeInMainWorld("pont", {
   choisirDossierSauvegarde: () => ipcRenderer.invoke("choisir-dossier-sauvegarde"),
   choisirSauvegarde: (choix) => ipcRenderer.invoke("choisir-sauvegarde", choix),
   reessayerSauvegardeServeur: () => ipcRenderer.invoke("reessayer-sauvegarde-serveur"),
-  lireCopieServeur: () => ipcRenderer.invoke("copie-serveur"), // copie de la sauvegarde d'un serveur dédié : { dossier, nom, date, probleme, dossiers }
+  lireCopieServeur: () => ipcRenderer.invoke("copie-serveur"), // copie de la sauvegarde d'un serveur dédié : { dossier, nom, lieu, chemin, date, probleme, dossiers }
   choisirCopieServeur: (choix) => ipcRenderer.invoke("choisir-copie-serveur", choix),
+  ouvrirCopieServeur: () => ipcRenderer.invoke("ouvrir-copie-serveur"),
   reessayerCopieServeur: () => ipcRenderer.invoke("reessayer-copie-serveur"),
   surCopieServeur: (action) => ipcRenderer.on("copie-serveur", () => action()),
   suivreSauvegarde: (action) => {
@@ -145,6 +146,7 @@ contextBridge.exposeInMainWorld("pont", {
   parcourir: (sens) => ipcRenderer.send("parcourir", sens),
   ouvrirAdresse: (adresse) => ipcRenderer.invoke("adresse", adresse),
   ouvrirSurWeb: (adresse) => ipcRenderer.invoke("adresse-web", adresse),
+  ouvrirDossierService: (service) => ipcRenderer.invoke("ouvrir-dossier-service", service),
   lireOneDrive: () => ipcRenderer.invoke("onedrive"),
   activerOneDrive: (demande) => ipcRenderer.invoke("activer-onedrive", demande),
   desactiverOneDrive: () => ipcRenderer.invoke("desactiver-onedrive"),

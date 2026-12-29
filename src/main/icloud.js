@@ -23,7 +23,7 @@ export function ouvrirICloud({ integrations, trouver = trouverICloud, lireGroupe
   function lire() {
     const [racine, { dossier }, niveaux] = [trouver(), lireReglages(), listerNiveaux(lireGroupe())];
     const offerts = racine ? [{ dossier: join(racine, ...niveaux), titre: niveaux.join(" / ") }] : [];
-    if (dossier && !offerts.some((offert) => offert.dossier === dossier)) offerts.push({ dossier, titre: nommer(dossier), compte: racine && situer(racine, dossier) ? undefined : "Introuvable sur cet appareil" });
+    if (dossier && !offerts.some((offert) => offert.dossier === dossier)) offerts.push({ dossier, titre: nommer(dossier), absence: racine && situer(racine, dossier) ? undefined : "Introuvable sur cet appareil" });
     return { offerts, dossier, racine, precedent: integrations.lire().icloudPrecedent, liens: Object.fromEntries(Object.entries(lireRegistre()).map(([cle, { chemin }]) => [cle, nommer(chemin)])) };
   }
   function activer({ dossier }) {

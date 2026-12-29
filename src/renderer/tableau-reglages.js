@@ -13,6 +13,14 @@ export function creerValeurReglable(...contenu) {
   return bouton;
 }
 
+// Emplacement d'un dossier, comme « OneDrive / Portulan / MacBook » : il change de ligne après une barre oblique, et non au milieu d'un nom. chemin : celui de l'appareil, au survol.
+export function afficherLieu(bouton, lieu, chemin) {
+  const valeur = bouton.firstElementChild;
+  valeur.className = "chemin";
+  valeur.replaceChildren(...lieu.split(/(?<= \/ |[\\/](?! ))/).map((partie) => creer("span", "", partie)));
+  if (chemin) bouton.dataset.infobulle = bouton.ariaDescription = chemin;
+}
+
 // Case vide d'un tableau : un tiret gris guide l'œil jusqu'à la bonne colonne. Un lecteur d'écran dit le texte.
 export function creerAbsence(texte) {
   const absence = creer("span", "", "");

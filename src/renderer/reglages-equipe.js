@@ -26,8 +26,8 @@ import { PARCOURIR } from "./services.js";
 import { creerListes } from "./sections-listes.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerHeure, nommerJour } from "../shared/tableau.js";
-import { creerAbsence, creerTableauReglages, creerValeurReglable } from "./tableau-reglages.js";
-import { REESSAYER } from "../shared/verbes.js";
+import { afficherLieu, creerAbsence, creerTableauReglages, creerValeurReglable } from "./tableau-reglages.js";
+import { OUVRIR, REESSAYER } from "../shared/verbes.js";
 import { ECRITURE, estLisible, INVISIBLE, NIVEAUX, TITRE } from "../shared/visibilite.js";
 
 const SANS_PROPRIETAIRE = "Ce groupe n'a pas de propriétaire. La personne qui gère le serveur peut en nommer un.";
@@ -208,19 +208,20 @@ const nommerProblemeCopie = ({ probleme, nom }) => ({
   lisible: "La sauvegarde n'est pas chiffrée. Créez la clé de récupération, puis réessayez.",
 })[probleme] ?? "La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre de cet appareil, puis réessayez.";
 function ouvrirEmplacementCopie(ancre) {
-  const { dossier, dossiers } = copie;
+  const { dossier, dossiers, date } = copie;
   const choisir = async (chemin) => signalerCommande(await window.pont.choisirCopieServeur(chemin));
   ouvrirChoix(ancre, COPIE, [
     { contenu: ["Aucune"], actif: !dossier, choisir: () => dossier && choisir(ARRET) },
-    ...dossiers.map(({ nom, chemin }) => ({ contenu: [nom], actif: chemin === dossier, choisir: () => chemin !== dossier && choisir(chemin) })),
+    ...dossiers.map(({ nom, chemin, detail }) => ({ contenu: [nom], precision: detail, actif: chemin === dossier, choisir: () => chemin !== dossier && choisir(chemin) })),
     { contenu: [PARCOURIR], separe: true, async choisir() {
       const choisi = await window.pont.choisirDossierSauvegarde();
       if (choisi) choisir(choisi.dossier);
     } },
+    ...(date ? [{ contenu: [OUVRIR], separe: true, choisir: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
   ]);
 }
 function creerCopie() {
-  const { dossier, nom, date, probleme } = copie;
+  const { dossier, lieu, chemin, date, probleme } = copie;
   const contenu = creer("div", "");
   const detailler = (texte) => contenu.append(creer("div", "detail-erreur", texte));
   if (probleme) {
@@ -232,8 +233,9 @@ function creerCopie() {
     if (date) detailler(`Dernière copie réussie : ${abaisser(nommerMoment(date))}`);
     return contenu;
   }
-  const bouton = creerValeurReglable(dossier ? nom : "Aucune");
-  bouton.ariaLabel = `${dossier ? nom : "Aucune"}, ${COPIE}`;
+  const bouton = creerValeurReglable("Aucune");
+  if (dossier) afficherLieu(bouton, lieu, chemin);
+  bouton.ariaLabel = `${dossier ? lieu : "Aucune"}, ${COPIE}`;
   bouton.ariaHasPopup = "true";
   bouton.addEventListener("click", () => ouvrirEmplacementCopie(bouton));
   contenu.append(bouton);

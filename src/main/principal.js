@@ -2056,8 +2056,8 @@ ipcMain.handle("importer-coffre", async ({ sender }, ids) => {
 
 // Sauvegarde automatique.
 ipcMain.handle("sauvegarde", ({ sender }) => {
-  const etat = contextes.get(sender.id).personne.sauvegarde.lire();
-  return { ...etat, emplacement: abregerChemin(etat.emplacement) };
+  const { emplacement: _, ...etat } = contextes.get(sender.id).personne.sauvegarde.lire();
+  return etat;
 });
 ipcMain.handle("ouvrir-archives", ({ sender }) => {
   const { emplacement } = contextes.get(sender.id).personne.sauvegarde.lire();
@@ -2082,11 +2082,14 @@ ipcMain.handle("reessayer-sauvegarde-serveur", async ({ sender }) => {
 });
 const decrireCopieServeur = ({ copieServeur, sauvegarde }) => {
   const etat = copieServeur.lire();
-  const { dossiers } = sauvegarde.lire();
-  const connu = dossiers.find(({ chemin }) => chemin === etat.dossier);
-  return { ...etat, dossiers, nom: connu?.nom ?? (etat.dossier && basename(etat.dossier)) };
+  return { ...etat, ...sauvegarde.decrireServeur(etat.dossier) };
 };
 ipcMain.handle("copie-serveur", ({ sender }) => decrireCopieServeur(contextes.get(sender.id).personne));
+ipcMain.handle("ouvrir-copie-serveur", ({ sender }) => {
+  const { copieServeur, sauvegarde } = contextes.get(sender.id).personne;
+  const { dossier } = copieServeur.lire();
+  return dossier ? ouvrirDossier(sauvegarde.situerServeur(dossier)) : "";
+});
 ipcMain.handle("reessayer-copie-serveur", ({ sender }) => contextes.get(sender.id).personne.copieServeur.copier());
 ipcMain.handle("choisir-copie-serveur", async ({ sender }, choix) => {
   const { personne } = contextes.get(sender.id);
@@ -2094,8 +2097,19 @@ ipcMain.handle("choisir-copie-serveur", async ({ sender }, choix) => {
   await personne.copieServeur.choisir(choix === ARRET ? null : choix);
   return undefined;
 });
+// Intégrations : chaque dossier offert a son chemin à afficher. estCree : le dossier choisi existe. Il est parfois créé avec le premier dossier d'une note.
+const decrireService = (service) => {
+  const { offerts, ...etat } = service.lire();
+  return { ...etat, offerts: offerts.map((offert) => ({ ...offert, chemin: abregerChemin(offert.dossier) })), estCree: Boolean(etat.dossier) && existsSync(etat.dossier) };
+};
+// La page nomme le service, et non le dossier à ouvrir.
+ipcMain.handle("ouvrir-dossier-service", ({ sender }, nom) => {
+  if (!["onedrive", "icloud", "github"].includes(nom)) return "";
+  const { dossier } = contextes.get(sender.id).personne[nom].lire();
+  return dossier ? ouvrirDossier(dossier) : "";
+});
 // OneDrive (voir onedrive.js). Le dossier que la page envoie est vérifié : il doit être dans celui que OneDrive synchronise.
-ipcMain.handle("onedrive", ({ sender }) => contextes.get(sender.id).personne.onedrive.lire());
+ipcMain.handle("onedrive", ({ sender }) => decrireService(contextes.get(sender.id).personne.onedrive));
 ipcMain.handle("activer-onedrive", ({ sender }, demande) => contextes.get(sender.id).personne.onedrive.activer(demande));
 ipcMain.handle("desactiver-onedrive", ({ sender }) => contextes.get(sender.id).personne.onedrive.desactiver());
 ipcMain.handle("creer-dossier-onedrive", ({ sender }, cle) => {
@@ -2120,7 +2134,7 @@ async function choisirDossier(sender, service, titre) {
 }
 ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, "Dossier OneDrive"));
 // iCloud Drive (voir icloud.js). Le lien d'un dossier est propre à cet appareil : la page n'envoie que la clé de la note.
-ipcMain.handle("icloud", ({ sender }) => contextes.get(sender.id).personne.icloud.lire());
+ipcMain.handle("icloud", ({ sender }) => decrireService(contextes.get(sender.id).personne.icloud));
 ipcMain.handle("activer-icloud", ({ sender }, demande) => contextes.get(sender.id).personne.icloud.activer(demande));
 ipcMain.handle("desactiver-icloud", ({ sender }) => contextes.get(sender.id).personne.icloud.desactiver());
 ipcMain.handle("choisir-dossier-icloud", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.icloud, "Dossier iCloud Drive"));
@@ -2154,7 +2168,7 @@ ipcMain.handle("ouvrir-projet-things", async ({ sender }, projet) => {
 ipcMain.handle("creer-integrations", ({ sender }, note, services) => creerIntegrations(contextes.get(sender.id).personne, note, services));
 // GitHub (voir github.js). La page n'envoie que l'identifiant du projet, et un dossier que l'application a trouvé ou que la personne a choisi.
 const trouverProjetGitHub = ({ liste }, projet) => (liste.lire().projets ?? []).filter(({ id }) => id === projet).map(({ id, nom }) => ({ cle: id, nom }))[0];
-ipcMain.handle("github", ({ sender }) => contextes.get(sender.id).personne.github.lire());
+ipcMain.handle("github", ({ sender }) => decrireService(contextes.get(sender.id).personne.github));
 ipcMain.handle("compte-github", ({ sender }) => contextes.get(sender.id).personne.github.lireCompte());
 ipcMain.handle("activer-github", ({ sender }, demande) => contextes.get(sender.id).personne.github.activer(demande, (dossier) => dossiersChoisis.has(dossier)));
 ipcMain.handle("desactiver-github", ({ sender }) => contextes.get(sender.id).personne.github.desactiver());

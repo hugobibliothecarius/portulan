@@ -35,7 +35,7 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
     const [presents, niveaux] = [comptes(), listerNiveaux(lireGroupe())];
     const offerts = presents.map(({ nom, chemin }) => ({ dossier: join(chemin, ...niveaux), titre: niveaux.join(" / "), compte: nom }));
     if (dossier && !offerts.some((offert) => offert.dossier === dossier)) {
-      offerts.push({ dossier, titre: nommer(dossier), compte: trouverCompte(dossier)?.nom ?? "Introuvable sur cet appareil" });
+      offerts.push({ dossier, titre: nommer(dossier), ...(trouverCompte(dossier) ? { compte: trouverCompte(dossier).nom } : { absence: "Introuvable sur cet appareil" }) });
     }
     return { offerts, dossier, adresse, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
   }

@@ -57,7 +57,7 @@ export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, execute
     const { dossier, compte, visibilite = PRIVE } = lireReglages();
     const { githubPrecedent: precedent } = integrations.lire();
     const connus = [join(accueil, "Developer"), precedent?.dossier].filter((chemin) => chemin && estDossier(chemin));
-    const offerts = [...new Set([dossier, ...connus].filter(Boolean))].map((chemin) => ({ dossier: chemin, titre: nommer(chemin), compte: estDossier(chemin) ? undefined : "Introuvable sur cet appareil" }));
+    const offerts = [...new Set([dossier, ...connus].filter(Boolean))].map((chemin) => ({ dossier: chemin, titre: nommer(chemin), absence: estDossier(chemin) ? undefined : "Introuvable sur cet appareil" }));
     return { absence: chercher() ? "" : "L'outil gh de GitHub n'est pas installé sur cet appareil", estActif: Boolean(dossier), dossier, compte, visibilite, offerts, precedent };
   }
   // Compte auquel gh est connecté : { compte }, ou { erreur }.

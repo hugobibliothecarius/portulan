@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { ouvrirActivites } from "../src/main/activites.js";
 import { archiver, ecrireArchive } from "../src/main/archive.js";
-import { ouvrirSauvegarde, trouverDossiers } from "../src/main/sauvegarde.js";
+import { decrireLieux, ouvrirSauvegarde, trouverDossiers } from "../src/main/sauvegarde.js";
 
 function preparer(t) {
   const racine = mkdtempSync(join(tmpdir(), "portulan-"));
@@ -118,6 +118,21 @@ test("les dossiers en ligne sont trouvés sur macOS et sur Windows, sans les bib
   assert.deepEqual(lister({ plateforme: "win32", environnement: { OneDrive: nuage, OneDriveConsumer: nuage } }), ["OneDrive", "Cet appareil"]);
   assert.deepEqual(lister({ plateforme: "linux" }), ["Cet appareil"]);
   assert.deepEqual(lister({ environnement: { SAUVEGARDE_DOSSIER: join(racine, "archives") } }), ["archives"]);
+});
+
+test("chaque emplacement dit où sont les archives, et un compte est nommé seulement s'il y en a plusieurs", () => {
+  const [accueil, nuages] = ["/Users/alice", "/Users/alice/Library/CloudStorage"];
+  const [local, icloud, organisation, autre] = [{ nom: "Cet appareil", chemin: accueil }, { nom: "iCloud Drive", chemin: `${accueil}/iCloud` }, { nom: "OneDrive, Exempledequebec", chemin: `${nuages}/OneDrive-Exempledequebec` }, { nom: "OneDrive", chemin: `${nuages}/OneDrive-Personal` }];
+  const decrire = (dossiers, dossier) => decrireLieux(dossiers, dossier, (choisi) => join(choisi, "Portulan", "MacBook", "Serveur"));
+  const seul = decrire([organisation, icloud, local], organisation.chemin);
+  assert.deepEqual([seul.nom, seul.lieu, seul.chemin], ["OneDrive", "OneDrive / Portulan / MacBook / Serveur", `${nuages}/OneDrive-Exempledequebec/Portulan/MacBook/Serveur`]);
+  assert.deepEqual(seul.dossiers.map(({ nom, detail }) => [nom, detail]), [["OneDrive", "Portulan / MacBook / Serveur"], ["iCloud Drive", "Portulan / MacBook / Serveur"], ["Cet appareil", "Dossier d'utilisateur / Portulan / MacBook / Serveur"]]);
+  assert.equal(decrire([autre, organisation, local], organisation.chemin).lieu, "OneDrive, Exempledequebec / Portulan / MacBook / Serveur");
+  const parcouru = decrire([organisation, local], `${organisation.chemin}/Travail/Copies`);
+  assert.equal(parcouru.lieu, "OneDrive / Travail / Copies / Portulan / MacBook / Serveur");
+  assert.deepEqual([parcouru.dossiers.at(-1).nom, parcouru.dossiers.at(-1).detail], ["Copies", parcouru.lieu]);
+  assert.equal(decrire([local], "/Volumes/Disque").lieu, "Disque / Portulan / MacBook / Serveur");
+  assert.deepEqual([decrire([local], undefined).lieu, decrire([local], null).dossiers.length], [undefined, 1]);
 });
 
 test("les activités donnent l'archive créée, et l'emplacement introuvable jusqu'à sa résolution", async (t) => {
