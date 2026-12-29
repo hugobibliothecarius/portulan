@@ -44,7 +44,7 @@
   --gras: 600; /* titres, libellés des champs et élément choisi */
 
   /* Styles de texte : graisse, taille et hauteur de ligne. Quatre tailles seulement, avec la même règle dans toutes les pages.
-     L'application agrandit toutes ces mesures dans le même rapport : 14 px en donnent 16 à l'écran (AGRANDISSEMENT, dans disposition-onglets.js).
+     L'application agrandit toutes ces mesures dans le même rapport : 14 px en donnent 15 à l'écran (AGRANDISSEMENT, dans disposition-onglets.js).
      20 et 16 px : titres. 14 px : texte d'une note, fil d'Ariane, onglets, titre d'un formulaire et messages.
      12 px : toute donnée et toute commande, soit la liste des projets, l'entête et la colonne d'une note, la recherche, les menus et les formulaires. */
   --titre: var(--gras) 1.25rem/1.625 var(--police); /* 20 px : titre d'une page, ou titre de niveau 1 dans une note */
@@ -67,7 +67,7 @@
   --hauteur-bouton: 28px; /* boutons et champs : petite taille (small) de Primer, avec un texte de 12 px */
   --colonne: 272px; /* colonne de droite d'une note, du profil et de la page du groupe */
   --ecart-colonne: 32px; /* le reste de la page est au texte de la note */
-  /* Une page a au plus 1120 px, soit 1280 px à l'écran (Primer, « Layout »). Elle est centrée dans la fenêtre, et non à côté de la barre de défilement : rien ne bouge d'une page à l'autre. */
+  /* Une page a au plus 1120 px, soit 1200 px à l'écran. Elle est centrée dans la fenêtre, et non à côté de la barre de défilement : rien ne bouge d'une page à l'autre. */
   --marge-gauche: max(var(--espace-xl), calc((100vw - 1120px) / 2 + var(--espace-xl)));
   --marge-droite: max(var(--espace-xl), calc(100% - var(--marge-gauche) - 1072px));
   --hauteur-barre: 97px; /* les deux étages et le filet */
@@ -469,7 +469,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .choix-section.choix-section, .autre-section { display: none; }
 .menu-sections[hidden] + .zone-sections { grid-column: 1 / -1; }
 .choix-section small { color: var(--texte-discret); font: inherit; }
-/* À l'écran, 767 px font environ 877 px, et 611 px environ 700 (AGRANDISSEMENT). Sous 700 px, les colonnes de « Rôles » n'ont plus de place à côté du menu. */
+/* À l'écran, 767 px font environ 822 px, et 611 px environ 655 (AGRANDISSEMENT). Sous 655 px, les colonnes de « Rôles » n'ont plus de place à côté du menu. */
 @media (min-width: 612px) and (max-width: 767px) {
   .reglages-sections { grid-template-columns: 160px minmax(0, 1fr); gap: var(--espace-xl); }
 }

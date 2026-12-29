@@ -1,5 +1,6 @@
-/* Barre des onglets, à la place de la barre de titre. Sa hauteur, 46 px à l'écran, et celle du filet, 6 px, sont aussi dans disposition-onglets.js : ici, elles sont divisées par l'agrandissement. */
-html, body { height: 40.25px; overflow: hidden; }
+/* Barre des onglets, à la place de la barre de titre. Sa hauteur, 43 px à l'écran, et la largeur du filet, 5 px, sont aussi dans disposition-onglets.js : ici, elles sont divisées par l'agrandissement. */
+:root { --hauteur: calc(43px * 14 / 15); --filet: calc(5px * 14 / 15); }
+html, body { height: var(--hauteur); overflow: hidden; }
 body { display: flex; align-items: center; background: var(--fond-discret); font: var(--legende); user-select: none; app-region: drag; } /* le reste de la barre déplace la fenêtre */
 button { app-region: no-drag; }
 #moities { display: flex; min-width: 0; }
@@ -8,9 +9,9 @@ button { app-region: no-drag; }
 .moitie { display: flex; align-items: center; flex: none; gap: var(--espace-xs); padding: 0 var(--espace-s); box-sizing: border-box; }
 .moitie:first-child { padding-left: calc(env(titlebar-area-x, 0px) + var(--espace-s)); }
 .moitie:last-child { padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 40px); } /* 40 px : une place libre pour déplacer la fenêtre */
-.moitie + .moitie { margin-left: 5.25px; }
-/* Filet entre les deux moitiés, sur toute la hauteur de la fenêtre : un trait de 1 px dans une zone à saisir de 5,25 px, comme le composant PageLayout de Primer. Cette largeur est aussi dans disposition-onglets.js. */
-.filet { position: fixed; top: 0; bottom: 0; width: 5.25px; background: linear-gradient(var(--fond-discret) 40.25px, var(--fond) 40.25px); cursor: col-resize; touch-action: none; app-region: no-drag; }
+.moitie + .moitie { margin-left: var(--filet); }
+/* Filet entre les deux moitiés, sur toute la hauteur de la fenêtre : un trait de 1 px au milieu d'une zone à saisir, comme le composant PageLayout de Primer. */
+.filet { position: fixed; top: 0; bottom: 0; width: var(--filet); background: linear-gradient(var(--fond-discret) var(--hauteur), var(--fond) var(--hauteur)); cursor: col-resize; touch-action: none; app-region: no-drag; }
 .filet::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bordure-forte), var(--bordure-forte)) center / 1px 100% no-repeat; }
 .filet:is(:hover, .saisi)::before { background-color: var(--fond-survol); }
 .filet:focus-visible { outline-offset: -2px; }

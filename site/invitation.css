@@ -1,6 +1,6 @@
-/* Page Web d'une invitation : les couleurs, les tailles et les boutons de l'application, avec un texte de 16 px. */
+/* Page Web d'une invitation : les couleurs, les tailles et les boutons de l'application, avec un texte de 15 px. */
 @import "../src/renderer/commun.css";
-html { font-size: calc(16px * 16 / 14); } /* comme l'agrandissement de l'application (AGRANDISSEMENT, dans disposition-onglets.js) */
+html { font-size: calc(16px * 15 / 14); } /* comme l'agrandissement de l'application (AGRANDISSEMENT, dans disposition-onglets.js) */
 body { margin: 0; background: var(--fond); color: var(--texte); font: var(--corps); }
 main { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
 main img { display: block; height: 48px; }

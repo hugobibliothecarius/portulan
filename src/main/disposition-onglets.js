@@ -2,9 +2,9 @@
 // moities : une ou deux listes, de gauche à droite : { onglets, affiche }, où onglets contient des identifiants. active : rang de la moitié que la personne emploie.
 // partage : part de la largeur que prend la moitié de gauche, entre 0 et 1. Absent : deux moitiés égales.
 
-// Agrandissement de toutes les pages, barre des onglets comprise : le texte d'une note, de 14 px dans les styles, a 16 px à l'écran, et tout le reste suit dans le même rapport.
+// Agrandissement de toutes les pages, barre des onglets comprise : le texte d'une note, de 14 px dans les styles, a 15 px à l'écran, et tout le reste suit dans le même rapport.
 // Les styles conservent les valeurs de Primer. Les mesures de ce fichier et des autres fichiers du processus principal sont celles de l'écran.
-export const AGRANDISSEMENT = 16 / 14;
+export const AGRANDISSEMENT = 15 / 14;
 export const agrandir = (pixels) => Math.round(pixels * AGRANDISSEMENT);
 
 export const HAUTEUR = agrandir(40); // de la barre des onglets, qui remplace la barre de titre

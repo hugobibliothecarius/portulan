@@ -100,7 +100,7 @@ export function creerFenetre({ nom, personne, position, preferences, preparer, o
   const fenetre = new BrowserWindow({
     ...position, minWidth: LARGEUR_MINIMALE, minHeight: HAUTEUR_MINIMALE, title: nom || TITRE_ATTENTE, backgroundColor: lireCouleurs().color,
     titleBarStyle: "hidden", titleBarOverlay: { height: HAUTEUR, ...(!mac && lireCouleurs()) },
-    ...(mac && { trafficLightPosition: { x: 16, y: 15 } }),
+    ...(mac && { trafficLightPosition: { x: 16, y: Math.round((HAUTEUR - 16) / 2) } }),
     webPreferences: PREFERENCES_BARRE, // une session distincte : agrandir une note n'agrandit pas la barre
   });
   const { id } = fenetre.webContents;
