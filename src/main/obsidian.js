@@ -9,9 +9,10 @@ import { constants, copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, decrireConversion, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
-import { analyserMetadonnees, choisirChamps, deplacerValeurs, listerAVerifier, prevoirAttribution } from "../shared/coffre-champs.js";
+import { analyserMetadonnees, choisirChamps, deplacerValeurs, listerAVerifier, prevoirAttribution, restreindre } from "../shared/coffre-champs.js";
 import { adresserDossier } from "../shared/adresses-onedrive.js";
 import { ESPACE, MANDATS, RESSOURCES } from "../shared/espace.js";
+import { completer, nommerAttribution, trouverAttribution } from "../shared/listes-equipe.js";
 import { ajouterManquantes } from "../shared/modification.js";
 import { PROJETS } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
@@ -79,14 +80,19 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const { proprietes, champs: liste } = analyser();
     return { liste, choisir: (note) => choisirChamps(note, lireReglages(), proprietes), prevoir: (note, champs) => prevoirAttribution(note, lireReglages(), champs, lireMembre()) };
   }
-  // Pour la page : { proprietes, champs }, où proprietes contient celles que la personne vérifie. null sans coffre.
-  function listerMetadonnees() {
-    if (!coffre) return null;
-    const lues = analyser();
-    return { proprietes: listerAVerifier(lues), champs: lues.champs };
+  // Pour la page : { proprietes, champs, attribution }, où proprietes contient celles que la personne vérifie avant d'importer ces notes. ids : leurs chemins. attribution : { cle, valeur }, champ dont une valeur hors de la liste est remplacée par celle de la personne.
+  function listerMetadonnees(ids) {
+    if (!coffre) return { proprietes: [], champs: [] };
+    const lues = restreindre(analyser(), ids);
+    const listes = completer(lireReglages());
+    const attribution = trouverAttribution(listes);
+    return { proprietes: listerAVerifier(lues), champs: lues.champs, ...(attribution && { attribution: { cle: attribution.cle, valeur: nommerAttribution(lireMembre(), listes) } }) };
   }
+  // « Aucune » n'est conservé que si la personne a retiré un champ proposé : un champ que le groupe ajoute ensuite peut ainsi être proposé.
   function associerMetadonnees(choix) {
-    registre.choix = { ...registre.choix, ...choix };
+    const { proprietes } = analyser();
+    const estProposee = ([nom, cle]) => cle === "" && registre.choix?.[nom] === undefined && proprietes.some((propriete) => propriete.nom === nom && propriete.choisi === "");
+    registre.choix = { ...registre.choix, ...Object.fromEntries(Object.entries(choix).filter((entree) => !estProposee(entree))) };
     conserver();
     surChangement();
   }
@@ -271,7 +277,9 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const importees = [];
     const noter = ({ titre }, raison) => refus.push(`« ${titre} » : ${raison}`);
     try {
-      const choisies = evaluer().filter(({ note, portee }) => portee === A_IMPORTER && ids.includes(note.chemin));
+      const demandees = evaluer().filter(({ note }) => ids.includes(note.chemin));
+      const choisies = demandees.filter(({ portee }) => portee === A_IMPORTER);
+      for (const { note, raison } of demandees) if (raison) noter(note, raison); // refusée depuis l'affichage de la liste
       const metadonnees = preparerChamps();
       // Les projets et les mandats sont les premiers : les autres notes leur sont associées.
       for (const { note, place } of choisies.toSorted((a, b) => estPersonnelle(a.note) - estPersonnelle(b.note))) {

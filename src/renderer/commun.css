@@ -350,6 +350,16 @@ header > .bouton-croix { margin-right: 2px; } /* l'icône finit à 16 px du bord
 .effets { display: grid; gap: var(--espace-s); margin: 0; padding: 0; list-style: none; } /* une conséquence par ligne */
 .effets:empty { display: none; }
 .champ .effets { margin-top: var(--espace-s); }
+/* Deux colonnes : ce qui est lu, et le champ qui le reçoit. */
+:is(.colonnes-association, .champ-associe) { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--espace-l); align-items: start; }
+.colonnes-association { color: var(--texte-discret); font-weight: var(--gras); }
+.champ-associe { grid-template-rows: auto 1fr; padding-top: var(--espace-l); border-top: 1px solid var(--bordure); }
+.champ-associe > div { grid-row: 1 / span 2; min-width: 0; overflow-wrap: anywhere; }
+.champ-associe > :not(div) { grid-column: 2; min-width: 0; }
+.details-propriete { color: var(--texte-discret); }
+.details-propriete :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.valeurs-lues { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.details-propriete li { padding-top: var(--espace-xs); color: var(--texte); }
 .champ-dessous:not([hidden]) { margin-top: calc(var(--espace-s) - var(--espace-l)); } /* complète le champ du dessus */
 :is(.effets, #echec-sauvegarde, #echec-synchronisation, #echec-importation) .avertissement { stroke: var(--jaune); } /* problème à corriger */
 .effets li { display: flex; gap: var(--espace-s); }
@@ -500,7 +510,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .deroulant { cursor: pointer; }
 .deroulant:disabled { cursor: default; }
 .deroulant:disabled .pictogramme { display: none; }
-.intitule > .deroulant { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+:is(.intitule, .details-propriete) > .deroulant { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .deroulant.deroulant .pictogramme { margin: 0 0 0 var(--espace-s); vertical-align: middle; stroke: var(--texte-discret); }
 /* Texte modifié à sa place (saisie.js) : le champ a la position du texte, et son contour le déborde. */
 .saisie-place { flex: 1; min-width: 0; }

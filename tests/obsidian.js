@@ -188,9 +188,9 @@ test("les métadonnées du coffre vont dans les champs du groupe", async (t) => 
   ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN });
   const obsidian = ouvrir();
   await obsidian.choisir(coffre);
-  assert.deepEqual(obsidian.listerMetadonnees().proprietes.map(({ nom, choisi }) => [nom, choisi]), [["budget", ""], ["collaborateurs_rcs", "collaborateurs"], ["secteur", "secteur"], ["stats_rcs", "statistiques"], ["volet", "attribution"]]);
+  assert.deepEqual(obsidian.listerMetadonnees(["1. Projets/Atlas"]).proprietes.map(({ nom, choisi }) => [nom, choisi]), [["budget", ""], ["collaborateurs_rcs", "collaborateurs"], ["secteur", "secteur"], ["stats_rcs", "statistiques"], ["volet", "attribution"]]);
   const atlas = () => obsidian.lister().find(({ id }) => id === "1. Projets/Atlas");
-  assert.ok(atlas().converti.includes("3 métadonnées") && atlas().manque.includes("1 métadonnée sans champ"));
+  assert.ok(atlas().converti.includes("3 propriétés") && atlas().manque.includes("1 propriété sans métadonnée"));
   await obsidian.importer(["1. Projets/Atlas"]);
   assert.match(trouver("Atlas"), /attribution: Médiation\n/);
   assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "\[\[Louis\]\]"\n/);
@@ -231,6 +231,24 @@ test("le choix de la personne remplace le champ proposé et demeure", async (t) 
   await toutImporter(suivante, coffre);
   assert.match(trouver("Atlas"), /volet: Médiation/);
   assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "012"/);
+});
+
+test("la fenêtre porte seulement sur les notes choisies", async (t) => {
+  const { coffre, reglages, ouvrir } = preparer(t, { groupe: GROUPE, attribution: "Collections" });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN, "1. Projets/Balado.md": "---\ntype: projet\nvolet: Absente\n---\nTexte.\n" });
+  const obsidian = ouvrir();
+  assert.deepEqual(obsidian.listerMetadonnees([]).proprietes, []);
+  await obsidian.choisir(coffre);
+  assert.deepEqual(obsidian.listerMetadonnees([]).proprietes, []);
+  const { proprietes, attribution } = obsidian.listerMetadonnees(["1. Projets/Balado"]);
+  assert.deepEqual(proprietes, [{ nom: "volet", choisi: "attribution", valeurs: ["Absente"], notes: [{ chemin: "1. Projets/Balado", titre: "Balado", valeurs: ["Absente"] }] }]);
+  assert.deepEqual(attribution, { cle: "attribution", valeur: "Collections" });
+  const lireBudget = () => obsidian.listerMetadonnees(["1. Projets/Atlas"]).proprietes.find(({ nom }) => nom === "budget").choisi;
+  obsidian.associerMetadonnees({ budget: "" });
+  reglages.groupe = { projets: { champs: [...GROUPE.projets.champs, { cle: "sommes", nom: "Budget", type: "Texte" }] } };
+  assert.equal(lireBudget(), "sommes", "« Aucune » sans autre choix ne bloque pas un champ ajouté ensuite");
+  obsidian.associerMetadonnees({ budget: "" });
+  assert.equal(lireBudget(), "");
 });
 
 test("un projet sans attribution attend celle de la personne", async (t) => {

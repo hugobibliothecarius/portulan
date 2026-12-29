@@ -5,11 +5,12 @@ import { signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
 import "./barre.js"; // barre du haut
 import { A_IMPORTER, AUCUN, DOMAINES_COFFRE, IMPORTEES, NON_IMPORTEES, retenirCoffre, trierCoffre } from "../shared/coffre.js";
 import { creer, creerMotsCles, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
-import { listerAcceptables, listerHorsListe } from "../shared/coffre-champs.js";
+import { listerAcceptables, listerHorsListe, nommerValeurLue } from "../shared/coffre-champs.js";
 import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { informerTitres } from "./information.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { DOMAINE, IMPORTER } from "./onenote-actions.js";
+import { rendreDeroulant } from "./deroulement.js";
 import { installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
 import { installerSelection } from "./selection.js";
@@ -23,11 +24,53 @@ let elements = null; // aucun coffre choisi
 const retenir = (filtre, portee = choix.portee) => retenirCoffre(elements ?? [], { portee, filtre });
 const listerAffiches = () => trierCoffre(retenir(choix.filtre), choix);
 
+const compterNotes = (nombre) => `${nombre} note${nombre > 1 ? "s" : ""}`;
+
 async function importer(choisies) {
   const { nombre, erreur } = await window.pont.importerCoffre(choisies.map(({ id }) => id));
   signalerCommande(erreur);
   if (nombre > 0) signalerMessage("ajout", nombre > 1 ? `${nombre} notes importées.` : "1 note importée.", { information: true });
   await actualiser();
+}
+
+// Valeurs d'une propriété et titres des notes qui la contiennent, sous son nom.
+function decrirePropriete({ notes, valeurs }) {
+  const details = creer("div", "details-propriete");
+  const bouton = creer("button", "deroulant", compterNotes(notes.length));
+  bouton.type = "button";
+  const titres = creer("ul", "");
+  titres.append(...notes.map(({ titre }) => creer("li", "", titre)));
+  titres.hidden = true;
+  const deroulement = rendreDeroulant(bouton, () => { titres.hidden = !deroulement.estDeroule(); });
+  details.append(creer("p", "valeurs-lues", valeurs.map(nommerValeurLue).join(", ")), bouton, titres);
+  return details;
+}
+
+// Si des propriétés des notes choisies sont à associer aux métadonnées du groupe, une fenêtre les montre avant l'importation. Les choix demeurent pour les prochaines notes.
+async function preparerImportation(choisies, ancre) {
+  const { proprietes, champs, attribution } = await window.pont.lireMetadonneesCoffre(choisies.map(({ id }) => id));
+  if (proprietes.length === 0) return importer(choisies);
+  const entete = creer("div", "colonnes-association");
+  entete.append(creer("span", "", "Propriétés d'Obsidian"), creer("span", "", "Métadonnées de Portulan"));
+  return ouvrirFormulaire({
+    ancre,
+    titre: `${IMPORTER} ${compterNotes(choisies.length)}`,
+    large: true,
+    bouton: IMPORTER,
+    champs: [{ type: "element", element: entete }, ...proprietes.map((propriete) => ({
+      nom: propriete.nom, libelle: propriete.nom, type: "choix", valeur: propriete.choisi, details: decrirePropriete(propriete),
+      options: [{ valeur: "", titre: "Aucune" }, ...listerAcceptables(champs, propriete.valeurs).map(({ cle, nom }) => ({ valeur: cle, titre: nom }))],
+      preciser(saisie) {
+        const cle = saisie[propriete.nom];
+        return listerHorsListe(champs.find((champ) => champ.cle === cle), propriete.valeurs)
+          .map((valeur) => ({ texte: [cle === attribution?.cle && attribution.valeur ? `« ${valeur} » devient « ${attribution.valeur} ».` : `« ${valeur} » n'est pas dans la liste.`] }));
+      },
+    }))],
+    async enregistrer(saisie) {
+      await window.pont.associerMetadonnees(saisie);
+      await importer(choisies);
+    },
+  });
 }
 
 function creerRangee(element) {
@@ -56,7 +99,7 @@ function creerRangee(element) {
 const selection = installerSelection({
   noms: ["note sélectionnée", "notes sélectionnées"],
   lister: () => (choix.portee === A_IMPORTER ? listerAffiches() : []),
-  listerCommandes: (choisies) => [{ titre: IMPORTER, signe: "importation", inactif: choisies.length === 0, executer: () => importer(choisies) }],
+  listerCommandes: (choisies) => [{ titre: IMPORTER, signe: "importation", inactif: choisies.length === 0, executer: (bouton) => preparerImportation(choisies, bouton) }],
 });
 
 const actualiserOutils = installerOutils({
@@ -76,29 +119,6 @@ const actualiserOutils = installerOutils({
   retenir,
 });
 
-// Champ du groupe qui reçoit chaque métadonnée du coffre. Le choix s'applique à toutes les notes, y compris celles qui sont déjà importées.
-let metadonnees = null; // { proprietes, champs }
-const bouton = trouver("metadonnees");
-bouton.addEventListener("click", () => {
-  const { proprietes, champs } = metadonnees;
-  ouvrirFormulaire({
-    ancre: bouton,
-    titre: "Métadonnées",
-    champs: proprietes.map(({ nom, nombre, valeurs, choisi }) => ({
-      nom, libelle: `${nom} (${nombre} note${nombre > 1 ? "s" : ""})`, type: "choix", valeur: choisi,
-      options: [{ valeur: "", titre: "Aucun champ" }, ...listerAcceptables(champs, valeurs).map((champ) => ({ valeur: champ.cle, titre: champ.nom }))],
-      preciser(saisie) {
-        const absentes = listerHorsListe(champs.find(({ cle }) => cle === saisie[nom]), valeurs);
-        return absentes.length > 0 ? [{ texte: [`Hors de la liste : ${absentes.join(", ")}`] }] : [];
-      },
-    })),
-    async enregistrer(saisie) {
-      await window.pont.associerMetadonnees(saisie);
-      await actualiser();
-    },
-  });
-});
-
 const VIDES = { [A_IMPORTER]: "Aucune note à importer", [IMPORTEES]: "Aucune note importée", [NON_IMPORTEES]: SANS_RESULTAT };
 function afficher() {
   const affiches = listerAffiches();
@@ -107,7 +127,6 @@ function afficher() {
   for (const entete of entetes) entete.ariaSort = entete.dataset.colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
   actualiserOutils();
   selection.actualiser();
-  bouton.hidden = !metadonnees?.proprietes.length;
   trouver("contenu").hidden = elements === null;
   table.hidden = affiches.length === 0;
   const zone = trouver("vide");
@@ -135,12 +154,11 @@ for (const choisir of boutons) choisir.addEventListener("click", async () => {
 // Si rien n'a changé, la page ne change pas : le focus du clavier est conservé.
 let affiches;
 async function actualiser() {
-  const [lus, lues] = await Promise.all([window.pont.lireCoffre(), window.pont.lireMetadonneesCoffre()]);
-  const empreinte = JSON.stringify([lus, lues]);
+  const lus = await window.pont.lireCoffre();
+  const empreinte = JSON.stringify(lus);
   if (empreinte === affiches) return;
   affiches = empreinte;
   elements = lus;
-  metadonnees = lues;
   afficher();
 }
 

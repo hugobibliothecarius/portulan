@@ -2043,7 +2043,7 @@ ipcMain.handle("choisir-copies", async ({ sender }, sorte) => {
 
 // Importation d'un coffre de Portulan pour Obsidian (voir obsidian.js). Retourne un message, une chaîne vide, ou undefined si la personne ferme la fenêtre.
 ipcMain.handle("coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.lister());
-ipcMain.handle("metadonnees-coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.listerMetadonnees());
+ipcMain.handle("metadonnees-coffre", ({ sender }, ids) => contextes.get(sender.id).personne.obsidian.listerMetadonnees(ids));
 ipcMain.handle("associer-metadonnees", ({ sender }, choix) => contextes.get(sender.id).personne.obsidian.associerMetadonnees(choix));
 ipcMain.handle("choisir-coffre", async ({ sender }) => {
   const { obsidian } = contextes.get(sender.id).personne;

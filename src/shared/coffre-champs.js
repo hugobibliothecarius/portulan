@@ -21,6 +21,8 @@ export const listerAcceptables = (champs, valeurs) => champs.filter(({ type }) =
 // Valeurs que la liste du champ ne contient pas. Elles sont importées et affichées telles quelles.
 export const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !trouverNomme(champ.valeurs, valeur)) : []);
 
+const reunirValeurs = (notes) => [...new Set(notes.flatMap(({ valeurs }) => valeurs))];
+
 // Champ proposé : même nom, puis début du nom, puis au moins la moitié des valeurs.
 function proposer(propriete, valeurs, champs) {
   const offerts = listerAcceptables(champs, valeurs);
@@ -29,7 +31,7 @@ function proposer(propriete, valeurs, champs) {
     ?? offerts.find((champ) => estSelection(champ) && listerHorsListe(champ, valeurs).length * 2 <= valeurs.length);
 }
 
-// Retourne { proprietes: [{ nom, nombre, valeurs, choisi }], champs }, où nombre est celui des notes qui ont cette propriété et choisi la clé de son champ, ou une chaîne vide.
+// Retourne { proprietes: [{ nom, notes, valeurs, choisi }], champs }, où notes : [{ chemin, titre, valeurs }] contient celles qui ont cette propriété, et choisi, la clé de son champ, ou une chaîne vide.
 // Les propriétés que Portulan emploie et les propriétés vides n'y sont pas. choix : correspondances que la personne a choisies.
 export function analyserMetadonnees(notes, reglages, choix = {}) {
   const champs = new Map();
@@ -39,13 +41,11 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
     for (const champ of listerChamps(note, reglages)) champs.set(champ.cle, champ);
     for (const [nom, textes] of Object.entries(lireProprietes(note.texte))) {
       if (IGNOREES.includes(nom) || textes.length === 0) continue;
-      const { nombre, valeurs } = proprietes.get(nom) ?? { nombre: 0, valeurs: new Set() };
-      textes.forEach((texte) => valeurs.add(lireNom(texte)));
-      proprietes.set(nom, { nombre: nombre + 1, valeurs });
+      proprietes.set(nom, [...proprietes.get(nom) ?? [], { chemin: note.chemin, titre: note.titre, valeurs: textes.map(lireNom) }]);
     }
   }
   const libres = new Map([...champs].filter(([cle]) => !proprietes.has(cle)));
-  const lues = [...proprietes].map(([nom, { nombre, valeurs }]) => ({ nom, nombre, valeurs: [...valeurs] })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  const lues = [...proprietes].map(([nom, avec]) => ({ nom, notes: avec, valeurs: reunirValeurs(avec) })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   for (const propriete of lues) {
     const choisie = choix[propriete.nom];
     if (champs.has(propriete.nom)) propriete.choisi = propriete.nom;
@@ -59,6 +59,13 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
   }
   return { proprietes: lues, champs: [...champs.values()] };
 }
+// Mêmes propriétés, pour certaines notes seulement. Les champs proposés sont ceux du coffre entier : ils ne changent pas d'une importation à l'autre.
+export const restreindre = ({ proprietes, champs }, chemins) => ({ champs, proprietes: proprietes.map((propriete) => {
+  const notes = propriete.notes.filter(({ chemin }) => chemins.includes(chemin));
+  return { ...propriete, notes, valeurs: reunirValeurs(notes) };
+}).filter(({ notes }) => notes.length > 0) });
+// Texte d'une valeur du coffre : un oui ou un non, comme dans une case à cocher.
+export const nommerValeurLue = (valeur) => ({ true: "Oui", false: "Non" }[valeur] ?? valeur);
 // Propriétés à montrer à la personne : celles qui n'ont pas le nom d'un champ, et celles dont une valeur n'est pas dans la liste du champ.
 export const listerAVerifier = ({ proprietes, champs }) => proprietes.filter(({ nom, valeurs }) => {
   const champ = champs.find(({ cle }) => cle === nom);

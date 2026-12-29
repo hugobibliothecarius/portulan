@@ -450,7 +450,7 @@ function creerOption({ options = [], inactif, ...option }) {
 // « coche », dont la valeur est vraie ou fausse, et qui est absent des valeurs s'il n'est pas coché,
 // « cases », un groupe de cases sous un même libellé (replie : voir creerCases),
 // ou « liens », dont la valeur est une liste de valeurs parmi options : [{ valeur, titre, precision, etiquettes, fixe }]. precision : voir creerTexteRetirable. fixe : l'élément relié reste. vide : texte affiché si rien ne correspond. libre, unique, accepter, autre, image, reglage et exclure : voir creerListeLiens. texte : celui du champ à l'ouverture.
-// ou « valeurs », dont la valeur est une liste de { nom, detail, choix } (detail, choix et numerotees : voir creerListeValeurs). fige : vrai pour une liste « choix » qui ne change plus.
+// ou « valeurs », dont la valeur est une liste de { nom, detail, choix } (detail, choix et numerotees : voir creerListeValeurs). fige : vrai pour une liste « choix » qui ne change plus. details : facultatif, élément sous le libellé d'un « choix ». Le libellé est alors à gauche de la liste.
 // ou « element », dont element est affiché tel quel, sans libellé : l'appelant lit lui-même ce que la personne y fait.
 // ou « fichier ». choisir() : ouvre la fenêtre du système, et retourne la promesse de { nom, apercu }, où apercu contient les éléments à afficher sous le nom du fichier, ou undefined si la personne annule.
 // lecture : vrai pour un champ dont le texte se lit sans se modifier.
@@ -460,7 +460,7 @@ function creerOption({ options = [], inactif, ...option }) {
 // visible(valeurs) : facultatif, dit si le champ est affiché, selon les autres champs.
 // dessous : vrai pour un champ qui complète celui du dessus. Il en est rapproché, et son libellé est seulement lu par un lecteur d'écran : indication le montre.
 // Un champ vide ne contient aucun texte, sauf un format à respecter : son libellé suffit pour le comprendre.
-export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = false, options = [], vide, libre = false, unique = false, texte = "", accepter = () => false, lecture = false, fige = false, choisir, element, autre, image, reglage, exclure, surAjout, detail, choix, numerotees, decrire, seule = false, replie = false, indication = "", completer, dessous = false }) {
+export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = false, options = [], vide, libre = false, unique = false, texte = "", accepter = () => false, lecture = false, fige = false, choisir, element, autre, image, reglage, exclure, surAjout, detail, choix, numerotees, details, decrire, seule = false, replie = false, indication = "", completer, dessous = false }) {
   if (type === "coche") {
     const champ = creer("div", "champ champ-coche");
     const saisie = creer("input", "case");
@@ -532,6 +532,12 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
   saisie.readOnly = lecture;
   if (indication) saisie.placeholder = indication;
   if (fige) saisie.disabled = true;
+  if (details) {
+    champ.classList.add("champ-associe");
+    const gauche = creer("div", "");
+    gauche.append(etiquette, details);
+    champ.append(gauche);
+  }
   champ.append(type === "date" ? ajouterCalendrier(saisie) : saisie, ...(completer?.(saisie) ?? []));
   return champ;
 }
