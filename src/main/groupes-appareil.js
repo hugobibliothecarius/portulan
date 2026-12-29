@@ -10,7 +10,7 @@ import { remplacerFichier } from "../server/conservation.js";
 
 const listerHotes = ({ serveurs, hotes }) => [...serveurs.filter(({ local }) => local).map(({ local, adresse }) => ({ id: local, adresse, groupe: adresse })), ...hotes];
 
-// chiffrement : { estOffert(), chiffrer(texte), dechiffrer(texte) }.
+// chiffrement : { estOffert(), chiffrer(texte), dechiffrer(texte), dechiffrerSansBloquer(texte) }. La dernière donne une promesse.
 export function ouvrirGroupesAppareil(chemin, chiffrement) {
   // Un fichier illisible arrête l'application : vide, il ferait oublier l'accès aux groupes.
   let connus = existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : {};
@@ -22,12 +22,14 @@ export function ouvrirGroupesAppareil(chemin, chiffrement) {
     chmodSync(chemin, 0o600);
   }
 
+  const lus = new Map(); // texte chiffré : texte lu au lancement, ou undefined si le système l'a refusé
   const proteger = (texte) => {
     const chiffre = chiffrement.estOffert();
     return { texte: chiffre ? chiffrement.chiffrer(texte) : texte, chiffre };
   };
   function lireTexte(adresse, { texte, chiffre }) {
     if (!chiffre) return texte;
+    if (lus.has(texte)) return lus.get(texte);
     try {
       return chiffrement.dechiffrer(texte);
     } catch (erreur) {
@@ -40,6 +42,23 @@ export function ouvrirGroupesAppareil(chemin, chiffrement) {
   const conserverCle = (personne, adresse, cle) => conserver(personne, { cles: { ...lire(personne).cles, [adresse]: cle } });
 
   return {
+    // À appeler au lancement, avant toute lecture. macOS peut demander à la personne d'autoriser l'accès au trousseau, par exemple si la signature de l'application a changé.
+    // Une lecture ordinaire arrêterait toute l'application jusqu'à la réponse : Electron perd alors les programmes qui dessinent ses fenêtres, et elles demeurent noires.
+    async preparer() {
+      for (const { serveurs, cles = {} } of Object.values(connus)) {
+        const acces = (serveurs ?? []).flatMap(({ adresse, jeton, chiffre, cle }) => [[adresse, { texte: jeton, chiffre }], [adresse, cle]]);
+        const conservees = Object.entries(cles).flatMap(([adresse, cle]) => [[adresse, cle], [adresse, cle.proposee]]);
+        for (const [adresse, connu] of [...acces, ...conservees]) {
+          if (!connu?.chiffre || !connu.texte || lus.has(connu.texte)) continue;
+          try {
+            lus.set(connu.texte, await chiffrement.dechiffrerSansBloquer(connu.texte));
+          } catch (erreur) {
+            console.error(`Accès au groupe non lu, ${adresse} :`, erreur.message); // les autres groupes s'ouvrent
+            lus.set(connu.texte, undefined);
+          }
+        }
+      }
+    },
     lister: (personne) => lire(personne).serveurs.map((serveur) => ({ serveur: serveur.adresse, jeton: lireJeton(serveur) })).filter(({ jeton }) => jeton),
     // Un groupe déjà connu reçoit un nouveau jeton.
     ajouter(personne, { serveur: adresse, jeton, local }) {

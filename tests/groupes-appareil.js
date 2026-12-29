@@ -47,6 +47,32 @@ test("un jeton que le système ne déchiffre plus n'empêche pas d'ouvrir les au
   assert.deepEqual(ouvrirGroupesAppareil(chemin, refuse).lister("alice"), [{ serveur: "wss://autre.exemple.org", jeton: "clair" }]);
 });
 
+test("les accès lus au lancement ne demandent plus le trousseau", async (t) => {
+  const chemin = preparer(t);
+  const groupes = ouvrirGroupesAppareil(chemin, AVEC);
+  groupes.ajouter("alice", { serveur: SERVEUR, jeton: "secret" });
+  groupes.noterCle("alice", SERVEUR, "clé");
+  groupes.proposerCle("alice", SERVEUR, { cle: "suivante", remplace: null });
+  const bloque = { ...AVEC, dechiffrer() { throw new Error("lecture qui bloque l'application"); }, dechiffrerSansBloquer: async (texte) => inverser(texte) };
+  const relus = ouvrirGroupesAppareil(chemin, bloque);
+  await relus.preparer();
+  assert.deepEqual(relus.lister("alice"), [{ serveur: SERVEUR, jeton: "secret" }]);
+  assert.equal(relus.lireCle("alice", SERVEUR).cle, "clé");
+  assert.equal(relus.lireProposee("alice", SERVEUR).cle, "suivante");
+});
+
+test("un accès refusé au lancement n'est pas demandé de nouveau", async (t) => {
+  const chemin = preparer(t);
+  ouvrirGroupesAppareil(chemin, AVEC).ajouter("alice", { serveur: SERVEUR, jeton: "secret" });
+  t.mock.method(console, "error", () => {});
+  const demandes = t.mock.fn(async () => { throw new Error("refusé"); });
+  const relus = ouvrirGroupesAppareil(chemin, { ...AVEC, dechiffrer: demandes, dechiffrerSansBloquer: demandes });
+  await relus.preparer();
+  assert.deepEqual(relus.lister("alice"), []);
+  assert.equal(demandes.mock.callCount(), 1);
+  assert.equal(readFileSync(chemin, "utf8").includes(inverser("secret")), true); // l'accès demeure : le prochain lancement le demande
+});
+
 test("le groupe affiché est conservé, sans changer les accès", (t) => {
   const chemin = preparer(t);
   const groupes = ouvrirGroupesAppareil(chemin, SANS);

@@ -175,6 +175,7 @@ const groupesAppareil = lireDonnees(() => ouvrirGroupesAppareil(situerRegistre(D
   estOffert: () => safeStorage.isEncryptionAvailable(),
   chiffrer: (texte) => safeStorage.encryptString(texte).toString("base64"),
   dechiffrer: (texte) => safeStorage.decryptString(Buffer.from(texte, "base64")),
+  dechiffrerSansBloquer: async (texte) => (await safeStorage.decryptStringAsync(Buffer.from(texte, "base64"))).result,
 }));
 
 // Une fenêtre s'ouvre pour chaque jeton présent : un ordinateur ne contient que les siens. Sans jeton, une seule personne emploie l'appareil : elle crée ou joint ses groupes dans l'application.
@@ -351,7 +352,6 @@ function preparerPage(personne, page) {
   const { id } = page;
   contextes.set(id, { personne });
   page.on("console-message", ({ level, message, sourceId, lineNumber }) => { if (level === "error") erreurs.noter("Page :", `${message.split("\n")[0]} (${basename(sourceId)}, ligne ${lineNumber})`); });
-  page.on("render-process-gone", (_, { reason }) => console.error("Page arrêtée :", reason));
   // Un lien de l'application, avec Cmd, Ctrl, Majuscule ou le bouton du milieu : un onglet, sans quitter la page, ou une fenêtre. Toute autre ouverture est refusée.
   page.setWindowOpenHandler(({ url, disposition }) => {
     if (estPageApplication(url)) ouvrirPage(page, disposition === "new-window" ? "fenetre" : "onglet", (nouvelle) => nouvelle.loadURL(url), { auFond: disposition === "background-tab" });
@@ -2330,6 +2330,7 @@ const DELAI_SAUVEGARDE = 60 * 60_000; // l'archive du jour est remplacée chaque
 app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, "..", "..", "installateur", "icone.png")); // sans installation, macOS affiche l'icône d'Electron. Son nom demeure dans la barre des menus.
   if (app.isPackaged) app.setAsDefaultProtocolClient(new URL(LIEN_APPLICATION).protocol.slice(0, -1));
+  await groupesAppareil.preparer();
   lireArguments(process.argv);
   await Promise.all(lireDonnees(() => groupesAppareil.listerLocaux()).map(demarrerLocal));
   installerMenu(COMMANDES, raccourcis);
@@ -2372,6 +2373,10 @@ function quitter() {
   quitte = true;
 }
 app.on("before-quit", quitter);
+
+// Une fenêtre noire ou figée vient souvent d'un programme d'Electron qui s'est arrêté.
+app.on("render-process-gone", (_, page, { reason }) => console.error("Page arrêtée :", reason));
+app.on("child-process-gone", (_, { type, reason }) => { if (reason !== "clean-exit") console.error("Programme d'Electron arrêté :", type, reason); });
 
 // Les fenêtres sont fermées : les serveurs de cet appareil écrivent leurs dernières modifications, puis l'application s'arrête.
 app.on("will-quit", async (evenement) => {
