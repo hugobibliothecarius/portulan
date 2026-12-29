@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { trouverApparence, trouverTheme } from "../src/shared/apparence.js";
+import { POLICES, trouverApparence, trouverTheme } from "../src/shared/apparence.js";
 import { COULEURS, ouvrirTheme } from "../src/main/theme.js";
 
-const DEPART = { theme: "system", clair: "blanc", sombre: "noir" };
+const DEPART = { theme: "system", clair: "blanc", sombre: "noir", police: "systeme", taille: 15 };
 
 test("le thème suit le choix de la personne", (t) => {
   const dossier = mkdtempSync(join(tmpdir(), "portulan-"));
@@ -17,13 +17,13 @@ test("le thème suit le choix de la personne", (t) => {
   const ouvrir = () => ouvrirTheme({ chemin, appliquer: (apparence) => appliques.push(apparence) });
   const theme = ouvrir();
   assert.deepEqual(theme.lire(), DEPART);
-  theme.choisir("sombre-papier");
-  theme.choisir("rouge");
-  const choisie = { theme: "dark", clair: "papier", sombre: "papier" };
+  theme.choisir({ theme: "sombre-papier" });
+  theme.choisir({ theme: "rouge", police: "rouge", taille: 99 });
+  const choisie = { ...DEPART, theme: "dark", clair: "papier", sombre: "papier" };
   assert.deepEqual(theme.lire(), choisie);
   assert.deepEqual(ouvrir().lire(), choisie);
   assert.deepEqual(appliques, [DEPART, choisie, choisie]);
-  for (const abime of ["", "null", '{ "theme": "rouge", "clair": 3 }']) {
+  for (const abime of ["", "null", '{ "theme": "rouge", "clair": 3, "police": 4, "taille": "15" }']) {
     writeFileSync(chemin, abime);
     assert.deepEqual(ouvrir().lire(), DEPART);
   }
@@ -35,7 +35,7 @@ test("une apparence choisie avec trois champs garde son mode, et ses couleurs sa
   for (const theme of ["system", "light", "dark"]) for (const clair of ["blanc", "papier"]) for (const sombre of ["noir", "papier"]) {
     const reprise = trouverApparence(trouverTheme({ theme, clair, sombre }));
     assert.equal(reprise.theme, theme);
-    if (theme === "system") assert.deepEqual(reprise, DEPART);
+    if (theme === "system") assert.deepEqual({ ...DEPART, ...reprise }, DEPART);
     if (theme === "light") assert.equal(reprise.clair, clair);
     if (theme === "dark") assert.equal(reprise.sombre, sombre);
   }
@@ -54,4 +54,21 @@ test("les couleurs du processus principal sont celles des pages", () => {
       assert.equal(COULEURS[mode].papier[cle], papier);
     }
   }
+});
+
+test("la police et la taille du texte sont conservées, sans changer le thème", (t) => {
+  const dossier = mkdtempSync(join(tmpdir(), "portulan-"));
+  t.after(() => rmSync(dossier, { recursive: true }));
+  const chemin = join(dossier, "reglages.json");
+  const ouvrir = () => ouvrirTheme({ chemin, appliquer() {} });
+  const theme = ouvrir();
+  theme.choisir({ theme: "clair-papier" });
+  theme.choisir({ police: "georgia" });
+  theme.choisir({ taille: 18 });
+  assert.deepEqual(ouvrir().lire(), { theme: "light", clair: "papier", sombre: "papier", police: "georgia", taille: 18 });
+});
+
+test("chaque police offerte a son style", () => {
+  const css = readFileSync(new URL("../src/renderer/commun.css", import.meta.url), "utf8");
+  for (const { cle, nom } of POLICES.slice(1)) assert.match(css, new RegExp(`data-police="${cle}"\\] \\{ --police: "?${nom}"?,`));
 });

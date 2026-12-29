@@ -1,5 +1,5 @@
-/* Barre des onglets, à la place de la barre de titre. Sa hauteur, 43 px à l'écran, et la largeur du filet, 5 px, sont aussi dans disposition-onglets.js : ici, elles sont divisées par l'agrandissement. */
-:root { --hauteur: calc(43px * 14 / 15); --filet: calc(5px * 14 / 15); }
+/* Barre des onglets, à la place de la barre de titre. Sa hauteur et la largeur du filet viennent de disposition-onglets.js, car elles suivent la taille du texte. Celles-ci servent jusqu'à la première description des onglets. */
+:root { --hauteur: 40px; --filet: 5px; }
 html, body { height: var(--hauteur); overflow: hidden; }
 body { display: flex; align-items: center; background: var(--fond-discret); font: var(--legende); user-select: none; app-region: drag; } /* le reste de la barre déplace la fenêtre */
 button { app-region: no-drag; }

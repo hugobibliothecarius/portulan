@@ -2,7 +2,7 @@
 // Les trois premiers sont conservés sur l'ordinateur, et changent aussi hors ligne. Le serveur conserve le dernier, qui vaut pour tous les ordinateurs de la personne.
 import { contientTexte } from "../shared/chercher.js";
 import { relierAppareils } from "./appareils.js";
-import { APPARENCES, trouverTheme } from "../shared/apparence.js";
+import { APPARENCES, POLICES, TAILLE_DEPART, TAILLES, trouverPolice, trouverTheme } from "../shared/apparence.js";
 import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
 import { DOMAINES, estChoisie, trouverDomaine } from "../shared/choix-synchronisation.js";
@@ -27,23 +27,38 @@ import { ACTIVE, ARRET, DESACTIVE, MODIFIER, nommerFenetre, OUVRIR, REPRISE, RET
 import { activerService, preparerService, SERVICES } from "./services.js";
 import { listerVisibilites, VISIBILITES } from "./visibilites-github.js";
 
-// Thème : texte et triangle, comme toute valeur de « Réglages ». Un choix s'applique aussitôt, dans toutes les fenêtres.
-const THEME = "Thème";
-let theme; // clé du thème employé
-const nomTheme = creer("span", "");
-const boutonTheme = creerValeurReglable(nomTheme);
-boutonTheme.setAttribute("aria-haspopup", "true");
-boutonTheme.addEventListener("click", () => ouvrirChoix(boutonTheme, THEME, APPARENCES.flatMap(({ mode, themes }) => themes.map(({ cle, nom }, rang) => ({
-  ...(rang === 0 && { groupe: mode }), contenu: [nom], actif: cle === theme, choisir: () => window.pont.choisirTheme(cle),
-})))));
-trouver("theme").append(boutonTheme);
+// Apparence : texte et triangle, comme toute valeur de « Réglages ». Un choix s'applique aussitôt, dans toutes les fenêtres.
+let choisis = {}; // clé du thème et de la police, et taille du texte
+// lister() : les choix du menu, selon ouvrirChoix. Retourne la fonction qui affiche la valeur.
+function creerChoixApparence(place, titre, lister) {
+  const nom = creer("span", "");
+  const bouton = creerValeurReglable(nom);
+  bouton.setAttribute("aria-haspopup", "true");
+  bouton.addEventListener("click", () => ouvrirChoix(bouton, titre, lister()));
+  trouver(place).append(bouton);
+  return (valeur) => {
+    nom.textContent = valeur;
+    bouton.ariaLabel = `${valeur}, ${titre}`;
+  };
+}
+const nommerTaille = (taille) => `${taille}\u00a0px${taille === TAILLE_DEPART ? " (par défaut)" : ""}`;
+const nommerTheme = creerChoixApparence("theme", "Thème", () => APPARENCES.flatMap(({ mode, themes }) => themes.map(({ cle, nom }, rang) => ({
+  ...(rang === 0 && { groupe: mode }), contenu: [nom], actif: cle === choisis.theme, choisir: () => window.pont.choisirApparence({ theme: cle }),
+}))));
+const nommerPolice = creerChoixApparence("police", "Police", () => POLICES.map(({ cle, nom, separe }) => ({
+  contenu: [nom], separe, actif: cle === choisis.police, choisir: () => window.pont.choisirApparence({ police: cle }),
+})));
+const nommerTailleChoisie = creerChoixApparence("taille", "Taille du texte", () => TAILLES.map((taille) => ({
+  contenu: [nommerTaille(taille)], actif: taille === choisis.taille, choisir: () => window.pont.choisirApparence({ taille }),
+})));
 // Les deux modes offrent les mêmes thèmes : la valeur nomme les deux, par exemple « Clair : monochrome ». « Système » est seul.
-function afficherApparence(apparence) {
-  theme = trouverTheme(apparence);
-  const { mode, themes } = APPARENCES.find(({ themes }) => themes.some(({ cle }) => cle === theme));
-  const { nom } = themes.find(({ cle }) => cle === theme);
-  nomTheme.textContent = mode ? `${mode}\u00a0: ${nom.toLowerCase()}` : nom;
-  boutonTheme.ariaLabel = `${nomTheme.textContent}, ${THEME}`;
+function afficherApparence({ police, taille, ...apparence }) {
+  choisis = { theme: trouverTheme(apparence), police, taille };
+  const { mode, themes } = APPARENCES.find(({ themes }) => themes.some(({ cle }) => cle === choisis.theme));
+  const { nom } = themes.find(({ cle }) => cle === choisis.theme);
+  nommerTheme(mode ? `${mode}\u00a0: ${nom.toLowerCase()}` : nom);
+  nommerPolice(trouverPolice(police).nom);
+  nommerTailleChoisie(nommerTaille(taille));
 }
 window.pont.surCouleurs(afficherApparence);
 

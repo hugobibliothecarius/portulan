@@ -2,7 +2,8 @@
 // La page de la fenêtre elle-même est la barre des onglets, à la place de la barre de titre (voir barre-fenetre.js).
 import { BrowserWindow, ipcMain, nativeTheme, screen, WebContentsView } from "electron";
 import { join } from "node:path";
-import { afficher, AGRANDISSEMENT, agrandir, ajouter, creerDisposition, deposer, FILET, HAUTEUR, HAUTEUR_MINIMALE, LARGEUR_MINIMALE, lireAffiche, lireLargeurMinimale, listerAffiches, partager, placer, retirer, trouverMoitie, trouverVoisin, trouverZone } from "./disposition-onglets.js";
+import { afficher, agrandir, ajouter, creerDisposition, deposer, lireAffiche, lireLargeurMinimale, listerAffiches, mesures, partager, placer, reglerTaille, retirer, trouverMoitie, trouverVoisin, trouverZone } from "./disposition-onglets.js";
+import { TAILLE_DEPART } from "../shared/apparence.js";
 import { PLACES } from "../shared/libelles.js";
 import { COULEURS } from "./theme.js";
 
@@ -10,24 +11,37 @@ const mac = process.platform === "darwin";
 const BARRE = join(import.meta.dirname, "..", "renderer", "barre-fenetre.html");
 const PONT_BARRE = join(import.meta.dirname, "..", "preload", "pont-barre.cjs");
 const APERCU = join(import.meta.dirname, "..", "renderer", "apercu-onglet.html");
-const PREFERENCES_BARRE = { preload: PONT_BARRE, partition: "barre", zoomFactor: AGRANDISSEMENT };
+const lirePreferencesBarre = () => ({ preload: PONT_BARRE, partition: "barre", zoomFactor: mesures.agrandissement });
 const NOUVEL_ONGLET = "Nouvel onglet";
 const TITRE_ATTENTE = "Portulan"; // titre d'une page qui n'a pas encore lu sa note
 
 // Couleurs du thème affiché : le fond des pages, celui de la fenêtre et les boutons que Windows dessine dans la barre.
-let apparence = { clair: "blanc", sombre: "noir" };
+let apparence = { clair: "blanc", sombre: "noir", taille: TAILLE_DEPART };
 const lireTheme = () => (nativeTheme.shouldUseDarkColors ? COULEURS.sombre[apparence.sombre] : COULEURS.clair[apparence.clair]);
 const lireCouleurs = () => ({ color: lireTheme().barre, symbolColor: lireTheme().signes });
 function colorer() {
   for (const { fenetre, vues } of fenetres.values()) {
     fenetre.setBackgroundColor(lireCouleurs().color);
-    if (!mac) fenetre.setTitleBarOverlay({ height: HAUTEUR, ...lireCouleurs() });
+    if (!mac) fenetre.setTitleBarOverlay({ height: mesures.hauteur, ...lireCouleurs() });
     for (const vue of vues.values()) vue.setBackgroundColor(lireTheme().page);
   }
 }
-// choisie : { clair, sombre }, les thèmes choisis dans « Réglages » (voir theme.js).
-export function reglerCouleurs(choisie) {
+const situerBoutons = () => ({ x: 16, y: Math.round((mesures.hauteur - 16) / 2) }); // ceux de macOS, au milieu de la barre
+function redimensionner() {
+  for (const etat of fenetres.values()) {
+    if (mac) etat.fenetre.setWindowButtonPosition(situerBoutons());
+    for (const page of [etat.fenetre.webContents, ...[...etat.vues.values()].map((vue) => vue.webContents)]) page.setZoomFactor(mesures.agrandissement);
+    actualiser(etat);
+  }
+}
+// choisie : { clair, sombre, taille }, les thèmes et la taille du texte choisis dans « Réglages » (voir theme.js).
+export function reglerApparence(choisie) {
+  const { taille } = apparence;
   apparence = choisie;
+  if (choisie.taille !== taille) {
+    reglerTaille(choisie.taille);
+    redimensionner();
+  }
   colorer();
 }
 
@@ -54,11 +68,12 @@ export function situer(page, { x, y }) {
 function actualiser(etat) {
   const { fenetre, vues, titres, differes, disposition, nom } = etat;
   if (fenetre.isDestroyed() || etat.reprise) return;
-  const [largeur, hauteur] = [lireLargeurMinimale(disposition), fenetre.getMinimumSize()[1]];
-  if (fenetre.getMinimumSize()[0] !== largeur) {
+  const [largeur, hauteur] = [lireLargeurMinimale(disposition), mesures.hauteurMinimale];
+  const [largeurActuelle, hauteurActuelle] = fenetre.getMinimumSize();
+  if (largeurActuelle !== largeur || hauteurActuelle !== hauteur) {
     fenetre.setMinimumSize(largeur, hauteur);
     const { width, height } = fenetre.getContentBounds();
-    if (width < largeur) fenetre.setContentSize(largeur, height); // deux pages côte à côte demeurent lisibles
+    if (width < largeur || height < hauteur) fenetre.setContentSize(Math.max(width, largeur), Math.max(height, hauteur)); // deux pages côte à côte, ou un texte plus grand, demeurent lisibles
   }
   const affiches = listerAffiches(disposition);
   const cadres = placer(disposition, fenetre.getContentBounds());
@@ -74,6 +89,8 @@ function actualiser(etat) {
   const titre = titres.get(lireAffiche(disposition)) ?? TITRE_ATTENTE;
   fenetre.setTitle(nom ? `${nom} – ${titre}` : titre); // dans le menu « Fenêtre », le Dock et la barre des tâches
   fenetre.webContents.send("onglets", {
+    hauteur: mesures.hauteur,
+    filet: mesures.filet,
     active: disposition.active,
     moities: disposition.moities.map(({ onglets, affiche }, rang) => ({ largeur: cadres[rang].width, onglets: onglets.map((id) => ({ id, titre: titres.get(id) ?? "", affiche: id === affiche })) })),
   });
@@ -98,10 +115,10 @@ const fermerPage = (vue) => vue.webContents.close({ waitForBeforeUnload: true })
 // surChangement() : les onglets, leur page ou le cadre de la fenêtre ont pu changer. Elle reçoit vrai avant la fermeture de la fenêtre.
 export function creerFenetre({ nom, personne, position, preferences, preparer, ouvrirAutre, surAffichage, surChangement }) {
   const fenetre = new BrowserWindow({
-    ...position, minWidth: LARGEUR_MINIMALE, minHeight: HAUTEUR_MINIMALE, title: nom || TITRE_ATTENTE, backgroundColor: lireCouleurs().color,
-    titleBarStyle: "hidden", titleBarOverlay: { height: HAUTEUR, ...(!mac && lireCouleurs()) },
-    ...(mac && { trafficLightPosition: { x: 16, y: Math.round((HAUTEUR - 16) / 2) } }),
-    webPreferences: PREFERENCES_BARRE, // une session distincte : agrandir une note n'agrandit pas la barre
+    ...position, minWidth: mesures.largeurMinimale, minHeight: mesures.hauteurMinimale, title: nom || TITRE_ATTENTE, backgroundColor: lireCouleurs().color,
+    titleBarStyle: "hidden", titleBarOverlay: { height: mesures.hauteur, ...(!mac && lireCouleurs()) },
+    ...(mac && { trafficLightPosition: situerBoutons() }),
+    webPreferences: lirePreferencesBarre(), // une session distincte : agrandir une note n'agrandit pas la barre
   });
   const { id } = fenetre.webContents;
   const etat = { fenetre, nom, personne, ouvrirAutre, vues: new Map(), titres: new Map(), differes: new Map(), disposition: creerDisposition(), preferences, preparer, surAffichage, surChangement };
@@ -146,7 +163,7 @@ function oublier({ vues, titres, differes }, id) {
 // differe : { adresse, titre }, pour un onglet qui se charge seulement quand il est affiché.
 export function creerOnglet(fenetre, { differe, ...options } = {}) {
   const etat = trouver(fenetre);
-  const vue = new WebContentsView({ webPreferences: { ...etat.preferences, zoomFactor: AGRANDISSEMENT } });
+  const vue = new WebContentsView({ webPreferences: { ...etat.preferences, zoomFactor: mesures.agrandissement } });
   const page = vue.webContents;
   const { id } = page;
   const lire = () => etats.get(id);
@@ -159,9 +176,13 @@ export function creerOnglet(fenetre, { differe, ...options } = {}) {
     etat.differes.set(id, differe.adresse);
     etat.titres.set(id, differe.titre);
   }
-  page.on("did-navigate", () => lire().surChangement());
+  // Chromium donne à une nouvelle page un ancien agrandissement : celui d'avant un changement de taille, ou celui qu'il conserve après « Agrandir », même d'un démarrage à l'autre.
+  page.on("did-navigate", () => {
+    page.setZoomFactor(mesures.agrandissement);
+    lire().surChangement();
+  });
   // Une adresse changée sans charger la page (section de « Réglages ») remet l'agrandissement à 1 : celui d'avant est rétabli.
-  let agrandissement = AGRANDISSEMENT;
+  let agrandissement = mesures.agrandissement;
   page.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && isSameDocument) agrandissement = page.getZoomFactor();
   });
@@ -250,7 +271,7 @@ function placerOnglet(id, cible, place) {
   lirePage(cible.fenetre).focus();
 }
 
-const DECALAGE = { x: agrandir(120), y: agrandir(20) }; // du coin de la nouvelle fenêtre au curseur, qui demeure sur l'onglet
+const DECALAGE = { x: 120, y: 20 }; // du coin de la nouvelle fenêtre au curseur, qui demeure sur l'onglet
 // Fait d'un onglet une fenêtre, sous le curseur ou un peu plus bas que la fenêtre d'origine. Le seul onglet d'une fenêtre la déplace.
 // En plein écran, la fenêtre le quitte, et les deux fenêtres sont côte à côte.
 function detacher(id, point) {
@@ -270,7 +291,7 @@ function detacher(id, point) {
   }
   const { x, y, width, height } = fenetre.getNormalBounds();
   const ecran = screen.getDisplayNearestPoint(point ?? { x, y }).workArea;
-  const coin = point ? { x: point.x - DECALAGE.x, y: Math.max(ecran.y, point.y - DECALAGE.y) } : { x: x + 32, y: y + 32 };
+  const coin = point ? { x: point.x - agrandir(DECALAGE.x), y: Math.max(ecran.y, point.y - agrandir(DECALAGE.y)) } : { x: x + 32, y: y + 32 };
   if (vues.size > 1) placerOnglet(id, trouver(ouvrirAutre({ ...coin, width, height })));
   else if (point) fenetre.setPosition(coin.x, coin.y);
 }
@@ -296,20 +317,20 @@ function lireDestination(id) {
   return { zone, cible: dessous, x, point };
 }
 
-const CARTE = { width: agrandir(260), height: agrandir(64) };
+const mesurerCarte = () => ({ width: agrandir(260), height: agrandir(64) });
 // Carte qui suit le curseur, aussi hors des fenêtres de Portulan. Elle ne passe jamais sous le curseur : elle recevrait la fin du geste.
 function creerCarte() {
   const carte = new BrowserWindow({
-    ...CARTE, show: false, frame: false, focusable: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
+    ...mesurerCarte(), show: false, frame: false, focusable: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
     ...(mac && { type: "panel" }), // au-dessus d'une fenêtre en plein écran
-    backgroundColor: lireCouleurs().color, webPreferences: PREFERENCES_BARRE,
+    backgroundColor: lireCouleurs().color, webPreferences: lirePreferencesBarre(),
   });
   carte.setIgnoreMouseEvents(true);
   return carte;
 }
 // Voile sur la moitié de droite. Il est dans la fenêtre, donc la barre reçoit encore la souris.
 function creerVoile() {
-  const voile = new WebContentsView({ webPreferences: PREFERENCES_BARRE });
+  const voile = new WebContentsView({ webPreferences: lirePreferencesBarre() });
   voile.setBackgroundColor("#00000000");
   return voile;
 }
@@ -345,7 +366,7 @@ function montrerDestination() {
   }
 
   if (zone !== "fenetre" || (vues.size === 1 && fenetre.isFullScreen())) return carte.hide();
-  carte.setBounds({ x: point.x + 12, y: point.y + 16, ...CARTE });
+  carte.setBounds({ x: point.x + 12, y: point.y + 16, ...mesurerCarte() });
   if (!carte.isVisible()) carte.showInactive();
 }
 function finirGlissement() {
@@ -386,7 +407,7 @@ export function listerPartages(fenetre) {
   return [
     creerChoix("Élargir la moitié de gauche", width + cadre.width / 10),
     creerChoix("Élargir la moitié de droite", width - cadre.width / 10),
-    creerChoix("Moitiés égales", (cadre.width - FILET) / 2),
+    creerChoix("Moitiés égales", (cadre.width - mesures.filet) / 2),
   ];
 }
 

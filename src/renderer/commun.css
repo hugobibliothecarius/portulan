@@ -44,7 +44,7 @@
   --gras: 600; /* titres, libellés des champs et élément choisi */
 
   /* Styles de texte : graisse, taille et hauteur de ligne. Quatre tailles seulement, avec la même règle dans toutes les pages.
-     L'application agrandit toutes ces mesures dans le même rapport : 14 px en donnent 15 à l'écran (AGRANDISSEMENT, dans disposition-onglets.js).
+     L'application agrandit toutes ces mesures dans le même rapport : 14 px en donnent 15 à l'écran, ou la taille choisie dans « Réglages » (reglerTaille, dans disposition-onglets.js).
      20 et 16 px : titres. 14 px : texte d'une note, fil d'Ariane, onglets, titre d'un formulaire et messages.
      12 px : toute donnée et toute commande, soit la liste des projets, l'entête et la colonne d'une note, la recherche, les menus et les formulaires. */
   --titre: var(--gras) 1.25rem/1.625 var(--police); /* 20 px : titre d'une page, ou titre de niveau 1 dans une note */
@@ -67,7 +67,7 @@
   --hauteur-bouton: 28px; /* boutons et champs : petite taille (small) de Primer, avec un texte de 12 px */
   --colonne: 272px; /* colonne de droite d'une note, du profil et de la page du groupe */
   --ecart-colonne: 32px; /* le reste de la page est au texte de la note */
-  /* Une page a au plus 1120 px, soit 1200 px à l'écran. Elle est centrée dans la fenêtre, et non à côté de la barre de défilement : rien ne bouge d'une page à l'autre. */
+  /* Une page a au plus 1120 px, soit 1200 px à l'écran avec la taille de départ. Elle est centrée dans la fenêtre, et non à côté de la barre de défilement : rien ne bouge d'une page à l'autre. */
   --marge-gauche: max(var(--espace-xl), calc((100vw - 1120px) / 2 + var(--espace-xl)));
   --marge-droite: max(var(--espace-xl), calc(100% - var(--marge-gauche) - 1072px));
   --hauteur-barre: 97px; /* les deux étages et le filet */
@@ -90,6 +90,17 @@
     --fond-ajout: #3a3734; --fond-pastille: #34322f; --selection: #545350;
   }
 }
+
+/* Police choisie dans « Réglages » (POLICES, dans apparence.js). Les lettres de chacune sont ajustées à la hauteur de celles de San Francisco : les proportions demeurent. Le code conserve sa police et sa taille.
+   « !important » : la propriété « font » de chaque élément annule cet ajustement. */
+:root[data-police="arial"] { --police: Arial, sans-serif; }
+:root[data-police="verdana"] { --police: Verdana, sans-serif; }
+:root[data-police="trebuchet"] { --police: "Trebuchet MS", sans-serif; }
+:root[data-police="georgia"] { --police: Georgia, serif; }
+:root[data-police="times"] { --police: "Times New Roman", serif; }
+:root[data-police]:not([data-police="systeme"]) { --hauteur-x: 0.508; --elargi: 1.1; } /* --elargi : place de plus pour un titre en gras, dans une colonne étroite */
+:root[data-police]:not([data-police="systeme"]) * { font-size-adjust: var(--hauteur-x) !important; }
+:is(pre, code, .cm-content, .recherche footer dt) { --hauteur-x: none !important; }
 
 body { margin: 0; background: var(--fond); color: var(--texte); font: var(--corps); }
 button, input, select { font: inherit; color: inherit; }
@@ -469,7 +480,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .choix-section.choix-section, .autre-section { display: none; }
 .menu-sections[hidden] + .zone-sections { grid-column: 1 / -1; }
 .choix-section small { color: var(--texte-discret); font: inherit; }
-/* À l'écran, 767 px font environ 822 px, et 611 px environ 655 (AGRANDISSEMENT). Sous 655 px, les colonnes de « Rôles » n'ont plus de place à côté du menu. */
+/* À l'écran, 767 px font environ 822 px, et 611 px environ 655, avec la taille de départ. Sous cette largeur, les colonnes de « Rôles » n'ont plus de place à côté du menu. */
 @media (min-width: 612px) and (max-width: 767px) {
   .reglages-sections { grid-template-columns: 160px minmax(0, 1fr); gap: var(--espace-xl); }
 }
@@ -553,9 +564,9 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 @media (min-width: 612px) and (max-width: 899px) { /* à côté du menu, chaque colonne a la largeur de son titre */
   .reglages.droits { overflow-wrap: normal; }
   .reglages.droits :is(th, td):first-child { width: auto; }
-  .reglages.droits :is(th, td):nth-child(2) { width: 74px; }
-  .reglages.droits :is(th, td):nth-child(3) { width: 90px; }
-  .reglages.droits :is(th, td):nth-child(4) { width: 58px; }
+  .reglages.droits :is(th, td):nth-child(2) { width: calc(74px * var(--elargi, 1)); }
+  .reglages.droits :is(th, td):nth-child(3) { width: calc(90px * var(--elargi, 1)); }
+  .reglages.droits :is(th, td):nth-child(4) { width: calc(58px * var(--elargi, 1)); }
 }
 .reglages.droits tbody th { font-weight: var(--normal); }
 .reglages.droits .pictogramme { margin: 0; stroke: var(--vert); }
@@ -719,8 +730,11 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
   #fil li:nth-last-child(n + 3) { display: none; } /* la page et celle qui la contient */
   .barre:not(:has(.nom-equipe)) #fil li:nth-last-child(2)::before { content: none; }
   .reglages.droits { overflow-wrap: normal; }
-  .reglages.droits :is(th, td):first-child { width: 88px; padding-inline: var(--espace-s) 0; }
+  .reglages.droits :is(th, td):first-child { width: auto; padding-inline: var(--espace-s) 0; }
   .reglages.droits :is(th, td):not(:first-child) { padding-inline: 0; }
+  .reglages.droits :is(th, td):nth-child(2) { width: calc(76px * var(--elargi, 1)); }
+  .reglages.droits :is(th, td):nth-child(3) { width: calc(94px * var(--elargi, 1)); }
+  .reglages.droits :is(th, td):nth-child(4) { width: calc(56px * var(--elargi, 1)); }
   .reglages.avec-attribution { table-layout: auto; }
   .reglages.avec-attribution :is(th, td):first-child { width: 65%; }
   .avec-attribution :is(th, td):nth-child(2) { display: none; } /* la valeur est sous le nom */

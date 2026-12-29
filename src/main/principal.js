@@ -36,7 +36,7 @@ import { ouvrirEmplacements } from "./emplacements.js";
 import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
 import { CONTACTS, decrireEspace, ESPACE, estArchivable, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
-import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerCouleurs, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
+import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
 import { relierFichier } from "./fichier.js";
 import { decrireDossiers, situerJournaux, situerRegistre, situerServeur, situerVersion } from "../server/fichiers-internes.js";
 import { ouvrirFichiers } from "./fichiers.js";
@@ -47,7 +47,7 @@ import { lireListe, ouvrirListe } from "./liste.js";
 import { completer as completerListes, reunirChamps } from "../shared/listes-equipe.js";
 import { ouvrirLocales } from "./locales.js";
 import { trouverMandat } from "../shared/mandats-liste.js";
-import { AGRANDISSEMENT } from "./disposition-onglets.js";
+import { mesures } from "./disposition-onglets.js";
 import { afficherMenuFilet, afficherMenuOnglet, afficherMenuPage, afficherMenuTexte, choisirRaccourci, installerMenu, installerMenuPremiere, lireRaccourcis, montrerMenu, traiterTouche } from "./menu.js";
 import { ouvrirIntegrations } from "./dossiers-synchronises.js";
 import { ouvrirICloud } from "./icloud.js";
@@ -134,7 +134,7 @@ const theme = ouvrirTheme({
   chemin: situerRegistre(DONNEES, "reglages"),
   appliquer(apparence) {
     nativeTheme.themeSource = apparence.theme;
-    reglerCouleurs(apparence);
+    reglerApparence(apparence);
     for (const page of webContents.getAllWebContents()) page.send("couleurs", apparence);
   },
 });
@@ -601,7 +601,7 @@ function oublierPersonne(personne) {
 // Première ouverture : aucun groupe n'est encore sur l'appareil. La fenêtre n'a ni onglet ni commande de note, et contextes y donne le profil, sans groupe.
 function ouvrirPremiere(profil) {
   installerMenuPremiere();
-  const fenetre = new BrowserWindow({ width: 860, height: 720, title: "Portulan", show: false, autoHideMenuBar: true, webPreferences: { preload: PONT, zoomFactor: AGRANDISSEMENT } });
+  const fenetre = new BrowserWindow({ width: 860, height: 720, title: "Portulan", show: false, autoHideMenuBar: true, webPreferences: { preload: PONT, zoomFactor: mesures.agrandissement } });
   const page = fenetre.webContents;
   const { id } = page;
   contextes.set(id, { personne: profil, estPremiere: true });
@@ -1981,7 +1981,7 @@ ipcMain.on("redemarrer", async () => {
   miseAJour.redemarrer();
 });
 ipcMain.handle("theme", () => theme.lire());
-ipcMain.handle("choisir-theme", (_, cle) => theme.choisir(cle));
+ipcMain.handle("choisir-apparence", (_, choix) => theme.choisir(choix));
 ipcMain.on("couleurs", (evenement) => { evenement.returnValue = theme.lire(); });
 // Synchronisation, dans « Réglages ». etat : { choix, revision }, ou undefined si le serveur ne connaît pas ce choix. Le serveur le conserve, et il vaut pour tous les ordinateurs de la personne.
 // partagees : notes dont la personne est responsable et qui ont des participants. Elles sont déjà sur le serveur. acces : accès de chaque domaine, choisi par le propriétaire de l'équipe.

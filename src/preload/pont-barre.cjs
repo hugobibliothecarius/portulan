@@ -1,7 +1,7 @@
 // Pont entre la barre des onglets et le processus principal : les seules actions offertes à cette barre, et à l'aperçu d'un onglet qui glisse.
 const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
-// La barre est agrandie comme les pages (AGRANDISSEMENT, dans disposition-onglets.js). Le processus principal compte en pixels de l'écran, et la barre, en pixels de ses styles.
+// La barre est agrandie comme les pages (reglerTaille, dans disposition-onglets.js). Le processus principal compte en pixels de l'écran, et la barre, en pixels de ses styles.
 const versEcran = (pixels) => Math.round(pixels * webFrame.getZoomFactor());
 const versBarre = (pixels) => (pixels === null ? null : pixels / webFrame.getZoomFactor());
 
@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld("pont", {
   estMac: process.platform === "darwin",
   lireCouleurs: () => ipcRenderer.sendSync("couleurs"),
   surCouleurs: (action) => ipcRenderer.on("couleurs", (_, apparence) => action(apparence)),
-  surOnglets: (action) => ipcRenderer.on("onglets", (_, { moities, ...etat }) => action({ ...etat, moities: moities.map(({ largeur, ...moitie }) => ({ ...moitie, largeur: versBarre(largeur) })) })),
+  surOnglets: (action) => ipcRenderer.on("onglets", (_, { hauteur, filet, moities, ...etat }) => action({ ...etat, hauteur: versBarre(hauteur), filet: versBarre(filet), moities: moities.map(({ largeur, ...moitie }) => ({ ...moitie, largeur: versBarre(largeur) })) })),
   afficher: (id) => ipcRenderer.send("barre-afficher", id),
   fermer: (id) => ipcRenderer.send("barre-fermer", id),
   nouveau: (moitie) => ipcRenderer.send("barre-nouveau", moitie),

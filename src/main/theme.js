@@ -1,8 +1,8 @@
-// Apparence de l'application, choisie dans « Réglages » par un seul champ. Elle vaut pour toutes les fenêtres de cet ordinateur.
-// Forme de reglages.json : { theme, clair, sombre } (voir apparence.js). Une valeur absente ou inconnue est remplacée, et une ancienne paire mixte est ramenée à un thème offert.
+// Apparence de l'application, choisie dans « Réglages » par trois champs : thème, police et taille du texte. Elle vaut pour toutes les fenêtres de cet ordinateur.
+// Forme de reglages.json : { theme, clair, sombre, police, taille } (voir apparence.js). Une valeur absente ou inconnue est remplacée, et une ancienne paire mixte est ramenée à un thème offert.
 import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
-import { trouverApparence, trouverTheme } from "../shared/apparence.js";
+import { trouverApparence, trouverPolice, trouverTaille, trouverTheme } from "../shared/apparence.js";
 
 // Couleurs que le processus principal dessine : fond d'une page, barre des onglets et boutons de Windows. Ce sont --fond, --fond-discret et --texte-discret de commun.css.
 export const COULEURS = {
@@ -16,14 +16,14 @@ export function ouvrirTheme({ chemin, appliquer }) {
   try {
     reglages = JSON.parse(readFileSync(chemin, "utf8")) ?? {};
   } catch { /* l'apparence de départ est employée */ }
-  const lire = () => trouverApparence(trouverTheme(reglages));
+  const lire = () => ({ ...trouverApparence(trouverTheme(reglages)), police: trouverPolice(reglages.police).cle, taille: trouverTaille(reglages.taille) });
   appliquer(lire());
 
-  // cle : celle d'un thème offert (voir apparence.js)
-  function choisir(cle) {
-    const apparence = trouverApparence(cle);
-    if (!apparence) return;
-    reglages = { ...reglages, ...apparence };
+  // Une seule des trois valeurs suffit. theme et police : clé d'un choix offert. taille : en pixels (voir apparence.js).
+  function choisir({ theme, police, taille }) {
+    const choisie = { ...trouverApparence(theme), ...(trouverPolice(police).cle === police && { police }), ...(trouverTaille(taille) === taille && { taille }) };
+    if (Object.keys(choisie).length === 0) return;
+    reglages = { ...reglages, ...choisie };
     appliquer(lire());
     remplacerFichier(chemin, JSON.stringify(reglages, null, 2));
   }

@@ -1,7 +1,7 @@
 // Menus de l'application et du clic droit, en français. Electron écrit ses propres menus en anglais.
 import { app, BrowserWindow, Menu, systemPreferences } from "electron";
 import { INSERER, MENUS_TEXTE, METTRE_EN_FORME, PARAGRAPHE } from "../shared/commandes-texte.js";
-import { AGRANDISSEMENT } from "./disposition-onglets.js";
+import { mesures } from "./disposition-onglets.js";
 import { changerOnglet, fermer, fermerOnglet, lirePage, lireTitre, listerPartages, listerPlaces, situer } from "./fenetres-onglets.js";
 import { lireIcone, trouverSigne } from "./icones.js";
 import { PLACES } from "../shared/libelles.js";
@@ -198,7 +198,7 @@ export function installerMenu({ basculerSource, parcourir, ouvrirVide }, raccour
         BARRE,
         COLONNE,
         SEPARATEUR,
-        { label: "Taille réelle", accelerator: "CmdOrCtrl+0", systeme: true, click: (_, fenetre) => lirePage(fenetre)?.setZoomFactor(AGRANDISSEMENT) },
+        { label: "Taille réelle", accelerator: "CmdOrCtrl+0", systeme: true, click: (_, fenetre) => lirePage(fenetre)?.setZoomFactor(mesures.agrandissement) },
         { label: "Agrandir", role: "zoomIn" },
         { label: "Réduire", role: "zoomOut" },
         SEPARATEUR,

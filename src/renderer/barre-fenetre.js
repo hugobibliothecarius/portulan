@@ -148,7 +148,9 @@ document.body.append(filet);
 function afficherOnglets(description) {
   enAttente = glisse ? description : undefined;
   if (glisse) return;
-  const { moities, active } = description;
+  const { moities, active, hauteur, filet: largeurFilet } = description;
+  document.documentElement.style.setProperty("--hauteur", `${hauteur}px`);
+  document.documentElement.style.setProperty("--filet", `${largeurFilet}px`);
   document.getElementById("moities").replaceChildren(...moities.map((moitie, rang) => creerMoitie(moitie, rang, moities.length === 1 || rang === active)));
   filet.hidden = moities.length === 1;
   filet.style.left = `${moities[0].largeur}px`;

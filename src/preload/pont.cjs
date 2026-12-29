@@ -121,7 +121,7 @@ contextBridge.exposeInMainWorld("pont", {
   redemarrer: () => ipcRenderer.send("redemarrer"),
   surMiseAJour: (action) => ipcRenderer.on("mise-a-jour", (_, etat) => action(etat)),
   lireTheme: () => ipcRenderer.invoke("theme"),
-  choisirTheme: (cle) => ipcRenderer.invoke("choisir-theme", cle),
+  choisirApparence: (choix) => ipcRenderer.invoke("choisir-apparence", choix),
   lireCouleurs: () => ipcRenderer.sendSync("couleurs"), // la page attend la réponse pour s'afficher
   surCouleurs: (action) => ipcRenderer.on("couleurs", (_, apparence) => action(apparence)),
   lireSynchronisation: () => ipcRenderer.invoke("synchronisation"),

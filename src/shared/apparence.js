@@ -23,3 +23,19 @@ export function trouverTheme({ theme, clair, sombre } = {}) {
   const estPapier = (theme === "light" ? clair : sombre) === "papier";
   return THEMES.find(({ apparence }) => apparence.theme === theme && (apparence.clair === "papier") === estPapier).cle;
 }
+
+// Polices offertes. La première, celle du départ, est celle du système. Les autres sont déjà sur macOS et sous Windows : Portulan n'inclut aucune police. Leurs styles sont dans commun.css. separe : un filet la précède dans le menu.
+export const POLICES = [
+  { cle: "systeme", nom: "Système" },
+  { cle: "arial", nom: "Arial", separe: true },
+  { cle: "verdana", nom: "Verdana" },
+  { cle: "trebuchet", nom: "Trebuchet MS" },
+  { cle: "georgia", nom: "Georgia", separe: true },
+  { cle: "times", nom: "Times New Roman" },
+];
+export const trouverPolice = (cle) => POLICES.find((police) => police.cle === cle) ?? POLICES[0];
+
+// Tailles offertes pour le texte d'une note, en pixels de l'écran. Toute l'application suit dans le même rapport (voir disposition-onglets.js).
+export const TAILLES = [13, 14, 15, 16, 17, 18, 20];
+export const TAILLE_DEPART = 15;
+export const trouverTaille = (taille) => (TAILLES.includes(taille) ? taille : TAILLE_DEPART);

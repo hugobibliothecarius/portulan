@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { afficher, agrandir, ajouter, creerDisposition, deposer, FILET, HAUTEUR, lireAffiche, LARGEUR_MINIMALE, lireLargeurMinimale, partager, placer, retirer, trouverMoitie, trouverVoisin, trouverZone } from "../src/main/disposition-onglets.js";
+import { afficher, agrandir, ajouter, creerDisposition, deposer, lireAffiche, lireLargeurMinimale, mesures, partager, placer, retirer, trouverMoitie, trouverVoisin, trouverZone } from "../src/main/disposition-onglets.js";
 
 const lire = ({ moities }) => moities.map(({ onglets, affiche }) => onglets.map((id) => (id === affiche ? `*${id}` : id)).join(" "));
 const ouvrir = (...ids) => ids.reduce((disposition, id) => ajouter(disposition, id), creerDisposition());
@@ -54,23 +54,23 @@ test("l'onglet voisin fait le tour de sa moitié", () => {
 
 test("les moitiés occupent toute la largeur sous la barre", () => {
   const deux = ajouter(ouvrir("a"), "b", { aDroite: true });
-  assert.deepEqual(placer(ouvrir("a"), { width: 900, height: 600 }), [{ x: 0, y: HAUTEUR, width: 900, height: 600 - HAUTEUR }]);
+  assert.deepEqual(placer(ouvrir("a"), { width: 900, height: 600 }), [{ x: 0, y: mesures.hauteur, width: 900, height: 600 - mesures.hauteur }]);
   const [gauche, droite] = placer(deux, { width: 900, height: 600 });
-  assert.equal(droite.x, gauche.width + FILET);
+  assert.equal(droite.x, gauche.width + mesures.filet);
   assert.equal(droite.x + droite.width, 900);
-  assert.equal(lireLargeurMinimale(deux), 2 * LARGEUR_MINIMALE + FILET);
+  assert.equal(lireLargeurMinimale(deux), 2 * mesures.largeurMinimale + mesures.filet);
 });
 
 test("la largeur choisie suit la fenêtre, et chaque moitié conserve sa largeur minimale", () => {
   const deux = ajouter(ouvrir("a"), "b", { aDroite: true });
   const lireGauche = (disposition, width) => placer(disposition, { width, height: 600 })[0].width;
-  const large = partager(deux, 750, { width: 1500 + FILET, height: 600 });
-  assert.equal(lireGauche(partager(deux, 500, { width: 1500 + FILET, height: 600 }), 1500 + FILET), 500);
-  assert.equal(lireGauche(large, 1000 + FILET), 500);
-  assert.equal(lireGauche(partager(deux, 0, { width: 1500 + FILET, height: 600 }), 1500 + FILET), LARGEUR_MINIMALE);
-  assert.equal(lireGauche(partager(deux, 9999, { width: 1500 + FILET, height: 600 }), 1500 + FILET), 1500 - LARGEUR_MINIMALE);
-  assert.equal(partager(ouvrir("a"), 500, { width: 1500 + FILET, height: 600 }).partage, undefined);
-  const etroite = partager(deux, 500, { width: 1500 + FILET, height: 600 });
+  const large = partager(deux, 750, { width: 1500 + mesures.filet, height: 600 });
+  assert.equal(lireGauche(partager(deux, 500, { width: 1500 + mesures.filet, height: 600 }), 1500 + mesures.filet), 500);
+  assert.equal(lireGauche(large, 1000 + mesures.filet), 500);
+  assert.equal(lireGauche(partager(deux, 0, { width: 1500 + mesures.filet, height: 600 }), 1500 + mesures.filet), mesures.largeurMinimale);
+  assert.equal(lireGauche(partager(deux, 9999, { width: 1500 + mesures.filet, height: 600 }), 1500 + mesures.filet), 1500 - mesures.largeurMinimale);
+  assert.equal(partager(ouvrir("a"), 500, { width: 1500 + mesures.filet, height: 600 }).partage, undefined);
+  const etroite = partager(deux, 500, { width: 1500 + mesures.filet, height: 600 });
   assert.equal(afficher(etroite, "a").partage, etroite.partage);
   assert.equal(ajouter(etroite, "c").partage, etroite.partage);
   assert.equal(retirer(etroite, "b").partage, undefined); // les prochaines moitiés sont égales

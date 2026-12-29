@@ -1,16 +1,22 @@
 // Onglets d'une fenêtre : lesquels sont ouverts, dans quelle moitié, et lequel est affiché. Ce fichier ne dépend pas d'Electron (voir fenetres-onglets.js).
 // moities : une ou deux listes, de gauche à droite : { onglets, affiche }, où onglets contient des identifiants. active : rang de la moitié que la personne emploie.
 // partage : part de la largeur que prend la moitié de gauche, entre 0 et 1. Absent : deux moitiés égales.
+import { TAILLE_DEPART } from "../shared/apparence.js";
 
-// Agrandissement de toutes les pages, barre des onglets comprise : le texte d'une note, de 14 px dans les styles, a 15 px à l'écran, et tout le reste suit dans le même rapport.
+// Agrandissement de toutes les pages, barre des onglets comprise : le texte d'une note, de 14 px dans les styles, a la taille choisie dans « Réglages », et tout le reste suit dans le même rapport.
 // Les styles conservent les valeurs de Primer. Les mesures de ce fichier et des autres fichiers du processus principal sont celles de l'écran.
-export const AGRANDISSEMENT = 15 / 14;
-export const agrandir = (pixels) => Math.round(pixels * AGRANDISSEMENT);
-
-export const HAUTEUR = agrandir(40); // de la barre des onglets, qui remplace la barre de titre
-export const LARGEUR_MINIMALE = agrandir(400); // toutes les pages y sont lisibles, sans défilement horizontal
-export const HAUTEUR_MINIMALE = HAUTEUR + agrandir(420); // une note conserve à la vue son entête, une bannière, la barre de mise en forme et cinq lignes de texte : voir entete-fixe.js
-export const FILET = agrandir(5); // zone à saisir entre les deux moitiés, avec un trait au milieu
+const TAILLE_STYLES = 14;
+export const mesures = {};
+export const agrandir = (pixels) => Math.round(pixels * mesures.agrandissement);
+// taille : celle du texte d'une note à l'écran, en pixels (voir TAILLES, dans apparence.js).
+export function reglerTaille(taille) {
+  mesures.agrandissement = taille / TAILLE_STYLES;
+  mesures.hauteur = agrandir(40); // de la barre des onglets, qui remplace la barre de titre
+  mesures.largeurMinimale = agrandir(400); // toutes les pages y sont lisibles, sans défilement horizontal
+  mesures.hauteurMinimale = mesures.hauteur + agrandir(420); // une note conserve à la vue son entête, une bannière, la barre de mise en forme et cinq lignes de texte : voir entete-fixe.js
+  mesures.filet = agrandir(5); // zone à saisir entre les deux moitiés, avec un trait au milieu
+}
+reglerTaille(TAILLE_DEPART);
 
 export const creerDisposition = () => ({ moities: [{ onglets: [], affiche: undefined }], active: 0 });
 export const lireAffiche = ({ moities, active }) => moities[active].affiche;
@@ -67,30 +73,30 @@ export function trouverVoisin({ moities, active }, pas) {
   return onglets.at((onglets.indexOf(affiche) + pas) % onglets.length);
 }
 
-export const lireLargeurMinimale = ({ moities }) => moities.length * LARGEUR_MINIMALE + (moities.length - 1) * FILET;
+export const lireLargeurMinimale = ({ moities }) => moities.length * mesures.largeurMinimale + (moities.length - 1) * mesures.filet;
 
 // Place de chaque moitié sous la barre, dans une fenêtre de cette taille.
 export function placer({ moities, partage = 0.5 }, { width, height }) {
-  const cadre = { y: HAUTEUR, height: Math.max(0, height - HAUTEUR) };
+  const cadre = { y: mesures.hauteur, height: Math.max(0, height - mesures.hauteur) };
   if (moities.length === 1) return [{ x: 0, width, ...cadre }];
-  const utile = width - FILET;
-  const gauche = Math.max(LARGEUR_MINIMALE, Math.min(utile - LARGEUR_MINIMALE, Math.round(utile * partage)));
-  return [{ x: 0, width: gauche, ...cadre }, { x: gauche + FILET, width: width - gauche - FILET, ...cadre }];
+  const utile = width - mesures.filet;
+  const gauche = Math.max(mesures.largeurMinimale, Math.min(utile - mesures.largeurMinimale, Math.round(utile * partage)));
+  return [{ x: 0, width: gauche, ...cadre }, { x: gauche + mesures.filet, width: width - gauche - mesures.filet, ...cadre }];
 }
 
 // Donne à la moitié de gauche cette largeur, dans une fenêtre de cette taille. Les deux moitiés demeurent lisibles.
 export function partager(disposition, gauche, cadre) {
   if (disposition.moities.length === 1) return disposition;
-  const utile = cadre.width - FILET;
+  const utile = cadre.width - mesures.filet;
   const [{ width }] = placer({ ...disposition, partage: gauche / utile }, cadre);
   return { ...disposition, partage: width / utile };
 }
 
-const MARGE_BARRE = agrandir(16); // sous la barre : un geste un peu trop bas demeure dans la barre
-const BORD_DROIT = agrandir(240); // largeur, au plus, de la zone qui ouvre l'onglet à droite
+const MARGE_BARRE = 16; // sous la barre : un geste un peu trop bas demeure dans la barre
+const BORD_DROIT = 240; // largeur, au plus, de la zone qui ouvre l'onglet à droite
 
 // Ce que fait un onglet lâché à un point d'une fenêtre : « barre », « droite » ou « fenetre ».
 export function trouverZone({ x, y }, { width }) {
-  if (y < HAUTEUR + MARGE_BARRE) return "barre";
-  return x >= width - Math.min(BORD_DROIT, width / 4) ? "droite" : "fenetre";
+  if (y < mesures.hauteur + agrandir(MARGE_BARRE)) return "barre";
+  return x >= width - Math.min(agrandir(BORD_DROIT), width / 4) ? "droite" : "fenetre";
 }
