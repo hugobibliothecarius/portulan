@@ -49,8 +49,9 @@ function preparer(t, reglages = {}) {
   const lire = ({ projet, note }) => (projet === ESPACE
     ? { texte: locales.lireTexte(note), ecrire: (texte) => writeFileSync(join(textes, "Hors projets", `${locales.lireNom(note)}.md`), texte) }
     : { texte: fiches.get(projet).texte, ecrire: (texte) => { fiches.get(projet).texte = texte; } });
+  const lectures = []; // une entrée par lecture des réglages du groupe
   const ouvrir = () => ouvrirObsidian({
-    bases, locales, activites: ouvrirActivites({ bases }), lireNom: () => "Alice", lireReglages: () => reglages.groupe, lireMembre: () => ({ profil: { attribution: reglages.attribution } }), offreMandats: () => true, delai: 1, lire,
+    bases, locales, activites: ouvrirActivites({ bases }), lireNom: () => "Alice", lireReglages: () => (lectures.push("réglages"), reglages.groupe), lireMembre: () => ({ profil: { attribution: reglages.attribution } }), offreMandats: () => true, delai: 1, lire,
     listerFiches: () => [...fiches.values()].map(({ id, nom, domaine }) => ({ id, nom, domaine })),
     creerFiche: async (domaine, { id, nom, texte }) => {
       demandes.push(id);
@@ -62,7 +63,7 @@ function preparer(t, reglages = {}) {
     actualiser: async () => {}, aOneDrive: () => reglages.onedrive !== undefined, preparerPieces: async () => ({ chemin: nuage, ...(reglages.onedrive && { adresse: reglages.onedrive }) }),
   });
   const trouver = (titre) => [...fiches.values()].find(({ nom }) => nom === titre)?.texte ?? locales.lireTexte(locales.lister().find(({ nom }) => nom.endsWith(`/${titre}`)).id);
-  return { coffre, nuage, reglages, ouvrir, trouver, fiches, demandes, locales };
+  return { coffre, nuage, reglages, ouvrir, trouver, fiches, demandes, locales, lectures };
 }
 // Champs d'un groupe dont les noms diffèrent de ceux du coffre, et un projet du coffre.
 const creerListe = (...noms) => noms.map((nom) => ({ nom }));
@@ -117,6 +118,15 @@ test("l'importation crée chaque note une fois et laisse le coffre intact", asyn
   assert.equal(retenir(suivante, IMPORTEES).length, 4);
   assert.equal(fiches.size, 2);
   assert.deepEqual(relever(coffre), avant);
+});
+
+test("les réglages du groupe ne sont pas lus une fois par note", async (t) => {
+  const { coffre, ouvrir, lectures } = preparer(t);
+  ecrireCoffre(coffre, Object.fromEntries(Array.from({ length: 60 }, (_, rang) => [`3. Ressources/Fiche ${rang}.md`, "---\nannee: 2026\n---\nTexte.\n"])));
+  const obsidian = ouvrir();
+  const { nombre } = await toutImporter(obsidian, coffre);
+  assert.ok(nombre > 60);
+  assert.ok(lectures.length < 20, `${lectures.length} lectures`);
 });
 
 test("un duo ne reçoit pas l'accès que le groupe donne au Journal", async (t) => {

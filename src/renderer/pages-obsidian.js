@@ -200,4 +200,5 @@ trouver("vide").prepend(creerSigne("importation"));
 await actualiser();
 surCoupure(afficher);
 window.pont.surCoffre(actualiser);
+window.pont.surProgressionCoffre((part) => selection.montrerProgression("Importation", part));
 await suivreServeur(actualiser);

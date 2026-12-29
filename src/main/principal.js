@@ -213,7 +213,7 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   const noms = ouvrirNoms(dossiers, bases, serveur);
   const complete = { ...personne, cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } };
   complete.fichiers = ouvrirFichiers((chemin, surModification) => relierNoteFichier(complete, chemin, surModification));
-  const lireAcces = () => complete.liste.lire().equipe?.visibilite;
+  const lireAcces = () => complete.liste.lireConservee().equipe?.visibilite;
   complete.locales = ouvrirLocales({ dossiers, bases, jeter: (chemin) => shell.trashItem(chemin), lireVisibilite: lireAcces });
   complete.visibles = ouvrirVisibles({ bases, serveur, locales: complete.locales, lireAcces, envoyer: (demande) => envoyerVisible(serveur, jeton, demande) });
   complete.activites = ouvrirActivites({ bases, surChangement: () => prevenirPersonne(complete, "activites") });
@@ -256,25 +256,26 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   });
   complete.obsidian = ouvrirObsidian({
     bases, locales: complete.locales, activites: complete.activites,
-    lireNom: () => complete.liste.lire().nom ?? personne.nom,
-    lireReglages: () => complete.liste.lire()?.equipe?.reglages,
-    lireMembre: () => complete.liste.lire()?.equipe?.membres.find(({ id }) => id === complete.liste.lire().equipe.id),
+    lireNom: () => complete.liste.lireConservee().nom ?? personne.nom,
+    lireReglages: () => complete.liste.lireConservee()?.equipe?.reglages,
+    lireMembre: () => complete.liste.lireConservee()?.equipe?.membres.find(({ id }) => id === complete.liste.lireConservee().equipe.id),
     listerFiches: () => lireAccessibles(complete).filter((projet) => !estEspaceEquipe(projet) && !estEspaceVisible(projet) && !estNotePartagee(projet)).map(({ id, nom, sorte }) => ({ id, nom, domaine: sorte === MANDAT ? MANDATS : PROJETS })),
-    offreMandats: () => offreMandats(complete.liste.lire()),
+    offreMandats: () => offreMandats(complete.liste.lireConservee()),
     creerFiche: (domaine, demande) => (domaine === MANDATS ? creerMandat : creerProjet)(serveur, jeton, demande),
     associer: (id, destination) => placerDansProjet(complete, id, destination),
     nommer: (id) => complete.noms.lireNom(id),
-    lire: (note) => preparerNote(complete, note),
+    lire: (note) => ouvrirTexte(complete, note),
     preparerPieces: (note) => preparerDossierOneDrive(complete, note),
     aOneDrive: () => Boolean(complete.onedrive.lire().dossier),
     actualiser: () => actualiserProjets(complete),
     surChangement: () => prevenirPersonne(complete, "coffre"),
+    surProgression: (part) => prevenirPersonne(complete, "progression-coffre", part),
   });
   complete.conversations = ouvrirConversations({
     bases, serveur,
     demandes: { lire: (note) => demanderCommentaires(serveur, jeton, note), commenter: (note, demande) => commenterNote(serveur, jeton, note, demande) },
     decrire() {
-      const { nom = personne.nom, equipe } = complete.liste.lire();
+      const { nom = personne.nom, equipe } = complete.liste.lireConservee();
       return { nom, nommer: (id) => equipe?.membres.find((membre) => membre.id === id)?.nom ?? null };
     },
     nommerNote: (id) => (noms.lireNom(id) ? nommerTitreComplet({ nom: noms.lireNom(id) }) : undefined),
@@ -447,11 +448,11 @@ function afficherGroupe(sender, cle) {
 }
 
 // Dernier nom connu du groupe, même si la personne n'y a plus accès. Sans liste reçue, celui de son dossier.
-const nommerGroupe = ({ liste, groupe }) => liste.lire().equipe?.nom ?? liste.lireAncien()?.nom ?? groupe;
+const nommerGroupe = ({ liste, groupe }) => liste.lireConservee().equipe?.nom ?? liste.lireAncien()?.nom ?? groupe;
 // Groupes de la personne, pour le menu du nom du groupe (voir barre.js).
 const lireGroupes = ({ dossier }) => decrireGroupes(PERSONNES.filter((autre) => autre.dossier === dossier).map((personne) => {
   const { cle, serveur, liste, estAffichee, estRefusee } = personne;
-  const { notifications } = liste.lire();
+  const { notifications } = liste.lireConservee();
   return { cle, nom: nommerGroupe(personne), serveur: adresses.trouver(serveur), estAffiche: estAffichee, ...(estRefusee && { estRefuse: true }), aLire: compterNonLues(notifications) > 0 };
 }));
 // Le nom ou les notifications d'un groupe ont pu changer : la fenêtre du groupe affiché le montre.
@@ -638,7 +639,7 @@ const demarrerLocal = ({ id, adresse }) => serveursLocaux.demarrer({ id, port: N
 const choisirPortGroupe = () => choisirPort([...groupesAppareil.listerLocaux().map(({ adresse }) => adresse), ...PERSONNES.map(({ serveur }) => serveur), ...adresses.lister()]);
 // Le serveur ne reçoit que les parties publiques de la clé, une fois qu'elle est conservée ici (voir cles-groupe.js).
 const cles = ouvrirCles(groupesAppareil, ({ serveur, jeton }, publiques) => modifierRecuperation(serveur, jeton, publiques));
-const lireSignature = ({ liste }) => liste.lire()?.equipe?.recuperation?.signature; // undefined pour un membre, ou si la liste n'est pas encore reçue
+const lireSignature = ({ liste }) => liste.lireConservee()?.equipe?.recuperation?.signature; // undefined pour un membre, ou si la liste n'est pas encore reçue
 // Clé à montrer. Le serveur la reçoit seulement quand la personne confirme qu'elle l'a notée. Retourne { cle }, ou { erreur }.
 function proposerCle(sender) {
   const { personne } = contextes.get(sender.id);
@@ -871,7 +872,7 @@ async function changerAppareil(sender, demande) {
 // Adresse que contiennent les liens : celle que le propriétaire a choisie, ou celle qu'emploie cet appareil.
 const lireAdresse = (sender) => {
   const { serveur, liste } = contextes.get(sender.id).personne;
-  return liste.lire()?.equipe?.adresse || adresses.trouver(serveur);
+  return liste.lireConservee()?.equipe?.adresse || adresses.trouver(serveur);
 };
 
 // Modifie le nom du groupe, ou l'adresse publique de son serveur. Une adresse est conservée seulement si un serveur de Portulan y répond. Retourne un message si c'est impossible.
@@ -914,7 +915,7 @@ function prevenirPages(personne) {
 // État du groupe à annoncer : { etat, texte }, ou undefined. Voir avis-groupe.js.
 function lireAvisGroupe(personne) {
   const { dossier, serveur, liste, veille, retrait } = personne;
-  const { equipe } = liste.lire();
+  const { equipe } = liste.lireConservee();
   const etat = trouverEtat({
     refus: retrait, equipe, estHote: groupesAppareil.estHote(dossier, serveur, adresses.trouver(serveur)),
     joignable: veille.lire(), estDeplace: estDeplace(serveur), reception: liste.lireReception(), maintenant: new Date(),
@@ -923,11 +924,11 @@ function lireAvisGroupe(personne) {
 }
 // Avis de toute l'application, sauf ceux que la personne a fermés depuis le démarrage : { groupe, autres, partages, copies, miseAJour, serveur }. autres : les autres groupes dont elle est retirée. Voir annonces.js.
 // versionServeur : reçue avec la liste des projets, et jamais conservée. Un serveur mis à jour ne doit pas être annoncé comme ancien au démarrage.
-const estProprietaire = ({ liste }) => liste.lire().equipe?.role === "proprietaire"; // un texte ne parle pas du propriétaire à celui qui l'est
+const estProprietaire = ({ liste }) => liste.lireConservee().equipe?.role === "proprietaire"; // un texte ne parle pas du propriétaire à celui qui l'est
 function lireAnnonces(personne) {
   const { annoncesFermees: { partages, copies, textes }, liste, locales, versionServeur } = personne;
   const etat = miseAJour.lire();
-  const serveur = decrireServeur(versionServeur, VERSION, liste.lire().equipe?.role);
+  const serveur = decrireServeur(versionServeur, VERSION, liste.lireConservee().equipe?.role);
   const autres = PERSONNES.filter((autre) => autre !== personne && autre.dossier === personne.dossier && autre.retrait && !autre.annoncesFermees.groupe);
   return {
     groupe: lireAvisGroupe(personne),
@@ -942,7 +943,7 @@ function lireAnnonces(personne) {
 // Toutes les pages de la personne affichent les mêmes avis.
 function prevenirAnnonces(personne) {
   const { annoncesFermees: { partages }, liste } = personne;
-  for (const type of Object.keys(partages)) if (liste.lire().equipe?.visibilite?.[type] !== partages[type]) delete partages[type]; // un accès retiré puis redonné est annoncé de nouveau
+  for (const type of Object.keys(partages)) if (liste.lireConservee().equipe?.visibilite?.[type] !== partages[type]) delete partages[type]; // un accès retiré puis redonné est annoncé de nouveau
   const annonces = lireAnnonces(personne);
   const empreinte = JSON.stringify(annonces);
   if (empreinte === personne.annoncesEnvoyees) return;
@@ -1131,7 +1132,7 @@ async function effacer(personne, { projet, id, entier = false }) {
 // id : facultatif, pour qu'une demande reprise ne crée pas un deuxième mandat. corps et motsCles : facultatifs, ceux d'une page de OneNote.
 async function ajouterMandat({ serveur, jeton, liste, locales }, { id: demande = randomUUID(), nom, date, responsable, attribution, etat, corps, motsCles }) {
   if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
-  if (offreMandats(liste.lire())) return creerMandat(serveur, jeton, { id: demande, nom, texte: joindreCorps(composerMandat({ date, etat, attribution }), { corps, motsCles }), responsable });
+  if (offreMandats(liste.lireConservee())) return creerMandat(serveur, jeton, { id: demande, nom, texte: joindreCorps(composerMandat({ date, etat, attribution }), { corps, motsCles }), responsable });
   const { id, erreur } = locales.creerMandat({ nom, date, etat });
   return erreur ? { erreur } : { projet: ESPACE, id };
 }
@@ -1167,7 +1168,7 @@ async function confirmerPartages(personne, page, demandes) {
     refus.push(await partagerMandats(personne, page, lister(MANDAT_LOCAL)));
     confirmes.push(type);
   }
-  const { choix } = personne.liste.lire().synchronisation ?? {};
+  const { choix } = personne.liste.lireConservee().synchronisation ?? {};
   const synchronise = choix === undefined ? undefined : ajouterDomaines(choix, confirmes); // un serveur plus ancien n'a pas de choix
   if (synchronise) refus.push(await reglerSynchronisation(personne.serveur, personne.jeton, { choix: synchronise, precedent: choix }));
   suivreVisibles(personne);
@@ -1211,7 +1212,7 @@ async function ouvrirAuxMembres(personne) {
     let nombre = 0;
     for (const { id, nom, visibilite } of locales.lister()) {
       const type = trouverType(lireSorte(nom));
-      if (!type || lireNiveauApplique(type, visibilite, liste.lire().equipe?.visibilite) !== ECRITURE || locales.estVierge(id) || preparerAffichees(personne)(id)) continue;
+      if (!type || lireNiveauApplique(type, visibilite, liste.lireConservee().equipe?.visibilite) !== ECRITURE || locales.estVierge(id) || preparerAffichees(personne)(id)) continue;
       const { erreur } = await placerSurServeur(personne, id, {});
       if (erreur) console.error(`Note ${id} non placée sur le serveur :`, erreur);
       if (erreur === HORS_LIGNE) break;
@@ -1353,7 +1354,7 @@ async function actualiserProjets(personne) {
   if (reponse.equipe) annoncerDeplacement(personne, reponse).catch((erreur) => console.error("Nouvelle adresse non annoncée :", erreur));
   if (reponse.notifications) personne.conversations.synchroniser(accessibles).catch((erreur) => console.error("Commentaires non copiés :", erreur.message)); // un serveur plus ancien n'a pas de commentaires
   if (reponse.synchronisation?.choix) personne.synchronisation.suivre(reponse.synchronisation.revision);
-  const { notifications } = liste.lire();
+  const { notifications } = liste.lireConservee();
   const suivie = liste.suivre(reponse);
   if (reponse.envoyees) personne.visibles.suivre(reponse.envoyees); // d'après l'accès que cette liste donne. Un serveur plus ancien ne conserve pas ces notes
   ouvrirAuxMembres(personne); // une note qui était affichée à la dernière fermeture de Portulan
@@ -1375,7 +1376,7 @@ function noterNotifications(personne, { notifications, erreur }) {
   return erreur ?? "";
 }
 async function actualiserNotifications(personne) {
-  if (personne.veille.lire() === false || !personne.liste.lire().notifications) return;
+  if (personne.veille.lire() === false || !personne.liste.lireConservee().notifications) return;
   const reponse = await demanderNotifications(personne.serveur, personne.jeton);
   if (reponse.refus) await actualiserProjets(personne); // la personne vient d'être retirée du groupe : elle l'apprend sans attendre la prochaine liste
   else noterNotifications(personne, reponse);
@@ -1387,7 +1388,7 @@ function suivreVisibles(personne) {
   clearTimeout(personne.attenteVisibles);
   personne.attenteVisibles = setTimeout(() => {
     prevenirAnnonces(personne); // une note à partager a pu être renommée ou supprimée
-    const { envoyees, synchronisation } = personne.liste.lire();
+    const { envoyees, synchronisation } = personne.liste.lireConservee();
     if (personne.veille.lire() === false) return;
     if (envoyees) personne.visibles.suivre();
     ouvrirAuxMembres(personne);
@@ -1473,7 +1474,7 @@ async function rechercher(personne, recherche) {
   const reponse = personne.veille.lire() === false ? { erreur: HORS_LIGNE } : await demanderRecherche(serveur, jeton, recherche);
   if (!reponse.erreur) return reponse;
   const { projetsCopies, lireTexte } = lireCopies(copies, lireAccessibles(personne));
-  const reglages = completerListes(liste.lire()?.equipe?.reglages);
+  const reglages = completerListes(liste.lireConservee()?.equipe?.reglages);
   const mandats = new Set(projetsCopies.filter(estMandatEquipe).map(({ id }) => id));
   const listerChampsProjet = (projet) => reunirChamps(mandats.has(projet) ? "mandats" : "projets", reglages);
   return { notes: chercherNotes(projetsCopies, recherche, lireTexte, listerChampsProjet), enCopies: true };
@@ -1496,7 +1497,7 @@ function lireNoteExportee(personne, { projet, note, proprietes }) {
   const sorte = estPrincipale ? (estMandatEquipe(espace) ? MANDATS : SORTE_PROJET)
     : estEspaceEquipe(espace) ? (trouvee.type === RESSOURCE ? RESSOURCES : JOURNAL) : lireSorte(trouvee.nom);
   return {
-    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lire()?.equipe?.reglages, aujourdhui: new Date().toLocaleDateString("sv-SE"),
+    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lireConservee()?.equipe?.reglages, aujourdhui: new Date().toLocaleDateString("sv-SE"),
     responsable: estPrincipale ? espace.responsable : trouvee.responsable, ...(estPrincipale && { participants: espace.membres.map(({ nom }) => nom) }),
   };
 }
@@ -1507,22 +1508,33 @@ async function exporterNote(sender, demande) {
   return erreur ?? exporter(BrowserWindow.fromWebContents(sender), titre, lire);
 }
 
-// Prépare la modification d'une note à partir d'une autre page. Retourne { texte, ecrire(texte) }, ou { erreur }. Pour un projet, completer(texte) écrit ses notes dans la section « Ressources ».
-// Une page qui affiche la note reçoit une modification externe, et une note fermée est envoyée au serveur avec les copies. Hors ligne, elle part à la prochaine connexion.
-function preparerNote(personne, { projet, note }) {
+// Texte d'une note, avec la fonction qui l'écrit, sans lire les autres notes du projet : { texte, ecrire }, ou { erreur }.
+function ouvrirTexte(personne, { projet, note }) {
   const { liste, noms, copies, locales } = personne;
   if (estLocale(projet)) {
     if (note !== NON_ASSOCIEES && !locales.lireNom(note)) return { erreur: "Cette note n'existe plus" };
     return { texte: locales.lireTexte(note), ecrire: (texte, options) => locales.ecrireTexte(note, texte, options) };
   }
-  const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
-  if (liste.trouverDroit(projet, note) !== "modification") return { erreur: `${trouve ? `« ${trouve.nom} »` : "Cette note"} est en lecture seule` };
+  const nommer = () => {
+    const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
+    return trouve ? `« ${trouve.nom} »` : "Cette note";
+  };
+  if (liste.trouverDroit(projet, note) !== "modification") return { erreur: `${nommer()} est en lecture seule` };
   const chemin = noms.lireNom(note);
   const texte = chemin?.startsWith(`${projet}/`) && existsSync(trouverBase(personne, chemin)) ? copies.lire(note) : null; // sans version commune, le texte modifié deviendrait une copie datée
-  if (texte === null) return { erreur: `« ${trouve?.nom ?? "Cette note"} » n'est pas encore sur cet appareil. Ouvrez cette note, puis enregistrez la ressource.` };
+  if (texte === null) return { erreur: `${nommer()} n'est pas encore sur cet appareil. Ouvrez cette note, puis enregistrez la ressource.` };
+  return { texte, ecrire: (nouveau) => personne.dossiers.ecrire(chemin, nouveau) };
+}
+
+// Prépare la modification d'une note à partir d'une autre page. Retourne { texte, ecrire(texte) }, ou { erreur }. Pour un projet, completer(texte) écrit ses notes dans la section « Ressources ».
+// Une page qui affiche la note reçoit une modification externe, et une note fermée est envoyée au serveur avec les copies. Hors ligne, elle part à la prochaine connexion.
+function preparerNote(personne, { projet, note }) {
+  const ouverte = ouvrirTexte(personne, { projet, note });
+  if (estLocale(projet) || ouverte.erreur) return ouverte;
+  const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
   // Une ressource ajoutée va avant les notes du projet que la page affiche sans les lire dans la section. L'espace de l'équipe n'a pas cette section dans une page.
   const completer = (actuel) => (trouve && !estEspaceEquipe(trouve) && !estNotePartagee(trouve) ? inscrireNotes(actuel, trouve.notes, trouve.nom) : actuel);
-  return { texte, completer, ecrire: (nouveau) => personne.dossiers.ecrire(chemin, nouveau) };
+  return { ...ouverte, completer };
 }
 
 // Notes qui peuvent avoir un dossier dans un autre logiciel, comme OneDrive : { cle, domaine, nom, contenues }, où domaine et nom sont ceux des dossiers de l'ordinateur (voir situerDocuments, noms-dossiers.js).
@@ -1753,7 +1765,7 @@ async function enregistrerNoteRessource(personne, { id, titre, projet, notes, se
   const enregistree = ancien ? { id, erreur: (projet ? await placerDansProjet(personne, id, { projet, titre: demande }) : renommerLocale(personne, { id, nom: demande })) || undefined }
     : projet ? await ajouterNote(personne, { projet, nom: demande, ...(estPourEquipe && { proprietes: { type: RESSOURCE } }) }) : locales.creerRessource({ titre: demande, date: jour, entete });
   if (enregistree.erreur) return { erreur: enregistree.erreur };
-  if (!ancien && projet) deposerTexte(personne, enregistree.id, nouveau, composerRessource(jour, estPourEquipe ? personne.liste.lire().nom : undefined, entete)); // dans l'espace de l'équipe, son type la distingue d'une rencontre ou d'une autre note
+  if (!ancien && projet) deposerTexte(personne, enregistree.id, nouveau, composerRessource(jour, estPourEquipe ? personne.liste.lireConservee().nom : undefined, entete)); // dans l'espace de l'équipe, son type la distingue d'une rencontre ou d'une autre note
   const { erreur, ecrire } = locales.preparerAssociation({ chemin: nouveau, titre: demande }, notes);
   if (erreur) return { erreur };
   ecrire();
@@ -2005,7 +2017,7 @@ ipcMain.handle("attribuer-pages", ({ sender }, ids, choix) => deplacerPages(send
 ipcMain.handle("marquer-pages", ({ sender }, ids, motCle, estAjoute) => contextes.get(sender.id).personne.onenote.marquer(ids, motCle, estAjoute));
 ipcMain.handle("retirer-pages", ({ sender }, ids, estRetiree) => contextes.get(sender.id).personne.onenote.retirer(ids, estRetiree));
 ipcMain.handle("importer-pages", ({ sender }, ids) => deplacerPages(sender, ids, (personne) => {
-  const reponse = personne.onenote.importer(ids, (domaine) => estPartage(domaine, offreMandats(personne.liste.lire())));
+  const reponse = personne.onenote.importer(ids, (domaine) => estPartage(domaine, offreMandats(personne.liste.lireConservee())));
   suivreVisibles(personne);
   prevenirPages(personne);
   return reponse;
@@ -2238,7 +2250,7 @@ ipcMain.handle("commenter", async ({ sender }, demande) => {
   if (!reponse.erreur) prevenirPersonne(personne, "commentaires", demande.id); // les autres fenêtres de la note, aussi sans serveur
   return reponse;
 });
-ipcMain.handle("notifications", ({ sender }) => contextes.get(sender.id).personne.liste.lire().notifications);
+ipcMain.handle("notifications", ({ sender }) => contextes.get(sender.id).personne.liste.lireConservee().notifications);
 ipcMain.handle("regler-notifications", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return noterNotifications(personne, await demanderNotifications(personne.serveur, personne.jeton, demande));

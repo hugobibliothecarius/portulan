@@ -70,10 +70,15 @@ export function ouvrirListe(dossiers, bases, serveur) {
   // Un serveur plus ancien n'envoie ni le type ni les mots-clés des notes : les copies les donnent.
   const completer = (projet) => (projet.notes.every(({ motsCles }) => motsCles) ? projet : actualiserProjet(projet));
 
-  // Retourne { nom, equipe, projets }, ou un objet vide si aucune liste n'est conservée.
+  // Liste conservée, telle que le serveur l'a donnée : pour le groupe, la personne et le nom des projets. Le suivi, le type et les mots-clés des notes peuvent dater (voir lire).
+  function lireConservee() {
+    const { recueLe: _, ancien: __, ...liste } = lireFichier()[serveur] ?? {};
+    return liste;
+  }
+  // Retourne { nom, equipe, projets }, ou un objet vide si aucune liste n'est conservée. Tous les fichiers .md du groupe sont lus : un appel par opération, jamais un par note.
   function lire() {
-    const { recueLe, ancien, ...liste } = lireFichier()[serveur] ?? {};
-    return recueLe || Object.keys(liste).length > 0 ? transformer(liste, actualiserProjet) : {};
+    const liste = lireConservee();
+    return lireReception() || Object.keys(liste).length > 0 ? transformer(liste, actualiserProjet) : {};
   }
   // Date de la dernière liste reçue, ou undefined.
   const lireReception = () => lireFichier()[serveur]?.recueLe;
@@ -137,5 +142,5 @@ export function ouvrirListe(dossiers, bases, serveur) {
     return true;
   }
 
-  return { lire, lireAncien, lireReception, suivre, noterVisite, noterNotifications, trouverDroit, estNoteProjet };
+  return { lire, lireConservee, lireAncien, lireReception, suivre, noterVisite, noterNotifications, trouverDroit, estNoteProjet };
 }

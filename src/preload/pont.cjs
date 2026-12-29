@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld("pont", {
   lireCoffre: () => ipcRenderer.invoke("coffre"),
   importerCoffre: (ids) => ipcRenderer.invoke("importer-coffre", ids),
   surCoffre: (action) => ipcRenderer.on("coffre", () => action()),
+  surProgressionCoffre: (action) => ipcRenderer.on("progression-coffre", (_, part) => action(part)), // part : de 0 à 1, ou undefined à la fin de l'importation
   surImportation: (action) => ipcRenderer.on("importation", () => action()),
   restaurer: (projet, id) => ipcRenderer.invoke("restaurer", { projet, id }),
   effacer: (projet, id) => ipcRenderer.invoke("effacer", { projet, id }),

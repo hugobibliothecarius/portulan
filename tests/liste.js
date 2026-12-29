@@ -44,6 +44,21 @@ test("un projet ouvert n'est plus signalé, sans attendre le serveur, jusqu'au p
   assert.equal(estSignale(ouvrir().suivre(lister(recente, "2026-12-22T12:00:00.000Z"))), false, "projet ouvert sur un autre ordinateur");
 });
 
+test("la liste conservée se lit sans les fichiers des notes", (t) => {
+  const { textes, bases } = preparer(t);
+  const directs = ouvrirDossiersDirects(textes);
+  let lectures = 0;
+  const liste = ouvrirListe({ ...directs, lire: (chemin) => { lectures += 1; return directs.lire(chemin); } }, bases, "ws://a");
+  assert.deepEqual(liste.lireConservee(), {});
+  liste.suivre({ ...LISTE, equipe: { nom: "Archives" } });
+  lectures = 0;
+  assert.equal(liste.lireConservee().equipe.nom, "Archives");
+  assert.equal(liste.lireConservee().recueLe, undefined);
+  assert.equal(lectures, 0);
+  liste.lire();
+  assert.ok(lectures > 0);
+});
+
 test("un accès refusé efface la liste de ce serveur seulement", (t) => {
   const { ouvrir } = preparer(t);
   ouvrir().suivre(LISTE);

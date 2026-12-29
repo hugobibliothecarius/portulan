@@ -30,10 +30,10 @@ export function ouvrirVisibles({ bases, serveur, locales, lireAcces, envoyer }) 
     remplacerFichier(chemin, JSON.stringify(serveurs, null, 2));
   }
 
-  function preparer({ id, nom: complet, visibilite }) {
+  function preparer({ id, nom: complet, visibilite }, acces) {
     const sorte = lireSorte(complet);
     const type = trouverType(sorte);
-    const niveau = type ? lireNiveauApplique(type, visibilite, lireAcces()) : INVISIBLE;
+    const niveau = type ? lireNiveauApplique(type, visibilite, acces) : INVISIBLE;
     if (niveau === INVISIBLE) return { source: id, niveau };
     return { source: id, type, niveau, nom: complet.slice(sorte.length + 1), texte: preparerTexte(type, niveau, locales.lireTexte(id)) };
   }
@@ -41,7 +41,8 @@ export function ouvrirVisibles({ bases, serveur, locales, lireAcces, envoyer }) 
   // Envoie ce qui a changé. connues : notes que le serveur conserve, d'après sa dernière liste. undefined : cette liste n'est pas récente, et seuls les envois notés ici comptent.
   // Un échec est repris à la prochaine demande. La première coupure arrête l'envoi.
   async function suivre(connues) {
-    const demandes = locales.lister().filter(({ id }) => !locales.estVierge(id)).map(preparer); // une note du jour demeurée vide sera retirée
+    const acces = lireAcces();
+    const demandes = locales.lister().filter(({ id }) => !locales.estVierge(id)).map((note) => preparer(note, acces)); // une note du jour demeurée vide sera retirée
     const presentes = new Set(demandes.map(({ source }) => source));
     const estConnue = (id) => connues?.includes(id) ?? Object.hasOwn(envois, id);
     const retirees = Object.keys(envois).filter((id) => !presentes.has(id)).map((source) => ({ source, niveau: INVISIBLE }));

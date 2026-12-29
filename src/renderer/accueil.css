@@ -114,6 +114,10 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 #commandes-liste { display: flex; flex: 1; flex-wrap: wrap; gap: var(--espace-s); margin-left: var(--espace-l); }
 #commandes-liste:empty { display: none; }
 #commandes-liste .finale { margin-left: auto; }
+.progression { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--espace-m); min-height: var(--hauteur-bouton); font-variant-numeric: tabular-nums; }
+.progression progress { width: 240px; max-width: 50%; height: var(--espace-s); border: 0; border-radius: var(--arrondi); background: var(--fond-pastille); overflow: hidden; appearance: none; }
+.progression progress::-webkit-progress-bar { background: none; }
+.progression progress::-webkit-progress-value { background: var(--texte); }
 #notifications td:first-child { position: relative; width: 1%; }
 #notifications .nouveau { position: absolute; top: calc(50% - 3px); right: -2px; margin: 0; }
 #notifications td:nth-child(3), #notifications td:nth-child(5) { width: 1%; white-space: nowrap; }
