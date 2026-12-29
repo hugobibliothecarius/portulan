@@ -31,8 +31,9 @@ jobs:
       matrix:
         include:
           # autres et index : fichiers que l'application installée demande pour se mettre à jour. Ils sont créés avec une version signée seulement.
+          # Mac : machine à puce Intel, car GitHub manque de machines à puce d'Apple. L'option --arm64 crée quand même l'application pour les puces d'Apple.
           # Xcode 26, présent sur cette machine, crée la version sombre de l'icône.
-          - { nom: Mac, systeme: macos-26, options: "--mac dmg -c.mac.icon=installateur/icone.icon", fichier: "*.dmg", autres: "*.zip*", index: latest-mac.yml }
+          - { nom: Mac, systeme: macos-26-intel, options: "--mac dmg --arm64 -c.mac.icon=installateur/icone.icon", fichier: "*.dmg", autres: "*.zip*", index: latest-mac.yml }
           - { nom: Windows, systeme: windows-latest, options: "--win", fichier: "*.exe", autres: "*.exe.blockmap", index: latest.yml }
     steps: &etapes
       # Chaque action est désignée par son empreinte : son code ne peut pas changer.
@@ -73,7 +74,7 @@ jobs:
           done
           trap 'rm -f "$APPLE_API_KEY"' EXIT
           (umask 077 && printf '%s\n' "$CLE_API" > "$APPLE_API_KEY")
-          npm run installateur -- --mac dmg zip -c.mac.icon=installateur/icone.icon $VERSIONS -c.forceCodeSigning=true -c.mac.hardenedRuntime=true "-c.mac.identity=$IDENTITE"
+          npm run installateur -- --mac dmg zip --arm64 -c.mac.icon=installateur/icone.icon $VERSIONS -c.forceCodeSigning=true -c.mac.hardenedRuntime=true "-c.mac.identity=$IDENTITE"
       - name: Vérifier la signature et la notarisation d'Apple
         if: inputs.signer && runner.os == 'macOS'
         run: |
@@ -117,9 +118,11 @@ jobs:
             }
           }
 
-      - name: Vérifier la version sombre de l'icône
+      - name: Vérifier la version sombre de l'icône et le type de puce
         if: runner.os == 'macOS'
-        run: test -f installateurs/mac-arm64/Portulan.app/Contents/Resources/Assets.car
+        run: |
+          test -f installateurs/mac-arm64/Portulan.app/Contents/Resources/Assets.car
+          test "$(lipo -archs installateurs/mac-arm64/Portulan.app/Contents/MacOS/Portulan)" = arm64
       # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un répertoire public seulement, sauf avec Enterprise Cloud.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: inputs.signer && !github.event.repository.private
