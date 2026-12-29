@@ -22,19 +22,18 @@ import { listerAttribuables, nommerAttribution, trouverAttribution } from "../sh
 import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, NOMS_DOMAINES, nommerNiveau } from "../shared/niveaux.js";
 import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
-import { PARCOURIR } from "./services.js";
 import { creerListes } from "./sections-listes.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerHeure, nommerJour } from "../shared/tableau.js";
-import { afficherLieu, creerAbsence, creerTableauReglages, creerValeurReglable } from "./tableau-reglages.js";
-import { OUVRIR, REESSAYER } from "../shared/verbes.js";
+import { creerAbsence, creerLieu, creerTableauReglages, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
+import { ACTIVE, ARRET, DESACTIVE, MODIFIER, OUVRIR, REESSAYER, REPRISE } from "../shared/verbes.js";
 import { ECRITURE, estLisible, INVISIBLE, NIVEAUX, TITRE } from "../shared/visibilite.js";
 
 const SANS_PROPRIETAIRE = "Ce groupe n'a pas de propriétaire. La personne qui gère le serveur peut en nommer un.";
 let equipe; // { nom, role, membres, invitations, visibilite, reglages, adresse, estSurAppareil }, dernière reçue, où role est celui de la personne, membres contient { id, nom, role }, invitations celles qui attendent une réponse, pour le propriétaire et les administrateurs, et visibilite le niveau de chaque type de note. reglages : voir listes-equipe.js. Un serveur plus ancien n'envoie ni ces niveaux ni ces réglages.
 
 let estCleConnue = Boolean(await window.pont.lireCle());
-let copie = await window.pont.lireCopieServeur(); // { dossier, nom, date, probleme, dossiers }
+let copie = await window.pont.lireCopieServeur(); // { dossier, nom, date, probleme }
 const hote = await window.pont.lireHote(); // { local, port, adresse } : où est le serveur du groupe (voir principal.js)
 
 // Le serveur donne les accès : sans lui, l'équipe ne change pas.
@@ -131,33 +130,23 @@ function creerMenuEmplacement() {
   return bouton;
 }
 // Détails de la dernière sauvegarde du serveur (voir sauvegarde-serveur.js du serveur) : sa date, un échec, ou la façon de la régler. Le propriétaire et les administrateurs les voient.
-const CHANGER = "Changer d'emplacement";
-const ARRET = "aucune"; // valeur que le processus principal reçoit au lieu d'un dossier
 function nommerMoment(date) {
   const jour = nommerJour(date, new Date());
   return `${jour[0].toUpperCase()}${jour.slice(1)}, ${nommerHeure(date)}`;
 }
 // Clé de récupération du propriétaire. Elle n'est pas toujours sur cet appareil : la personne l'a peut-être créée sur un autre.
 const creerSaCle = (ancre) => creerCle(ancre, equipe.nom, terminer);
-function creerBoutonCle(action, executer) {
-  const bouton = creer("button", "bouton", action);
-  Object.assign(bouton, { type: "button", ariaLabel: `${action} la clé de récupération` });
-  bouton.addEventListener("click", () => executer(bouton));
-  return bouton;
-}
 async function afficherCle(bouton) {
   const { cle, estAConserver } = await window.pont.lireCle();
   return estAConserver ? remettreCle(bouton, { cle, groupe: equipe.nom }, terminer) : montrerCle(bouton, { cle, groupe: equipe.nom });
 }
 function decrireCle() {
-  const contenu = document.createDocumentFragment();
-  if (equipe.recuperation.signature) {
-    contenu.append(
-      estCleConnue ? creerBoutonCle("Afficher", afficherCle) : creer("span", "", "Conservée hors de cet appareil"),
-      creerBoutonCle("Remplacer", (bouton) => ouvrirRemplacement(bouton, () => creerSaCle(bouton))),
-    );
-  } else contenu.append(creerBoutonCle("Créer", async (bouton) => signalerCommande(await creerSaCle(bouton))));
-  return { nom: CLE, cellules: [contenu] };
+  const estCreee = Boolean(equipe.recuperation.signature);
+  return { nom: CLE, cellules: [creerValeurCommandee(estCreee ? `Conservée ${estCleConnue ? "sur" : "hors de"} cet appareil` : "Aucune", "clé de récupération", [
+    ...(estCreee && estCleConnue ? [{ titre: "Afficher", executer: afficherCle }] : []),
+    ...(estCreee ? [{ titre: "Remplacer", executer: (bouton) => ouvrirRemplacement(bouton, () => creerSaCle(bouton)) }]
+      : [{ titre: "Créer", executer: async (bouton) => signalerCommande(await creerSaCle(bouton)) }]),
+  ])] };
 }
 // Ce qui explique seulement est dans une infobulle. Un problème, ou une phrase avec un lien, demeure visible.
 function expliquerReglage(valeur, detailler) {
@@ -174,8 +163,8 @@ function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
   const detailler = (...textes) => { const detail = creer("div", "detail-erreur"); detail.append(...textes); contenu.append(detail); };
   if (probleme) {
     contenu.append(equipe.role === "proprietaire" ? creerEchec("Aucune sauvegarde créée", "Sauvegarde", [
-      { contenu: [REESSAYER], choisir: reessayerSauvegarde },
-      ...(hote.local ? [{ contenu: [CHANGER], choisir: () => { location.href = adresserSection(REGLAGES, "sauvegarde"); } }] : []),
+      { titre: REESSAYER, inactif: estHorsLigne(), executer: reessayerSauvegarde },
+      ...(hote.local ? [{ titre: MODIFIER, executer: () => { location.href = adresserSection(REGLAGES, "sauvegarde"); } }] : []),
     ]) : creer("div", "", "Aucune sauvegarde créée"));
     detailler(probleme === "introuvable" ? `Le dossier ${dossier ?? "des sauvegardes"} est introuvable. Branchez son disque, puis réessayez.` : "La sauvegarde n'a pas pu être écrite. Vérifiez l'espace libre de son disque, puis réessayez.");
     if (date) detailler(`Dernière sauvegarde réussie : ${abaisser(nommerMoment(date))}`);
@@ -188,13 +177,11 @@ function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
   return contenu;
 }
 const abaisser = (texte) => texte[0].toLowerCase() + texte.slice(1);
-// Valeur en échec : le menu contient les actions qui corrigent la situation.
-function creerEchec(texte, nom, choix) {
-  const bouton = creerValeurReglable(texte, creerSigne("avertissement"));
-  bouton.ariaLabel = `${texte}, ${nom}`;
-  bouton.ariaHasPopup = "true";
-  bouton.addEventListener("click", () => ouvrirChoix(bouton, nom, (typeof choix === "function" ? choix(bouton) : choix).map((ligne) => ({ inactif: estHorsLigne(), ...ligne }))));
-  return bouton;
+// Valeur en échec, avec les commandes qui corrigent la situation (voir creerValeurCommandee).
+function creerEchec(texte, nom, commandes) {
+  const valeur = creer("span", "", texte);
+  valeur.append(creerSigne("avertissement"));
+  return creerValeurCommandee(valeur, nom, commandes);
 }
 async function reessayerSauvegarde() {
   signalerCommande(await window.pont.reessayerSauvegardeServeur());
@@ -207,40 +194,36 @@ const nommerProblemeCopie = ({ probleme, nom }) => ({
   introuvable: `Le dossier ${nom} est introuvable. ${nom.startsWith("OneDrive") ? "Démarrez OneDrive" : nom === "iCloud Drive" ? "Activez iCloud Drive" : "Branchez son disque"}, puis réessayez.`,
   lisible: "La sauvegarde n'est pas chiffrée. Créez la clé de récupération, puis réessayez.",
 })[probleme] ?? "La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre de cet appareil, puis réessayez.";
-function ouvrirEmplacementCopie(ancre) {
-  const { dossier, dossiers, date } = copie;
-  const choisir = async (chemin) => signalerCommande(await window.pont.choisirCopieServeur(chemin));
-  ouvrirChoix(ancre, COPIE, [
-    { contenu: ["Aucune"], actif: !dossier, choisir: () => dossier && choisir(ARRET) },
-    ...dossiers.map(({ nom, chemin, detail }) => ({ contenu: [nom], precision: detail, actif: chemin === dossier, choisir: () => chemin !== dossier && choisir(chemin) })),
-    { contenu: [PARCOURIR], separe: true, async choisir() {
-      const choisi = await window.pont.choisirDossierSauvegarde();
-      if (choisi) choisir(choisi.dossier);
-    } },
-    ...(date ? [{ contenu: [OUVRIR], separe: true, choisir: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
-  ]);
+const reglerCopie = async (choix) => signalerCommande(await window.pont.choisirCopieServeur(choix));
+async function modifierCopie() {
+  const choisi = await window.pont.choisirDossierSauvegarde("copie");
+  if (choisi) reglerCopie(choisi.dossier);
 }
+// Deux rangées, comme une intégration : l'état, puis le dossier si la copie est activée.
 function creerCopie() {
   const { dossier, lieu, chemin, date, probleme } = copie;
   const contenu = creer("div", "");
   const detailler = (texte) => contenu.append(creer("div", "detail-erreur", texte));
+  const etat = creerValeurReglable(dossier ? ACTIVE : DESACTIVE);
+  etat.ariaLabel = `${dossier ? ACTIVE : DESACTIVE}, ${COPIE}`;
+  etat.ariaHasPopup = "true";
+  etat.addEventListener("click", () => ouvrirChoix(etat, COPIE, [
+    { contenu: [DESACTIVE], actif: !dossier, choisir: () => dossier && reglerCopie(ARRET) },
+    { contenu: [ACTIVE], actif: Boolean(dossier), choisir: () => dossier || reglerCopie(REPRISE) },
+  ]));
+  contenu.append(etat);
   if (probleme) {
-    contenu.append(creerEchec("Aucune copie créée", COPIE, (bouton) => [
-      { contenu: [REESSAYER], choisir: () => window.pont.reessayerCopieServeur() },
-      { contenu: [CHANGER], choisir: () => ouvrirEmplacementCopie(bouton) },
-    ]));
+    contenu.append(creerEchec("Aucune copie créée", COPIE, [{ titre: REESSAYER, inactif: estHorsLigne(), executer: () => window.pont.reessayerCopieServeur() }]));
     detailler(nommerProblemeCopie(copie));
     if (date) detailler(`Dernière copie réussie : ${abaisser(nommerMoment(date))}`);
-    return contenu;
-  }
-  const bouton = creerValeurReglable("Aucune");
-  if (dossier) afficherLieu(bouton, lieu, chemin);
-  bouton.ariaLabel = `${dossier ? lieu : "Aucune"}, ${COPIE}`;
-  bouton.ariaHasPopup = "true";
-  bouton.addEventListener("click", () => ouvrirEmplacementCopie(bouton));
-  contenu.append(bouton);
-  if (dossier) detailler(date ? nommerMoment(date) : "Aucune copie");
-  return contenu;
+  } else if (dossier) detailler(date ? nommerMoment(date) : "Aucune copie");
+  return [
+    { nom: "Copie", cellules: [contenu] },
+    ...(dossier ? [{ nom: "Dossier", estSous: true, cellules: [creerValeurCommandee(creerLieu(lieu, chemin), COPIE, [
+      { titre: MODIFIER, executer: modifierCopie },
+      ...(date ? [{ titre: OUVRIR, executer: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
+    ])] }] : []),
+  ];
 }
 // Celle qu'emploie l'appareil est affichée si le groupe n'en a pas choisi une autre : les liens d'invitation la contiennent.
 const lireAdressePublique = () => equipe.adresse || hote.adresse;
@@ -263,7 +246,7 @@ const creerSauvegardes = () => creerTableauReglages({
   rangees: [
     ...(equipe.sauvegarde ? [{ nom: "Activité", cellules: [creerSauvegarde(equipe.sauvegarde)] }] : []),
     ...(equipe.recuperation ? [decrireCle()] : []), // présente pour le propriétaire seulement
-    ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? [{ nom: "Copie", cellules: [creerCopie()] }] : []), // le dossier est donné au propriétaire seulement
+    ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? creerCopie() : []), // le dossier est donné au propriétaire seulement
   ],
 });
 

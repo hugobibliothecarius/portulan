@@ -19,12 +19,12 @@ import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourc
 import { ouvrirSelecteur } from "./selecteur.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerJour } from "../shared/tableau.js";
-import { afficherLieu, creerValeurReglable } from "./tableau-reglages.js";
+import { creerLieu, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
 import { lireTouche, reglerTouche, surTouche } from "./touche-recherche.js";
 import { nommerTitreComplet } from "../shared/types.js";
 import { INVISIBLE } from "../shared/visibilite.js";
-import { MODIFIER, nommerFenetre, OUVRIR, RETABLIR, RESOUDRE, SELECTION } from "../shared/verbes.js";
-import { activerService, PARCOURIR, preparerService, SERVICES } from "./services.js";
+import { ACTIVE, ARRET, DESACTIVE, MODIFIER, nommerFenetre, OUVRIR, REPRISE, RETABLIR, RESOUDRE, SELECTION } from "../shared/verbes.js";
+import { activerService, preparerService, SERVICES } from "./services.js";
 import { listerVisibilites, VISIBILITES } from "./visibilites-github.js";
 
 // Thème : texte et triangle, comme toute valeur de « Réglages ». Un choix s'applique aussitôt, dans toutes les fenêtres.
@@ -139,7 +139,7 @@ function chercher() {
       ecarter(section, !estTrouvee && trouver("table-raccourcis").hidden);
       continue;
     }
-    const lignes = [...section.querySelectorAll("tbody tr")];
+    const lignes = [...section.querySelectorAll("tbody tr:not([hidden])")];
     for (const ligne of lignes) ecarter(ligne, !estTrouvee && !contientTexte(ligne.textContent, saisie));
     ecarter(section, !estTrouvee && lignes.every((ligne) => ligne.classList.contains("sans-correspondance")));
   }
@@ -153,25 +153,14 @@ trouver("recherche-reglages").addEventListener("input", () => {
 });
 for (const section of SECTIONS) new MutationObserver(chercher).observe(section, { childList: true, subtree: true, characterData: true }); // un réglage affiché de nouveau pendant une recherche
 
-// Ligne « Emplacement » : le chemin, puis un menu. Le processus principal connaît le dossier à ouvrir : la page ne le désigne pas.
-// ligne : identifiant de la cellule. lister() : choix du menu. Retourne { bouton, afficher(lieu, { chemin, motif }) }, où chemin est affiché au survol et motif verrouille la valeur (voir reglerMotif).
-function relierEmplacement(ligne, lister) {
-  const bouton = creerValeurReglable("");
-  bouton.addEventListener("click", async () => bouton.ariaDisabled !== "true" && ouvrirChoix(bouton, EMPLACEMENT, await lister()));
-  trouver(ligne).append(bouton);
-  function afficher(lieu, { chemin, motif } = {}) {
-    bouton.ariaLabel = `${lieu}, ${EMPLACEMENT}`;
-    bouton.ariaHasPopup = motif ? null : "true";
-    reglerMotif(bouton, motif);
-    afficherLieu(bouton, lieu, chemin);
-  }
-  return { bouton, afficher };
-}
-const EMPLACEMENT = "Emplacement";
-const offrirOuverture = (ouvrir) => ({ contenu: [OUVRIR], choisir: async () => signalerCommande(await ouvrir()) });
+// Emplacement d'un dossier, puis **Modifier** et **Ouvrir**. Le processus principal connaît le dossier à ouvrir : la page ne le désigne pas.
+// lieu : texte affiché. chemin : celui de l'appareil. nom : celui du réglage. modifier et ouvrir : fonctions, absentes si la commande n'est pas offerte.
+const creerEmplacement = ({ lieu, chemin, nom, modifier, ouvrir }) => creerValeurCommandee(creerLieu(lieu, chemin), nom, [
+  ...(modifier ? [{ titre: MODIFIER, executer: modifier }] : []),
+  ...(ouvrir ? [{ titre: OUVRIR, executer: async () => signalerCommande(await ouvrir()) }] : []),
+]);
 
 // Réglage qui s'active : « Désactivé » ou « Activé ». Le même menu sert aux intégrations et à la sauvegarde.
-const [DESACTIVE, ACTIVE, ARRET, REPRISE] = ["Désactivé", "Activé", "aucune", "reprendre"]; // les deux derniers : valeurs reçues par le processus principal
 // nom : celui du réglage. ligne : identifiant de sa ligne dans la page. lire() : { estActif, absence }, où absence est le motif d'un réglage qui ne peut pas changer. activer et desactiver : fonctions.
 function relierActivation({ nom, ligne, lire, activer, desactiver }) {
   const valeur = creer("span", "");
@@ -202,18 +191,10 @@ async function reglerSauvegarde(choix) {
   if (!refus) await afficherSauvegarde();
   return refus;
 }
-const emplacementSauvegarde = relierEmplacement("emplacement", async () => {
-  const { dossiers, dossier, date } = await window.pont.lireSauvegarde();
-  const choisir = async (chemin) => signalerCommande(await reglerSauvegarde(chemin));
-  return [
-    ...dossiers.map(({ nom, chemin, detail }) => ({ contenu: [nom], precision: detail, actif: chemin === dossier, choisir: () => chemin !== dossier && choisir(chemin) })),
-    { contenu: [PARCOURIR], separe: true, async choisir() {
-      const choisi = await window.pont.choisirDossierSauvegarde();
-      if (choisi) choisir(choisi.dossier);
-    } },
-    ...(date ? [{ ...offrirOuverture(() => window.pont.ouvrirArchives()), separe: true }] : []), // le dossier est créé avec la première archive
-  ];
-});
+async function modifierSauvegarde() {
+  const choisi = await window.pont.choisirDossierSauvegarde();
+  if (choisi) signalerCommande(await reglerSauvegarde(choisi.dossier));
+}
 const activationSauvegarde = relierActivation({
   nom: "Sauvegarde automatique", ligne: "destination", lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
   activer: async () => signalerCommande(await reglerSauvegarde(REPRISE)), desactiver: async () => signalerCommande(await reglerSauvegarde(ARRET)),
@@ -248,17 +229,15 @@ function relierIntegration(service, listerReglages = () => []) {
   function creerDossier({ offerts, dossier, estCree }, modifier) {
     const comptes = new Set(offerts.map(({ compte }) => compte).filter(Boolean));
     const nommer = ({ titre: nom, compte, absence }) => [absence ?? (service === "github" ? undefined : comptes.size > 1 ? `${titre}, ${compte}` : titre), nom].filter(Boolean).join(" / ");
-    const choisi = offerts.find((offert) => offert.dossier === dossier);
-    const bouton = creerBoutonReglage(service, "Dossier", nommer(choisi), (ancre) => ouvrirChoix(ancre, "Dossier", [
-      ...offerts.map((offert) => ({ contenu: [nommer(offert)], actif: offert.dossier === dossier, choisir: () => modifier({ dossier: offert.dossier }) })),
-      { contenu: [PARCOURIR], separe: true, async choisir() {
+    const actuel = offerts.find((offert) => offert.dossier === dossier);
+    return creerEmplacement({
+      lieu: nommer(actuel), chemin: actuel.chemin, nom: `Dossier : ${titre}`,
+      async modifier() {
         const choisi = await choisirDossier();
         if (choisi) modifier({ dossier: choisi.dossier });
-      } },
-      ...(estCree ? [{ ...offrirOuverture(() => window.pont.ouvrirDossierService(service)), separe: true }] : []),
-    ]));
-    afficherLieu(bouton, nommer(choisi), choisi.chemin);
-    return bouton;
+      },
+      ouvrir: estCree && (() => window.pont.ouvrirDossierService(service)),
+    });
   }
   async function afficher() {
     await afficherEtat();
@@ -322,15 +301,18 @@ relierIntegration("github", ({ compte, visibilite }, modifier) => [
 async function afficherSauvegarde() {
   const { lieu, chemin, date } = await window.pont.lireSauvegarde();
   activationSauvegarde.afficher();
-  emplacementSauvegarde.afficher(lieu ?? "Aucun", { chemin, motif: lieu ? undefined : "La sauvegarde automatique est désactivée" });
+  trouver("emplacement").closest("tr").hidden = !lieu; // comme le dossier d'une intégration désactivée
+  trouver("emplacement").replaceChildren(...(lieu ? [creerEmplacement({
+    lieu, chemin, nom: "Emplacement de la sauvegarde", modifier: modifierSauvegarde,
+    ouvrir: date && (() => window.pont.ouvrirArchives()), // le dossier est créé avec la première archive
+  })] : []));
   trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : "Aucune sauvegarde";
 }
 
 // Dernière erreur de l'application sur cet ordinateur. Le détail est dans les fichiers du dossier.
-const emplacementErreurs = relierEmplacement("dossier-erreurs", () => [offrirOuverture(() => window.pont.ouvrirErreurs())]);
 async function afficherErreurs() {
   const { dossier, derniere } = await window.pont.lireErreurs();
-  emplacementErreurs.afficher(dossier);
+  trouver("dossier-erreurs").replaceChildren(creerEmplacement({ lieu: dossier, nom: "Emplacement des erreurs", ouvrir: () => window.pont.ouvrirErreurs() }));
   trouver("derniere-erreur").replaceChildren(...(derniere ? [creer("div", "", nommerMoment(derniere.date)), creer("div", "detail-erreur", derniere.texte)] : [AUCUNE]));
 }
 
@@ -500,7 +482,7 @@ function confirmerDomaine(ancre, domaine) {
   });
 }
 
-// Activité : synchronisations et sauvegardes de cet appareil (voir activites.js), déroulées sous la rangée de la dernière. Une erreur a sa raison, et un menu pour la résoudre.
+// Activité : synchronisations et sauvegardes de cet appareil (voir activites.js), déroulées sous la rangée de la dernière. Une erreur a sa raison, et une commande pour la résoudre.
 const [APERCU, TITRES] = [5, 3]; // lignes affichées au départ, et titres affichés par ligne
 const accorder = (nombre, suite) => `${nombre} ${nombre > 1 ? "notes" : "note"} ${suite}${nombre > 1 ? "s" : ""}`;
 const RESULTATS = {
@@ -520,7 +502,7 @@ const TYPES = {
   sauvegarde: {
     suite: "",
     echec: () => "Aucune sauvegarde créée",
-    resoudre: () => emplacementSauvegarde.bouton.click(),
+    resoudre: modifierSauvegarde,
   },
 };
 
@@ -535,11 +517,9 @@ function creerLigneActivite({ date, type, action, elements, raisons }) {
   moment.scope = "row";
   if (estEchec) {
     const texte = echec(elements.length);
-    const bouton = creerValeurReglable(texte, creerSigne("avertissement"));
-    bouton.ariaLabel = `${texte}, ${nommerMoment(date)}`;
-    bouton.ariaHasPopup = "true";
-    bouton.addEventListener("click", () => ouvrirChoix(bouton, texte, [{ contenu: [RESOUDRE], inactif: type === "synchronisation" && estHorsLigne(), choisir: resoudre }]));
-    resultat.append(bouton);
+    const valeur = creer("span", "", texte);
+    valeur.append(creerSigne("avertissement"));
+    resultat.append(creerValeurCommandee(valeur, `${texte}, ${nommerMoment(date)}`, [{ titre: RESOUDRE, inactif: type === "synchronisation" && estHorsLigne(), executer: resoudre }]));
   } else resultat.append(RESULTATS[action](elements.length));
   const detail = raisons ? decrireRaisons(raisons, estEchec ? suite : "") : enumerer(elements);
   if (detail) resultat.append(creer("div", "detail-activite", detail));

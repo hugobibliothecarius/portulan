@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { SANS_ACTIVITES } from "./activites.js";
 import { archiver, listerFichiers, nommerArchive } from "./archive.js";
@@ -18,6 +18,7 @@ import { nommerDateEcrite } from "../shared/tableau.js";
 const ONEDRIVE = "OneDrive"; // celui de la personne. Le nom d'une organisation suit celui des autres
 const LOCAL = "Cet appareil";
 const SEPARATEUR = " / ";
+const DOSSIER = "Portulan"; // créé dans l'emplacement choisi
 const TYPE = "sauvegarde"; // dans la liste des activités
 const NOMBRE = 30; // archives conservées, une par jour
 
@@ -49,25 +50,14 @@ function nommerDossiers(dossiers) {
   return dossiers.map((dossier) => (comptes.length === 1 && dossier === comptes[0] ? { ...dossier, nom: ONEDRIVE } : dossier));
 }
 // Lieux à afficher. dossiers : voir trouverDossiers. dossier : celui qui est choisi, ou undefined. situer(dossier) : dossier des archives, dans celui-ci.
-// Retourne { dossiers, dossier, nom, lieu, chemin }. dossiers : ceux qui sont offerts, avec le choisi, où detail situe les archives dans chacun. lieu : comme « OneDrive / Portulan / MacBook ». chemin : celui de l'appareil.
+// Retourne { dossier, nom, lieu, chemin }, ou un objet vide. lieu : comme « OneDrive / Portulan / MacBook ». chemin : celui de l'appareil.
 export function decrireLieux(dossiers, dossier, situer) {
   const connus = nommerDossiers(dossiers);
-  const estConnu = connus.some(({ chemin }) => chemin === dossier);
-  const offerts = dossier && !estConnu ? [...connus, { nom: basename(dossier), chemin: dossier }] : connus;
+  if (!dossier) return {};
+  const choisi = connus.find(({ chemin }) => chemin === dossier) ?? { nom: basename(dossier), chemin: dossier };
   // OneDrive peut être dans le dossier d'utilisateur : le dossier le plus proche nomme le lieu.
-  const lister = (chemin) => {
-    const [racine] = connus.filter((connu) => situerNiveaux(connu.chemin, chemin)).sort((a, b) => b.chemin.length - a.chemin.length);
-    const { nom, chemin: depart } = racine ?? offerts.find((offert) => offert.chemin === chemin);
-    return [nom, ...situerNiveaux(depart, situer(chemin))];
-  };
-  const detailler = ({ nom, chemin }) => {
-    const [premier, ...niveaux] = lister(chemin);
-    return [...(premier !== nom ? [premier] : premier === LOCAL ? ["Dossier d'utilisateur"] : []), ...niveaux].join(SEPARATEUR);
-  };
-  return {
-    dossiers: offerts.map((offert) => ({ ...offert, detail: detailler(offert) })),
-    ...(dossier && { dossier, nom: offerts.find(({ chemin }) => chemin === dossier).nom, lieu: lister(dossier).join(SEPARATEUR), chemin: abregerChemin(situer(dossier)) }),
-  };
+  const [racine = choisi] = connus.filter(({ chemin }) => situerNiveaux(chemin, dossier)).sort((a, b) => b.chemin.length - a.chemin.length);
+  return { dossier, nom: choisi.nom, lieu: [racine.nom, ...situerNiveaux(racine.chemin, situer(dossier))].join(SEPARATEUR), chemin: abregerChemin(situer(dossier)) };
 }
 
 export const nommerOrdinateur = () => hostname().replace(/\.(local|home|lan)$/i, "").replace(/[<>:"/\\|?*\p{Cc}]|^\.+|\.+$/gu, "").trim() || "Appareil";
@@ -102,7 +92,7 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
     surChangement();
   }
   const lireOrdinateur = () => reglages.ordinateur ?? nommerOrdinateur();
-  const situer = (dossier, ordinateur) => join(dossier, "Portulan", ordinateur, personne); // dossier des archives
+  const situer = (dossier, ordinateur) => join(dossier, DOSSIER, ordinateur, personne); // dossier des archives
   const lister = () => (existsSync(textes) ? listerFichiers(textes) : []);
 
   // Crée l'archive du jour dans ce dossier, si une note a changé depuis la dernière. Retourne un message, ou une chaîne vide.
@@ -150,6 +140,13 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
 
   // Reprend la sauvegarde au dernier emplacement, ou à celui par défaut s'il est absent de l'ordinateur.
   const reprendre = () => choisir(existsSync(reglages.precedent ?? "") ? reglages.precedent : trouver().find(({ estDefaut }) => estDefaut).chemin);
+  // Dossier d'une première copie du serveur : celui de la sauvegarde de cet appareil, ou celui par défaut.
+  const proposer = () => lireDossier() || trouver().find(({ estDefaut }) => estDefaut).chemin;
+  // Le lieu affiché se termine par « Portulan / MacBook ». Choisir un de ces dossiers revient à choisir celui qui les contient : ils ne sont pas créés une deuxième fois.
+  function remonter(dossier) {
+    const portulan = basename(dossier) === lireOrdinateur() ? dirname(dossier) : dossier;
+    return basename(portulan) === DOSSIER ? dirname(portulan) : dossier;
+  }
 
   // emplacement : dossier des archives, au complet, ou undefined si la personne ne veut pas de sauvegarde. Les autres valeurs : voir decrireLieux.
   function lire() {
@@ -167,5 +164,5 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
     return chemin;
   }
   const situerServeur = (dossier) => join(situer(dossier, lireOrdinateur()), "Serveur"); // archives d'un serveur, à côté de celles de la personne
-  return { sauvegarder, choisir, reprendre, preparerServeur, situerServeur, decrireServeur, lire, lireAvis: () => avis };
+  return { sauvegarder, choisir, reprendre, proposer, remonter, preparerServeur, situerServeur, decrireServeur, lire, lireAvis: () => avis };
 }

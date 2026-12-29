@@ -61,6 +61,7 @@ import { CHOISIR_FICHIERS, estPartage } from "../shared/onenote-pages.js";
 import { ouvrirOnenote } from "./onenote.js";
 import { ouvrirObsidian } from "./obsidian.js";
 import { CHOISIR_COFFRE } from "../shared/coffre.js";
+import { ARRET, REPRISE } from "../shared/verbes.js";
 import { ouvrirOngletsConserves } from "./onglets-conserves.js";
 import { choisirTitre, estCheminValide, verifierNouveauNom } from "../shared/notes.js";
 import { compterNonLues } from "../shared/notifications-liste.js";
@@ -2032,12 +2033,11 @@ ipcMain.handle("terminer-importation", async ({ sender }, id, creation) => {
 });
 // Dossier que la personne choisit dans une fenêtre du système. La page ne peut pas en désigner un autre : seuls ceux-ci et ceux que l'application a trouvés sont acceptés.
 const dossiersChoisis = new Set();
-async function demanderDossier(sender, options = []) {
-  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: "Emplacement", buttonLabel: "Choisir", properties: ["openDirectory", ...options] });
+async function demanderDossier(sender, depart) {
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: "Emplacement", buttonLabel: "Choisir", ...(depart && { defaultPath: depart }), properties: ["openDirectory", "createDirectory"] });
   if (chemin) dossiersChoisis.add(chemin);
   return chemin && { dossier: chemin, titre: basename(chemin) }; // undefined : fenêtre fermée sans choix
 }
-const [ARRET, REPRISE] = ["aucune", "reprendre"]; // valeurs qu'une page envoie au lieu d'un dossier
 const DOSSIER_REFUSE = "Cet emplacement n'est pas disponible";
 // Copies de OneNote que la personne choisit dans une fenêtre du système, et qui sont lues une seule fois. Rien n'est lu avant ce choix, ni ensuite.
 // macOS offre les fichiers et les dossiers dans une même fenêtre. Ailleurs, sorte dit quoi offrir : « fichiers » ou « dossier ». Sur un Mac, aucun fichier n'est en gris : un fichier d'une autre sorte est refusé ensuite.
@@ -2081,11 +2081,19 @@ ipcMain.handle("ouvrir-archives", ({ sender }) => {
   return emplacement ? ouvrirDossier(emplacement) : "";
 });
 ipcMain.handle("avis-sauvegarde", ({ sender }) => contextes.get(sender.id).personne.sauvegarde.lireAvis());
-ipcMain.handle("choisir-dossier-sauvegarde", ({ sender }) => demanderDossier(sender, ["createDirectory"]));
+// cible : « copie » pour celle d'un serveur dédié. La fenêtre s'ouvre au dossier actuel.
+ipcMain.handle("choisir-dossier-sauvegarde", async ({ sender }, cible) => {
+  const { copieServeur, sauvegarde } = contextes.get(sender.id).personne;
+  const choisi = await demanderDossier(sender, (cible === "copie" ? copieServeur : sauvegarde).lire().dossier);
+  if (!choisi) return undefined;
+  const dossier = sauvegarde.remonter(choisi.dossier);
+  dossiersChoisis.add(dossier);
+  return { dossier };
+});
 ipcMain.handle("choisir-sauvegarde", async ({ sender }, choix) => {
   const { personne } = contextes.get(sender.id);
   const { sauvegarde } = personne;
-  if (![ARRET, REPRISE].includes(choix) && !dossiersChoisis.has(choix) && !sauvegarde.lire().dossiers.some(({ chemin }) => chemin === choix)) return DOSSIER_REFUSE;
+  if (![ARRET, REPRISE].includes(choix) && !dossiersChoisis.has(choix)) return DOSSIER_REFUSE;
   const refus = await (choix === REPRISE ? sauvegarde.reprendre() : sauvegarde.choisir(choix === ARRET ? null : choix));
   if (!refus) reglerSauvegardeServeur(personne);
   return refus;
@@ -2110,8 +2118,8 @@ ipcMain.handle("ouvrir-copie-serveur", ({ sender }) => {
 ipcMain.handle("reessayer-copie-serveur", ({ sender }) => contextes.get(sender.id).personne.copieServeur.copier());
 ipcMain.handle("choisir-copie-serveur", async ({ sender }, choix) => {
   const { personne } = contextes.get(sender.id);
-  if (choix !== ARRET && !dossiersChoisis.has(choix) && !personne.sauvegarde.lire().dossiers.some(({ chemin }) => chemin === choix)) return DOSSIER_REFUSE;
-  await personne.copieServeur.choisir(choix === ARRET ? null : choix);
+  if (![ARRET, REPRISE].includes(choix) && !dossiersChoisis.has(choix)) return DOSSIER_REFUSE;
+  await personne.copieServeur.choisir(choix === ARRET ? null : choix === REPRISE ? personne.sauvegarde.proposer() : choix); // à l'activation, dans le même dossier que la sauvegarde de l'appareil
   return undefined;
 });
 // Intégrations : chaque dossier offert a son chemin à afficher. estCree : le dossier choisi existe. Il est parfois créé avec le premier dossier d'une note.
@@ -2190,7 +2198,7 @@ ipcMain.handle("compte-github", ({ sender }) => contextes.get(sender.id).personn
 ipcMain.handle("activer-github", ({ sender }, demande) => contextes.get(sender.id).personne.github.activer(demande, (dossier) => dossiersChoisis.has(dossier)));
 ipcMain.handle("desactiver-github", ({ sender }) => contextes.get(sender.id).personne.github.desactiver());
 ipcMain.handle("choisir-dossier-github", async ({ sender }) => {
-  const choisi = await demanderDossier(sender, ["createDirectory"]);
+  const choisi = await demanderDossier(sender, contextes.get(sender.id).personne.github.lire().dossier);
   return choisi && { ...choisi, titre: contextes.get(sender.id).personne.github.nommer(choisi.dossier) };
 });
 ipcMain.handle("annoncer-github", ({ sender }, projet) => {

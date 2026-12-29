@@ -1,7 +1,5 @@
 // Services reliés à Portulan : OneDrive, iCloud Drive, Things et GitHub. « Réglages », « Emplacements » et les fenêtres d'ajout les activent de la même façon.
 
-export const PARCOURIR = "Parcourir"; // un autre dossier, dans la fenêtre du système
-
 // titre : nom du service. absence : motif d'un service sans dossier sur l'appareil. lire(), activer(reglages) et desactiver() : fonctions de la page vers le processus principal.
 // choisirDossier : fenêtre du système. completer(etat) : facultatif, réglages à demander à un autre logiciel avant une activation, ou { erreur }.
 export const SERVICES = {

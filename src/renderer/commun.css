@@ -453,8 +453,8 @@ a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; co
 .renseignements.apres-tableau { margin-top: var(--espace-l); } /* une rangée qui n'est pas de la même sorte que celles du tableau */
 table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* aucune rangée trouvée : ses intitulés sont masqués aussi */
 /* Réglages d'un service activé, sous sa rangée : sans filet, et en retrait. */
-.renseignements tr.sous-reglage > * { height: auto; padding-top: 0; border-top: 0; }
-.renseignements tr.sous-reglage > th { padding-left: var(--espace-l); font-weight: var(--normal); }
+:is(.renseignements, .reglages) tr.sous-reglage > * { height: auto; padding-top: 0; border-top: 0; }
+:is(.renseignements, .reglages) tr.sous-reglage > th { padding-left: var(--espace-l); font-weight: var(--normal); }
 /* Rangée d'une section « Retrait et suppression ». */
 .rangee-dangereuse { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-s) var(--espace-l); padding: var(--espace-m) var(--espace-l); border: 1px solid var(--bordure-critique); border-radius: var(--arrondi); font-weight: var(--gras); }
 .rangee-dangereuse:not(:last-child) { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
@@ -482,6 +482,11 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 /* Section d'une page « Réglages » : son titre, et un bouton au bout de la ligne. */
 :is(.page-reglages section, #section-appareils) > header { display: flex; align-items: center; gap: var(--espace-s); margin-bottom: var(--espace-s); }
 :is(.page-reglages section, #section-appareils) > header > :is(h2, .titre-informe) { flex: 1; }
+/* Valeur, puis ses commandes au bout de la rangée. Elles vont dessous si la place manque. */
+.valeur-commandee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-xs) var(--espace-l); }
+.valeur-reglable + .valeur-commandee { margin-top: var(--espace-s); }
+.valeur-commandee > .commandes { display: flex; flex: none; gap: var(--espace-l); }
+.valeur-commandee .avertissement { margin: 0 0 0 var(--espace-xs); vertical-align: middle; }
 .chemin > span { display: inline-block; max-width: 100%; white-space: break-spaces; } /* un dossier par élément : le chemin change de ligne entre deux dossiers */
 :is(#echec-sauvegarde, #echec-synchronisation):not(:empty) { display: flex; align-items: center; gap: var(--espace-s); margin-top: var(--espace-xs); color: var(--texte); }
 :is(#echec-sauvegarde, #echec-synchronisation) .avertissement { flex: none; margin: 0; }

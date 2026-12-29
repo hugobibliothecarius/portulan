@@ -134,10 +134,10 @@ contextBridge.exposeInMainWorld("pont", {
   ouvrirErreurs: () => ipcRenderer.invoke("ouvrir-erreurs"),
   lireSauvegarde: () => ipcRenderer.invoke("sauvegarde"),
   ouvrirArchives: () => ipcRenderer.invoke("ouvrir-archives"),
-  choisirDossierSauvegarde: () => ipcRenderer.invoke("choisir-dossier-sauvegarde"),
+  choisirDossierSauvegarde: (cible) => ipcRenderer.invoke("choisir-dossier-sauvegarde", cible),
   choisirSauvegarde: (choix) => ipcRenderer.invoke("choisir-sauvegarde", choix),
   reessayerSauvegardeServeur: () => ipcRenderer.invoke("reessayer-sauvegarde-serveur"),
-  lireCopieServeur: () => ipcRenderer.invoke("copie-serveur"), // copie de la sauvegarde d'un serveur dédié : { dossier, nom, lieu, chemin, date, probleme, dossiers }
+  lireCopieServeur: () => ipcRenderer.invoke("copie-serveur"), // copie de la sauvegarde d'un serveur dédié : { dossier, nom, lieu, chemin, date, probleme }
   choisirCopieServeur: (choix) => ipcRenderer.invoke("choisir-copie-serveur", choix),
   ouvrirCopieServeur: () => ipcRenderer.invoke("ouvrir-copie-serveur"),
   reessayerCopieServeur: () => ipcRenderer.invoke("reessayer-copie-serveur"),

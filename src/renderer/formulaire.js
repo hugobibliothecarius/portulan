@@ -484,7 +484,7 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
     apercu.role = titre.role = "status";
     const temoin = creer("input", ""); // sans nom : il dit seulement si un fichier est choisi
     Object.assign(temoin, { type: "hidden", required: requis });
-    const bouton = creerBouton("button", "bouton", "Parcourir");
+    const bouton = creerBouton("button", "bouton", "Choisir");
     bouton.id = `champ-${nom}`;
     bouton.addEventListener("click", async () => {
       const choix = await choisir();

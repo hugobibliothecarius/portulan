@@ -14,11 +14,25 @@ export function creerValeurReglable(...contenu) {
 }
 
 // Emplacement d'un dossier, comme « OneDrive / Portulan / MacBook » : il change de ligne après une barre oblique, et non au milieu d'un nom. chemin : celui de l'appareil, au survol.
-export function afficherLieu(bouton, lieu, chemin) {
-  const valeur = bouton.firstElementChild;
-  valeur.className = "chemin";
-  valeur.replaceChildren(...lieu.split(/(?<= \/ |[\\/](?! ))/).map((partie) => creer("span", "", partie)));
-  if (chemin) bouton.dataset.infobulle = bouton.ariaDescription = chemin;
+export function creerLieu(lieu, chemin) {
+  const element = creer("span", "chemin");
+  element.append(...lieu.split(/(?<= \/ |[\\/](?! ))/).map((partie) => creer("span", "", partie)));
+  if (chemin) element.dataset.infobulle = chemin;
+  return element;
+}
+
+// Valeur suivie de ses commandes, au bout de la rangée. Un menu contient des valeurs : une commande n'y est donc pas offerte.
+// commandes : [{ titre, inactif, executer(bouton) }]. nom : celui du réglage, lu après la commande.
+export function creerValeurCommandee(valeur, nom, commandes) {
+  const [contenu, zone] = [creer("div", "valeur-commandee"), creer("div", "commandes")];
+  zone.append(...commandes.map(({ titre, inactif, executer }) => {
+    const bouton = creer("button", "valeur-reglable", titre);
+    Object.assign(bouton, { type: "button", ariaLabel: `${titre}, ${nom}`, ariaDisabled: inactif ? "true" : null });
+    bouton.addEventListener("click", () => bouton.ariaDisabled !== "true" && executer(bouton));
+    return bouton;
+  }));
+  contenu.append(valeur, zone);
+  return contenu;
 }
 
 // Case vide d'un tableau : un tiret gris guide l'œil jusqu'à la bonne colonne. Un lecteur d'écran dit le texte.
@@ -31,7 +45,7 @@ export function creerAbsence(texte) {
 }
 
 // titre : identifiant du titre de la section, qui nomme le tableau. colonnes : leurs noms. Sans colonnes, le tableau n'a pas d'entête.
-// rangees : [{ nom, contenu, cellules, lister, motif, commandes, retrait }], où nom est du texte, contenu les éléments affichés à la place du nom (facultatif), et cellules des textes ou des éléments.
+// rangees : [{ nom, estSous, contenu, cellules, lister, motif, commandes, retrait }], où nom est du texte, estSous place la rangée sous celle dont elle dépend, contenu les éléments affichés à la place du nom (facultatif), et cellules des textes ou des éléments.
 // lister(ancre) retourne les valeurs offertes (voir ouvrirChoix) : la dernière cellule est alors un bouton. motif, à la place de lister : voir reglerMotif.
 // commandes(ancre) retourne les actions sur l'élément au complet (voir ecouterMenus) : « ··· », au bout de la rangée, et le clic droit les offrent.
 // retrait(ancre) retourne la commande qui retire l'élément. Elle est la dernière ligne du menu des valeurs. Sans ce menu, elle est la dernière commande de « ··· ». Sans « ··· », le clic droit l'offre aussi.
@@ -68,8 +82,8 @@ function ajouterRetrait([premiere, ...autres], menu, { titre, inactif, executer 
   return [{ ...premiere, groupe: menu, sansTitre: true }, ...autres, { contenu: [titre], danger: true, inactif, choisir: executer }];
 }
 
-function creerRangee({ nom, contenu = [nom], cellules, lister, motif, commandes, retrait }, menu, aActions) {
-  const rangee = creer("tr", "");
+function creerRangee({ nom, estSous, contenu = [nom], cellules, lister, motif, commandes, retrait }, menu, aActions) {
+  const rangee = creer("tr", estSous ? "sous-reglage" : "");
   const premiere = creer("th", "");
   premiere.scope = "row";
   premiere.append(...contenu);

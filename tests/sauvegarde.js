@@ -126,13 +126,23 @@ test("chaque emplacement dit où sont les archives, et un compte est nommé seul
   const decrire = (dossiers, dossier) => decrireLieux(dossiers, dossier, (choisi) => join(choisi, "Portulan", "MacBook", "Serveur"));
   const seul = decrire([organisation, icloud, local], organisation.chemin);
   assert.deepEqual([seul.nom, seul.lieu, seul.chemin], ["OneDrive", "OneDrive / Portulan / MacBook / Serveur", `${nuages}/OneDrive-Exempledequebec/Portulan/MacBook/Serveur`]);
-  assert.deepEqual(seul.dossiers.map(({ nom, detail }) => [nom, detail]), [["OneDrive", "Portulan / MacBook / Serveur"], ["iCloud Drive", "Portulan / MacBook / Serveur"], ["Cet appareil", "Dossier d'utilisateur / Portulan / MacBook / Serveur"]]);
   assert.equal(decrire([autre, organisation, local], organisation.chemin).lieu, "OneDrive, Exempledequebec / Portulan / MacBook / Serveur");
   const parcouru = decrire([organisation, local], `${organisation.chemin}/Travail/Copies`);
   assert.equal(parcouru.lieu, "OneDrive / Travail / Copies / Portulan / MacBook / Serveur");
-  assert.deepEqual([parcouru.dossiers.at(-1).nom, parcouru.dossiers.at(-1).detail], ["Copies", parcouru.lieu]);
+  assert.equal(parcouru.nom, "Copies");
   assert.equal(decrire([local], "/Volumes/Disque").lieu, "Disque / Portulan / MacBook / Serveur");
-  assert.deepEqual([decrire([local], undefined).lieu, decrire([local], null).dossiers.length], [undefined, 1]);
+  assert.deepEqual([decrire([local], undefined), decrire([local], null)], [{}, {}]);
+});
+
+test("un dossier déjà créé par Portulan mène à celui qui le contient, et la copie du serveur suit la sauvegarde", async (t) => {
+  const { nuage, maison, ouvrir } = preparer(t);
+  const sauvegarde = ouvrir();
+  assert.equal(sauvegarde.proposer(), maison);
+  await sauvegarde.choisir(nuage);
+  assert.equal(sauvegarde.proposer(), nuage);
+  const { emplacement } = sauvegarde.lire();
+  for (const choisi of [nuage, join(nuage, "Portulan"), join(emplacement, ".")]) assert.equal(sauvegarde.remonter(choisi), nuage);
+  assert.equal(sauvegarde.remonter(join(nuage, "Travail")), join(nuage, "Travail"));
 });
 
 test("les activités donnent l'archive créée, et l'emplacement introuvable jusqu'à sa résolution", async (t) => {

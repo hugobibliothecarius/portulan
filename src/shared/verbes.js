@@ -20,3 +20,5 @@ export const MODIFIER = "Modifier"; // changer un texte ou une valeur
 // Titre d'une fenêtre qui porte sur une seule note : « Supprimer la note « Compte rendu » ». La fenêtre ne répète pas ce titre dans « objet ».
 export const nommerFenetre = (action, titre) => `${action} «\u00a0${titre}\u00a0»`;
 export const DROITS = "Droits"; // titre du menu qui change le rôle d'une personne, ou la retire
+// États d'un réglage qui s'active, et valeurs qu'une page envoie au lieu d'un dossier pour arrêter ou reprendre une sauvegarde.
+export const [DESACTIVE, ACTIVE, ARRET, REPRISE] = ["Désactivé", "Activé", "aucune", "reprendre"];
