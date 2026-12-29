@@ -7,6 +7,7 @@ import { executerCommande, lireEtat } from "./commandes-visuelles.js";
 import { encadres } from "./encadres.js";
 import { insertionVisuelle, insererLien } from "./insertion-visuelle.js";
 import { creerLien, RECU } from "./lien-texte.js";
+import { retirerLien, trouverLien } from "./lien-vise.js";
 import { reglerMilkdown } from "./milkdown.js";
 import { MARQUES, NOEUDS, suivreLiens } from "./noeuds-visuels.js";
 import { creerPanneau } from "./panneau-recherche.js";
@@ -28,7 +29,15 @@ function cocher(vue, evenement) {
   return true;
 }
 
-// Clic droit : place le curseur, sauf dans un passage sélectionné, et annonce la forme du paragraphe à menu.js.
+// Endroit du curseur après un clic droit : dans le lien sous la souris, même au bord de son texte.
+function placerCurseur(vue, place, element) {
+  const { doc } = vue.state;
+  const curseur = TextSelection.near(doc.resolve(place));
+  const lien = element && trouverLien({ selection: TextSelection.create(doc, vue.posAtDOM(element, 0)) });
+  return !lien || trouverLien({ selection: curseur })?.from === lien.from ? curseur : TextSelection.create(doc, lien.from);
+}
+
+// Clic droit : place le curseur, sauf dans un passage sélectionné, et annonce à menu.js la forme du paragraphe et le lien.
 function suivreClicDroit(vue) {
   let selection; // celle qui précède le clic : macOS sélectionne ensuite le mot sous la souris
   vue.dom.addEventListener("pointerdown", () => { selection = vue.state.selection; }, true);
@@ -38,10 +47,11 @@ function suivreClicDroit(vue) {
     if (place !== undefined && vue.editable) {
       const estDedans = !selection.empty && place >= selection.from && place <= selection.to;
       vue.focus();
-      vue.dispatch(vue.state.tr.setSelection(estDedans ? selection : TextSelection.near(vue.state.doc.resolve(place))));
+      vue.dispatch(vue.state.tr.setSelection(estDedans ? selection : placerCurseur(vue, place, target.closest(".lien-texte"))));
     }
     selection = undefined;
-    window.pont.annoncerForme(lireEtat(vue.state, listerMasques(vue.state)).forme);
+    const lien = trouverLien(vue.state);
+    window.pont.annoncerForme(lireEtat(vue.state, listerMasques(vue.state)).forme, lien && { estRetirable: lien.estRetirable });
   }, true);
 }
 
@@ -181,4 +191,11 @@ export function ouvrirRechercheVisuelle() {
 export function insererLienVisuel() {
   const vue = trouverVue();
   if (vue?.editable) insererLien(vue);
+}
+
+// Commande « Retirer le lien », dans la note qui a le curseur. Le texte du lien demeure.
+export function retirerLienVisuel() {
+  const vue = trouverVue();
+  const lien = vue?.editable && trouverLien(vue.state);
+  if (lien?.estRetirable) vue.dispatch(retirerLien(vue.state.tr, lien));
 }

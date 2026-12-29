@@ -72,7 +72,7 @@ import { offreSuppressionProjet } from "../shared/suppressions-liste.js";
 import { creerHistorique, creerVersion, VERSIONS_VISIBLES } from "./versions.js";
 import { afficherVersion as afficherTexteVersion } from "./version-visuelle.js";
 import { creerSurfaces } from "./surface.js";
-import { executerVisuel, insererLienVisuel, ouvrirRechercheVisuelle } from "./visuel.js";
+import { executerVisuel, insererLienVisuel, ouvrirRechercheVisuelle, retirerLienVisuel } from "./visuel.js";
 import { creerZoneDangereuse } from "./zone-dangereuse.js";
 import { partage, sectionsAffichees } from "./zones.js";
 import { AJOUTER, ASSOCIER, MODIFIER, nommerFenetre } from "../shared/verbes.js";
@@ -1704,6 +1704,7 @@ const ACTIONS = {
   "personne-texte": ajouterDuTexte(SORTE_CONTACTS, (ancre, options) => ouvrirNouveauContact(ancre, PERSONNE, options)),
   "organisation-texte": ajouterDuTexte(SORTE_CONTACTS, (ancre, options) => ouvrirNouveauContact(ancre, ORGANISATION, options)),
   lien: insererLienAffiche,
+  "retirer-lien": retirerLienVisuel,
   ...ACTIONS_TEXTE,
   "barre-mise-en-forme": basculerBarre,
   colonne: basculerColonne,

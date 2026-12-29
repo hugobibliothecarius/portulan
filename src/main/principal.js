@@ -354,7 +354,11 @@ function preparerPage(personne, page) {
     if (estPageApplication(url)) ouvrirPage(page, disposition === "new-window" ? "fenetre" : "onglet", (nouvelle) => nouvelle.loadURL(url), { auFond: disposition === "background-tab" });
     return { action: "deny" };
   });
-  page.on("context-menu", (_, contexte) => afficherMenuTexte(page, contexte, contextes.get(id)));
+  page.on("context-menu", (_, clic) => {
+    const contexte = contextes.get(id);
+    afficherMenuTexte(page, clic, contexte);
+    contexte.endroit = undefined; // annoncé pour ce clic seulement
+  });
   page.on("before-input-event", (evenement, touche) => { if (!contextes.get(id).saisieRaccourci) traiterTouche(evenement, touche, BrowserWindow.fromWebContents(page)); });
   page.on("did-navigate", () => {
     if (personne.fichiers.detacher(id)) suivreVisibles(personne); // une note qui n'est plus affichée peut passer sur le serveur
@@ -2234,12 +2238,12 @@ ipcMain.on("commandes", ({ sender }, commandes) => {
   contextes.get(sender.id).commandes = commandes;
   actualiserMenu(sender);
 });
-// Forme du paragraphe où le clic droit est fait. La page attend cette réponse, pour que le menu ouvert ensuite la connaisse.
-ipcMain.on("forme", (evenement, forme) => {
-  contextes.get(evenement.sender.id).forme = forme;
+// Forme du paragraphe où le clic droit est fait, et lien qui s'y trouve. La page attend cette réponse, pour que le menu ouvert ensuite la connaisse.
+ipcMain.on("forme", (evenement, { forme, lien }) => {
+  Object.assign(contextes.get(evenement.sender.id), { forme, lien });
   evenement.returnValue = null;
 });
-// Menu de l'élément où le clic droit est fait dans un texte modifiable, ou null : menu.js l'ajoute à celui du texte.
+// Menu de l'élément où le clic droit est fait dans un texte modifiable, ou null s'il n'en a pas : menu.js l'ajoute à celui du texte.
 ipcMain.on("endroit", (evenement, contenu) => {
   contextes.get(evenement.sender.id).endroit = contenu;
   evenement.returnValue = null;

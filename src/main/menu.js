@@ -39,6 +39,8 @@ const SELECTIONNER = { label: "Tout sélectionner", role: "selectAll" };
 
 // Les commandes d'une note sont désactivées dans une fenêtre sans note, et selon le droit de la personne (voir montrerMenu).
 const creerLien = (actif) => ({ id: "lien", cle: "lien", label: "Insérer un lien", signe: "lien", accelerator: "CmdOrCtrl+K", enabled: actif, click: envoyer("lien") });
+// Au clic droit sur un lien, à la place d'« Insérer un lien ». La page change la destination du lien où se trouve le curseur.
+const creerLienVise = ({ estRetirable }) => [{ ...creerLien(true), label: "Modifier le lien" }, ...(estRetirable ? [{ label: "Retirer le lien", signe: "retrait", click: envoyer("retirer-lien") }] : [])];
 const COMMENTER = { label: "Commenter", signe: "commentaire", click: envoyer("commenter-ici") }; // au clic droit : le passage sélectionné, ou la ligne
 // Sous-menu du texte d'une note (voir commandes-texte.js), au clic droit et dans le menu Édition. forme : celle du paragraphe, qui a une coche.
 const creerSousMenu = ({ titre, signe, choix, commandes }, actif, forme) => ({
@@ -234,13 +236,13 @@ const AJOUTS = {
 const separer = (groupes) => groupes.filter((groupe) => groupe.length > 0).flatMap((groupe, rang) => (rang === 0 ? groupe : [SEPARATEUR, ...groupe]));
 
 // Commandes d'un texte, selon l'endroit : seules celles qui ont un effet sont affichées. Annuler, Rétablir, Tout sélectionner et le mode source sont dans les menus Édition et Affichage.
-// selection : du texte est sélectionné. estNote : le texte est celui d'une note, et non d'un champ. forme : celle du paragraphe. estVisuel : la note est affichée dans Milkdown, qui exécute les commandes de commandes-texte.js.
-function creerMenuTexte({ modifiable, selection, estNote, peutCommenter, forme, estVisuel }) {
+// selection : du texte est sélectionné. estNote : le texte est celui d'une note, et non d'un champ. forme : celle du paragraphe. lien : { estRetirable }, si le curseur est dans un lien. estVisuel : la note est affichée dans Milkdown, qui exécute les commandes de commandes-texte.js.
+function creerMenuTexte({ modifiable, selection, estNote, peutCommenter, forme, lien, estVisuel }) {
   const copie = !modifiable ? [{ ...COPIER, enabled: selection }] : selection ? [COUPER, COPIER, COLLER] : [COLLER];
   if (!estNote) return copie;
   const estTableau = forme === "tableau"; // une cellule reste sur une seule ligne
   const ecriture = !estVisuel || forme === "bloc-code" ? [] : [...(selection ? [creerSousMenu(METTRE_EN_FORME, true)] : []), ...(estTableau ? [] : [creerSousMenu(PARAGRAPHE, true, forme)])];
-  if (forme !== "bloc-code") ecriture.push(creerLien(true));
+  if (forme !== "bloc-code") ecriture.push(...(estVisuel && lien ? creerLienVise(lien) : [creerLien(true)]));
   if (estVisuel && !selection && !estTableau) ecriture.push(creerSousMenu(INSERER, true));
   return separer([peutCommenter ? [COMMENTER] : [], modifiable ? ecriture : [], selection ? [AJOUTS] : [], copie]);
 }
@@ -248,13 +250,14 @@ function creerMenuTexte({ modifiable, selection, estNote, peutCommenter, forme, 
 const creerTitre = (titre) => (titre ? [{ label: titre, enabled: false }] : []);
 
 // Clic droit dans un texte modifiable ou sur un passage sélectionné. Sur un mot mal écrit, le menu commence par les corrections.
-// forme : celle du paragraphe. endroit : menu du lien ou de l'élément cliqué. La page les annonce juste avant (voir visuel.js et contexte.js).
-export function afficherMenuTexte(page, { isEditable, selectionText, dictionarySuggestions, formControlType, x, y }, { commandes = [], forme, endroit }) {
+// forme : celle du paragraphe. lien : voir creerMenuTexte. endroit : menu du lien ou de l'élément cliqué. La page les annonce juste avant (voir visuel.js et contexte.js).
+export function afficherMenuTexte(page, { isEditable: estModifiable, selectionText, dictionarySuggestions, formControlType, x, y }, { commandes = [], forme, lien, endroit }) {
+  const isEditable = estModifiable || endroit !== undefined; // Electron dit le contraire pour un lien « [[note]] » ou une image, que Milkdown dessine
   const selection = selectionText.trim() !== "";
   if (!isEditable && !selection) return;
   const corrections = dictionarySuggestions.map((mot) => ({ label: mot, click: () => page.replaceMisspelling(mot) }));
   const estNote = isEditable && formControlType === "none"; // et non un champ de la page
-  const commun = creerMenuTexte({ modifiable: isEditable, selection, estNote, peutCommenter: commandes.includes("commenter"), forme, estVisuel: commandes.includes("mise-en-forme") });
+  const commun = creerMenuTexte({ modifiable: isEditable, selection, estNote, peutCommenter: commandes.includes("commenter"), forme, lien, estVisuel: commandes.includes("mise-en-forme") });
   const lieu = estNote && endroit ? endroit : { commandes: [] };
   afficher(page, [...corrections, ...creerTitre(lieu.titre)], separer([creerElements(lieu.commandes), commun]), { x, y });
 }

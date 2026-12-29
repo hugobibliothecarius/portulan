@@ -182,7 +182,7 @@ contextBridge.exposeInMainWorld("pont", {
   surModification: (action) => ipcRenderer.on("modification", (_, id, resultat) => action(id, resultat)),
   copier: (texte) => ipcRenderer.send("copier", texte),
   offrir: (commandes) => ipcRenderer.send("commandes", commandes),
-  annoncerForme: (forme) => ipcRenderer.sendSync("forme", forme),
+  annoncerForme: (forme, lien) => ipcRenderer.sendSync("forme", { forme, lien }),
   annoncerEndroit: (contenu) => ipcRenderer.sendSync("endroit", contenu),
   afficherMenu: (contenu) => ipcRenderer.invoke("menu", contenu),
   surSource: (action) => ipcRenderer.on("source", (_, active) => action(active)),

@@ -1,13 +1,14 @@
 // Insertion d'un lien vers une note ou une adresse Web, dans Milkdown. La liste est celle de insertion.js. Elle s'ouvre de deux façons :
 // - « [[ », tapé dans le texte, est suivi du mot cherché, et le choix les remplace par un lien;
-// - la commande « Insérer un lien » cherche dans un champ, sous le passage sélectionné. Le texte de la note ne change qu'au choix.
+// - la commande « Insérer un lien » cherche dans un champ, sous le passage sélectionné. Le texte de la note ne change qu'au choix. Dans un lien, elle change sa destination.
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { creer, creerPrecision, SANS_RESULTAT } from "./commun.js";
 import { listerPropositions } from "./insertion.js";
+import { changerLien, ecrireCible, nommerAdresse, trouverLien } from "./lien-vise.js";
 
-// État : { commande, fermee }. commande : { from, to }, passage que « Insérer un lien » transforme. fermee : place où Échap a fermé la liste d'un « [[ ».
+// État : { commande, fermee }. commande : { from, to }, passage que « Insérer un lien » transforme, ou lien à modifier (voir lien-vise.js). fermee : place où Échap a fermé la liste d'un « [[ ».
 const CLE = new PluginKey("insertion-visuelle");
 
 // Retourne l'endroit d'un lien en cours d'écriture, { from, to, cherche }, ou null. Le curseur suit « [[mot cherché ».
@@ -20,10 +21,14 @@ function trouverSaisie({ selection }) {
 }
 
 // Écrit le lien. Un passage sélectionné conserve son texte et sa mise en forme. Sans lui, le titre de la note prend la place du curseur ou de « [[mot cherché ».
-function ecrire(vue, { from, to }, estPassage, { titre, adresse }) {
+function ecrire(vue, saisie, estPassage, { titre, adresse }) {
+  const { from, to } = saisie;
   const { schema, tr } = vue.state;
   const lien = schema.marks.link.create({ href: adresse });
-  if (estPassage) tr.addMark(from, to, lien).setSelection(TextSelection.create(tr.doc, to));
+  if (saisie.adresse !== undefined) {
+    changerLien(tr, saisie, { titre, adresse });
+    tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(to)));
+  } else if (estPassage) tr.addMark(from, to, lien).setSelection(TextSelection.create(tr.doc, to));
   else tr.replaceWith(from, to, schema.text(titre, [lien]));
   tr.removeStoredMark(schema.marks.link); // la suite de la frappe n'est pas dans le lien
   vue.dispatch(tr.setMeta(CLE, {}).scrollIntoView());
@@ -34,21 +39,27 @@ function ecrire(vue, { from, to }, estPassage, { titre, adresse }) {
 function proposerAdresse(saisie) {
   if (!/^(https?:\/\/|www\.)\S+$/i.test(saisie)) return undefined;
   const adresse = /^www\./i.test(saisie) ? `https://${saisie}` : saisie;
-  return [{ creerEntete: () => creer("completion-section", "", "Adresse Web"), notes: [{ nom: saisie, titre: adresse.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), adresse }] }];
+  return [{ creerEntete: () => creer("completion-section", "", "Adresse Web"), notes: [{ nom: saisie, titre: nommerAdresse(adresse), adresse }] }];
 }
 
-// Commande « Insérer un lien ».
+// Commandes « Insérer un lien » et « Modifier le lien », selon l'endroit du curseur.
 export function insererLien(vue) {
+  const lien = trouverLien(vue.state);
+  if (lien) {
+    vue.dispatch(vue.state.tr.setMeta(CLE, { commande: lien }).scrollIntoView());
+    return;
+  }
   const { from, to, $from, $to } = vue.state.selection;
   if (!$from.parent.inlineContent || $from.parent.type.spec.code || !$from.sameParent($to) || vue.state.doc.textBetween(from, to, null, "\ufffc").includes("\ufffc")) return;
   vue.dispatch(vue.state.tr.setMeta(CLE, { commande: { from, to } }).scrollIntoView());
 }
 
 // Suit le passage pendant que d'autres personnes écrivent. S'il est supprimé, la commande est abandonnée.
-function suivre({ from, to }, { mapping }) {
+function suivre(commande, { mapping }) {
+  const { from, to } = commande;
   const debut = mapping.map(from, from === to ? -1 : 1);
   const fin = Math.max(debut, mapping.map(to, -1));
-  return from < to && debut === fin ? {} : { commande: { from: debut, to: fin } };
+  return from < to && debut === fin ? {} : { commande: { ...commande, from: debut, to: fin } };
 }
 
 class Liste {
@@ -67,7 +78,10 @@ class Liste {
     this.vide = creer("p", "", SANS_RESULTAT);
     this.vide.role = "status";
     this.element.append(this.champ, this.liste, this.vide);
-    this.champ.addEventListener("input", () => this.update(vue));
+    this.champ.addEventListener("input", () => {
+      this.estIntacte = false;
+      this.update(vue);
+    });
     this.champ.addEventListener("keydown", (evenement) => {
       if (evenement.isComposing || !this.traiter(evenement.key)) return;
       evenement.preventDefault();
@@ -92,7 +106,11 @@ class Liste {
     if (precedent && vue.state.doc === precedent.doc && vue.state.selection.eq(precedent.selection) && CLE.getState(vue.state) === CLE.getState(precedent)) return;
     const { commande, fermee } = CLE.getState(vue.state);
     const estOuverture = commande && this.champ.hidden;
-    if (estOuverture) this.champ.value = "";
+    if (estOuverture) {
+      this.depart = commande.adresse === undefined ? "" : ecrireCible(commande);
+      this.champ.value = this.depart;
+      this.estIntacte = this.depart !== "";
+    }
     this.champ.hidden = !commande || !vue.editable;
     const saisie = !vue.editable ? null : commande ? { ...commande, cherche: this.champ.value.trim() } : vue.hasFocus() ? trouverSaisie(vue.state) : null;
     const estFermee = saisie && !commande && fermee === saisie.from;
@@ -114,7 +132,10 @@ class Liste {
     })]));
     this.placer();
     if (this.lignes.length > 0) this.montrer(0);
-    if (estOuverture) this.champ.focus({ preventScroll: true });
+    if (estOuverture) {
+      this.champ.focus({ preventScroll: true });
+      this.champ.select();
+    }
   }
 
   // Sous le mot cherché, ou au-dessus si la fenêtre est trop courte.
@@ -154,9 +175,15 @@ class Liste {
 
   traiter(touche) {
     if (this.element.hidden || (this.lignes.length === 0 && touche !== "Escape")) return false;
+    const estIntacte = this.estIntacte && !this.champ.hidden; // la destination actuelle, sans autre choix : le lien ne change pas
+    const parcourir = (pas) => {
+      this.estIntacte = false;
+      this.montrer(this.rang + pas);
+    };
+    const confirmer = () => (estIntacte ? this.fermer() : this.choisir(this.rang));
     const action = {
-      ArrowDown: () => this.montrer(this.rang + 1), ArrowUp: () => this.montrer(this.rang - 1),
-      Enter: () => this.choisir(this.rang), Tab: () => this.choisir(this.rang), Escape: () => this.fermer(),
+      ArrowDown: () => parcourir(estIntacte ? 0 : 1), ArrowUp: () => parcourir(-1),
+      Enter: confirmer, Tab: confirmer, Escape: () => this.fermer(),
     }[touche];
     action?.();
     return Boolean(action);
