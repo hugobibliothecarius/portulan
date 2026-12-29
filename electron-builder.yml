@@ -32,6 +32,14 @@ mac:
   extendInfo: # macOS affiche ce texte la première fois que Portulan commande Things
     NSAppleEventsUsageDescription: Portulan crée et met à jour vos projets dans Things.
 
+# Fenêtre du fichier .dmg. Elle prend la taille du fond, créé à partir de fond-dmg.svg en deux tailles : macOS emploie @2x pour un écran Retina.
+dmg:
+  background: installateur/fond-dmg.png
+  iconSize: 80
+  contents: # position du centre de chaque icône, à la hauteur de la flèche du fond
+    - { x: 130, y: 115 }
+    - { x: 410, y: 115, type: link, path: /Applications }
+
 win:
   icon: installateur/icone-windows.png # sans la marge d'une icône de macOS
   target: { target: nsis, arch: [x64, arm64] }
