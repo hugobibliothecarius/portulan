@@ -1,4 +1,4 @@
-// Importation d'un coffre de Portulan pour Obsidian. Le coffre est seulement lu, et ses notes entrent dans Portulan à la demande de la personne.
+// Importation d'un coffre d'Obsidian. Le coffre est seulement lu, et ses notes entrent dans Portulan à la demande de la personne.
 // Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, pieces, champs } }, choix }, où chemin est celui de la note dans le coffre. projet : absent pour une note personnelle.
 // source : empreinte de la note du coffre à son importation. copie : empreinte du texte importé, qui dit si la personne l'a modifié ensuite. Absente tant que le texte d'une note du serveur n'est pas revenu sur l'appareil.
 // estCommencee : la demande est partie, sans réponse encore. La même demande, reprise avec le même identifiant, ne crée pas une deuxième note.
@@ -8,11 +8,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants, copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
-import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, decrireConversion, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
-import { analyserMetadonnees, choisirChamps, deplacerValeurs, listerAVerifier, prevoirAttribution, restreindre } from "../shared/coffre-champs.js";
+import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerManque, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
+import { analyserMetadonnees, choisirChamps, decrireMetadonnees, deplacerValeurs, listerAcceptables, prevoirAttribution } from "../shared/coffre-champs.js";
 import { adresserDossier } from "../shared/adresses-onedrive.js";
 import { ESPACE, MANDATS, RESSOURCES } from "../shared/espace.js";
-import { completer, nommerAttribution, trouverAttribution } from "../shared/listes-equipe.js";
 import { ajouterManquantes } from "../shared/modification.js";
 import { PROJETS } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
@@ -33,7 +32,8 @@ const [ESSAIS, DELAI] = [80, 250]; // attente du texte d'une note que le serveur
 // aOneDrive() : OneDrive est activé. preparerPieces({ projet, note }) : crée le dossier OneDrive de la note, et retourne { chemin, adresse } ou { erreur }.
 export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre, lireReglages, listerFiches, offreMandats, creerFiche, associer, nommer, lire, actualiser, aOneDrive, preparerPieces, surChangement = () => {}, delai = DELAI }) {
   const chemin = situerRegistre(bases, "obsidian");
-  const registre = lireRegistre();
+  const conservees = lireRegistre();
+  let registre = conservees; // notes, domaines et métadonnées du coffre choisi. Un coffre qui n'est pas celui de Portulan pour Obsidian a les siens : deux coffres ont souvent des notes du même nom.
   let coffre; // dernier coffre lu, jusqu'à la fermeture de l'application
   let enCours = false;
 
@@ -44,7 +44,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       return { notes: {} };
     }
   }
-  const conserver = () => remplacerFichier(chemin, JSON.stringify(registre, null, 2));
+  const conserver = () => remplacerFichier(chemin, JSON.stringify(conservees, null, 2));
 
   // --- Notes déjà importées ---
 
@@ -72,25 +72,23 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // --- Métadonnées ---
 
-  const analyser = () => analyserMetadonnees(coffre.notes, lireReglages(), registre.choix);
+  const analyserChamps = () => analyserMetadonnees(coffre.notes, lireReglages(), registre.choix);
   // Vrai si une métadonnée de la note a un champ depuis son importation, ou un autre champ. Un champ retiré du groupe ne ramène pas la note dans la liste : sa valeur demeure.
   const estAReclasser = ({ champs: avant = {} }, champs) => Object.entries(champs).some(([nom, cle]) => avant[nom] !== cle);
   // Fonction qui donne la correspondance d'une note, d'après les champs actuels du groupe.
   function preparerChamps() {
-    const { proprietes, champs: liste } = analyser();
-    return { liste, choisir: (note) => choisirChamps(note, lireReglages(), proprietes), prevoir: (note, champs) => prevoirAttribution(note, lireReglages(), champs, lireMembre()) };
+    const { proprietes, champs: liste } = analyserChamps();
+    return { liste, proprietes, choisir: (note) => choisirChamps(note, lireReglages(), proprietes), prevoir: (note, champs) => prevoirAttribution(note, lireReglages(), champs, lireMembre()) };
   }
-  // Pour la page : { proprietes, champs, attribution }, où proprietes contient celles que la personne vérifie avant d'importer ces notes. ids : leurs chemins. attribution : { cle, valeur }, champ dont une valeur hors de la liste est remplacée par celle de la personne.
-  function listerMetadonnees(ids) {
-    if (!coffre) return { proprietes: [], champs: [] };
-    const lues = restreindre(analyser(), ids);
-    const listes = completer(lireReglages());
-    const attribution = trouverAttribution(listes);
-    return { proprietes: listerAVerifier(lues), champs: lues.champs, ...(attribution && { attribution: { cle: attribution.cle, valeur: nommerAttribution(lireMembre(), listes) } }) };
+  // Pour la page : [{ nom, choisi, options }], les propriétés du coffre et les champs qui peuvent recevoir chacune, [{ cle, nom }].
+  function listerMetadonnees() {
+    if (!coffre) return [];
+    const { proprietes, champs } = analyserChamps();
+    return proprietes.map((propriete) => ({ nom: propriete.nom, choisi: propriete.choisi, options: listerAcceptables(champs, propriete).map(({ cle, nom }) => ({ cle, nom })) }));
   }
   // « Aucune » n'est conservé que si la personne a retiré un champ proposé : un champ que le groupe ajoute ensuite peut ainsi être proposé.
   function associerMetadonnees(choix) {
-    const { proprietes } = analyser();
+    const { proprietes } = analyserChamps();
     const estProposee = ([nom, cle]) => cle === "" && registre.choix?.[nom] === undefined && proprietes.some((propriete) => propriete.nom === nom && propriete.choisi === "");
     registre.choix = { ...registre.choix, ...Object.fromEntries(Object.entries(choix).filter((entree) => !estProposee(entree))) };
     conserver();
@@ -121,11 +119,23 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // --- Lecture ---
 
+  const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines });
+  // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }.
+  function attribuerDomaine(ids, { domaine, genre }) {
+    if (!coffre || enCours) return;
+    const libres = evaluer().filter(({ note, raison, place }) => ids.includes(note.chemin) && !raison && !place);
+    registre.domaines = { ...registre.domaines, ...Object.fromEntries(libres.map(({ note }) => [note.chemin, { domaine, genre }])) };
+    conserver();
+    Object.assign(coffre, analyser(coffre.lu));
+    surChangement();
+  }
+
   // Lit un coffre. Retourne un message, ou une chaîne vide.
   async function choisir(racine) {
     try {
-      const { notes, fichiers, reels } = await lireCoffre(racine);
-      coffre = { racine, fichiers, reels, ...analyserCoffre({ notes, fichiers, personne: lireNom() }) };
+      const lu = await lireCoffre(racine);
+      registre = lu.estAutre ? ((conservees.coffres ??= {})[racine] ??= { notes: {} }) : conservees;
+      coffre = { racine, lu, fichiers: lu.fichiers, reels: lu.reels, ...analyser(lu) };
     } catch (erreur) {
       console.error("Coffre d'Obsidian non lu :", erreur.message);
       return erreur.code ? REFUS[erreur.code] ?? "Cet emplacement n'a pas pu être lu." : erreur.message;
@@ -135,13 +145,21 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     return "";
   }
 
-  const decrireNote = (champs) => ({ note, portee, raison, place, attribution }) => ({
-    id: note.chemin, titre: note.titre, dossier: note.dossier.slice(0, -1), domaine: raison ? AUCUN : note.domaine, motsCles: note.suivi.motsCles ?? [], portee,
-    ...(raison ? { converti: [], manque: [raison] } : decrireConversion(note, { avecOneDrive: aOneDrive(), ...champs.choisir(note), attribution })), ...(place && { place: { projet: place.projet, id: place.note }, estDejaImportee: portee === A_IMPORTER }),
-  });
+  function decrireNote(metadonnees) {
+    const { choisir: choisirPour, proprietes } = metadonnees;
+    return ({ note, portee, raison, place, attribution }) => {
+      const { champs, absentes } = choisirPour(note);
+      return {
+        id: note.chemin, titre: note.titre, dossier: note.dossier.slice(0, -1), domaine: raison ? AUCUN : note.domaine, type: note.type ?? note.suivi.type, motsCles: note.suivi.motsCles ?? [], portee, estDossier: note.estDossier,
+        metadonnees: raison ? [] : decrireMetadonnees(note, lireReglages(), proprietes, { champs, attribution }),
+        manque: raison ? [raison] : listerManque(note, { avecOneDrive: aOneDrive(), absentes, attribution }),
+        ...(place && { place: { projet: place.projet, id: place.note }, estDejaImportee: portee === A_IMPORTER }),
+      };
+    };
+  }
   function decrireFichier(fichier) {
     const titre = fichier.slice(fichier.lastIndexOf("/") + 1);
-    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, converti: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau d'Obsidian"] };
+    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau d'Obsidian"] };
   }
   // Éléments du coffre pour la page, ou null si aucun coffre n'est choisi.
   // Une pièce jointe d'une note fait partie de cette note. Les autres sont dans la liste.
@@ -151,7 +169,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const jointes = new Set(aOneDrive() ? evaluees.flatMap(({ note, raison }) => (raison ? [] : note.pieces)) : []);
     return [
       ...evaluees.map(decrireNote(preparerChamps())), ...coffre.fichiers.filter((fichier) => !jointes.has(fichier)).map(decrireFichier),
-      { id: DOSSIER_PORTULAN, titre: DOSSIER_PORTULAN, dossier: "", domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, converti: [], manque: ["Réglages et modèles"] },
+      ...(coffre.lu.estAutre ? [] : [{ id: DOSSIER_PORTULAN, titre: DOSSIER_PORTULAN, dossier: "", domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: ["Réglages et modèles"] }]),
     ];
   }
 
@@ -309,5 +327,5 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     return { nombre: importees.length, erreur: refus.length > 1 ? `${refus[0]} ${refus.length - 1} autre${refus.length > 2 ? "s" : ""} avis.` : refus[0] ?? "" };
   }
 
-  return { choisir, lister, importer, listerMetadonnees, associerMetadonnees };
+  return { choisir, lister, importer, attribuerDomaine, listerMetadonnees, associerMetadonnees };
 }

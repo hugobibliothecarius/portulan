@@ -34,10 +34,10 @@ export function creer(balise, classe, texte = "") {
 
 // Bouton d'une commande qui agit sur ce qui existe : une icône, puis un texte. Dans un groupe, tous les boutons ont la même forme (ActionBar de Primer).
 // Le bouton d'un formulaire, d'une confirmation ou d'un avis n'a pas d'icône, sauf « Supprimer », le même partout (voir ouvrirFormulaire). danger : vrai pour une suppression.
-export function creerBoutonAction({ titre, signe, danger = false }) {
+export function creerBoutonAction({ titre, signe, danger = false, aMenu = false }) {
   const bouton = creer("button", danger ? "bouton avec-signe danger" : "bouton avec-signe");
   bouton.type = "button";
-  bouton.append(creerSigne(signe), titre);
+  bouton.append(creerSigne(signe), titre, ...(aMenu ? [creerSigne("triangle")] : []));
   return bouton;
 }
 

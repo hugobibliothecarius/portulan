@@ -86,7 +86,8 @@ contextBridge.exposeInMainWorld("pont", {
   terminerImportation: (id, creation) => ipcRenderer.invoke("terminer-importation", id, creation),
   choisirCopies: (sorte) => ipcRenderer.invoke("choisir-copies", sorte), // sorte : « fichiers » ou « dossier », sans effet sur un Mac
   choisirCoffre: () => ipcRenderer.invoke("choisir-coffre"),
-  lireMetadonneesCoffre: (ids) => ipcRenderer.invoke("metadonnees-coffre", ids),
+  lireMetadonneesCoffre: () => ipcRenderer.invoke("metadonnees-coffre"),
+  attribuerDomaineCoffre: (ids, choix) => ipcRenderer.invoke("attribuer-domaine-coffre", ids, choix),
   associerMetadonnees: (choix) => ipcRenderer.invoke("associer-metadonnees", choix),
   lireCoffre: () => ipcRenderer.invoke("coffre"),
   importerCoffre: (ids) => ipcRenderer.invoke("importer-coffre", ids),

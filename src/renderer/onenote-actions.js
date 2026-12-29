@@ -6,9 +6,10 @@ import { ouvrirChoix } from "./formulaire.js";
 import { ouvrirNouveauMandat } from "./nouveau-mandat.js";
 import { ouvrirNouveauProjet } from "./nouveau-projet.js";
 import { CHOIX, estChoix, estPartage } from "../shared/onenote-pages.js";
-import { nommerFenetre } from "../shared/verbes.js";
+import { MODIFIER, nommerFenetre } from "../shared/verbes.js";
 
 export const DOMAINE = "Domaine";
+export const MODIFIER_DOMAINE = `${MODIFIER} le domaine`; // commande sur les éléments cochés
 export const IMPORTER = "Importer";
 export const RETIRER = "Retirer";
 

@@ -1,33 +1,64 @@
-// Métadonnées d'un projet ou d'un mandat du coffre que Portulan ne connaît pas, et champ du groupe qui reçoit chacune.
+// Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Pour un projet ou un mandat, ce sont les champs du groupe.
 // Une correspondance est { propriété du coffre: clé du champ }. Une clé vide est le choix « Aucun » : la propriété demeure dans la note, sans être affichée.
-import { MANDATS } from "./espace.js";
-import { completer, estSelection, nommerAncien, nommerAttribution, reunirChamps, trouverAttribution, trouverNomme } from "./listes-equipe.js";
+import { listerAssociations } from "./coffre.js";
+import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "./espace.js";
+import { completer, estSelection, listerDisposition, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
 import { PROJETS } from "./noms-dossiers.js";
 import { simplifier } from "./notes.js";
-import { lireNom, RESERVEES } from "./suivi.js";
+import { estDate, LIBELLES, LIBELLES_CONTACT, lireNom, RESERVEES } from "./suivi.js";
 
 // Propriétés d'Obsidian et de l'ancien tableau de suivi, sans valeur à afficher.
-const IGNOREES = [...RESERVEES, "visibilite", "cssclasses", "publish", "metadonnees_partagees", "mois", "source", "dossier", "lien", "maj", "attentes_recues"];
+// L'état, l'échéance et la priorité ont une seule valeur, dont l'application dépend. Des noms courants en français et en anglais les proposent.
+const SYNONYMES = { etat: ["statut", "status", "state"], echeance: ["date limite", "due", "due date", "deadline"], priorite: ["priority"] };
+const IGNOREES = [...RESERVEES.filter((nom) => !SYNONYMES[nom]), "visibilite", "cssclasses", "publish", "metadonnees_partagees", "mois", "source", "dossier", "lien", "maj", "attentes_recues"];
 const COCHE = "Case à cocher";
+// Métadonnées que Portulan donne lui-même à chaque domaine, avec le même nom de propriété.
+const LIENS = { projet: "Projet", mandat: "Mandat" };
+const PROPRES = {
+  [JOURNAL]: { date: "Date", participants: "Participants", categorie: "Catégorie", formateur: "Formateur", organisateur: "Organisateur", projet: LIENS.projet, commentaire: LIBELLES.commentaire },
+  [RESSOURCES]: { creation: "Création", provenance: LIBELLES.provenance, consulte: LIBELLES.consulte, evaluation: LIBELLES.evaluation, commentaire: LIBELLES.commentaire },
+  [IDEES]: { creation: "Création", etat: "État", categorie: "Type", ...LIENS, commentaire: LIBELLES.commentaire },
+  [CONTACTS]: { creation: "Création", ...LIBELLES_CONTACT },
+  [PROJETS]: { objectif: "Objectif" },
+  [MANDATS]: { creation: "Création", projet: LIENS.projet },
+};
+// La date et l'autre personne d'une rencontre en duo ont un autre nom dans Portulan pour Obsidian (voir convertirNote).
+const nommerPropre = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : PROPRES[domaine]?.[nom]);
 const BOOLEENS = { true: true, oui: true, false: false, non: false };
 const lireBooleen = (texte) => BOOLEENS[simplifier(texte)];
 const lireCible = ({ domaine }) => ({ [PROJETS]: "projets", [MANDATS]: "mandats" }[domaine]);
 
 // Champs que le groupe affiche dans une note du coffre. reglages : ceux du groupe (voir listes-equipe.js).
-const listerChamps = (note, reglages) => (lireCible(note) ? reunirChamps(lireCible(note), completer(reglages)) : []);
-// Champs qui peuvent recevoir une propriété : une case à cocher reçoit seulement un oui ou un non.
-export const listerAcceptables = (champs, valeurs) => champs.filter(({ type }) => type !== COCHE || valeurs.every((valeur) => lireBooleen(valeur) !== undefined));
+// L'état et la priorité ont leurs propres listes de valeurs. Le rang d'une priorité est le numéro écrit dans la note.
+function listerChamps(note, reglages) {
+  const cible = lireCible(note);
+  if (!cible) return [];
+  const listes = completer(reglages);
+  const valeurs = { etat: listes[cible].etats, priorite: listes[cible].priorites };
+  return listerDisposition(cible, listes).map((champ) => (champ.membres ? trouverAttribution(listes, cible) : { ...champ, ...(valeurs[champ.cle] && { valeurs: valeurs[champ.cle] }) })).filter(Boolean);
+}
+const estPriorite = ({ cle }) => cle === "priorite";
+const lireRang = ({ valeurs }, texte) => (/^\d+$/.test(texte) ? Number(texte) : valeurs.indexOf(trouverNomme(valeurs, texte)) + 1);
+const estRang = (champ, texte) => lireRang(champ, texte) >= 1 && lireRang(champ, texte) <= champ.valeurs.length;
+// Champs qui peuvent recevoir une propriété, { valeurs, notes } : une case à cocher reçoit seulement un oui ou un non, une date, des dates, et la priorité, des priorités du groupe.
+export const listerAcceptables = (champs, { valeurs, notes }) => champs.filter((champ) => (champ.type !== COCHE || valeurs.every((valeur) => lireBooleen(valeur) !== undefined))
+  && (champ.type !== "Date" || valeurs.every(estDate)) && (!estPriorite(champ) || valeurs.every((valeur) => estRang(champ, valeur)))
+  && (!SYNONYMES[champ.cle] || notes.every((note) => note.valeurs.length === 1)));
 // Valeurs que la liste du champ ne contient pas. Elles sont importées et affichées telles quelles.
-export const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !trouverNomme(champ.valeurs, valeur)) : []);
+export const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !(estPriorite(champ) ? estRang(champ, valeur) : trouverNomme(champ.valeurs, valeur))) : []);
 
+// Vrai si aucune métadonnée du groupe n'est à associer à cette propriété.
+const estIgnoree = (note, nom) => IGNOREES.includes(nom) || nommerPropre(note, nom) !== undefined;
 const reunirValeurs = (notes) => [...new Set(notes.flatMap(({ valeurs }) => valeurs))];
 
 // Champ proposé : même nom, puis début du nom, puis au moins la moitié des valeurs.
-function proposer(propriete, valeurs, champs) {
-  const offerts = listerAcceptables(champs, valeurs);
-  const noms = [propriete.replaceAll("_", " "), nommerAncien(propriete) ?? ""].map(simplifier);
-  return offerts.find(({ nom }) => noms.includes(simplifier(nom))) ?? offerts.find(({ cle }) => propriete.startsWith(`${cle}_`))
+function proposer(lue, champs) {
+  const { nom: propriete, valeurs } = lue;
+  const acceptables = listerAcceptables(champs, lue);
+  const noms = [propriete.replaceAll(/[_-]/g, " "), nommerAncien(propriete) ?? ""].map(simplifier);
+  const offerts = acceptables.filter(({ cle }) => !SYNONYMES[cle]);
+  return acceptables.find(({ nom }) => noms.includes(simplifier(nom))) ?? acceptables.find(({ cle }) => SYNONYMES[cle]?.includes(noms[0])) ?? offerts.find(({ cle }) => propriete.startsWith(`${cle}_`))
     ?? offerts.find((champ) => estSelection(champ) && listerHorsListe(champ, valeurs).length * 2 <= valeurs.length);
 }
 
@@ -40,7 +71,7 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
     if (note.raison || !lireCible(note)) continue;
     for (const champ of listerChamps(note, reglages)) champs.set(champ.cle, champ);
     for (const [nom, textes] of Object.entries(lireProprietes(note.texte))) {
-      if (IGNOREES.includes(nom) || textes.length === 0) continue;
+      if (estIgnoree(note, nom) || textes.length === 0) continue;
       proprietes.set(nom, [...proprietes.get(nom) ?? [], { chemin: note.chemin, titre: note.titre, valeurs: textes.map(lireNom) }]);
     }
   }
@@ -54,30 +85,19 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
   }
   for (const propriete of lues) {
     if (propriete.choisi !== undefined) continue;
-    propriete.choisi = proposer(propriete.nom, propriete.valeurs, [...libres.values()])?.cle ?? "";
+    propriete.choisi = proposer(propriete, [...libres.values()])?.cle ?? "";
     libres.delete(propriete.choisi);
   }
   return { proprietes: lues, champs: [...champs.values()] };
 }
-// Mêmes propriétés, pour certaines notes seulement. Les champs proposés sont ceux du coffre entier : ils ne changent pas d'une importation à l'autre.
-export const restreindre = ({ proprietes, champs }, chemins) => ({ champs, proprietes: proprietes.map((propriete) => {
-  const notes = propriete.notes.filter(({ chemin }) => chemins.includes(chemin));
-  return { ...propriete, notes, valeurs: reunirValeurs(notes) };
-}).filter(({ notes }) => notes.length > 0) });
 // Texte d'une valeur du coffre : un oui ou un non, comme dans une case à cocher.
-export const nommerValeurLue = (valeur) => ({ true: "Oui", false: "Non" }[valeur] ?? valeur);
-// Propriétés à montrer à la personne : celles qui n'ont pas le nom d'un champ, et celles dont une valeur n'est pas dans la liste du champ.
-export const listerAVerifier = ({ proprietes, champs }) => proprietes.filter(({ nom, valeurs }) => {
-  const champ = champs.find(({ cle }) => cle === nom);
-  return !champ || listerHorsListe(champ, valeurs).length > 0;
-});
+const nommerValeurLue = (valeur) => ({ true: "Oui", false: "Non" }[valeur] ?? valeur);
 
 // Correspondance qui s'applique à une note : { champs, absentes }. champs : { propriété: clé }. absentes : propriétés qu'aucun champ de la note n'affiche.
 export function choisirChamps(note, reglages, proprietes) {
   const offerts = listerChamps(note, reglages).map(({ cle }) => cle);
   const [champs, absentes] = [{}, []];
-  if (offerts.length === 0 && !lireCible(note)) return { champs, absentes };
-  const presentes = Object.entries(lireProprietes(note.texte)).filter(([nom, textes]) => textes.length > 0 && !IGNOREES.includes(nom)).map(([nom]) => nom);
+  const presentes = Object.entries(lireProprietes(note.texte)).filter(([nom, textes]) => textes.length > 0 && !estIgnoree(note, nom)).map(([nom]) => nom);
   for (const nom of presentes) {
     if (offerts.includes(nom)) continue;
     const choisi = proprietes.find((propriete) => propriete.nom === nom)?.choisi;
@@ -106,8 +126,35 @@ export function deplacerValeurs(texte, avant, apres, liste) {
     const proprietes = lireProprietes(actuel);
     const textes = proprietes[de] ?? [];
     if (de === vers || textes.length === 0 || proprietes[vers]?.length > 0) return actuel;
-    const { type } = liste.find(({ cle }) => cle === vers) ?? {};
-    const valeur = type === COCHE ? lireBooleen(textes[0]) : textes.length > 1 || type === "Personne" ? textes : textes[0];
+    const champ = liste.find(({ cle }) => cle === vers) ?? {};
+    const { type } = champ;
+    const valeur = SYNONYMES[vers] ? (champ.valeurs && estPriorite(champ) ? lireRang(champ, textes[0]) : textes[0]) : type === COCHE ? lireBooleen(textes[0]) : textes.length > 1 || type === "Personne" ? textes : textes[0];
     return modifierPropriete(modifierPropriete(actuel, vers, valeur), de, null);
   }, texte);
+}
+
+// Lignes affichées sous une note : [{ propriete, valeurs, metadonnee, estReglable, avis }]. propriete : absente si la valeur vient de Portulan ou du dossier. metadonnee : absente si aucune ne reçoit la propriété. estReglable : la personne peut en choisir une autre. avis : ce qui arrive à une valeur, en phrases.
+// proprietes : voir analyserMetadonnees. champs : voir choisirChamps. attribution : voir prevoirAttribution.
+export function decrireMetadonnees(note, reglages, proprietes, { champs = {}, attribution } = {}) {
+  const offerts = listerChamps(note, reglages);
+  const lignes = Object.entries(lireProprietes(note.texte)).filter(([, textes]) => textes.length > 0).flatMap(([propriete, textes]) => {
+    const valeurs = textes.map(lireNom).map(nommerValeurLue);
+    const propre = nommerPropre(note, propriete);
+    if (propre) return [{ propriete, valeurs, metadonnee: propre, avis: [] }];
+    if (IGNOREES.includes(propriete)) return [];
+    const choisi = proprietes.find(({ nom }) => nom === propriete)?.choisi;
+    const champ = offerts.find(({ cle }) => cle === (offerts.some((offert) => offert.cle === propriete) ? propriete : champs[propriete]));
+    const voulu = !champ && offerts.find(({ cle }) => cle === choisi);
+    const estAttribuee = attribution && champ?.nom === attribution.nom && attribution.valeur;
+    return [{
+      propriete, valeurs, metadonnee: champ?.nom, estReglable: offerts.length > 0 && champ?.cle !== propriete,
+      avis: voulu ? [`«\u00a0${voulu.nom}\u00a0» a déjà une valeur.`] : listerHorsListe(champ, textes.map(lireNom)).map((valeur) => (estAttribuee ? `«\u00a0${valeur}\u00a0» devient «\u00a0${attribution.valeur}\u00a0».` : `«\u00a0${valeur}\u00a0» n'est pas dans la liste.`)),
+    }];
+  });
+  return [
+    ...lignes,
+    ...(attribution?.valeur && attribution.perdues.length === 0 ? [{ valeurs: [attribution.valeur], metadonnee: attribution.nom, avis: [] }] : []),
+    ...listerAssociations(note).slice(0, 1).map(({ titre }) => ({ valeurs: [titre], metadonnee: "Association", avis: [] })),
+    ...(note.archive && !lireProprietes(note.texte).archive?.length ? [{ valeurs: ["Oui"], metadonnee: "Archive", avis: [] }] : []),
+  ];
 }

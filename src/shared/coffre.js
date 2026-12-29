@@ -1,11 +1,14 @@
-// Règles d'importation d'un coffre de Portulan pour Obsidian : place de chaque note, métadonnées et liens convertis, et ce qui n'est pas importé.
+// Règles d'importation d'un coffre d'Obsidian : place de chaque note, liens convertis, et ce qui n'est pas importé. Les métadonnées sont dans coffre-champs.js.
+// Un coffre de Portulan pour Obsidian a ses propres types et ses propres dossiers. Pour tout autre coffre, le nom des dossiers donne le domaine proposé.
 // Le coffre est seulement lu. Les mêmes règles donnent l'aperçu et le texte des notes : l'aperçu annonce exactement ce que l'importation écrit.
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
+import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
 import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "./espace.js";
 import { ecrireAdresse, ecrireTitre } from "./lien.js";
 import { lireTextes, modifierListe, modifierPropriete } from "./modification.js";
 import { PROJETS } from "./noms-dossiers.js";
 import { simplifier, verifierNouveauNom } from "./notes.js";
+import { partagerNom } from "./onenote-pages.js";
 import { trouverBlocs } from "./renommage.js";
 import { estDate, lireNom, lireSuivi } from "./suivi.js";
 import { RENCONTRE, TYPES } from "./types.js";
@@ -13,6 +16,7 @@ import { RENCONTRE, TYPES } from "./types.js";
 export const TITRE_COFFRE = "Importation Obsidian";
 export const CHOISIR_COFFRE = "Choisir un coffre";
 export const AUCUN = "Aucun"; // domaine d'un élément qui n'est pas importé
+export const RACINE = "Racine du coffre"; // dossier d'une note qui n'est dans aucun dossier
 export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = ["À importer", "Importées", "Non importées"];
 export const DOMAINES_COFFRE = [JOURNAL, PROJETS, MANDATS, RESSOURCES, IDEES, CONTACTS];
 
@@ -39,6 +43,30 @@ const PLACES = {
 };
 // Sans type connu, le dossier donne le domaine.
 const DOSSIERS = [["0. Journal/", JOURNAL], ["Rencontres/", JOURNAL]];
+
+// Type que reçoit une note quand le nom d'un dossier ou la personne donne son domaine. Une note de Journal conserve le sien.
+const TYPES_DOMAINES = { [PROJETS]: "projet", [MANDATS]: "mandat", [RESSOURCES]: "ressource", [IDEES]: "idée" };
+// Noms de dossiers, en français et en anglais, sans leur numéro. « Areas » est le nom des responsabilités dans la méthode PARA.
+const NOMS_DOSSIERS = [
+  [["journal", "notes quotidiennes", "rencontres", "réunions", "daily", "daily notes", "meetings"], { domaine: JOURNAL }],
+  [["projets", "projects"], { domaine: PROJETS }],
+  [["mandats", "areas"], { domaine: MANDATS }],
+  [["idées", "ideas"], { domaine: IDEES }],
+  [["contacts", "personnes", "clients", "people"], { domaine: CONTACTS, genre: PERSONNE }],
+  [["organisations", "organizations"], { domaine: CONTACTS, genre: ORGANISATION }],
+];
+const NOMS_ARCHIVES = ["archives", "archive"];
+const reduireDossier = (nom) => simplifier(nom.replace(/^[^\p{L}]+/u, ""));
+const devinerDossier = (nom) => NOMS_DOSSIERS.find(([noms]) => noms.some((autre) => simplifier(autre) === reduireDossier(nom)))?.[1];
+// Dossier le plus proche dont le nom donne un domaine : { rang, place }. Un dossier d'archives placé dans un tel dossier ne compte pas.
+function situerDossier(parties, estVoulu = () => true) {
+  let rang = parties.findLastIndex((partie) => devinerDossier(partie) && estVoulu(devinerDossier(partie)));
+  const place = devinerDossier(parties[rang] ?? "");
+  while (place && NOMS_ARCHIVES.includes(reduireDossier(parties[rang + 1] ?? ""))) rang += 1;
+  return { rang, place };
+}
+const aDossiers = ({ domaine }) => [PROJETS, MANDATS].includes(domaine);
+const commenceParDate = (titre) => estDate(titre.slice(0, 10));
 
 const decouper = (chemin) => ({ dossier: chemin.slice(0, chemin.lastIndexOf("/") + 1), fin: chemin.slice(chemin.lastIndexOf("/") + 1) });
 const ENTETE = /^---\n(?:[\s\S]*?\n)??---[ \t]*(?:\n|$)/;
@@ -70,10 +98,39 @@ function indexer(chemins) {
   };
 }
 
-function placer({ chemin, suivi }) {
-  const { type = "" } = suivi;
-  const connue = Object.entries(PLACES).find(([nom]) => simplifier(nom) === simplifier(type))?.[1];
+const trouverPlace = ({ type = "" }) => Object.entries(PLACES).find(([nom]) => simplifier(nom) === simplifier(type))?.[1];
+const placerDans = ({ domaine, genre }, type) => ({ domaine, type: domaine === CONTACTS ? TYPES_CONTACT[genre ?? PERSONNE] : domaine === JOURNAL ? type : TYPES_DOMAINES[domaine], estDeduite: true });
+
+// Place d'après les dossiers : une note datée va dans le Journal, une autre dans le domaine du dossier le plus proche. Une note placée dans le dossier d'un projet ou d'un mandat est une ressource, sauf celle qui a le nom de ce dossier.
+function deviner(chemin) {
+  const { dossier, fin: titre } = decouper(chemin);
+  const parties = dossier.split("/").slice(0, -1);
+  const { rang, place: trouvee = { domaine: RESSOURCES } } = situerDossier(parties);
+  const place = commenceParDate(titre) ? { domaine: JOURNAL } : trouvee;
+  const estContenue = aDossiers(place) && rang < parties.length - 1 && !(rang === parties.length - 2 && parties.at(-1) === titre);
+  return placerDans(estContenue ? { domaine: RESSOURCES } : place);
+}
+// Dossiers de projet et de mandat sans note du même nom. Chacun devient une note, vide, à laquelle les notes du dossier sont associées.
+function listerDossiersSeuls(chemins) {
+  const connus = new Set(chemins);
+  const seuls = new Set();
+  for (const chemin of chemins) {
+    const parties = chemin.split("/").slice(0, -1);
+    const { rang } = situerDossier(parties, aDossiers);
+    if (rang === -1 || rang === parties.length - 1 || devinerDossier(parties[rang + 1])) continue;
+    const dossier = parties.slice(0, rang + 2).join("/");
+    const note = `${dossier}/${parties[rang + 1]}`;
+    if (!connus.has(note) && !connus.has(dossier)) seuls.add(note);
+  }
+  return seuls;
+}
+
+// choix : { domaine, genre } que la personne a donné à la note. estAutre : le coffre n'est pas celui de Portulan pour Obsidian.
+function placer({ chemin, suivi }, choix, estAutre) {
+  const connue = trouverPlace(suivi);
+  if (choix && !(connue?.domaine === choix.domaine && (!choix.genre || choix.genre === lireGenre(suivi)))) return { ...placerDans(choix, connue && null), ...(connue?.estDuo && { estDuo: true }) };
   if (connue) return connue;
+  if (estAutre) return deviner(chemin);
   const domaine = DOSSIERS.find(([dossier]) => chemin.startsWith(dossier))?.[1] ?? RESSOURCES;
   return domaine === RESSOURCES ? { domaine, type: "ressource" } : { domaine };
 }
@@ -89,23 +146,30 @@ function expliquer({ titre, domaine, suivi, corps }, personne) {
 export const estPiece = (chemin) => !/\.base$/i.test(chemin);
 
 // notes : [{ chemin, texte, modification }], où chemin se termine par « .md ». fichiers : chemins des autres fichiers. personne : son nom, qui distingue les notes reçues d'un collègue.
+// domaines : { chemin: { domaine, genre } }, ceux que la personne a choisis. estAutre : le coffre n'est pas celui de Portulan pour Obsidian.
 // Retourne { notes, trouver, trouverPiece }. Une note : { chemin, titre, dossier, domaine, archive, raison, projets, liens, ... }, où raison dit pourquoi elle n'est pas importée. trouver(ecrit, dossier) : note que désigne un lien. trouverPiece : comme trouver, pour une pièce jointe.
-export function analyserCoffre({ notes, fichiers = [], personne = "" }) {
-  const trouverNote = indexer(notes.map(({ chemin }) => chemin.replace(/\.md$/i, "")));
+export function analyserCoffre({ notes: lues, fichiers = [], personne = "", domaines = {}, estAutre = false }) {
+  const retirerExtension = (chemin) => chemin.replace(/\.md$/i, "");
+  const seuls = estAutre ? listerDossiersSeuls(lues.map(({ chemin }) => retirerExtension(chemin))) : new Set();
+  const notes = [...lues, ...[...seuls].map((chemin) => ({ chemin, texte: "", modification: lues.filter((note) => note.chemin.startsWith(decouper(chemin).dossier)).map(({ modification }) => modification).sort().at(-1) }))];
+  const trouverNote = indexer(notes.map(({ chemin }) => retirerExtension(chemin)));
   const trouverFichier = indexer(fichiers.filter(estPiece));
   const analysees = new Map();
   for (const { chemin, texte: brut, modification } of notes) {
     const texte = brut.replaceAll("\r\n", "\n").replace(/^\uFEFF/, "");
-    const { dossier, fin } = decouper(chemin.replace(/\.md$/i, ""));
+    const { dossier, fin } = decouper(retirerExtension(chemin));
     const lu = lireSuivi(texte);
     const lire = (propriete) => (lu.erreur ? "" : lireNom(lireTextes(texte, propriete)[0] ?? ""));
     const [proprietaire, seance, avec] = ["proprietaire", "seance", "avec"].map(lire);
     const suivi = { ...lu, ...(proprietaire && { proprietaire }), ...(estDate(seance) && { seance }), ...(avec && { avec }) };
     const corps = texte.replace(ENTETE, "");
-    const place = placer({ chemin, suivi });
-    const note = { chemin: dossier + fin, titre: fin.normalize("NFC"), dossier, modification, texte, corps, suivi, ...place, archive: chemin.startsWith(`${ARCHIVES}/`) };
+    const cle = dossier + fin;
+    const place = placer({ chemin: estAutre ? cle : chemin, suivi }, domaines[cle], estAutre);
+    const archive = estAutre ? dossier.split("/").some((partie) => NOMS_ARCHIVES.includes(reduireDossier(partie))) : chemin.startsWith(`${ARCHIVES}/`);
+    const note = { chemin: cle, titre: fin.normalize("NFC"), dossier, modification, texte, corps, suivi, ...place, archive, estAutre, estDossier: seuls.has(cle) };
     analysees.set(note.chemin, { ...note, raison: expliquer(note, personne) });
   }
+  if (estAutre) distinguerTitres([...analysees.values()]);
   const pris = new Set(); // deux notes du même domaine ne peuvent pas avoir le même titre
   for (const note of analysees.values()) {
     if (note.raison) continue;
@@ -115,7 +179,26 @@ export function analyserCoffre({ notes, fichiers = [], personne = "" }) {
   }
   const trouver = (ecrit, dossier) => analysees.get(trouverNote(ecrit, dossier));
   for (const note of analysees.values()) Object.assign(note, relever(note, trouver, trouverFichier));
+  if (estAutre) for (const note of analysees.values()) note.rattachees.contenante = trouverContenante(note, analysees);
   return { notes: [...analysees.values()], trouver, trouverPiece: trouverFichier };
+}
+
+// Des notes de dossiers différents ont souvent le même titre, comme « Notes » : chacune reçoit le nom de son dossier, « Notes (Atlas) ».
+function distinguerTitres(notes) {
+  const importees = notes.filter(({ raison }) => !raison);
+  for (const memes of Map.groupBy(importees, ({ domaine, titre }) => `${domaine}/${simplifier(titre)}`).values()) {
+    if (memes.length > 1) for (const note of memes) if (note.dossier) note.titre = `${note.titre} (${note.dossier.split("/").at(-2)})`;
+  }
+}
+// Note du projet ou du mandat dont le dossier contient cette note, à n'importe quelle profondeur. Elle est dans ce dossier, ou à côté.
+function trouverContenante(note, analysees) {
+  const parties = note.dossier.split("/").slice(0, -1);
+  for (; parties.length > 0; parties.pop()) {
+    const dossier = parties.join("/");
+    const contenante = [`${dossier}/${parties.at(-1)}`, dossier].map((chemin) => analysees.get(chemin)).find((autre) => autre && autre !== note && !autre.raison && aDossiers(autre));
+    if (contenante) return contenante;
+  }
+  return undefined;
 }
 
 // Relève les liens d'une note : ceux qui se convertissent, ceux qui ne mènent à aucune note importée, et les pièces jointes.
@@ -200,8 +283,8 @@ function convertirNoms(texte, convertir) {
 
 // Texte d'une note du coffre dans la forme de Portulan, avant la conversion de ses liens. note : voir analyserCoffre.
 // projets : titres des projets qu'un mandat classe. Dans Portulan pour Obsidian, chaque projet nomme son dossier. Ici, le mandat nomme ses projets.
-export function convertirNote({ texte, corps, domaine, archive, type, estDuo, suivi, rattachees }, projets = []) {
-  const debut = texte.slice(0, texte.length - corps.length) + retirerCommandes(corps);
+export function convertirNote({ titre, texte, corps, domaine, archive, type, estDuo, estAutre, estDeduite, suivi, rattachees }, projets = []) {
+  const debut = texte.slice(0, texte.length - corps.length) + (estAutre ? corps : retirerCommandes(corps));
   const nommer = (notes, voulu) => [...new Set(notes.filter((cible) => cible.domaine === voulu).map(({ titre }) => `[[${titre}]]`))];
   const listes = domaine === MANDATS ? [["projet", projets.map((titre) => `[[${titre}]]`)]]
     : domaine === IDEES ? [["projet", nommer(rattachees.lien, PROJETS)], ["mandat", nommer(rattachees.lien, MANDATS)]] : [];
@@ -209,10 +292,18 @@ export function convertirNote({ texte, corps, domaine, archive, type, estDuo, su
     ...(type === undefined ? [] : [["type", type]]),
     ...(archive ? [["archive", true]] : []),
     ...(domaine === JOURNAL && !suivi.date && suivi.seance ? [["date", suivi.seance]] : []), // date d'un évènement
+    ...(estDeduite ? listerDeduites({ titre, texte, domaine, type, suivi }) : []),
   ];
   const nettoye = estDuo && suivi.avec ? modifierListe(debut, "participants", [suivi.avec]) : debut; // l'ancienne propriété nomme parfois la personne qui importe la note
   const complet = valeurs.reduce((actuel, [nom, valeur]) => modifierPropriete(actuel, nom, valeur), nettoye);
   return listes.filter(([, noms]) => noms.length > 0).reduce((actuel, [nom, noms]) => modifierListe(actuel, nom, noms), complet);
+}
+// Ce que le titre d'une note dit de plus : la date d'une note de Journal, le prénom et le nom d'une personne.
+function listerDeduites({ titre, texte, domaine, type, suivi: { date, seance } }) {
+  if (domaine === JOURNAL) return !date && !seance && commenceParDate(titre) && !estDate(titre) ? [["date", titre.slice(0, 10)]] : [];
+  if (domaine !== CONTACTS || type !== TYPES_CONTACT[PERSONNE] || ["prenom", "nom"].some((nom) => lireTextes(texte, nom).length > 0)) return [];
+  const { prenom, nom } = partagerNom(titre);
+  return nom ? [["prenom", prenom], ["nom", nom]] : [];
 }
 export const listerProjetsDe = (mandat, notes) => notes.filter(({ domaine, raison, rattachees }) => domaine === PROJETS && !raison && rattachees.dossier.includes(mandat)).map(({ titre }) => titre);
 
@@ -222,23 +313,25 @@ export const listerAssociations = ({ domaine, rattachees: { projet, dossier, con
 
 // --- Liste de l'aperçu ---
 
-const compter = (nombre, singulier, pluriel) => (nombre === 0 ? [] : [`${nombre} ${nombre > 1 ? pluriel : singulier}`]);
-// Ce que la note a de différent dans Portulan, et ce qui n'y a pas de place. avecOneDrive : les pièces jointes vont dans le dossier de la note. champs et absentes : voir choisirChamps (coffre-champs.js). attribution : voir prevoirAttribution.
-export function decrireConversion(note, { avecOneDrive = false, champs = {}, absentes: sansChamp = [], attribution } = {}) {
-  const { liens, perdus, pieces, absentes, domaine, suivi, archive, estDuo } = note;
-  const jointes = compter(pieces.length, "pièce jointe", "pièces jointes");
-  const [association, ...autres] = listerAssociations(note);
-  return {
-    converti: [...(domaine === MANDATS ? ["Dossier en mandat"] : []), ...(estDuo ? ["Duo en rencontre"] : []), ...(simplifier(suivi.type ?? "") === "à classer" ? ["À classer en ressource"] : []), ...compter(Object.keys(champs).length, "propriété", "propriétés"), ...(attribution ? [`${attribution.nom} : ${attribution.valeur}`] : []), ...compter(liens.length, "lien", "liens"), ...(association ? [`Association à « ${association.titre} »`] : []), ...(archive ? ["Archivage"] : []), ...(avecOneDrive && jointes.length > 0 ? [`${jointes[0]} dans OneDrive`] : [])],
-    manque: [...(attribution?.perdues ?? []).map((valeur) => `${attribution.nom} « ${valeur} », absente de la liste`), ...compter(sansChamp.length, "propriété sans métadonnée", "propriétés sans métadonnée"), ...(avecOneDrive ? [] : jointes), ...compter(absentes.length, "pièce jointe introuvable", "pièces jointes introuvables"), ...compter(perdus.length, "lien sans note importée", "liens sans note importée"), ...compter(autres.length, "autre association", "autres associations")],
-  };
+const compter = (nombre, singulier, pluriel) => (nombre <= 0 ? [] : [`${nombre} ${nombre > 1 ? pluriel : singulier}`]);
+// Ce que la note a de plus dans le coffre, et qui n'est pas dans Portulan. avecOneDrive : les pièces jointes vont dans le dossier de la note. absentes : propriétés qu'aucune métadonnée n'affiche (voir choisirChamps, coffre-champs.js). attribution : voir prevoirAttribution.
+export function listerManque(note, { avecOneDrive = false, absentes: sansChamp = [], attribution } = {}) {
+  const { perdus, pieces, absentes, type, suivi } = note;
+  const estTypeRemplace = type !== undefined && suivi.type && !trouverPlace(suivi) && simplifier(suivi.type) !== simplifier(type ?? "");
+  return [
+    ...(attribution?.perdues ?? []).map((valeur) => `${attribution.nom} «\u00a0${valeur}\u00a0»`), ...[...(estTypeRemplace ? ["type"] : []), ...sansChamp].map((nom) => `Propriété «\u00a0${nom}\u00a0»`),
+    ...(avecOneDrive ? [] : compter(pieces.length, "pièce jointe", "pièces jointes")), ...compter(absentes.length, "pièce jointe introuvable", "pièces jointes introuvables"),
+    ...compter(perdus.length, "lien sans note importée", "liens sans note importée"), ...compter(listerAssociations(note).length - 1, "autre association", "autres associations"),
+  ];
 }
 
 export function retenirCoffre(elements, { portee, filtre }) {
   const recherche = lireRecherche(filtre);
   return elements.filter((element) => element.portee === portee && correspond({ nom: element.titre, motsCles: element.motsCles }, recherche)
-    && retenirProprietes({ domaines: [element.domaine] }, recherche));
+    && retenirProprietes({ domaines: [element.domaine], dossiers: [element.dossier || RACINE] }, recherche));
 }
+// Lignes d'une note qui ont une métadonnée dans Portulan (voir decrireMetadonnees, coffre-champs.js).
+export const compterMetadonnees = ({ metadonnees }) => metadonnees.filter(({ metadonnee }) => metadonnee).length;
 const comparer = (a, b) => simplifier(a).localeCompare(simplifier(b), "fr", { numeric: true });
-const lireColonne = (element, colonne) => [element[colonne]].flat().join(", ");
+const lireColonne = (element, colonne) => (colonne === "metadonnees" ? String(compterMetadonnees(element)) : [element[colonne]].flat().join(", "));
 export const trierCoffre = (elements, { colonne, croissant }) => elements.toSorted((a, b) => (croissant ? 1 : -1) * comparer(lireColonne(a, colonne), lireColonne(b, colonne)) || comparer(a.titre, b.titre));

@@ -78,15 +78,20 @@ Cliquer sur **+** en haut de la fenêtre, puis choisir le type de note. Le racco
 
 Les autres raccourcis sont affichés dans la section « Raccourcis clavier » de vos réglages, où ils peuvent être modifiés.
 
-### Importation d'un coffre de Portulan pour Obsidian
+### Importation d'un coffre d'Obsidian
 
 L'importation crée une note dans Portulan pour chaque note choisie. Le coffre n'est pas modifié.
 
 1. Pour copier les pièces jointes, activer d'abord OneDrive dans la section « Intégrations » de vos réglages.
 2. Dans le menu de votre photo ou de vos initiales, cliquer sur **Importation Obsidian**.
-3. Cliquer sur **Choisir un coffre**, puis sélectionner le dossier du coffre. Les colonnes « Conversion » et « Non importé » indiquent ce qui change et ce qui demeure seulement dans le coffre.
-4. Cocher les notes, puis cliquer sur **Importer**.
-5. Si la fenêtre « Importer » est affichée, choisir la métadonnée de Portulan qui reçoit chaque propriété d'Obsidian, puis cliquer sur **Importer**. La fenêtre est affichée seulement si une propriété ou une valeur des notes cochées diffère de celles du groupe.
+3. Cliquer sur **Choisir un coffre**, puis sélectionner le dossier du coffre.
+4. Vérifier le domaine de chaque note. Il est proposé d'après le nom du dossier, et le menu de la colonne « Domaine » permet de le changer. Pour plusieurs notes, les cocher, puis cliquer sur **Modifier le domaine**.
+5. Vérifier les métadonnées. Un clic sur leur nombre affiche, sous la note, chaque propriété d'Obsidian et la métadonnée de Portulan qui la reçoit. Un autre choix s'applique à toutes les notes du coffre qui ont cette propriété.
+6. Cocher les notes, puis cliquer sur **Importer**.
+
+La colonne « Non importé » nomme ce qui n'est pas affiché dans Portulan.
+
+Un sous-dossier de `Projets` ou de `Mandats` devient un projet ou un mandat. Ses notes deviennent des ressources associées.
 
 Si le groupe emploie le champ « Attribution », un projet ou un mandat sans attribution reçoit la vôtre. Elle est choisie dans la section « Membres » des réglages du groupe.
 

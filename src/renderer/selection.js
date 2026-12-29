@@ -3,7 +3,7 @@
 import { compter, creer, creerBoutonAction, trouver } from "./commun.js";
 
 // noms : singulier et pluriel, par exemple ["note sélectionnée", "notes sélectionnées"]. lister() : éléments affichés, dans l'ordre. Chacun a un identifiant, « id ». contenant : facultatif, l'identifiant de l'élément qui le contient. Cocher un élément coche ce qu'il contient, sans le compter.
-// listerCommandes(choisis, affiches) : [{ titre, signe, danger, inactif, raison, executer }], où raison dit pourquoi la commande est en gris.
+// listerCommandes(choisis, affiches) : [{ titre, signe, aMenu, danger, inactif, raison, executer }], où aMenu ajoute le triangle d'un bouton qui ouvre un menu, et raison dit pourquoi la commande est en gris.
 export function installerSelection({ noms, lister, listerCommandes }) {
   const toutChoisir = trouver("tout-choisir");
   const compte = trouver("selection");

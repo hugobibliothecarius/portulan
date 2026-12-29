@@ -41,13 +41,14 @@ const CHAMPS = [
   { mot: "origine", cle: "origines", partiel: true },
   { mot: "domaine", cle: "domaines" },
   { mot: "section", cle: "sections", partiel: true }, // section de OneNote d'une page à préparer
+  { mot: "dossier", cle: "dossiers", partiel: true }, // dossier d'une note d'Obsidian à importer
   { mot: "associée", cle: "associees" }, // « oui » ou « non »
 ];
 // « état:"En cours","En attente" », « projet:guide », « #mot-clé,#autre », ou un mot. Une virgule veut dire « ou ».
 const VALEUR = '(?:"[^"]*"?|[^\\s",]+)';
-const PARTIE = new RegExp(`(projet|type|[ée]tat|priorit[ée]|responsable|personne|unit[ée]|organisation|origine|domaine|section|association|associ[ée]e):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
+const PARTIE = new RegExp(`(projet|type|[ée]tat|priorit[ée]|responsable|personne|unit[ée]|organisation|origine|domaine|section|dossier|association|associ[ée]e):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
 
-// Lit une recherche. Retourne { projets, types, etats, priorites, responsables, personnes, unites, organisations, associations, origines, associees, motsCles, mots }.
+// Lit une recherche. Retourne { projets, types, etats, priorites, responsables, personnes, unites, organisations, associations, origines, dossiers, associees, motsCles, mots }.
 // Une valeur de propriété : { texte, exact }. exact : valeur entre guillemets.
 // motsCles : une liste de groupes. Un mot-clé de chaque groupe est exigé : « #a,#b #c » donne [["a", "b"], ["c"]].
 export function lireRecherche(texte) {

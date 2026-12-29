@@ -88,9 +88,18 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 #supprimees tr > :first-child { width: 1%; padding-right: 0; }
 #supprimees :is(th, td):nth-child(2) { width: 32%; }
 #supprimees thead th { white-space: nowrap; }
-#coffre tr > :first-child, #pages-onenote tr > :first-child { width: 1%; padding-right: 0; }
-#coffre :is(th, td):nth-child(2), #pages-onenote :is(th, td):nth-child(2) { width: 36%; }
-#coffre thead th, #pages-onenote thead th { white-space: nowrap; }
+#coffre > * > * > :first-child, #pages-onenote tr > :first-child { width: 1%; padding-right: 0; }
+#coffre > * > * > :nth-child(2), #pages-onenote :is(th, td):nth-child(2) { width: 32%; }
+#coffre > thead th, #pages-onenote thead th { white-space: nowrap; }
+/* Métadonnées d'une note : un tableau sous sa rangée, aligné sur le titre. */
+#coffre .rangee-metadonnees > * { border-top: 0; }
+#coffre .metadonnees-note { padding: 0 var(--espace-m) var(--espace-l); }
+#coffre :is(.valeur-reglable, .nombre-metadonnees) { white-space: nowrap; }
+.metadonnees-note table { width: 100%; table-layout: fixed; }
+.metadonnees-note tr > * { padding: var(--espace-xs) var(--espace-l) var(--espace-xs) 0; border: 0; font-weight: normal; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.metadonnees-note thead th { white-space: normal; }
+.metadonnees-note thead th, .metadonnees-note .avis-valeur { color: var(--texte-discret); }
+.metadonnees-note .avis-valeur { display: block; }
 #coffre .a-remplir, #pages-onenote .a-remplir { color: var(--jaune); }
 .page > .titre-informe { margin-bottom: var(--espace-l); }
 #ressources :is(.pictogramme, .extrait) { margin-left: 0; }
@@ -151,7 +160,9 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
   #contacts :is(th, td):nth-child(6), #idees :is(th, td):nth-child(5), #ressources :is(th, td):nth-child(4), #journal :is(th, td):nth-child(3) { display: none; } /* Responsable */
   #ressources :is(th, td):nth-child(2) { display: none; } /* Type : le pictogramme le montre aussi */
   #ressources th:first-child { width: 55%; }
-  #supprimees :is(th, td):nth-child(3), #pages-onenote :is(th, td):is(:nth-child(3), :nth-child(6)), #coffre :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; } /* Origine, Section et Mise à jour, ou Dossier et Conversion */
+  #supprimees :is(th, td):nth-child(3), #pages-onenote :is(th, td):is(:nth-child(3), :nth-child(6)), #coffre > * > * > :nth-child(3) { display: none; } /* Origine, Section et Mise à jour, ou Dossier */
+  #coffre > * > * > * { padding-inline: var(--espace-s); }
+  #coffre :is(.valeur-reglable, .nombre-metadonnees) { white-space: normal; }
 }
 /* Sous la largeur minimale de la fenêtre : seulement quand la page est agrandie. */
 @media (max-width: 399px) {

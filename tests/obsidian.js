@@ -1,4 +1,4 @@
-// Vérifie l'importation d'un coffre de Portulan pour Obsidian : lecture, conversion, deuxième importation et pièces jointes. Le coffre est temporaire et fictif.
+// Vérifie l'importation d'un coffre d'Obsidian : lecture, domaines, métadonnées, conversion, deuxième importation et pièces jointes. Le coffre est temporaire et fictif.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -9,8 +9,10 @@ import { ouvrirActivites } from "../src/main/activites.js";
 import { lireCoffre } from "../src/main/coffre-lecture.js";
 import { ouvrirLocales } from "../src/main/locales.js";
 import { ouvrirObsidian } from "../src/main/obsidian.js";
-import { A_IMPORTER, analyserCoffre, convertirNote, decrireConversion, IMPORTEES, NON_IMPORTEES } from "../src/shared/coffre.js";
-import { ESPACE, MANDATS } from "../src/shared/espace.js";
+import { A_IMPORTER, analyserCoffre, compterMetadonnees, convertirNote, IMPORTEES, listerManque, NON_IMPORTEES, retenirCoffre } from "../src/shared/coffre.js";
+import { decrireMetadonnees } from "../src/shared/coffre-champs.js";
+import { CONTACTS, ESPACE, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../src/shared/espace.js";
+import { PROJETS } from "../src/shared/noms-dossiers.js";
 
 const ADRESSE = "https://exemple-my.sharepoint.com/personal/alice/Documents/Portulan";
 const COFFRE = {
@@ -83,7 +85,7 @@ test("le dossier « Portulan » et les dossiers masqués du coffre ne sont pas l
   assert.ok([...notes.map(({ chemin }) => chemin), ...fichiers].every((chemin) => !/^(Portulan|\.obsidian)\//.test(chemin)));
 });
 
-test("un dossier qui n'est pas un coffre de Portulan est refusé", async (t) => {
+test("un dossier sans note est refusé", async (t) => {
   const { nuage, ouvrir } = preparer(t);
   const obsidian = ouvrir();
   assert.notEqual(await obsidian.choisir(nuage), "");
@@ -94,7 +96,9 @@ test("un duo devient une rencontre avec l'autre personne", () => {
   const chemin = "0. Journal/2026/2026-12/2026-12-10 Louis.md";
   const { notes: [duo] } = analyserCoffre({ notes: [{ chemin, texte: COFFRE[chemin], modification: 0 }], personne: "Alice" });
   assert.equal(duo.raison, "");
-  assert.ok(decrireConversion(duo).converti.includes("Duo en rencontre"));
+  assert.equal(duo.estDuo, true);
+  assert.deepEqual(listerManque(duo), []);
+  assert.deepEqual(decrireMetadonnees(duo, undefined, []).map(({ propriete, metadonnee }) => [propriete, metadonnee]), [["date", "Date"], ["avec", "Participants"], ["participants", "Participants"]]);
   const texte = convertirNote(duo);
   assert.match(texte, /^type: rencontre$/m);
   assert.match(texte, /participants:\n {2}- Louis\n/);
@@ -188,9 +192,11 @@ test("les métadonnées du coffre vont dans les champs du groupe", async (t) => 
   ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN });
   const obsidian = ouvrir();
   await obsidian.choisir(coffre);
-  assert.deepEqual(obsidian.listerMetadonnees(["1. Projets/Atlas"]).proprietes.map(({ nom, choisi }) => [nom, choisi]), [["budget", ""], ["collaborateurs_rcs", "collaborateurs"], ["secteur", "secteur"], ["stats_rcs", "statistiques"], ["volet", "attribution"]]);
+  assert.deepEqual(obsidian.listerMetadonnees().map(({ nom, choisi }) => [nom, choisi]), [["budget", ""], ["collaborateurs_rcs", "collaborateurs"], ["secteur", "secteur"], ["stats_rcs", "statistiques"], ["volet", "attribution"]]);
   const atlas = () => obsidian.lister().find(({ id }) => id === "1. Projets/Atlas");
-  assert.ok(atlas().converti.includes("3 propriétés") && atlas().manque.includes("1 propriété sans métadonnée"));
+  assert.equal(compterMetadonnees(atlas()), 4);
+  assert.ok(atlas().manque.includes("Propriété «\u00a0budget\u00a0»"));
+  assert.deepEqual(atlas().metadonnees.filter(({ avis }) => avis.length > 0).map(({ propriete, avis }) => [propriete, avis]), [["secteur", ["«\u00a0Écoles\u00a0» n'est pas dans la liste."]]]);
   await obsidian.importer(["1. Projets/Atlas"]);
   assert.match(trouver("Atlas"), /attribution: Médiation\n/);
   assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "\[\[Louis\]\]"\n/);
@@ -233,20 +239,16 @@ test("le choix de la personne remplace le champ proposé et demeure", async (t) 
   assert.match(trouver("Atlas"), /collaborateurs:\n {2}- "012"/);
 });
 
-test("la fenêtre porte seulement sur les notes choisies", async (t) => {
+test("« Aucune » sans autre choix ne bloque pas un champ ajouté ensuite", async (t) => {
   const { coffre, reglages, ouvrir } = preparer(t, { groupe: GROUPE, attribution: "Collections" });
-  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN, "1. Projets/Balado.md": "---\ntype: projet\nvolet: Absente\n---\nTexte.\n" });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN });
   const obsidian = ouvrir();
-  assert.deepEqual(obsidian.listerMetadonnees([]).proprietes, []);
+  assert.deepEqual(obsidian.listerMetadonnees(), []);
   await obsidian.choisir(coffre);
-  assert.deepEqual(obsidian.listerMetadonnees([]).proprietes, []);
-  const { proprietes, attribution } = obsidian.listerMetadonnees(["1. Projets/Balado"]);
-  assert.deepEqual(proprietes, [{ nom: "volet", choisi: "attribution", valeurs: ["Absente"], notes: [{ chemin: "1. Projets/Balado", titre: "Balado", valeurs: ["Absente"] }] }]);
-  assert.deepEqual(attribution, { cle: "attribution", valeur: "Collections" });
-  const lireBudget = () => obsidian.listerMetadonnees(["1. Projets/Atlas"]).proprietes.find(({ nom }) => nom === "budget").choisi;
+  const lireBudget = () => obsidian.listerMetadonnees().find(({ nom }) => nom === "budget").choisi;
   obsidian.associerMetadonnees({ budget: "" });
   reglages.groupe = { projets: { champs: [...GROUPE.projets.champs, { cle: "sommes", nom: "Budget", type: "Texte" }] } };
-  assert.equal(lireBudget(), "sommes", "« Aucune » sans autre choix ne bloque pas un champ ajouté ensuite");
+  assert.equal(lireBudget(), "sommes");
   obsidian.associerMetadonnees({ budget: "" });
   assert.equal(lireBudget(), "");
 });
@@ -261,6 +263,103 @@ test("un projet sans attribution attend celle de la personne", async (t) => {
   for (const id of ["1. Projets/Balado", "2. Dossiers/Collections/Collections"]) assert.deepEqual(lire(id).manque, ["Attribution à choisir dans les réglages du groupe"]);
   reglages.attribution = "Collections";
   assert.equal(lire("2. Dossiers/Collections/Collections").portee, A_IMPORTER);
-  assert.ok(lire("1. Projets/Balado").converti.includes("Attribution : Collections"));
-  assert.ok(lire("1. Projets/Balado").manque.includes("Attribution « Absente », absente de la liste"));
+  assert.deepEqual(lire("1. Projets/Balado").metadonnees.find(({ propriete }) => propriete === "volet").avis, ["«\u00a0Absente\u00a0» devient «\u00a0Collections\u00a0»."]);
+  assert.ok(lire("1. Projets/Balado").manque.includes("Attribution «\u00a0Absente\u00a0»"));
+  assert.deepEqual(lire("2. Dossiers/Collections/Collections").metadonnees, [{ valeurs: ["Collections"], metadonnee: "Attribution", avis: [] }]);
+});
+
+// --- Coffre d'une autre structure ---
+
+const AUTRE = {
+  "Projets/Balado.md": "---\nstatus: En cours\ndeadline: 2027-02-01\npriority: Interne\nauteur: Alice\n---\nVoir [[Échéancier]].\n",
+  "Projets/Refonte/Échéancier.md": "Étapes.\n",
+  "Projets/Refonte/Images/Maquettes.md": "Ébauches.\n",
+  "Projets/Archives/Vieux site.md": "Ancien.\n",
+  "Projets/Archives/Notes.md": "Ancien.\n",
+  "02 Areas/Formation/Notes.md": "---\ntype: article\n---\nPlan.\n",
+  "Lectures/Notes.md": "Lu.\n",
+  "Daily Notes/2026-12-04.md": "Appel.\n",
+  "Lectures/2026-12-05 Comité.md": "Ordre du jour.\n",
+  "Clients/Louis Tremblay.md": "Fiche.\n",
+  "Idées/Exposition.md": "Piste.\n",
+  "Citation.md": "Phrase.\n",
+};
+const lireDomaines = (obsidian) => Object.fromEntries(obsidian.lister().map(({ id, domaine }) => [id, domaine]));
+function preparerAutre(t, reglages) {
+  const essai = preparer(t, reglages);
+  const autre = join(dirname(essai.coffre), "autre");
+  ecrireCoffre(autre, AUTRE);
+  return { ...essai, autre };
+}
+
+test("le nom des dossiers donne le domaine des notes d'un autre coffre", async (t) => {
+  const { autre, ouvrir } = preparerAutre(t);
+  const obsidian = ouvrir();
+  assert.equal(await obsidian.choisir(autre), "");
+  assert.deepEqual(lireDomaines(obsidian), {
+    "Projets/Balado": PROJETS, "Projets/Refonte/Refonte": PROJETS, "Projets/Refonte/Échéancier": RESSOURCES, "Projets/Refonte/Images/Maquettes": RESSOURCES,
+    "Projets/Archives/Vieux site": PROJETS, "Projets/Archives/Notes": PROJETS, "02 Areas/Formation/Formation": MANDATS, "02 Areas/Formation/Notes": RESSOURCES, "Lectures/Notes": RESSOURCES,
+    "Daily Notes/2026-12-04": JOURNAL, "Lectures/2026-12-05 Comité": JOURNAL, "Clients/Louis Tremblay": CONTACTS, "Idées/Exposition": IDEES, "Citation": RESSOURCES,
+  });
+  const lire = (id) => obsidian.lister().find((element) => element.id === id);
+  assert.equal(lire("Projets/Refonte/Refonte").estDossier, true);
+  for (const id of ["Projets/Refonte/Échéancier", "Projets/Refonte/Images/Maquettes"]) assert.deepEqual(lire(id).metadonnees, [{ valeurs: ["Refonte"], metadonnee: "Association", avis: [] }]);
+  assert.deepEqual(["02 Areas/Formation/Notes", "Lectures/Notes"].map((id) => lire(id).titre), ["Notes (Formation)", "Notes (Lectures)"]);
+  assert.deepEqual(lire("02 Areas/Formation/Notes").manque, ["Propriété «\u00a0type\u00a0»"]);
+  assert.deepEqual(retenirCoffre(obsidian.lister(), { portee: A_IMPORTER, filtre: 'dossier:"Lectures"' }).map(({ id }) => id).sort(), ["Lectures/2026-12-05 Comité", "Lectures/Notes"]);
+});
+
+test("un autre coffre est importé sans être modifié, et ses propriétés deviennent des métadonnées", async (t) => {
+  const { autre, ouvrir, trouver, fiches } = preparerAutre(t);
+  const avant = relever(autre);
+  const obsidian = ouvrir();
+  assert.deepEqual(await toutImporter(obsidian, autre), { nombre: 14, erreur: "" });
+  assert.deepEqual([...fiches.values()].map(({ nom }) => nom).sort(), ["Balado", "Formation", "Notes", "Refonte", "Vieux site"]);
+  assert.match(trouver("Balado"), /etat: En cours\n/);
+  assert.match(trouver("Balado"), /echeance: "?2027-02-01"?\n/);
+  assert.match(trouver("Balado"), /priorite: 2\n/, "le rang de la priorité est écrit");
+  assert.match(trouver("Balado"), /auteur: Alice\n/, "une propriété sans métadonnée demeure");
+  assert.match(trouver("Balado"), /type: projet\n[\s\S]*\[Échéancier\]\(/);
+  assert.match(trouver("Vieux site"), /archive: true/);
+  assert.match(trouver("2026-12-05 Comité"), /date: "?2026-12-05"?\n/);
+  assert.match(trouver("Louis Tremblay"), /type: contact\nprenom: Louis\nnom: Tremblay\n/);
+  assert.match(trouver("Exposition"), /type: idée/);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
+  assert.deepEqual(relever(autre), avant);
+});
+
+test("la personne change le domaine d'une note avant son importation, et son choix demeure", async (t) => {
+  const { autre, ouvrir, trouver } = preparerAutre(t);
+  const obsidian = ouvrir();
+  await obsidian.choisir(autre);
+  obsidian.attribuerDomaine(["Citation", "Lectures/Notes"], { domaine: CONTACTS, genre: "Organisation" });
+  obsidian.attribuerDomaine(["Lectures/Notes"], { domaine: JOURNAL });
+  const suivante = ouvrir();
+  await suivante.choisir(autre);
+  assert.deepEqual(["Citation", "Lectures/Notes", "02 Areas/Formation/Notes"].map((id) => lireDomaines(suivante)[id]), [CONTACTS, JOURNAL, RESSOURCES]);
+  await suivante.importer(["Citation"]);
+  assert.match(trouver("Citation"), /type: organisation/);
+  suivante.attribuerDomaine(["Citation"], { domaine: IDEES });
+  assert.equal(lireDomaines(suivante).Citation, CONTACTS, "une note importée conserve son domaine");
+});
+
+test("deux coffres peuvent avoir une note du même nom", async (t) => {
+  const { autre, ouvrir, trouver } = preparerAutre(t);
+  const deuxieme = join(dirname(autre), "deuxieme");
+  ecrireCoffre(deuxieme, { "Citation.md": "Texte d'un autre coffre.\n", "Seconde.md": "Deux.\n" });
+  const obsidian = ouvrir();
+  await toutImporter(obsidian, autre);
+  await obsidian.choisir(deuxieme);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), ["Seconde"]);
+  assert.deepEqual(obsidian.lister().find(({ id }) => id === "Citation").manque, ["Titre déjà dans Portulan"]);
+  assert.match(trouver("Citation"), /Phrase\./);
+});
+
+test("une propriété n'est proposée que pour une métadonnée qui accepte ses valeurs", async (t) => {
+  const { autre, ouvrir } = preparerAutre(t);
+  ecrireCoffre(autre, { "Projets/Balado.md": "---\nstatus: [En cours, Terminé]\ndeadline: bientôt\npriority: haute\n---\nTexte.\n" });
+  const obsidian = ouvrir();
+  await obsidian.choisir(autre);
+  assert.deepEqual(obsidian.listerMetadonnees().map(({ nom, choisi, options }) => [nom, choisi, options.some(({ cle }) => cle === { deadline: "echeance", priority: "priorite", status: "etat" }[nom])]), [["deadline", "", false], ["priority", "", false], ["status", "", false]]);
+  assert.deepEqual(obsidian.lister().find(({ id }) => id === "Projets/Balado").manque, ["Propriété «\u00a0status\u00a0»", "Propriété «\u00a0deadline\u00a0»", "Propriété «\u00a0priority\u00a0»"]);
 });
