@@ -33,7 +33,8 @@ export const adresserListe = (filtre, { page = PROJETS, ...options } = {}) => `$
 export async function ouvrirNote(chemin, place) {
   const note = await window.pont.trouverNote(chemin);
   if (note.erreur !== undefined) return note.erreur;
-  if (place) window.pont.ouvrirAilleurs(place, note.projet, note.estProjet ? undefined : note.id);
-  else window.location.href = note.estProjet ? adresserProjet(note.projet) : adresserNote(note);
+  const adresse = note.estProjet ? adresserProjet(note.projet) : adresserNote(note);
+  if (place) window.pont.ouvrirPage(place, adresse, place === "onglet"); // l'onglet s'ouvre à l'arrière-plan, comme dans un navigateur
+  else window.location.href = adresse;
   return "";
 }

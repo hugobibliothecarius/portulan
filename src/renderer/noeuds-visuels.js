@@ -1,5 +1,6 @@
 // Éléments que Portulan dessine à la place de Milkdown, dans une note et dans l'une de ses versions.
 import { nommerLien } from "./liens-notes.js";
+import { lirePlace } from "./ouverture.js";
 import { lireLienNomme } from "../shared/lien.js";
 
 // Élément qui mène à une adresse. Il n'a pas de « href » : la page ouvre le lien, jamais le navigateur.
@@ -31,14 +32,32 @@ export const NOEUDS = {
   },
 };
 
-// Un clic ouvre un lien. Dans le paragraphe en cours de modification, il place le curseur, et Cmd+clic ou Ctrl+clic ouvre le lien.
-export function ouvrirLien(vue, evenement, ouvrir) {
-  const lien = evenement.target.closest?.(".lien-texte");
-  if (!lien || evenement.button !== 0) return false;
-  const { $head } = vue.state.selection;
-  const estActif = vue.editable && vue.hasFocus() && $head.depth > 0 && vue.nodeDOM($head.before())?.contains(lien);
-  if (estActif && !evenement.metaKey && !evenement.ctrlKey) return false;
-  evenement.preventDefault();
-  ouvrir(lien.dataset.adresse);
-  return true;
+// Un clic sur un lien l'ouvre, que la note soit modifiable ou non, comme partout dans l'application (voir lirePlace, ouverture.js). Un glissement sélectionne le texte et n'ouvre rien.
+// ouvrir(adresse, place) : ouvre un lien. Retourne les événements à donner à l'éditeur.
+const TREMBLEMENT = 4; // en pixels : la souris bouge un peu pendant un clic
+export function suivreLiens(ouvrir) {
+  let presse; // { adresse, x, y } : le lien peut être dessiné de nouveau avant la fin du clic
+  function terminer(_, evenement) {
+    const depart = presse;
+    presse = undefined;
+    if (!depart || Math.hypot(evenement.clientX - depart.x, evenement.clientY - depart.y) > TREMBLEMENT) return false;
+    evenement.preventDefault();
+    ouvrir(depart.adresse, lirePlace(evenement));
+    return true;
+  }
+  return {
+    mousedown(_, evenement) {
+      const lien = evenement.button < 2 && evenement.target.closest?.(".lien-texte");
+      presse = lien ? { adresse: lien.dataset.adresse, x: evenement.clientX, y: evenement.clientY } : undefined;
+      if (!lien || evenement.button === 0) return false;
+      evenement.preventDefault(); // le bouton du milieu ferait défiler la page sous Windows
+      return true;
+    },
+    mouseup(_, evenement) {
+      if (presse && evenement.button === 1) evenement.preventDefault(); // le bouton du milieu collerait un texte sous Linux
+      return false;
+    },
+    click: terminer,
+    auxclick: (vue, evenement) => evenement.button === 1 && terminer(vue, evenement),
+  };
 }

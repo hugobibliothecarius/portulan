@@ -8,7 +8,7 @@ import { encadres } from "./encadres.js";
 import { insertionVisuelle, insererLien } from "./insertion-visuelle.js";
 import { creerLien, RECU } from "./lien-texte.js";
 import { reglerMilkdown } from "./milkdown.js";
-import { MARQUES, NOEUDS, ouvrirLien } from "./noeuds-visuels.js";
+import { MARQUES, NOEUDS, suivreLiens } from "./noeuds-visuels.js";
 import { creerPanneau } from "./panneau-recherche.js";
 import { creerSurfaceVisuelle, passagesVisuels } from "./passages-visuels.js";
 import { creerPlaces } from "./places.js";
@@ -62,7 +62,7 @@ const trouverVue = () => [...vues].find((vue) => vue.hasFocus());
 
 // parent : élément qui reçoit l'éditeur. partage : document Yjs de la note. sections : celles que la page affiche dans sa colonne (voir partagerNote, note.js).
 // annulation : celle du texte partagé (voir annulation.js).
-// lireNotes : notes à proposer pour un lien (voir insertion.js). ouvrir(adresse) : ouvre un lien. modifiable : droit de la personne au départ.
+// lireNotes : notes à proposer pour un lien (voir insertion.js). ouvrir(adresse, place) : ouvre un lien (voir suivreLiens, noeuds-visuels.js). modifiable : droit de la personne au départ.
 // bulle : { ouvrir, preparer }, pour un passage commenté (voir creerBulle, passages.js).
 // commentaire : { estOffert(), ouvrir() }, pour l'icône « Commenter » (voir barre-texte.js).
 // Retourne { reglerDroit, commencer, surface }. surface : voir surface.js. La barre de mise en forme est affichée dans une note modifiable, sauf si la personne la masque (voir barre-affichee.js).
@@ -84,6 +84,7 @@ export async function creerVisuel({ parent, partage, sections, lireNotes, ouvrir
   const reglerBarre = () => { barre.element.hidden = !modifiable || !estBarreAffichee(); };
   reglerBarre();
   parent.append(barre.element);
+  const liens = suivreLiens(ouvrir);
   // Le curseur reste sous la barre, dont la place est réglée par entete-fixe.js.
   const marge = { get top() { return mesurerHaut() + barre.element.offsetHeight + 5; }, right: 5, bottom: 5, left: 5 };
   const editeur = await reglerMilkdown()
@@ -106,6 +107,7 @@ export async function creerVisuel({ parent, partage, sections, lireNotes, ouvrir
           return true;
         },
         handleDOMEvents: {
+          ...liens,
           // Annulation demandée par le système, sans touche.
           beforeinput(_, evenement) {
             const action = { historyUndo: "undo", historyRedo: "redo" }[evenement.inputType];
@@ -114,7 +116,7 @@ export async function creerVisuel({ parent, partage, sections, lireNotes, ouvrir
             annuler(action);
             return true;
           },
-          mousedown: (vue, evenement) => cocher(vue, evenement) || ouvrirLien(vue, evenement, ouvrir),
+          mousedown: (vue, evenement) => cocher(vue, evenement) || liens.mousedown(vue, evenement),
         },
         dispatchTransaction(tr) {
           const permise = limiter(this.state, tr);

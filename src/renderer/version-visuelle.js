@@ -7,7 +7,7 @@ import { $prose } from "@milkdown/kit/utils";
 import { encadres } from "./encadres.js";
 import { comparer } from "./lien-texte.js";
 import { reglerMilkdown } from "./milkdown.js";
-import { MARQUES, NOEUDS, ouvrirLien } from "./noeuds-visuels.js";
+import { MARQUES, NOEUDS, suivreLiens } from "./noeuds-visuels.js";
 
 // Vrai si la lettre qui précède la position fait partie d'un mot. Un élément sans texte, comme un renvoi, n'en fait pas partie.
 function suitLettre($position) {
@@ -97,7 +97,7 @@ const ecarts = (ancien) => $prose((ctx) => {
   });
 });
 
-// parent : élément qui reçoit le texte. ancien et nouveau : textes Markdown sans entête. ouvrir(adresse) : ouvre un lien. Retourne une promesse de { destroy }.
+// parent : élément qui reçoit le texte. ancien et nouveau : textes Markdown sans entête. ouvrir(adresse, place) : ouvre un lien (voir suivreLiens, noeuds-visuels.js). Retourne une promesse de { destroy }.
 export async function afficherVersion(parent, ancien, nouveau, ouvrir) {
   const cadre = document.createElement("div");
   cadre.className = "visuel";
@@ -111,7 +111,7 @@ export async function afficherVersion(parent, ancien, nouveau, ouvrir) {
         attributes: { "aria-label": "Texte de la version", role: "document" },
         nodeViews: NOEUDS,
         markViews: MARQUES,
-        handleDOMEvents: { mousedown: (vue, evenement) => ouvrirLien(vue, evenement, ouvrir) },
+        handleDOMEvents: suivreLiens(ouvrir),
       });
     })
     .use(encadres)

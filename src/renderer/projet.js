@@ -55,7 +55,7 @@ import { ouvrirNouveauProjet } from "./nouveau-projet.js";
 import { ouvrirNouvelleIdee } from "./nouvelle-idee.js";
 import { DOMAINE, expliquerImportation, importer, ouvrirDomaines } from "./onenote-actions.js";
 import { decrirePage, estPartage, SANS_DOMAINE, TITRE_IMPORTATION } from "../shared/onenote-pages.js";
-import { creerOuvertures, rendreOuvrable } from "./ouverture.js";
+import { creerOuvertures, lirePlace, rendreOuvrable } from "./ouverture.js";
 import { creerPictogramme, creerPictogrammeDocument, creerSigne } from "./pictogrammes.js";
 import { creerPresence } from "./presence.js";
 import { ouvrirRecherche } from "./barre-recherche.js";
@@ -157,6 +157,7 @@ async function ouvrirLien(adresse, dossier = "", place) {
 
 // Dans le texte d'une note, l'adresse d'une autre note part du même dossier.
 const lireDossierTexte = () => (idNote ? nomNote.slice(0, nomNote.lastIndexOf("/") + 1) : "");
+const ouvrirLienTexte = (adresse, place) => ouvrirLien(adresse, lireDossierTexte(), place);
 
 // Projet de la dernière liste. Pour celui de la page, le droit est celui de l'instant.
 function lireProjet(autre) {
@@ -206,10 +207,12 @@ function creerLien(titre, adresse, dossier) {
   lien.href = "#"; // l'adresse réelle ne passe que par ouvrirLien, qui la vérifie
   lien.dataset.adresse = adresse;
   if (/^[a-z][a-z\d+.-]*:/i.test(adresse)) lien.dataset.infobulle = adresse; // l'adresse d'une note répète son nom
-  lien.addEventListener("click", (evenement) => {
+  const suivreClic = (evenement) => {
     evenement.preventDefault();
-    ouvrirLien(adresse, dossier, evenement.metaKey || evenement.ctrlKey ? "onglet" : undefined);
-  });
+    ouvrirLien(adresse, dossier, lirePlace(evenement));
+  };
+  lien.addEventListener("click", suivreClic);
+  lien.addEventListener("auxclick", (evenement) => evenement.button === 1 && suivreClic(evenement));
   return lien;
 }
 
@@ -1133,7 +1136,7 @@ function afficherVersion(horsLigne) {
     lue: versionLue,
     actuel,
     mode: modeVersion,
-    afficher: (parent, ancien, nouveau) => afficherTexteVersion(parent, ancien, nouveau, (adresse) => ouvrirLien(adresse, lireDossierTexte())),
+    afficher: (parent, ancien, nouveau) => afficherTexteVersion(parent, ancien, nouveau, ouvrirLienTexte),
     horsLigne,
     surMode(mode) {
       modeVersion = mode;
@@ -1580,7 +1583,7 @@ function relierNoteProjet() {
         if (docChanged || state.readOnly !== startState.readOnly) afficherNote(state.field(partage));
       }),
     ],
-    visuel: idNote ? undefined : { sections: estMandatEquipe(projet) ? listerTitres(SORTE_MANDATS) : undefined, lireNotes, surBascule: offrirCommandes, bulle: commentaires.bulle, commentaire: { estOffert: commentaires.estOfferte, ouvrir: () => commentaires.commenter() }, ouvrir: ouvrirLien },
+    visuel: idNote ? undefined : { sections: estMandatEquipe(projet) ? listerTitres(SORTE_MANDATS) : undefined, lireNotes, surBascule: offrirCommandes, bulle: commentaires.bulle, commentaire: { estOffert: commentaires.estOfferte, ouvrir: () => commentaires.commenter() }, ouvrir: ouvrirLienTexte },
     surOuverture(editeur, visuelle) {
       suivre(editeur);
       relierEdition(editeur, signalerCommande, (texte) => inscrireNotes(texte, projet.notes, projet.nom));
@@ -1636,7 +1639,7 @@ function relierNoteAffichee() {
       TEXTE,
       EditorView.updateListener.of(({ state, docChanged }) => docChanged && lireNoteAffichee(state)),
     ],
-    visuel: { sections: estAutonome() ? listerTitres(lireSorteNote()) : [], lireNotes, surBascule: offrirCommandes, bulle: commentaires.bulle, commentaire: { estOffert: commentaires.estOfferte, ouvrir: () => commentaires.commenter() }, ouvrir: (adresse) => ouvrirLien(adresse, lireDossierTexte()) },
+    visuel: { sections: estAutonome() ? listerTitres(lireSorteNote()) : [], lireNotes, surBascule: offrirCommandes, bulle: commentaires.bulle, commentaire: { estOffert: commentaires.estOfferte, ouvrir: () => commentaires.commenter() }, ouvrir: ouvrirLienTexte },
     surNom: afficherNom,
     surOuverture(editeur, visuelle) {
       suivre(editeur);
