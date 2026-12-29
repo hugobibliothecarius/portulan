@@ -85,7 +85,7 @@ L'importation crée une note dans Portulan pour chaque note choisie. Le coffre n
 1. Pour copier les pièces jointes, activer d'abord OneDrive dans la section « Intégrations » de vos réglages.
 2. Dans le menu de votre photo ou de vos initiales, cliquer sur **Importation Obsidian**.
 3. Cliquer sur **Choisir un coffre**, puis sélectionner le dossier du coffre.
-4. Vérifier le domaine de chaque note. Il est proposé d'après le nom du dossier, et le menu de la colonne « Domaine » permet de le changer. Pour plusieurs notes, les cocher, puis cliquer sur **Modifier le domaine**.
+4. Vérifier le domaine de chaque note. Il est proposé d'après le nom du dossier, et le menu de la colonne « Domaine » permet de le changer. Pour plusieurs notes, les cocher, puis cliquer sur **Appliquer le domaine**.
 5. Vérifier les métadonnées. Un clic sur leur nombre affiche, sous la note, chaque propriété d'Obsidian et la métadonnée de Portulan qui la reçoit. Un autre choix s'applique à toutes les notes du coffre qui ont cette propriété.
 6. Cocher les notes, puis cliquer sur **Importer**.
 

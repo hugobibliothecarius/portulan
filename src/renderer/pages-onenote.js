@@ -9,7 +9,7 @@ import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ESPACE, offreMandats } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { informerTitres } from "./information.js";
-import { DOMAINE, expliquerImportation, importer, IMPORTER, MODIFIER_DOMAINE, ouvrirDomaines, RETIRER } from "./onenote-actions.js";
+import { APPLIQUER_DOMAINE, DOMAINE, expliquerImportation, importer, IMPORTER, ouvrirDomaines, RETIRER } from "./onenote-actions.js";
 import { A_REMPLIR, CHOISIR_FICHIERS, decrirePage, DOMAINES, PRETE, retenirPages, SANS_DOMAINE, trierPages } from "../shared/onenote-pages.js";
 import { creerOuvertures } from "./ouverture.js";
 import { installerOutils } from "./outils.js";
@@ -109,15 +109,12 @@ function creerRangee(page) {
 const selection = installerSelection({
   noms: ["page sélectionnée", "pages sélectionnées"],
   lister: listerAffichees,
-  listerCommandes(choisies) {
-    const inactif = choisies.length === 0;
-    return [
-      { titre: MODIFIER_DOMAINE, signe: "domaine", aMenu: true, inactif, executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
-      { titre: "Mots-clés", signe: "mot-cle", inactif, executer: (bouton) => void ouvrirMotsClesPages(bouton, choisies) },
-      { titre: IMPORTER, signe: "importation", inactif, raison: expliquer(choisies), executer: (bouton) => importerPages(bouton, choisies) },
-      { titre: RETIRER, signe: "retrait", inactif, executer: () => retirer(choisies) },
-    ];
-  },
+  listerCommandes: (choisies) => [
+    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
+    { titre: "Mots-clés", signe: "mot-cle", executer: (bouton) => void ouvrirMotsClesPages(bouton, choisies) },
+    { titre: RETIRER, signe: "retrait", executer: () => retirer(choisies) },
+    { titre: IMPORTER, signe: "importation", finale: true, raison: expliquer(choisies), executer: (bouton) => importerPages(bouton, choisies) },
+  ],
 });
 
 const actualiserOutils = installerOutils({

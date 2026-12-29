@@ -118,8 +118,8 @@ const selection = installerSelection({
     // Le serveur restaure une note de projet : elle demeure cochée hors ligne, et l'avis du haut dit pourquoi.
     const restaurables = choisies.filter(({ projet }) => !estHorsLigne(projet));
     return [
-      { titre: RESTAURER, signe: "restauration", inactif: choisies.length === 0, raison: choisies.length > 0 && restaurables.length === 0 ? expliquerCoupure(choisies, "restauré") : "", executer: () => restaurerNotes(restaurables) },
-      { titre: SUPPRIMER, signe: "suppression", danger: true, inactif: choisies.length === 0, raison: expliquerRefus(choisies, estHorsLigne), executer: (bouton) => ouvrirEffacement(bouton, choisies) },
+      { titre: RESTAURER, signe: "restauration", raison: restaurables.length === 0 ? expliquerCoupure(choisies, "restauré") : "", executer: () => restaurerNotes(restaurables) },
+      { titre: SUPPRIMER, signe: "suppression", danger: true, raison: expliquerRefus(choisies, estHorsLigne), executer: (bouton) => ouvrirEffacement(bouton, choisies) },
     ];
   },
 });

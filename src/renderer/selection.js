@@ -1,10 +1,11 @@
 // Cases à cocher d'une liste et commandes au haut de son cadre : la même forme dans toutes les pages qui en ont.
-// La case du haut coche toutes les lignes affichées. Le nombre de lignes cochées remplace les totaux.
+// La case du haut coche toutes les lignes affichées. Le nombre de lignes cochées remplace les totaux, et les commandes le suivent. Sans ligne cochée, il n'y a aucune commande, sauf celle qui agit alors sur toutes les lignes affichées.
 import { compter, creer, creerBoutonAction, trouver } from "./commun.js";
 
 // noms : singulier et pluriel, par exemple ["note sélectionnée", "notes sélectionnées"]. lister() : éléments affichés, dans l'ordre. Chacun a un identifiant, « id ». contenant : facultatif, l'identifiant de l'élément qui le contient. Cocher un élément coche ce qu'il contient, sans le compter.
-// listerCommandes(choisis, affiches) : [{ titre, signe, aMenu, danger, inactif, raison, executer }], où aMenu ajoute le triangle d'un bouton qui ouvre un menu, et raison dit pourquoi la commande est en gris.
-export function installerSelection({ noms, lister, listerCommandes }) {
+// listerCommandes(choisis, affiches) : [{ titre, signe, aMenu, danger, finale, inactif, raison, executer }], où aMenu ajoute le triangle d'un bouton qui ouvre un menu, finale place à droite la commande qui termine le travail (la dernière de la liste) et raison dit pourquoi la commande est en gris.
+// sansSelection : vrai si la liste a des commandes quand rien n'est coché. Sinon, listerCommandes reçoit toujours au moins un élément choisi.
+export function installerSelection({ noms, lister, listerCommandes, sansSelection = false }) {
   const toutChoisir = trouver("tout-choisir");
   const compte = trouver("selection");
   const zone = trouver("commandes-liste");
@@ -46,8 +47,11 @@ export function installerSelection({ noms, lister, listerCommandes }) {
     toutChoisir.indeterminate = choisis.length > 0 && !toutChoisir.checked;
     compte.textContent = choisis.length > 0 ? compter(choisis.length, ...noms) : "";
     trouver("totaux").hidden = choisis.length > 0;
-    zone.replaceChildren(...(affiches.length === 0 ? [] : listerCommandes(choisis, affiches)).map(({ executer, inactif, raison, ...forme }) => {
+    const commandes = choisis.length > 0 || (sansSelection && affiches.length > 0) ? listerCommandes(choisis, affiches) : [];
+    const rang = [...zone.children].indexOf(document.activeElement); // les boutons sont refaits : le focus du clavier demeure sur la même commande
+    zone.replaceChildren(...commandes.map(({ executer, inactif, raison, finale, ...forme }) => {
       const bouton = creerBoutonAction(forme);
+      bouton.classList.toggle("finale", Boolean(finale));
       bouton.disabled = enCours || Boolean(inactif);
       if (raison && !bouton.disabled) {
         bouton.ariaDisabled = "true"; // il reste accessible au clavier
@@ -55,6 +59,7 @@ export function installerSelection({ noms, lister, listerCommandes }) {
       } else bouton.addEventListener("click", () => lancer(executer, bouton));
       return bouton;
     }));
+    zone.children[rang]?.focus();
   }
 
   // Les lignes peuvent quitter la liste avec leur bouton : le focus passe à la case du haut, ou au champ de recherche d'une liste vide.

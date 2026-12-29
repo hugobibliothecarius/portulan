@@ -132,8 +132,9 @@ const actualiserOutils = installerOutils({
 const selection = installerSelection({
   noms: ["notification sélectionnée", "notifications sélectionnées"],
   lister: () => retenir(choix.filtre),
+  sansSelection: true,
   listerCommandes(choisies, affichees) {
-    const offertes = [...(choix.portee === "lues" ? [] : ["lire"]), ...(choix.portee === "lues" || choisies.some(ACTIONS["non-lue"].concerne) ? ["non-lue"] : [])];
+    const offertes = [...(choix.portee === "lues" ? [] : ["lire"]), ...(choisies.some(ACTIONS["non-lue"].concerne) ? ["non-lue"] : [])];
     return offertes.map((action) => {
       const { titre, signe, concerne } = ACTIONS[action];
       const cibles = (choisies.length > 0 || action !== "lire" ? choisies : affichees).filter(concerne);

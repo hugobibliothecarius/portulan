@@ -9,7 +9,7 @@ import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { informerTitres } from "./information.js";
 import { CHOIX, estChoix } from "../shared/onenote-pages.js";
 import { ouvrirChoix } from "./formulaire.js";
-import { DOMAINE, IMPORTER, MODIFIER_DOMAINE, ouvrirDomaines } from "./onenote-actions.js";
+import { APPLIQUER_DOMAINE, DOMAINE, IMPORTER, ouvrirDomaines } from "./onenote-actions.js";
 import { rendreDeroulant } from "./deroulement.js";
 import { installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -123,8 +123,8 @@ const selection = installerSelection({
   noms: ["note sélectionnée", "notes sélectionnées"],
   lister: () => (choix.portee === A_IMPORTER ? listerAffiches() : []),
   listerCommandes: (choisies) => [
-    { titre: MODIFIER_DOMAINE, signe: "domaine", aMenu: true, inactif: !choisies.some(estReglable), executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
-    { titre: IMPORTER, signe: "importation", inactif: choisies.length === 0, executer: () => importer(choisies) },
+    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, inactif: !choisies.some(estReglable), executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
+    { titre: IMPORTER, signe: "importation", finale: true, executer: () => importer(choisies) },
   ],
 });
 

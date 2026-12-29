@@ -110,7 +110,10 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 #tout-choisir, :is(#notifications, #supprimees, #coffre, #pages-onenote) input { margin: 0; vertical-align: middle; accent-color: var(--texte); }
 #tout-choisir { margin-right: var(--espace-l); }
 #selection:not(:empty) { font-weight: var(--gras); }
-#commandes-liste { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espace-s); margin-left: auto; }
+#entete-liste:has(#commandes-liste) { gap: var(--espace-s) 0; min-height: var(--hauteur-bouton); } /* la liste ne bouge pas quand les commandes apparaissent */
+#commandes-liste { display: flex; flex: 1; flex-wrap: wrap; gap: var(--espace-s); margin-left: var(--espace-l); }
+#commandes-liste:empty { display: none; }
+#commandes-liste .finale { margin-left: auto; }
 #notifications td:first-child { position: relative; width: 1%; }
 #notifications .nouveau { position: absolute; top: calc(50% - 3px); right: -2px; margin: 0; }
 #notifications td:nth-child(3), #notifications td:nth-child(5) { width: 1%; white-space: nowrap; }
@@ -154,6 +157,7 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
   table:not(#mandats, #contacts, #idees, #ressources, #journal, #supprimees, #coffre, #pages-onenote, #notifications, .droits) :is(th, td):is(:nth-child(4), :nth-child(6)) { display: none; } /* Priorité et Responsable */
 }
 @media (max-width: 543px) {
+  #commandes-liste { flex-basis: 100%; margin-left: 0; } /* sous le nombre */
   table:not(#mandats, #journal, #notifications) :is(th, td):nth-child(7) { display: none; } /* Participants */
   #mandats :is(th, td):nth-child(6) { display: none; } /* Participants */
   #mandats :is(th, td):nth-child(4), #idees :is(th, td):nth-child(6), #ressources :is(th, td):nth-child(5) { display: none; } /* Mise à jour */
