@@ -68,6 +68,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   let registre = conservees; // notes, domaines et métadonnées du coffre choisi. Un coffre qui n'est pas celui de Portulan pour Obsidian a les siens : deux coffres ont souvent des notes du même nom.
   let coffre; // dernier coffre lu, jusqu'à la fermeture de l'application
   let enCours = false;
+  let estInterruptible = false; // une fermeture de l'application laisserait une importation à terminer
 
   function lireRegistre() {
     try {
@@ -185,7 +186,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     // La progression est au-dessus de la liste : la page affiche la liste avant la fin.
     const noterFait = (part) => {
       if (!estReprise) surChangement();
-      estReprise = true;
+      estReprise = estInterruptible = true;
       suivi.noter(part);
     };
     try {
@@ -196,7 +197,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
         await terminerLiens(undefined, (part) => noterFait((1 + part) / 2));
       } else await relier();
     } finally {
-      enCours = false;
+      enCours = estInterruptible = false;
       suivi.terminer();
     }
     surChangement();
@@ -394,7 +395,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   // Importe des notes du coffre. ids : leurs chemins. Une seule importation à la fois. Retourne { nombre, erreur }.
   async function importer(ids) {
     if (!coffre || enCours) return { nombre: 0, erreur: enCours ? EN_COURS : "" };
-    enCours = true;
+    enCours = estInterruptible = true;
     const refus = [];
     const importees = [];
     const pause = creerPauses();
@@ -428,7 +429,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       const attendues = await terminerLiens(intactes, (part) => noterFait((1 + part) / 2));
       if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le coffre pour terminer.");
     } finally {
-      enCours = false;
+      enCours = estInterruptible = false;
       terminer();
     }
     activites.noter(ACTIVITE, "importees", importees);
@@ -436,5 +437,5 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     return { nombre: importees.length, erreur: refus.length > 1 ? `${refus[0]} ${refus.length - 1} autre${refus.length > 2 ? "s" : ""} avis.` : refus[0] ?? "" };
   }
 
-  return { choisir, lister, importer, attribuerDomaine, listerMetadonnees, associerMetadonnees };
+  return { choisir, lister, importer, attribuerDomaine, listerMetadonnees, associerMetadonnees, estEnCours: () => estInterruptible };
 }

@@ -37,6 +37,7 @@ import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
 import { CONTACTS, decrireEspace, ESPACE, estArchivable, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
 import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
+import { creerRetenue } from "./fermeture.js";
 import { relierFichier } from "./fichier.js";
 import { decrireDossiers, situerJournaux, situerRegistre, situerServeur, situerVersion } from "../server/fichiers-internes.js";
 import { ouvrirFichiers } from "./fichiers.js";
@@ -399,6 +400,7 @@ const decrireReglages = (personne) => ({
   nom: PROFILS.length > 1 ? personne.nom : "",
   personne,
   ouvrirAutre: (place) => creerFenetre(personne, place),
+  retenir: (fenetre) => estDerniere(fenetre) && retenirFermeture(),
   // Sur macOS, l'orthographe est vérifiée par le système. Ailleurs, Electron téléchargerait un dictionnaire.
   preferences: { preload: PONT, spellcheck: process.platform === "darwin" },
   preparer: (page) => preparerPage(personne, page),
@@ -2400,7 +2402,18 @@ function suivrePersonne(personne) {
   ];
 }
 
-function quitter() {
+// La fermeture de la dernière fenêtre ferme aussi l'application. Une autre fenêtre laisse l'importation se poursuivre.
+const estDerniere = (fenetre) => BrowserWindow.getAllWindows().every((autre) => autre === fenetre);
+async function demanderFermeture() {
+  const { response } = await dialog.showMessageBox(...[BrowserWindow.getFocusedWindow()].filter(Boolean), {
+    type: "warning", title: "Portulan", message: "Une importation est en cours.", detail: "Si vous fermez Portulan, choisissez de nouveau le coffre pour la terminer.",
+    buttons: ["Poursuivre", "Fermer"], defaultId: 0, cancelId: 0, noLink: true,
+  });
+  return response === 1;
+}
+const retenirFermeture = creerRetenue({ estEnCours: () => PERSONNES.some(({ obsidian }) => obsidian.estEnCours()), demander: demanderFermeture, quitter: () => app.quit() });
+function quitter(evenement) {
+  if (retenirFermeture()) return void evenement.preventDefault();
   if (!quitte) PERSONNES.forEach(noterOnglets);
   quitte = true;
 }

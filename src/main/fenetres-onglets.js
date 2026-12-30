@@ -112,8 +112,9 @@ const fermerPage = (vue) => vue.webContents.close({ waitForBeforeUnload: true })
 // nom : celui de la personne, si l'application en réunit plusieurs. preferences : celles de chaque page.
 // preparer(page) : relie une nouvelle page à l'application. surAffichage(page) : la page que la personne emploie a changé.
 // personne : ses onglets passent seulement d'une de ses fenêtres à l'autre. ouvrirAutre(position) : crée pour elle une fenêtre vide.
+// retenir(fenetre) : retourne vrai si la fenêtre ne doit pas se fermer maintenant.
 // surChangement() : les onglets, leur page ou le cadre de la fenêtre ont pu changer. Elle reçoit vrai avant la fermeture de la fenêtre.
-export function creerFenetre({ nom, personne, position, preferences, preparer, ouvrirAutre, surAffichage, surChangement }) {
+export function creerFenetre({ nom, personne, position, preferences, preparer, ouvrirAutre, retenir, surAffichage, surChangement }) {
   const fenetre = new BrowserWindow({
     ...position, minWidth: mesures.largeurMinimale, minHeight: mesures.hauteurMinimale, title: nom || TITRE_ATTENTE, backgroundColor: lireCouleurs().color,
     titleBarStyle: "hidden", titleBarOverlay: { height: mesures.hauteur, ...(!mac && lireCouleurs()) },
@@ -121,7 +122,7 @@ export function creerFenetre({ nom, personne, position, preferences, preparer, o
     webPreferences: lirePreferencesBarre(), // une session distincte : agrandir une note n'agrandit pas la barre
   });
   const { id } = fenetre.webContents;
-  const etat = { fenetre, nom, personne, ouvrirAutre, vues: new Map(), titres: new Map(), differes: new Map(), disposition: creerDisposition(), preferences, preparer, surAffichage, surChangement };
+  const etat = { fenetre, nom, personne, ouvrirAutre, retenir, vues: new Map(), titres: new Map(), differes: new Map(), disposition: creerDisposition(), preferences, preparer, surAffichage, surChangement };
   fenetres.set(id, etat);
   fenetre.on("page-title-updated", (evenement) => evenement.preventDefault()); // le titre est celui de l'onglet affiché
   fenetre.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -142,6 +143,7 @@ export function creerFenetre({ nom, personne, position, preferences, preparer, o
   // La fenêtre se ferme après ses pages.
   fenetre.on("close", (evenement) => {
     if (etat.vues.size === 0) return;
+    if (!etat.fermeture && etat.retenir(fenetre)) return void evenement.preventDefault();
     evenement.preventDefault();
     if (!etat.fermeture) etat.surChangement(true);
     etat.fermeture = true;
@@ -244,8 +246,7 @@ export function decrireFenetre(fenetre, lireAdresse) {
 }
 
 export function fermerOnglet(page) {
-  const vue = trouver(BrowserWindow.fromWebContents(page))?.vues.get(page.id);
-  if (vue) fermerPage(vue);
+  fermer(page.id);
 }
 // pas : 1 pour l'onglet suivant, -1 pour le précédent.
 export function changerOnglet(fenetre, pas) {
@@ -430,7 +431,11 @@ export function listerPlaces(id) {
   ];
 }
 export const lireTitre = (id) => etats.get(id).titres.get(id) ?? NOUVEL_ONGLET;
-export const fermer = (id) => etats.has(id) && fermerPage(etats.get(id).vues.get(id));
+// Ferme un onglet. Le dernier ferme aussi sa fenêtre.
+export function fermer(id) {
+  const etat = etats.get(id);
+  if (etat && !(etat.vues.size === 1 && etat.retenir(etat.fenetre))) fermerPage(etat.vues.get(id));
+}
 
 // Demandes de la barre. surNouveau(fenetre) : « + » d'une moitié. surMenu(fenetre, position) : menu de l'application, que Windows ne montre pas sans barre de titre. surMenuOnglet(page de la barre, id, position) : clic droit sur un onglet. surMenuFilet(page de la barre, position) : clic droit sur le filet.
 export function suivreBarres({ surNouveau, surMenu, surMenuOnglet, surMenuFilet }) {
@@ -439,7 +444,7 @@ export function suivreBarres({ surNouveau, surMenu, surMenuOnglet, surMenuFilet 
     if (etat) action(etat, ...details);
   });
   relier("barre-afficher", (etat, id) => { changer(etat, afficher(etat.disposition, id)); lirePage(etat.fenetre)?.focus(); });
-  relier("barre-fermer", ({ vues }, id) => vues.has(id) && fermerPage(vues.get(id)));
+  relier("barre-fermer", ({ vues }, id) => vues.has(id) && fermer(id));
   relier("barre-nouveau", (etat, rang) => {
     if (etat.disposition.moities[rang]) etat.disposition = { ...etat.disposition, active: rang };
     surNouveau(etat.fenetre);
