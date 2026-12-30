@@ -7,7 +7,7 @@ import { A_JOUR, DISPONIBLE, ECHEC, EN_COURS, PRETE } from "../shared/nouvelle-v
 
 const TITRE = "À propos";
 const AUTEUR = { nom: "Hugo Bernier", adresse: "https://hugobernier.info" };
-const SLOGAN = "Le port d'attache de vos notes, vos projets et votre équipage";
+const SLOGAN = "Le port d'attache de vos notes, vos projets et votre équipe";
 const DROITS = "© 2026 ";
 
 // Logo et slogan. Le logo suit le thème, comme celui de la barre du haut.
