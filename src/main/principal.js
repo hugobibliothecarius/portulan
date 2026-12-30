@@ -82,6 +82,7 @@ import { ouvrirSynchronisation } from "./synchronisation.js";
 import { ouvrirRaccourcis } from "./raccourcis-choisis.js";
 import { estAccessible, estParticipant } from "../shared/tableau.js";
 import { ouvrirTheme } from "./theme.js";
+import { suivreEntetes } from "./suivre-entetes.js";
 import { decrireProjets, ouvrirThings } from "./things.js";
 import { ouvrirGitHub } from "./github.js";
 import { decrireTitre, nommerTitreComplet, nommerType, NOTE as NOTE_SIMPLE, TYPES } from "../shared/types.js";
@@ -215,6 +216,7 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   const noms = ouvrirNoms(dossiers, bases, serveur);
   const complete = { ...personne, cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } };
   complete.fichiers = ouvrirFichiers((chemin, surModification) => relierNoteFichier(complete, chemin, surModification));
+  complete.entetes = suivreEntetes(() => actualiserProjets(complete));
   const lireAcces = () => complete.liste.lireConservee().equipe?.visibilite;
   complete.locales = ouvrirLocales({ dossiers, bases, jeter: (chemin) => shell.trashItem(chemin), lireVisibilite: lireAcces });
   complete.visibles = ouvrirVisibles({ bases, serveur, locales: complete.locales, lireAcces, envoyer: (demande) => envoyerVisible(serveur, jeton, demande) });
@@ -597,6 +599,7 @@ function oublierPersonne(personne) {
   ongletsConserves.noter(personne.cle, []);
   personne.estAffichee = false;
   personne.minuteries.forEach(clearInterval);
+  personne.entetes.arreter();
   PERSONNES.splice(PERSONNES.indexOf(personne), 1);
   if (PERSONNES.some(({ serveur }) => serveur === personne.serveur)) return;
   personne.veille.arreter();
@@ -2313,7 +2316,9 @@ function trouverFichiers({ sender }, id) {
 ipcMain.handle("ouvrir", (evenement, id, modifiable, etat) => trouverFichiers(evenement, id).ouvrir(id, evenement.sender.id, modifiable, etat));
 ipcMain.on("ecrire", (evenement, id, contenu, etat) => {
   const { personne } = contextes.get(evenement.sender.id);
-  trouverFichiers(evenement, id)?.ecrire(id, evenement.sender.id, contenu, etat);
+  const fichiers = trouverFichiers(evenement, id);
+  fichiers?.ecrire(id, evenement.sender.id, contenu, etat);
+  if (fichiers) personne.entetes.noter(id, contenu);
   if (personne.locales.lireNom(id)) suivreVisibles(personne);
 });
 // La page qui met son texte de côté se rouvre elle-même. Les autres pages de la note se rouvrent aussi.
