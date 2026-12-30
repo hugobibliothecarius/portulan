@@ -17,7 +17,7 @@ Une faille de sécurité est signalée en privé, selon la [« Politique de sé
 
 ## Développement
 
-Les étapes 1 et 2 de la section [« Installation »](README.md#installation) préparent le code. Les commandes suivantes sont ensuite disponibles :
+Les étapes 1 et 2 de la section [« Application »](docs/installation.md#application) préparent le code. Les commandes suivantes sont ensuite disponibles :
 
 | Commande | Effet |
 | --- | --- |

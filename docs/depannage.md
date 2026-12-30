@@ -1,20 +1,24 @@
 # Dépannage
 
-Portulan affiche un message en haut de la page quand une action est nécessaire.
+Portulan affiche un message en haut de la page quand vous devez agir.
 
 ## Connexion
 
 ### « Hors ligne : modifications sauvegardées sur cet appareil. »
 
-La connexion au serveur est interrompue. Si le groupe emploie Tailscale, vérifier que Tailscale est ouvert et connecté sur l'appareil. La synchronisation reprend automatiquement au retour de la connexion.
+Votre appareil n'est plus connecté au serveur. Vous pouvez continuer à travailler : la synchronisation reprend quand la connexion revient.
+
+1. Vérifiez votre connexion à Internet.
+2. Si le groupe utilise Tailscale, vérifiez que Tailscale est ouvert et connecté sur votre appareil.
+3. Si vous gérez le serveur, suivez la section [« Le serveur ne répond pas »](#le-serveur-ne-répond-pas). Sinon, communiquez avec le propriétaire du groupe.
 
 ### « Le serveur du groupe est inaccessible depuis le… »
 
-Le serveur ne répond plus depuis plus de 7 jours. Vérifier la connexion de l'appareil à Tailscale, si le groupe l'emploie, puis communiquer avec le propriétaire du groupe. Les modifications sont conservées sur l'appareil.
+Le serveur ne répond plus depuis plus de 7 jours. Vérifiez la connexion de votre appareil à Tailscale, si le groupe l'utilise, puis communiquez avec le propriétaire du groupe. Portulan conserve vos modifications sur l'appareil.
 
 ### « Le serveur est sur cet appareil, sans adresse publique. »
 
-Les autres membres n'ont pas accès au groupe. Dans les réglages du groupe, section « Serveur », inscrire l'adresse publique.
+Les autres membres n'ont plus accès au groupe. Cliquez sur **Ajouter** dans le message, puis inscrivez l'[adresse du serveur](serveur.md#adresse-du-serveur).
 
 ### « Le serveur du groupe est déplacé. »
 
@@ -24,65 +28,78 @@ Le propriétaire doit inscrire la nouvelle adresse publique dans les réglages d
 
 ### L'invitation est expirée
 
-Une invitation est valide pendant 7 jours. Le propriétaire ou un administrateur la renouvelle dans les réglages du groupe, section « Membres », avec la commande **Renouveler l'invitation**.
+Une invitation est valide pendant 7 jours. Demandez au propriétaire ou à un administrateur de la renouveler. Dans les réglages du groupe, section « Membres », cette personne clique sur **Renouveler l'invitation**, puis vous transmet le nouveau lien.
 
 ### Le lien d'un appareil est expiré
 
-Le lien est valide pendant 15 minutes. En créer un autre dans la section « Appareils » de vos réglages.
+Le lien est valide pendant 15 minutes. Créez-en un autre dans la section « Appareils » de vos réglages.
 
 ### « Vous n'êtes plus membre du groupe. »
 
-Le propriétaire ou un administrateur a retiré votre accès. Une nouvelle invitation est nécessaire pour revenir dans le groupe.
+Le propriétaire ou un administrateur a retiré votre accès. Pour revenir dans le groupe, demandez-lui une nouvelle invitation.
 
 ### « Cet appareil n'est plus lié à votre profil. »
 
-L'appareil a été retiré, ou le groupe a été récupéré sur un autre appareil. Ajouter de nouveau l'appareil à partir d'un appareil lié à votre profil.
+Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un appareil lié à votre profil.
+
+### « Le groupe est supprimé. »
+
+Le propriétaire a supprimé le groupe. Cliquez sur **Retirer de cet appareil** pour fermer le groupe dans Portulan.
 
 ## Notes
 
 ### « Votre texte qui n'a pas été envoyé est conservé dans… »
 
-La note a été supprimée ou fusionnée, ou votre accès a été retiré, avant l'envoi de vos modifications. Le texte est dans le fichier `.md` nommé dans le message.
+La note a été supprimée ou fusionnée, ou votre accès a été retiré, avant l'envoi de vos modifications. Votre texte est dans le fichier `.md` nommé dans le message.
 
 ### Une note est affichée en mode source
 
-La mise en forme de la note n'a pas pu être lue. Le texte est complet et peut être modifié.
+Portulan n'a pas pu lire la mise en forme de la note. Le texte est complet et vous pouvez le modifier.
 
 ## Sauvegarde
 
-### L'emplacement choisi est introuvable
+### « Sauvegarde automatique : l'emplacement choisi est introuvable. »
 
-Le disque ou le service infonuagique qui contient le dossier n'est pas accessible. Brancher le disque ou démarrer le service, ou choisir un autre dossier.
+Portulan n'a pas accès au disque ou au service infonuagique qui contient le dossier. Branchez le disque, démarrez le service ou choisissez un autre dossier dans la section « Sauvegarde » de vos réglages.
 
 ### La clé de récupération est perdue
 
-Dans les réglages du groupe, section « Sauvegarde », cliquer sur **Remplacer**. Les prochaines sauvegardes sont chiffrées avec la nouvelle clé. Les précédentes s'ouvrent seulement avec l'ancienne.
+Dans les réglages du groupe, section « Sauvegarde », cliquez sur **Remplacer**. Portulan chiffre les prochaines sauvegardes avec la nouvelle clé. Les précédentes s'ouvrent seulement avec l'ancienne.
 
-Si le propriétaire a aussi perdu ses appareils, l'accès est rétabli à partir du [serveur dédié](serveur.md#accès-du-propriétaire).
+Si vous avez aussi perdu vos appareils, rétablissez votre accès à partir du [serveur dédié](serveur.md#accès-du-propriétaire).
 
-## Serveur dédié
+## Serveur
+
+### « Serveur à mettre à jour »
+
+La version du serveur est antérieure à celle de l'application. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur.
 
 ### Le serveur ne répond pas
 
-1. Vérifier que Tailscale est connecté sur le serveur :
+Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'appareil qui sert de serveur. Suivez ensuite ces étapes sur cet ordinateur :
+
+1. Vérifiez que l'ordinateur est allumé. Sur un Mac, ouvrez une session : l'application Tailscale en a besoin.
+2. Vérifiez que Tailscale est connecté :
 
    ```bash
    tailscale status
    ```
 
-2. Vérifier que l'adresse mène au port du serveur :
+   Si Tailscale demande une connexion, la clé de l'appareil est peut-être expirée. Connectez-vous de nouveau, puis [désactivez son expiration](serveur.md#expiration-de-la-clé).
+3. Vérifiez que l'adresse mène au port du serveur :
 
    ```bash
    tailscale serve status
    ```
 
-   Si aucune adresse n'est affichée, la relier de nouveau, selon la section [« Adresse du serveur »](serveur.md#adresse-du-serveur).
-3. Consulter le journal du serveur, dont l'emplacement est dans la section [« Emplacements »](serveur.md#emplacements).
+   Si aucune adresse n'est affichée, reliez-la de nouveau, selon la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
+4. Redémarrez l'ordinateur. Le service d'un serveur dédié démarre avec lui.
+5. Pour un serveur dédié, consultez le journal, dont l'emplacement est dans la section [« Emplacements »](serveur.md#emplacements).
 
 ## Autre problème
 
-Les erreurs de l'application sont écrites sur l'appareil, dans un fichier par jour. Les 14 derniers fichiers sont conservés. Un fichier peut contenir le titre d'une note.
+Portulan écrit ses erreurs sur votre appareil, dans un fichier par jour, et conserve les 14 derniers fichiers. Un fichier peut contenir le titre d'une note.
 
-Pour les consulter, ouvrir le menu **Aide**, puis cliquer sur **Ouvrir le dossier des erreurs**.
+Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des erreurs**.
 
-Un bogue est signalé selon la page [« Contribution »](../CONTRIBUTING.md).
+Pour signaler un bogue, consultez [« Contribution »](../CONTRIBUTING.md).

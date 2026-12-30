@@ -1,61 +1,62 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/images/banniere-sombre.svg">
-  <img alt="Portulan : le port d'attache de vos notes, vos projets et votre équipage" src=".github/images/banniere.svg">
+  <img alt="Portulan : le port d'attache de vos notes, vos projets et votre équipage" src=".github/images/banniere.svg">
 </picture>
 
 ![Licence : MIT](https://img.shields.io/badge/licence-MIT-c8372d)
 ![Systèmes : macOS et Windows](https://img.shields.io/badge/syst%C3%A8mes-macOS%20%7C%20Windows-5e5e5e)
 
-Portulan est une application libre de notes en Markdown. Elle réunit les notes et les projets d'un groupe, dont les membres modifient une même note en même temps.
+Portulan est une application libre qui réunit les notes et les projets d'un groupe, dont les membres peuvent modifier une même note en même temps. Elle s'adresse aux personnes et aux équipes qui veulent conserver leurs notes sur leurs appareils et leur propre serveur.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/images/capture-sombre.png">
-  <img alt="Page « Projets » de Portulan : liste de quatre projets avec leur état, leur échéance, leur priorité et leurs participants" src=".github/images/capture.png">
+  <img alt="Page « Projets » de Portulan : liste de quatre projets avec leur état, leur échéance, leur priorité et leurs participants" src=".github/images/capture.png">
 </picture>
 
-## Fonctionnalités
+## Prérequis
 
-- Rédaction à plusieurs : les modifications, les commentaires et les mentions sont transmis en temps réel.
-- Suivi des projets : chaque projet a un état, une échéance, une priorité et des participants.
-- Classement en six domaines : Journal, Projets, Mandats, Ressources, Idées et Contacts.
-- Fichiers ouverts : chaque note est un fichier `.md`, conservé sur l'appareil et lisible dans un autre éditeur.
-- Travail hors ligne : les modifications sont synchronisées au retour de la connexion.
-- Contrôle des accès : les droits sont réglés par domaine, par projet et par note.
-- Serveur autonome : les données d'un groupe sont sur son propre serveur.
+- Un appareil sous macOS 13 (Ventura) ou Windows 10, ou une version plus récente.
+- Node.js 26 ou une version plus récente, et Git, pour créer l'installateur.
+- Tailscale et un compte Tailscale, si vous utilisez Portulan sur plus d'un appareil. Vous n'en avez pas besoin si votre serveur a déjà une adresse chiffrée accessible par Internet.
 
-## Installation
+## Installation rapide
 
-Les installateurs sont créés à partir du code. Node.js 26 ou une version plus récente est nécessaire. L'installateur de macOS est créé sous macOS, et celui de Windows, sous Windows.
+Ces étapes installent l'application sous macOS et sous Windows. Créez l'installateur de macOS sur un Mac et celui de Windows sous Windows. Il n'y a pas d'application pour Linux, mais un [serveur dédié](docs/serveur.md) peut fonctionner sous Linux.
 
-1. Copier le répertoire GitHub sur l'appareil (`git clone`) :
+1. Dans un terminal, créez l'installateur :
 
    ```bash
    git clone https://github.com/hugobibliothecarius/portulan.git
-   ```
-
-2. Ouvrir le dossier `portulan`, puis installer les bibliothèques :
-
-   ```bash
    cd portulan
    npm ci
-   ```
-
-3. Créer l'installateur :
-
-   ```bash
    npm run installateur
    ```
 
-4. Ouvrir le fichier créé dans le dossier `installateurs` : `.dmg` sous macOS, `.exe` sous Windows.
+2. Ouvrez le fichier créé dans le dossier `installateurs` : `.dmg` sous macOS, `.exe` sous Windows.
+3. Ouvrez Portulan, puis créez un groupe ou joignez celui qui vous a invité.
 
-À la première ouverture, Portulan propose de créer un groupe, d'en joindre un ou d'en récupérer un.
+Le guide [« Installation »](docs/installation.md) explique chaque étape, dont la configuration de Tailscale.
 
-Sur un seul appareil, aucune autre installation n'est nécessaire. Pour utiliser un groupe sur plusieurs appareils, ce guide emploie Tailscale, un réseau privé. Tailscale est installé sur l'ordinateur qui sert de serveur et sur chaque appareil qui s'y relie. Les étapes sont dans [« Adresse du serveur »](docs/serveur.md#adresse-du-serveur).
+## Utilisation au quotidien
 
-## Documentation
+- **+** crée une note, un projet, un mandat, une ressource, une idée ou un contact.
+- Vos modifications, vos commentaires et vos mentions arrivent en temps réel chez les membres qui ont accès à la note.
+- Sans connexion, vous continuez à travailler. Portulan synchronise vos notes quand la connexion revient.
+- Chaque note est un fichier `.md`, que vous pouvez lire dans un autre éditeur.
+- Vous choisissez qui peut voir ou modifier une note, un projet ou un domaine.
 
+## Sauvegarde et serveur
+
+- Portulan crée une sauvegarde chaque jour où vos notes ont changé et conserve les 30 dernières. Pour changer leur emplacement, consultez [« Sauvegarde »](docs/utilisation.md#sauvegarde).
+- Chaque groupe a son propre serveur. Il fonctionne dans l'application, sur l'appareil du propriétaire, ou en tout temps sur un [serveur dédié](docs/serveur.md).
+- L'application et le serveur dédié ont chacun leur mise à jour : consultez [« Mise à jour de l'application »](docs/utilisation.md#mise-à-jour-de-lapplication) et [« Mise à jour »](docs/serveur.md#mise-à-jour) du serveur.
+
+## Guides
+
+- [Installation](docs/installation.md) : application, Tailscale, premier groupe et autres appareils.
 - [Utilisation](docs/utilisation.md) : groupes, notes, partage et sauvegarde.
-- [Serveur dédié](docs/serveur.md) : installation, mise à jour et sauvegarde.
+- [Serveur dédié](docs/serveur.md) : installation, adresse, mise à jour et sauvegarde.
+- [Questions fréquentes](docs/faq.md) : sécurité, réseau, connexion et mises à jour.
 - [Dépannage](docs/depannage.md) : messages affichés et solutions.
 
 ## Contribution
@@ -68,4 +69,4 @@ Portulan est développé par Hugo Bernier. Les composants externes et leurs lice
 
 ## Licence
 
-Portulan est offert sous la [licence MIT](LICENSE). Le code peut être utilisé, modifié et redistribué, à condition de conserver l'avis de droit d'auteur. Il est fourni sans garantie.
+Portulan est offert sous la [licence MIT](LICENSE). Vous pouvez utiliser, modifier et redistribuer le code, à condition de conserver l'avis de droit d'auteur. Il est fourni sans garantie.
