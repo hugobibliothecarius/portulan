@@ -130,9 +130,9 @@ L'accès à une note ou à un projet peut aussi être donné à des membres pré
 2. Dans la section « Accès », cliquer sur **Ajouter**.
 3. Choisir le membre et son rôle : le lecteur consulte et commente, le contributeur modifie aussi le contenu.
 
-### Notes accessibles sur vos appareils
+### Synchronisation entre vos appareils
 
-La synchronisation rend vos notes accessibles à partir de vos autres appareils. Dans la section « Appareils » de vos réglages, choisir les notes accessibles pour chaque domaine.
+La synchronisation rend vos notes accessibles à partir de vos autres appareils. Dans la section « Appareils » de vos réglages, choisir les notes à synchroniser pour chaque domaine. La synchronisation ne les partage pas avec le groupe.
 
 ## Sauvegarde
 

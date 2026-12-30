@@ -436,11 +436,13 @@ function creerLigneDomaine([domaine, nom]) {
   const bouton = creerValeurReglable(choisies);
   bouton.setAttribute("aria-haspopup", "true");
   bouton.addEventListener("click", () => { if (!estGere(domaine)) ouvrirChoix(bouton, `Notes : ${nom}`, listerValeurs(bouton, domaine)); });
+  const mention = creer("span", "etiquette", "Toujours synchronisées");
   const valeur = creer("td", "");
-  valeur.append(bouton);
+  valeur.append(bouton, mention);
   ligne.append(titre, valeur);
   function actualiser() {
     const estFixe = estGere(domaine);
+    mention.hidden = !estFixe;
     choisies.textContent = nommerChoix(domaine);
     bouton.ariaLabel = `${choisies.textContent}, Notes : ${nom}`;
     reglerMotif(bouton, estFixe ? (synchronisation.estProprietaire ? GERE_REGLAGES : GERE) : undefined);
