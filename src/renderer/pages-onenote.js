@@ -6,7 +6,7 @@ import { estHorsLigne, signalerCommande, signalerImportation, signalerMessage, s
 import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
-import { ESPACE, FOURNIS, nommerSorte, offreMandats } from "../shared/espace.js";
+import { ESPACE, listerEspaces, nommerSorte, offreMandats } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { informerTitres } from "./information.js";
 import { APPLIQUER_DOMAINE, DOMAINE, expliquerImportation, importer, IMPORTER, ouvrirDomaines, RETIRER } from "./onenote-actions.js";
@@ -124,7 +124,7 @@ const actualiserOutils = installerOutils({
   noms: ["page", "pages"],
   proprietes: [
     { cle: "sections", titre: "Section", vide: "Aucune page", champ: "Filtrer les sections", lire: ({ section }) => [section] },
-    { cle: "domaines", titre: DOMAINE, vide: "Aucune page", lire: ({ domaine }) => [nommerSorte(domaine)], ordre: [SANS_DOMAINE, ...FOURNIS.map(({ nom }) => nom)] },
+    { cle: "espaces", titre: DOMAINE, vide: "Aucune page", lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [SANS_DOMAINE, ...listerEspaces().map(({ nom }) => nom)]; } },
     { cle: "etats", titre: "État", vide: "Aucune page", lire: ({ manques }) => [manques.length > 0 ? A_REMPLIR : PRETE], ordre: [A_REMPLIR, PRETE] },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucune page n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],

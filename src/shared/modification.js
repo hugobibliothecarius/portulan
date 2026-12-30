@@ -240,9 +240,9 @@ export function composerNote({ type, date, responsable, entete }) {
 // Réunit deux entêtes qui n'ont aucune propriété en commun.
 const joindreEntetes = (premiere, seconde = "") => (seconde.startsWith(DEBUT_ENTETE) ? `${premiere.slice(0, -DEBUT_ENTETE.length)}${seconde.slice(DEBUT_ENTETE.length)}` : premiere);
 const DEBUT_ENTETE = "---\n"; // la même ligne la termine
-// Texte d'une nouvelle ressource qui est une note. date : celle de sa création. responsable et entete : comme dans composerNote.
-export function composerRessource(date, responsable, entete) {
-  const texte = modifierPropriete(modifierPropriete("", "type", "ressource"), "creation", date);
+// Texte d'une nouvelle ressource qui est une note, ou d'une note d'un autre type. date : celle de sa création. responsable et entete : comme dans composerNote.
+export function composerRessource(date, responsable, entete, type = "ressource") {
+  const texte = modifierPropriete(modifierPropriete("", "type", type), "creation", date);
   return joindreEntetes(responsable ? modifierPropriete(texte, "responsable", responsable) : texte, entete);
 }
 

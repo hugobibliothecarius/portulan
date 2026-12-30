@@ -9,6 +9,7 @@ const PROPRIETES = {
   idees: ["type", "categorie", "etat", "creation", "tags"],
   ressources: ["type", "creation", "tags"],
 };
+const AJOUTE = ["type", "creation", "tags"]; // espace que le groupe a ajouté
 
 // Seules les valeurs sont reprises : un commentaire écrit dans l'entête reste à l'auteur. Une entête illisible ne donne aucune propriété.
 export function reduireTexte(type, texte) {
@@ -17,7 +18,7 @@ export function reduireTexte(type, texte) {
   if (!texte.startsWith("---") || document.errors.length > 0 || !isMap(document.contents)) return "";
   const estSimple = (valeur) => typeof valeur === "string" || (Array.isArray(valeur) && valeur.every((element) => typeof element === "string"));
   const valeurs = document.toJS();
-  const retenues = PROPRIETES[type].filter((nom) => Object.hasOwn(valeurs, nom) && estSimple(valeurs[nom]) && valeurs[nom].length > 0);
+  const retenues = (PROPRIETES[type] ?? AJOUTE).filter((nom) => Object.hasOwn(valeurs, nom) && estSimple(valeurs[nom]) && valeurs[nom].length > 0);
   return retenues.length === 0 ? "" : `---\n${stringify(Object.fromEntries(retenues.map((nom) => [nom, valeurs[nom]])))}---\n`;
 }
 

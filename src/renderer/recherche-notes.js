@@ -1,7 +1,7 @@
 // Recherche dans toutes les notes : le champ de la barre du haut et la fenêtre qu'il ouvre.
 // Au clavier : « / » hors d'une saisie, ou la touche choisie dans « Réglages », ou Maj+Cmd+F (Ctrl+Maj+F sous Windows), partout.
 import { contientTexte, correspond, ecrireRecherche, lireRecherche, partagerPassage, partagerRecherche, retenirProprietes } from "../shared/chercher.js";
-import { adresserListe, adresserNote, adresserProjet, CONTACTS, EQUIPE, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../shared/adresses.js";
+import { adresserListe, adresserNote, adresserProjet, CONTACTS, EQUIPE, IDEES, MANDATS, RESSOURCES } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne } from "./banniere.js";
 import { creer, creerAcces, creerArchive, creerFormat, creerPrecision, surligner } from "./commun.js";
 import { decrireContact, lireProprietes } from "../shared/contacts-liste.js";
@@ -47,7 +47,7 @@ export function noterVisite(note) {
 // Projet affiché : son nom est proposé dans la recherche. undefined pour une note hors projet.
 let projetAffiche;
 let noteAffichee;
-let sorteAffichee = location.pathname.endsWith(`/${EQUIPE}`) ? sortes.NOM_EQUIPE : sortes.lireSortePage(location); // Journal, Mandats, Ressources, Idées, Contacts ou Équipe, proposé en premier dans ses pages
+let sorteAffichee = location.pathname.endsWith(`/${EQUIPE}`) ? sortes.NOM_EQUIPE : sortes.lireSortePage(location); // espace ou Équipe, proposé en premier dans ses pages
 export function situerRecherche(projet, note, sorte) {
   projetAffiche = projet;
   noteAffichee = note;
@@ -187,7 +187,8 @@ function actualiser() {
   const proposer = (cherche, precision, adresse = adresserListe(cherche)) => creerProposition({ titre: precision, image: creerSigne("recherche"), contenu: cherche ? colorer(cherche) : ["Toutes les notes"], precision, adresse });
   const partout = () => proposer(ailleurs, "Rechercher dans tous les projets");
   const proposerSorte = (page, sorte, cherche = ailleurs) => proposer(cherche, `Rechercher dans ${sortes.nommerSorte(sorte)}`, adresserListe(cherche, { page }));
-  const locales = [[JOURNAL, sortes.JOURNAL], ...(recherche.types.length > 0 ? [] : [[MANDATS, sortes.MANDATS]]), [RESSOURCES, sortes.RESSOURCES], [IDEES, sortes.IDEES], [CONTACTS, sortes.CONTACTS], ...(projets.some(sortes.estEspaceEquipe) ? [[EQUIPE, sortes.NOM_EQUIPE]] : [])] // un mandat n'a pas de type
+  const aType = ({ sorte }) => sorte !== sortes.MANDATS && !sortes.estAjoute(sorte);
+  const locales = [...sortes.listerEspaces().filter((espace) => espace.sorte !== sortes.PROJETS && (recherche.types.length === 0 || aType(espace))).map(({ page, sorte }) => [page, sorte]), ...(projets.some(sortes.estEspaceEquipe) ? [[EQUIPE, sortes.NOM_EQUIPE]] : [])]
     .sort(([, a], [, b]) => (b === sorteAffichee) - (a === sorteAffichee));
   const autres = () => locales.map(([page, sorte]) => proposerSorte(page, sorte));
   const ici = () => proposer(dansProjet, "Rechercher dans ce projet");

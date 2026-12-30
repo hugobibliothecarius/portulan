@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld("pont", {
   detacherRessource: (demande) => ipcRenderer.invoke("detacher-ressource", demande),
   enregistrerRessource: (ancienne, nouvelle) => ipcRenderer.invoke("enregistrer-ressource", ancienne, nouvelle),
   enregistrerNoteRessource: (demande) => ipcRenderer.invoke("enregistrer-note-ressource", demande),
+  creerNoteEspace: (demande) => ipcRenderer.invoke("creer-note-espace", demande),
   creerIdee: (demande) => ipcRenderer.invoke("creer-idee", demande),
   renommerPersonne: (demande) => ipcRenderer.invoke("renommer-personne", demande),
   archiver: (demande) => ipcRenderer.invoke("archiver", demande),

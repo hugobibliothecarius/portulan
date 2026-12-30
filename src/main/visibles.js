@@ -5,10 +5,10 @@ import { createHash } from "node:crypto";
 import { remplacerFichier } from "../server/conservation.js";
 import { preparerTexte } from "../shared/reduction.js";
 import { INVISIBLE } from "../shared/visibilite.js";
-import { lireSorte } from "../shared/espace.js";
+import { lireSorte, trouverType } from "../shared/espace.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
-import { lireNiveauApplique, trouverType } from "../shared/niveaux.js";
+import { lireNiveauApplique } from "../shared/niveaux.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 
 // locales : voir locales.js. lireAcces() : niveau de chaque type de note, dans la dernière liste reçue. envoyer(demande) : voir envoyerVisible (projets.js).

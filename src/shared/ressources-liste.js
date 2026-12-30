@@ -61,7 +61,7 @@ export function listerLiens(projets, notes, lireCopie, lireLocale) {
 // --- Ressources ---
 
 const estProjetClos = (projet) => (estMandatEquipe(projet) ? estMandatClos(projet.suivi) : estClos(projet));
-const estArchivee = (note) => ({ [MANDATS]: estMandatClos, [IDEES]: estIdeeClose })[lireSorte(note.nom)]?.(note) ?? false;
+const estArchivee = (note) => ({ [MANDATS]: estMandatClos, [IDEES]: estIdeeClose })[lireSorte(note.nom)]?.(note) ?? estNoteArchivee(note);
 
 // Titre d'une note, et l'année d'une note du jour (voir decrireTitre, types.js).
 function titrer(note) {

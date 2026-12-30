@@ -1,9 +1,9 @@
 // Propriétés d'une note, en texte, pour son exportation en PDF : les mêmes, dans le même ordre, que dans la page de la note.
 import { LIBELLES, LIBELLES_CONTACT, SOURCE } from "../shared/suivi.js";
 import { lireGenre, PROPRIETES_CONTACT } from "../shared/contacts-liste.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../shared/espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../shared/espace.js";
 import { lireEtatIdee } from "../shared/idees-liste.js";
-import { estSelection, listerChampsNote, listerDisposition, nommerChamp, nommerValeur } from "../shared/listes-equipe.js";
+import { listerChampsNote, listerDisposition, nommerChamp, nommerValeurs } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
 import { lireOrigine, nommerEvaluation } from "./origine-ressource.js";
 import { nommerPriorite } from "./priorites.js";
@@ -12,12 +12,7 @@ import { evaluer, nommerDateEcrite } from "../shared/tableau.js";
 import { EVENEMENT, nommerType } from "../shared/types.js";
 
 const reunir = (textes) => textes?.join(", ");
-
-function lireChamp(champ, textes) {
-  if (champ.type === "Case à cocher") return { true: "Oui", false: "Non" }[textes[0]] ?? textes[0];
-  return reunir(estSelection(champ) ? textes.map((texte) => nommerValeur(champ, texte)) : textes);
-}
-const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).filter(({ cle }) => champs[cle]).map((champ) => [champ.nom, lireChamp(champ, champs[champ.cle])]);
+const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).filter(({ cle }) => champs[cle]).map((champ) => [champ.nom, reunir(nommerValeurs(champ, champs[champ.cle]))]);
 
 // suivi : voir lireSuivi. sorte : celle d'une note autonome, PROJET pour la note d'un projet, ou undefined pour une autre note d'un projet.
 // responsable et participants : noms que le serveur donne. Sans eux, ceux que la note contient.
@@ -40,7 +35,7 @@ export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable
       ["Date", suivi.date && nommerDateEcrite(suivi.date)], ["Type", nommerType(fin, suivi.type)], relies[1], ["Catégorie", nommerType(fin, suivi.type) === EVENEMENT && suivi.categorie], ["Formateur", reunir(suivi.formateurs)], ["Organisateur", reunir(suivi.organisateurs)],
       ...nommer([...SOURCE, "commentaire"]),
     ],
-  }[sorte] ?? (() => [
+  }[sorte] ?? (estAjoute(sorte) ? () => [creation, ...nommer(SOURCE), ...listerChamps(sorte, champs), ...(champs?.commentaire ? [] : nommer(["commentaire"]))] : () => [
     ["Date", suivi.date && nommerDateEcrite(suivi.date)], ["Type", suivi.type && suivi.type.charAt(0).toUpperCase() + suivi.type.slice(1)], ...nommer([...SOURCE, "commentaire"]),
   ]);
   return [

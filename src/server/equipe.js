@@ -64,9 +64,11 @@ export function changerVisibilite(donnees, type, niveau) {
   conserver(donnees, { ...equipe, visibilite: { ...equipe.visibilite, [type]: niveau } });
 }
 
-// Remplace les champs, les états et les priorités de l'équipe. reglages : déjà vérifiés.
-export function changerReglages(donnees, reglages) {
-  conserver(donnees, { ...lireEquipe(donnees), reglages });
+// Remplace les espaces, les champs, les états et les priorités de l'équipe. reglages : déjà vérifiés.
+// niveaux : accès aux notes des espaces que cette demande ajoute, { clé: niveau }.
+export function changerReglages(donnees, reglages, niveaux = {}) {
+  const equipe = lireEquipe(donnees);
+  conserver(donnees, { ...equipe, reglages, visibilite: { ...equipe.visibilite, ...niveaux } });
 }
 
 // La première personne invitée est propriétaire de l'équipe. Avant le premier démarrage du serveur, creerEquipe s'en charge.

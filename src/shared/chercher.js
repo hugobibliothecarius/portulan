@@ -2,7 +2,8 @@
 // lit les copies .md quand le serveur ne répond pas.
 import { couperApres, couperAvant, epurer } from "./mentions.js";
 import { contientMotsCles, epurerMotCle } from "./mots-cles.js";
-import { lireSuivi, lireTextesProprietes } from "./suivi.js";
+import { estAjoute, lireSorte } from "./espace.js";
+import { lireSuivi, lireTextesProprietes, TOUTES } from "./suivi.js";
 
 // Retire les accents et les majuscules : « Écrit » et « ecrit » deviennent « ecrit ». « Œuvre » devient « oeuvre », et l'apostrophe
 // courbe devient droite.
@@ -28,7 +29,7 @@ export const contientTexte = (texte, cherche) => normaliser(texte).includes(norm
 
 // Propriétés qui se cherchent, dans l'ordre où elles s'écrivent. cle : leur nom dans une recherche lue.
 // partiel : sans guillemets, une partie de la valeur suffit. Les autres valeurs, qui viennent d'une liste fermée, sont entières.
-const CHAMPS = [
+const FOURNIS = [
   { mot: "projet", cle: "projets", partiel: true },
   { mot: "type", cle: "types" },
   { mot: "état", cle: "etats" },
@@ -39,14 +40,23 @@ const CHAMPS = [
   { mot: "organisation", cle: "organisations", partiel: true },
   { mot: "association", cle: "associations", partiel: true },
   { mot: "origine", cle: "origines", partiel: true },
-  { mot: "domaine", cle: "domaines" },
+  { mot: "espace", cle: "espaces" },
   { mot: "section", cle: "sections", partiel: true }, // section de OneNote d'une page à préparer
   { mot: "dossier", cle: "dossiers", partiel: true }, // dossier d'une note d'Obsidian à importer
   { mot: "associée", cle: "associees" }, // « oui » ou « non »
 ];
+let CHAMPS = FOURNIS;
+// Ajoute les champs d'un espace que le groupe a ajouté, pour la page de cet espace : « etat_2:"En vigueur" ». cles : leurs propriétés, qui remplacent un mot de Portulan si elles sont les mêmes.
+export const nommerFiltre = (cle) => `champ-${cle}`; // cle, dans une recherche lue
+export function employerChamps(cles) {
+  CHAMPS = [...cles.map((cle) => ({ mot: cle, cle: nommerFiltre(cle), partiel: true })), ...FOURNIS.filter(({ mot }) => !cles.includes(normaliser(mot)))];
+  PARTIE = composerPartie();
+}
+const ANCIENS = { domaine: "espace" }; // mot d'une version précédente, qu'une recherche conservée contient peut-être
 // « état:"En cours","En attente" », « projet:guide », « #mot-clé,#autre », ou un mot. Une virgule veut dire « ou ».
 const VALEUR = '(?:"[^"]*"?|[^\\s",]+)';
-const PARTIE = new RegExp(`(projet|type|[ée]tat|priorit[ée]|responsable|personne|unit[ée]|organisation|origine|domaine|section|dossier|association|associ[ée]e):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
+const composerPartie = () => new RegExp(`(${[...CHAMPS.flatMap(({ mot }) => [mot, normaliser(mot)]), ...Object.keys(ANCIENS)].join("|")}):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
+let PARTIE = composerPartie();
 
 // Lit une recherche. Retourne { projets, types, etats, priorites, responsables, personnes, unites, organisations, associations, origines, dossiers, associees, motsCles, mots }.
 // Une valeur de propriété : { texte, exact }. exact : valeur entre guillemets.
@@ -60,7 +70,7 @@ export function lireRecherche(texte) {
     }
     else if (mot) recherche.mots.push(mot);
     else if (nom) {
-      const { cle } = CHAMPS.find((champ) => normaliser(champ.mot) === normaliser(nom));
+      const { cle } = CHAMPS.find((champ) => normaliser(champ.mot) === normaliser(ANCIENS[nom.toLowerCase()] ?? nom));
       for (const [valeur] of valeurs.matchAll(new RegExp(VALEUR, "gu"))) {
         const exact = valeur.startsWith('"');
         const propre = valeur.replaceAll('"', "");
@@ -198,9 +208,10 @@ const ENTETE = /^---\n(?:[\s\S]*?\n)??---[ \t]*(?:\n|$)/;
 // Propriétés d'une note que la recherche filtre : { type, motsCles }.
 const choisirProprietes = ({ type = "", motsCles = [] }) => ({ type, motsCles });
 // Propriétés d'une note du serveur, pour les listes : les mêmes et, si elles sont écrites, sa date, ses responsables, ses projets et les personnes qu'elle nomme.
-export function lireProprietes(texte) {
-  const suivi = lireSuivi(texte);
-  const ecrites = ["date", "creation", "responsables", "projets", "participants", "formateurs", "organisateurs", "etat", "categorie", "mandats", "contact", "archive"].filter((nom) => suivi[nom] || suivi[nom] === false).map((nom) => [nom, suivi[nom]]);
+// sorte : celle d'une note personnelle. Une note d'un espace que le groupe a ajouté donne aussi ses champs.
+export function lireProprietes(texte, sorte) {
+  const suivi = lireSuivi(texte, estAjoute(sorte) ? TOUTES : []);
+  const ecrites = ["date", "creation", "responsables", "projets", "participants", "formateurs", "organisateurs", "etat", "categorie", "mandats", "contact", "archive", "champs"].filter((nom) => suivi[nom] || suivi[nom] === false).map((nom) => [nom, suivi[nom]]);
   return { ...choisirProprietes(suivi), ...Object.fromEntries(ecrites) };
 }
 
@@ -215,16 +226,16 @@ function trouverPassageNote(corps, proprietes, mots) {
   return undefined;
 }
 
-// Cherche dans les notes de plusieurs projets : { id, nom, notes }, où notes contient { id, nom }. lireTexte(id) : texte d'une note.
+// Cherche dans les notes de plusieurs projets : { id, nom, notes }, où notes contient { id, nom, sorte }. sorte : facultative, si le nom ne la contient pas. lireTexte(id) : texte d'une note.
 // Retourne { projet, id, passage }. passage : absent si aucun mot n'est dans le texte ni dans les propriétés.
-// listerChamps(projet) : champs de l'équipe à chercher dans les notes de ce projet (voir listes-equipe.js).
+// listerChamps(projet) : champs de l'équipe à chercher dans la note d'un projet, ou dans celles d'un espace que le groupe a ajouté, dont la sorte remplace alors le projet (voir listes-equipe.js).
 export function chercherNotes(projets, texte, lireTexte, listerChamps = () => []) {
   const recherche = lireRecherche(texte);
   if (estVide(recherche)) return [];
-  return projets.filter(({ nom }) => retenirProjet(nom, recherche)).flatMap(({ id: projet, nom: nomProjet, notes }) => notes.flatMap(({ id, nom }) => {
+  return projets.filter(({ nom }) => retenirProjet(nom, recherche)).flatMap(({ id: projet, nom: nomProjet, notes }) => notes.flatMap(({ id, nom, sorte = lireSorte(nom) }) => {
     try {
       const contenu = lireTexte(id);
-      const champs = nom === nomProjet ? listerChamps(projet) : []; // seule la note de projet ou de mandat a ces champs
+      const champs = nom === nomProjet ? listerChamps(projet) : estAjoute(sorte) ? listerChamps(sorte) : []; // les autres notes n'ont pas ces champs
       const suivi = lireSuivi(contenu, champs.map(({ cle }) => cle));
       const corps = contenu.replace(ENTETE, "");
       const proprietes = lireTextesProprietes(suivi, champs);

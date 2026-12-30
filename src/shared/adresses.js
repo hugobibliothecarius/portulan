@@ -13,6 +13,9 @@ export const JOURNAL = "journal.html";
 export const MANDATS = "mandats.html";
 export const CONTACTS = "contacts.html";
 export const IDEES = "idees.html";
+const ESPACE = "espace.html"; // page commune aux espaces que le groupe a ajoutés
+export const adresserEspace = (cle) => `${ESPACE}?espace=${cle}`;
+export const lireEspaceAffiche = ({ pathname, search = "" }) => (pathname.split("/").at(-1) === ESPACE ? new URLSearchParams(search).get("espace") : undefined);
 export const RESSOURCES = "ressources.html";
 export const EQUIPE = "equipe.html";
 export const REGLAGES_EQUIPE = "reglages-equipe.html";
@@ -27,7 +30,7 @@ export const COFFRE = "coffre.html"; // notes d'un coffre de Portulan pour Obsid
 export const NOTIFICATIONS = "notifications.html"; // commentaires des notes partagées, reçus par la personne
 export const adresserProfil = (id) => `${PROFIL}?id=${encodeURIComponent(id)}`;
 // Liste réduite à une recherche, page : celle des projets par défaut. portee : celle de la liste des projets, la plus large par défaut.
-export const adresserListe = (filtre, { page = PROJETS, ...options } = {}) => `${page}?${new URLSearchParams({ filtre, ...options })}`;
+export const adresserListe = (filtre, { page = PROJETS, ...options } = {}) => `${page}${page.includes("?") ? "&" : "?"}${new URLSearchParams({ filtre, ...options })}`;
 
 // Ouvre la note d'un chemin, « projet/note », dans l'onglet affiché ou à une autre place : « onglet », « droite » ou « fenetre ». La note de projet s'ouvre dans la page de son projet.
 // Retourne un message en cas d'échec.

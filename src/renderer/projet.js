@@ -7,7 +7,7 @@
 import { EditorView } from "@codemirror/view";
 import { estPermise, nommerAdresse, nommerService } from "../shared/liens.js";
 import { LIBELLES, LIBELLES_CONTACT, SOURCE } from "../shared/suivi.js";
-import { adresserNote, adresserProjet, adresserReglages, adresserVersion, CONTACTS, EQUIPE, IDEES, IMPORTATION, JOURNAL, MANDATS, ouvrirNote, RESSOURCES } from "../shared/adresses.js";
+import { adresserEspace, adresserNote, adresserProjet, adresserReglages, adresserVersion, CONTACTS, EQUIPE, IDEES, IMPORTATION, JOURNAL, MANDATS, ouvrirNote, RESSOURCES } from "../shared/adresses.js";
 import { annulerDernier, suivreAnnulation } from "./annulation.js";
 import { A_RELIRE, PROJET_A_RELIRE } from "../shared/avis.js";
 import { annoncerRetrait, estHorsLigne, signalerAjout, signalerCommande, signalerMessage, signalerSynchronisation, surCoupure } from "./banniere.js";
@@ -25,7 +25,7 @@ import {
 } from "./edition.js";
 import { adresserTeams, decrireContact, estTeams, lireGenre, listerJournal, listerPersonnes, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { ajouterPoignee } from "./deplacement.js";
-import { CONTACTS as SORTE_CONTACTS, ESPACE, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, PARTAGEABLES, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
+import { CONTACTS as SORTE_CONTACTS, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles, trouverSigne, trouverType } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { lireFormat, MARKDOWN } from "../shared/formats.js";
@@ -47,7 +47,7 @@ import { ouvrirAssociation } from "./nouvelle-ressource.js";
 import { AUTRE_SOURCE, estTypeRessource, lireOrigine, nommerEvaluation } from "./origine-ressource.js";
 import { reunirRessources } from "../shared/ressources-liste.js";
 import { inscrireNotes } from "../shared/modification.js";
-import { lireNiveauApplique, trouverType } from "../shared/niveaux.js";
+import { lireNiveauApplique } from "../shared/niveaux.js";
 import { ajouterNotes, rattacherAttentes, trierJalons } from "../shared/note.js";
 import { simplifier } from "../shared/notes.js";
 import { ouvrirNouveauContact } from "./nouveau-contact.js";
@@ -104,7 +104,8 @@ const estContact = () => estDeSorte(SORTE_CONTACTS);
 const estIdee = () => estDeSorte(SORTE_IDEES);
 const estRessource = () => estDeSorte(SORTE_RESSOURCES);
 const decritRessource = () => estRessource() || (idNote !== null && !estAutonome() && estTypeRessource(suiviNote.type)); // une ressource, seule ou dans un projet
-const estJournal = () => estAutonome() && !estMandat() && !estContact() && !estIdee() && !estRessource();
+const estAjoutee = () => estAutonome() && estAjoute(lireSorteNote()); // note d'un espace que le groupe a ajouté
+const estJournal = () => estAutonome() && !estAjoutee() && !estMandat() && !estContact() && !estIdee() && !estRessource();
 // Page de OneNote à préparer : elle a l'éditeur, les propriétés et la colonne d'une note de son domaine. « Importer » et « Retirer » remplacent les commandes d'une note.
 const trouverAttente = () => (locale ? projet?.notes.find((note) => note.id === idNote && note.estEnAttente) : undefined);
 const estSansDomaine = () => lireSorteNote() === SANS_DOMAINE;
@@ -399,7 +400,7 @@ function afficherValeurs() {
   const miseAJour = date && nommerJour(date, new Date());
   const { etat } = evaluation;
   const modifiable = idNote ? droitNote : estModifiable();
-  trouver("archive").hidden = !(estMandat() ? estMandatClos(suivi) : estIdee() ? estIdeeClose(suivi) : estContact() || estRessource() ? suivi.archive === true : !idNote && estClos({ suivi }));
+  trouver("archive").hidden = !(estMandat() ? estMandatClos(suivi) : estIdee() ? estIdeeClose(suivi) : estContact() || estRessource() || estAjoutee() ? suivi.archive === true : !idNote && estClos({ suivi }));
   const nombre = commentaires.compter();
   const page = trouverAttente();
   const { precision, fin } = decrireAffichee();
@@ -420,7 +421,7 @@ function afficherValeurs() {
     } : estIdee() ? {
       "État": creerEtatProjet(suivi, lireEtatIdee(suivi), ouvrirEtatIdee),
       "Création": suivi.creation && creerValeurModifiable("Création", nommerDateEcrite(suivi.creation)),
-    } : estContact() || estRessource() ? {
+    } : estContact() || estRessource() || estAjoutee() ? {
       "Création": suivi.creation && creerValeurModifiable("Création", nommerDateEcrite(suivi.creation)),
     } : idNote ? {
       "Date": jour ? creerValeur("Date", nommerDateEcrite(jour)) : suivi.date && creerValeurModifiable("Date", nommerDateEcrite(suivi.date)),
@@ -478,6 +479,10 @@ function listerChampsAffiches() {
   const creerTextes = (noms) => noms.map((nom) => ({ cle: nom, nom: LIBELLES[nom], type: "Texte" }));
   if (decritRessource()) return [{ cle: "provenance", nom: LIBELLES.provenance, type: "Personne" }, ...creerTextes(["evaluation", "consulte", "commentaire"])]; // une provenance qui a une fiche a un lien
   if (estMandat()) return [...creerTextes(sources), ...listerChampsNote("mandats", suiviNote.champs)];
+  if (estAjoutee()) {
+    const champs = listerChampsNote(lireSorteNote(), suiviNote.champs);
+    return [...creerTextes(sources), ...champs, ...(champs.some(({ cle }) => cle === "commentaire") ? [] : creerTextes(["commentaire"]))];
+  }
   return idNote ? creerTextes([...sources, "commentaire"]) : listerChampsNote("projets", suiviNote.champs);
 }
 // Note qui contient la section « Ressources » affichée. Comme dans le texte, une note hors projet n'est pas proposée dans un projet : les autres personnes ne l'ont pas.
@@ -602,7 +607,7 @@ function afficherTransformation() {
   bouton.disabled = estHorsLigne();
 }
 trouver("transformer").addEventListener("click", ({ target }) => ajouterProjet(target, lireTitre(), retenirIdee, {
-  intitule: `${nommerFenetre("Transformer la note", lireTitre())} en projet`, effets: () => [{ texte: ["La note demeurera dans Idées, à l'état ", fort("Retenue"), "."] }],
+  intitule: `${nommerFenetre("Transformer la note", lireTitre())} en projet`, effets: () => [{ texte: [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état `, fort("Retenue"), "."] }],
 }));
 // Page de OneNote à préparer. Le texte encore en attente est écrit d'abord : la commande déplace le fichier.
 async function attribuerDomaine(choix) {
@@ -915,7 +920,7 @@ const peutDecrire = () => droitNote && (Boolean(idNote) || projet?.estResponsabl
 function afficherMotsCles() {
   const { motsCles = [] } = suiviNote;
   // La liste montre les projets de la portée où se trouve celui-ci.
-  const options = estContact() ? { page: CONTACTS, portee: suiviNote.archive ? "archives" : "tous" } : estRessource() ? { page: RESSOURCES, portee: suiviNote.archive ? "archives" : "toutes" } : estIdee() ? { page: IDEES, portee: estIdeeClose(suiviNote) ? "archives" : "toutes" } : estMandat() ? { page: MANDATS, portee: estMandatClos(suiviNote) ? "archives" : "tous" } : pourEquipe() ? { page: EQUIPE } : estPersonnelle() ? { page: JOURNAL } : { portee: estClos(parties) ? "archives" : "tous" };
+  const options = estContact() ? { page: CONTACTS, portee: suiviNote.archive ? "archives" : "tous" } : estAjoutee() ? { page: adresserEspace(lireSorteNote()), portee: suiviNote.archive ? "archives" : "toutes" } : estRessource() ? { page: RESSOURCES, portee: suiviNote.archive ? "archives" : "toutes" } : estIdee() ? { page: IDEES, portee: estIdeeClose(suiviNote) ? "archives" : "toutes" } : estMandat() ? { page: MANDATS, portee: estMandatClos(suiviNote) ? "archives" : "tous" } : pourEquipe() ? { page: EQUIPE } : estPersonnelle() ? { page: JOURNAL } : { portee: estClos(parties) ? "archives" : "tous" };
   afficherSection("mots-cles", {
     donnees: [motsCles, options],
     estVide: motsCles.length === 0,
@@ -1023,7 +1028,7 @@ function creerAssociation({ projet: autre, note, nom, estProjet, estMandat: deMa
   const lien = creer("a", "");
   lien.href = estEquipe ? EQUIPE : estProjet ? adresserProjet(autre) : adresserNote({ projet: autre, id: note });
   const sorte = lireSorte(projets.find(({ id: candidat }) => candidat === autre)?.notes.find(({ id: candidate }) => candidate === note)?.nom ?? "");
-  lien.append(creerSigne(estEquipe ? "equipe" : deMandat || sorte === SORTE_MANDATS ? "mandats" : estProjet ? "projets" : sorte === SORTE_IDEES ? "idees" : "journal"), creer("span", "titre-document", nom));
+  lien.append(creerSigne(estEquipe ? "equipe" : deMandat || sorte === SORTE_MANDATS ? "mandats" : estProjet ? "projets" : trouverSigne(sorte) ?? "journal"), creer("span", "titre-document", nom));
   return creerLigne(lien, (ancre) => creerMenu({ ancre, autre, note: estProjet ? undefined : note }));
 }
 function afficherAssociation() {
@@ -1073,7 +1078,7 @@ function afficherParticipants() {
 }
 
 // Une note personnelle s'ouvre aux participants que son auteur choisit. Un mandat de l'ordinateur n'en a pas.
-const estPartageable = () => offreParticipants && nomNote !== undefined && Object.values(PARTAGEABLES).includes(lireSorte(nomNote));
+const estPartageable = () => offreParticipants && nomNote !== undefined && trouverType(lireSorte(nomNote)) !== undefined;
 // Accès d'une note personnelle : ses participants, sans les noms écrits dans une rencontre, qui sont souvent ceux de contacts. visibilite : accès qui s'applique aux autres membres.
 function decrirePersonnelle() {
   const type = trouverType(lireSorteNote());

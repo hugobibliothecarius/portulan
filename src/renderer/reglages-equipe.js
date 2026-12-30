@@ -1,4 +1,4 @@
-// Page « Réglages » de l'équipe : son nom, ses membres, la politique de partage, et les champs, les états et les priorités des projets et des mandats (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
+// Page « Réglages » de l'équipe : son nom, ses membres, ses espaces (voir sections-espaces.js), la politique de partage, et les champs, les états et les priorités des projets et des mandats (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
 // Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit la politique de partage.
 import { adresserSection, EQUIPE, REGLAGES } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
@@ -9,6 +9,7 @@ import { creer, demanderListe, lireListe, retenirPlace, trouver } from "./commun
 import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { creerDroits } from "./droits.js";
 import { fort } from "./effets.js";
+import { listerAjoutes } from "../shared/espace.js";
 import { ouvrirAjout } from "./appareils.js";
 import { afficherAbsence, trierMembres, trouverAbsence } from "./etat-equipe.js";
 import { creerZoneDepart } from "./depart.js";
@@ -20,9 +21,10 @@ import { attribuerRoleInvite, creerCommandes, decrireInvitation, ouvrirInviter }
 import { afficherAdresse } from "../shared/lien-invitation.js";
 import { DROITS_EQUIPE, GERE, ROLES_EQUIPE as ROLES } from "../shared/libelles.js";
 import { listerAttribuables, nommerAttribution, trouverAttribution } from "../shared/listes-equipe.js";
-import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, NOMS_DOMAINES, nommerNiveau } from "../shared/niveaux.js";
+import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, listerTypes, nommerNiveau } from "../shared/niveaux.js";
 import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
+import { creerEspaces } from "./sections-espaces.js";
 import { creerListes } from "./sections-listes.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
@@ -345,8 +347,8 @@ function choisirNiveauGroupe(ancre, niveau, choisi) {
 const creerPartage = () => creerTableauReglages({
   titre: "titre-partage",
   menu: ACCES_MEMBRES,
-  colonnes: ["Domaine", ACCES_MEMBRES],
-  rangees: Object.entries(NOMS_DOMAINES).map(([type, nom]) => {
+  colonnes: ["Espace", ACCES_MEMBRES],
+  rangees: listerTypes().map(([type, nom]) => {
     const niveau = equipe.visibilite[type] ?? ECRITURE; // un serveur plus ancien ne donne pas celui du groupe, et ne le change pas
     return {
       nom,
@@ -357,12 +359,19 @@ const creerPartage = () => creerTableauReglages({
 });
 
 // Remplace tous les réglages. Après un refus aussi, la page demande la liste : une autre personne a pu la modifier.
-async function changerListes(reglages) {
-  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages });
+async function changerListes(reglages, niveaux) {
+  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux });
   await actualiser();
   return refus;
 }
-const creerSection = (cible) => creerListes(cible, { equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne });
+const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne });
+// Un tableau de champs par espace que le groupe a ajouté. Celui d'un espace déplacé ou supprimé l'est aussi.
+function reserverListes() {
+  const zone = trouver("listes-ajoutes");
+  const voulues = listerAjoutes().map(({ cle }) => document.getElementById(`listes-${cle}`) ?? Object.assign(creer("div", ""), { id: `listes-${cle}` }));
+  if (voulues.length !== zone.children.length || voulues.some((voulue, rang) => voulue !== zone.children[rang])) zone.replaceChildren(...voulues);
+}
+const creerSection = (cible) => creerListes(cible, lireContexte());
 
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
 async function importer({ reglages, niveaux }) {
@@ -394,9 +403,11 @@ function afficher(liste) {
   trouver("section-serveur").hidden = equipe.adresse === undefined; // un serveur plus ancien
   trouver("section-sauvegarde").hidden = !aSauvegarde();
   trouver("section-partage").hidden = !equipe.visibilite;
-  trouver("listes").hidden = !equipe.reglages;
+  trouver("listes").hidden = trouver("section-espaces").hidden = !equipe.reglages;
+  trouver("ajouter-espace").hidden = equipe.role === "membre";
   trouver("section-profil").hidden = equipe.role === "membre";
-  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? ["projets", "mandats"].map((cible) => remplacer(trouver(`listes-${cible}`), creerSection(cible))) : [])];
+  if (equipe.reglages) reserverListes();
+  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? [remplacer(trouver("espaces"), creerEspaces(lireContexte()).tableau), ...["projets", "mandats", ...listerAjoutes().map(({ cle }) => cle)].map((cible) => remplacer(trouver(`listes-${cible}`), creerSection(cible)))] : [])];
   retours.push(remplacer(trouver("depart"), creerZoneDepart(equipe, hote.local, Boolean(copie?.dossier))));
   signalerMessage("equipe", equipe.membres.some(({ role }) => role === "proprietaire") ? "" : SANS_PROPRIETAIRE, { durable: true });
   reglerBoutons();
@@ -426,6 +437,8 @@ trouver("profil").append(creerProfil());
 informerTitres();
 const sections = disposerSections([...trouver("contenu").children].slice(1)); // sous le titre de la page
 trouver("contenu").append(sections.element);
+trouver("ajouter-espace").prepend(creerSigne("plus"));
+trouver("ajouter-espace").addEventListener("click", ({ currentTarget }) => creerEspaces(lireContexte()).ouvrirAjout(currentTarget));
 trouver("inviter").prepend(creerSigne("plus"));
 trouver("inviter").addEventListener("click", ({ currentTarget }) => ouvrirInviter(currentTarget, { terminer, estLocal: !lireAdressePublique() }));
 trouver("droits").append(...creerDroits()); // les mêmes dans toutes les équipes

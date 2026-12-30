@@ -322,6 +322,7 @@ export function marquerAutresGroupes(aLire = aLireAilleurs) {
 function preparerListe(liste) {
   const { nom, equipe, groupe, projets, autres = [], mandats = [], autresMandats = [] } = liste;
   if (projets) employerListes(equipe?.reglages);
+  if (projets) window.dispatchEvent(new Event("espaces")); // les onglets suivent (voir barre.js)
   if (projets) initiales = abregerNoms([nom, ...(equipe?.membres ?? []).map((membre) => membre.nom), ...[...projets, ...autres, ...mandats, ...autresMandats].flatMap((projet) => [...projet.membres.map((membre) => membre.nom), ...listerResponsables(projet)])]);
   else if (!initiales.has(nom)) initiales = abregerNoms([nom, ...initiales.keys()]);
   if (equipe) {

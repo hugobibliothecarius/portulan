@@ -4,7 +4,7 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { annoncerEffacement, avertirEffacement, estEffacable, expliquerCoupure, expliquerRefus, nommerEffacement } from "./effacement.js";
-import { FOURNIS } from "../shared/espace.js";
+import { listerTousEspaces } from "../shared/espace.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { informer } from "./information.js";
 import { estFiltree, installerOutils } from "./outils.js";
@@ -129,7 +129,7 @@ const actualiserOutils = installerOutils({
   noms: ["élément", "éléments"],
   proprietes: [
     { cle: "types", titre: "Type", vide: "Aucun élément", lire: ({ type }) => [type], ordre: ["Projet", "Mandat", ...Object.keys(TYPES), NOTE_DU_JOUR] },
-    { cle: "origines", titre: "Origine", vide: "Aucun élément", champ: "Filtrer les origines", lire: ({ origine }) => [origine], ordre: FOURNIS.map(({ nom }) => nom) },
+    { cle: "origines", titre: "Origine", vide: "Aucun élément", champ: "Filtrer les origines", lire: ({ origine }) => [origine], get ordre() { return listerTousEspaces().map(({ nom }) => nom); } },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucun élément n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,

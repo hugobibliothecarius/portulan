@@ -20,7 +20,7 @@ const ids = (texte) => chercher(texte).map(({ id }) => id);
 test("une recherche se lit et s'écrit sans perte", () => {
   const texte = 'projet:"Guide de transcription" type:rencontre #entrevues pause';
   assert.deepEqual(lireRecherche(texte), {
-    projets: [{ texte: "Guide de transcription", exact: true }], types: [{ texte: "rencontre", exact: false }], etats: [], priorites: [], responsables: [], personnes: [], unites: [], organisations: [], associations: [], origines: [], domaines: [], sections: [], dossiers: [], associees: [], motsCles: [["entrevues"]], mots: ["pause"],
+    projets: [{ texte: "Guide de transcription", exact: true }], types: [{ texte: "rencontre", exact: false }], etats: [], priorites: [], responsables: [], personnes: [], unites: [], organisations: [], associations: [], origines: [], espaces: [], sections: [], dossiers: [], associees: [], motsCles: [["entrevues"]], mots: ["pause"],
   });
   assert.equal(ecrireRecherche(lireRecherche(texte)), texte);
   assert.equal(ecrireRecherche(lireRecherche('  projet:"Guide  # ')), 'projet:"Guide  # "', "guillemet non fermé");

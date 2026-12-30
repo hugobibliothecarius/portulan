@@ -5,8 +5,8 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { remplacerFichier } from "./conservation.js";
-import { estChoisie, trouverDomaine, verifierChoix } from "../shared/choix-synchronisation.js";
-import { lireSorte, NON_ASSOCIEES, SORTES } from "../shared/espace.js";
+import { estChoisie, trouverCle, verifierChoix } from "../shared/choix-synchronisation.js";
+import { estSorte, lireSorte, NON_ASSOCIEES } from "../shared/espace.js";
 import { estCheminValide } from "../shared/notes.js";
 import { situerPersonnelles } from "./fichiers-serveur.js";
 
@@ -18,7 +18,7 @@ const INACTIVE = { code: 400, contenu: { erreur: "Aucune note n'est synchronisé
 export const estIdentifiant = (id) => id === NON_ASSOCIEES || (typeof id === "string" && IDENTIFIANT.test(id));
 // Vrai si le nom est celui d'une note hors projet : « Journal/Rencontre », ou le fichier des ressources non associées. Les ordinateurs le vérifient aussi : ce nom devient celui d'un fichier.
 export const estNomPersonnel = (id, nom) => typeof nom === "string"
-  && (id === NON_ASSOCIEES ? nom === NON_ASSOCIEES : SORTES.includes(lireSorte(nom)) && nom.split("/").length === 2 && estCheminValide(nom));
+  && (id === NON_ASSOCIEES ? nom === NON_ASSOCIEES : estSorte(lireSorte(nom)) && nom.split("/").length === 2 && estCheminValide(nom));
 
 // Un registre absent est celui d'une personne qui n'a rien appliqué. Un registre plus ancien n'a pas de choix : la personne en applique un avant tout nouvel envoi.
 // Un registre abîmé est une erreur : le remplacer ferait revenir les notes supprimées.
@@ -73,7 +73,7 @@ export function ecrirePersonnelle(donnees, personne, { id, nom, texte, date, eta
   if ((registre.notes[id]?.revision ?? 0) !== revision) return { code: 409, contenu: { erreur: "Cette note a changé sur un autre appareil" } };
   if (etat === undefined && !estChoisie(registre.choix, { id, nom })) {
     if (!registre.notes[id] || registre.notes[id].etat) return { code: 409, contenu: { erreur: "Cette note n'est pas synchronisée" } };
-    const domaine = trouverDomaine(id, nom);
+    const domaine = trouverCle(id, nom);
     registre.choix[domaine] = [...(registre.choix[domaine] ?? []), id];
   }
   const nouvelle = registre.revision + 1;

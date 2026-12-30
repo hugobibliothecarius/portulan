@@ -35,7 +35,9 @@ export const RESERVEES = [
 const signaler = (ligne) => ({ erreur: `Suivi illisible, ligne ${ligne}` });
 
 // Retourne les propriétés remplies, ou { erreur } avec le numéro de la ligne en cause.
-// cles : propriétés des champs de l'équipe. Le suivi contient alors champs, soit { clé: textes } pour ceux qui sont remplis.
+// Pour cles : toutes les propriétés qui n'ont pas déjà un rôle, dans une note d'un espace que le groupe a ajouté.
+export const TOUTES = "toutes";
+// cles : propriétés des champs de l'équipe, ou TOUTES. Le suivi contient alors champs, soit { clé: textes } pour ceux qui sont remplis.
 export function lireSuivi(texte, cles = []) {
   if (!/^---\r?\n/.test(texte)) return {}; // aucune entête
   const entete = texte.match(/^---\r?\n([\s\S]*?)^---[ \t]*\r?$/m);
@@ -81,7 +83,8 @@ export function lireSuivi(texte, cles = []) {
   };
   const description = Object.fromEntries(DESCRIPTION.map((nom) => [nom, lireTextes(nom).map(lireNom)]).filter(([, textes]) => textes.length > 0));
   if (Object.keys(description).length > 0) suivi.description = description;
-  const champs = Object.fromEntries(cles.map((cle) => [cle, lireTextes(cle).map(lireNom)]).filter(([, textes]) => textes.length > 0));
+  const retenues = cles === TOUTES ? (document.contents?.items ?? []).map(({ key }) => key?.value).filter((nom) => typeof nom === "string" && !RESERVEES.includes(nom)) : cles;
+  const champs = Object.fromEntries(retenues.map((cle) => [cle, lireTextes(cle).map(lireNom)]).filter(([, textes]) => textes.length > 0));
   if (Object.keys(champs).length > 0) suivi.champs = champs;
   const [statistiques] = lireTextes("stats_rcs");
   if (statistiques === "true" || statistiques === "false") suivi.statistiques = statistiques === "true";

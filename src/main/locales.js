@@ -15,15 +15,15 @@ import { dirname, join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { reunir } from "../server/fusions.js";
 import { corrigerLiens, lireDossier, retirerLiens } from "../shared/renommage.js";
-import { estDate, lireSuivi } from "../shared/suivi.js";
+import { estDate, lireSuivi, TOUTES } from "../shared/suivi.js";
 import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, separerNoms, TYPES_CONTACT } from "../shared/contacts-liste.js";
-import { CONTACTS, ESPACE, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, SORTES } from "../shared/espace.js";
+import { CONTACTS, ESPACE, estAjoute, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, trouverType } from "../shared/espace.js";
 import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
 import { ETATS_IDEE } from "../shared/idees-liste.js";
 import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
-import { ecrireNiveau, trouverType } from "../shared/niveaux.js";
+import { ecrireNiveau } from "../shared/niveaux.js";
 import { composerMandat, composerNote, composerRessource, modifierListe, modifierPropriete, reporterRessource } from "../shared/modification.js";
 import { trouverSection } from "../shared/note.js";
 import { choisirTitre, estCheminValide, numeroter, simplifier, verifierNouveauNom } from "../shared/notes.js";
@@ -61,11 +61,11 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const { mtimeMs, size, mtime } = statSync(fichier);
     const connue = lues.get(fichier);
     if (connue?.mtimeMs === mtimeMs && connue.size === size) return connue.proprietes;
-    const { type = "", date, creation, etat = "", motsCles = [], projets = [], participants, formateurs, organisateurs, contact, categorie, mandats, visibilite, archive } = lireSuivi(readFileSync(fichier, "utf8").replaceAll("\r\n", "\n"));
+    const { type = "", date, creation, etat = "", motsCles = [], projets = [], participants, formateurs, organisateurs, contact, categorie, mandats, visibilite, archive, champs } = lireSuivi(readFileSync(fichier, "utf8").replaceAll("\r\n", "\n"), estAjoute(lireSorte(nom)) ? TOUTES : []);
     const titre = finDe(nom);
     const debut = titre.slice(0, 10);
     const proprietes = {
-      type, etat, motsCles, projets, ...(participants && { participants }), ...(formateurs && { formateurs }), ...(organisateurs && { organisateurs }), ...(contact && { contact }), ...(categorie && { categorie }), ...(mandats && { mandats }), ...(visibilite && { visibilite }), ...(archive && { archive }),
+      type, etat, motsCles, projets, ...(participants && { participants }), ...(formateurs && { formateurs }), ...(organisateurs && { organisateurs }), ...(contact && { contact }), ...(categorie && { categorie }), ...(mandats && { mandats }), ...(visibilite && { visibilite }), ...(archive && { archive }), ...(champs && { champs }),
       date: decrireTitre({ nom, type }).precision ? titre : date ?? creation ?? (estDate(debut) ? debut : lireJour(mtime)), // date écrite dans la note, puis dans son nom. Celle d'une note du jour est toujours son nom
       modification: { date: mtime.toISOString() },
     };
@@ -77,7 +77,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   function lister() {
     const connus = new Map(Object.entries(notes).map(([id, nom]) => [simplifier(nom), id]));
     let change = false;
-    const liste = SORTES.flatMap(listerNoms).flatMap((nom) => {
+    const liste = dossiers.listerSortes().flatMap(listerNoms).flatMap((nom) => {
       let id = connus.get(simplifier(nom));
       if (!id) {
         id = randomUUID();
@@ -298,6 +298,16 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const erreur = verifierNouveauNom(demande, listerNoms(RESSOURCES).map(finDe));
     if (erreur) return { erreur };
     return { id: ajouter(`${RESSOURCES}/${demande}`, composerRessource(date, undefined, entete)) };
+  }
+
+  // Note d'un espace que le groupe a ajouté. espace : sa clé et son nom. Deux notes d'un espace ne peuvent pas avoir le même titre. entete : propriétés du formulaire. Retourne { id }, ou { erreur }.
+  function creerNote({ espace, titre, date, entete }) {
+    if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!estAjoute(espace.cle)) return { erreur: "Cet espace n'existe pas" };
+    const demande = titre.normalize("NFC");
+    const erreur = verifierNouveauNom(demande, listerNoms(espace.cle).map(finDe));
+    if (erreur) return { erreur };
+    return { id: ajouter(`${espace.cle}/${demande}`, composerRessource(date, undefined, entete, espace.nom)) };
   }
 
   // Prépare le lien vers une ressource dans la section « Ressources » des notes choisies, et son retrait des autres. chemin : celui de la ressource, « projet/note ».
@@ -666,6 +676,5 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     return projet && { projet, note };
   }
 
-  for (const sorte of SORTES) mkdirSync(dossiers.situerDomaine(sorte), { recursive: true });
-  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, suivreDeplacements, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
+  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, creerNote, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, suivreDeplacements, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
 }

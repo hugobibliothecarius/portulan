@@ -2,8 +2,8 @@
 import { adresserNote, adresserProfil, COFFRE, EQUIPE, IMPORTATION, NOTIFICATIONS, PROFIL, REGLAGES, REGLAGES_EQUIPE, SUPPRIMEES } from "../shared/adresses.js";
 import { ouvrirAPropos } from "./a-propos.js";
 import "./annonces.js"; // avis de toute l'application
-import { estHorsLigne } from "./banniere.js";
-import { creer, creerAcces, creerPastilleMuette, lireDate, marquerAutresGroupes, trouver } from "./commun.js";
+import { estHorsLigne, signalerCommande } from "./banniere.js";
+import { creer, creerAcces, creerPastilleMuette, lireDate, lireListe, marquerAutresGroupes, trouver } from "./commun.js";
 import { ORGANISATION, PERSONNE } from "../shared/contacts-liste.js";
 import { associerMenu } from "./contexte.js";
 import * as sortes from "../shared/espace.js";
@@ -16,6 +16,7 @@ import { listerNouveauxContacts, ouvrirNouveauContact } from "./nouveau-contact.
 import { ouvrirNouveauMandat } from "./nouveau-mandat.js";
 import { ouvrirNouvelleIdee } from "./nouvelle-idee.js";
 import { ouvrirNouveauProjet } from "./nouveau-projet.js";
+import { ouvrirNouvelleNoteEspace } from "./nouvelle-note-espace.js";
 import { ouvrirNouvelleNoteJournal } from "./nouvelle-note.js";
 import { ouvrirNouvelleRessource } from "./nouvelle-ressource.js";
 import { compterNonLues } from "../shared/notifications-liste.js";
@@ -28,9 +29,17 @@ import { creerBoutonRecherche } from "./recherche-notes.js";
 import { abregerDate, abregerGroupe } from "../shared/tableau.js";
 import { AJOUTER } from "../shared/verbes.js";
 
-// sorte : celle des notes de la page. Un projet n'en a pas. replie : dans une fenêtre étroite, l'onglet passe dans le menu « Plus »,
-// comme dans le composant UnderlineNav de Primer. Les largeurs sont dans commun.css.
-const ONGLETS = sortes.FOURNIS.map(({ nom, page, sorte, replie }) => ({ titre: nom, adresse: page, sorte: sorte === sortes.PROJETS ? undefined : sorte, replie }));
+// Onglets affichés : les espaces du groupe, puis ceux qu'il a supprimés et où la personne a encore des notes. sorte : celle des notes de la page. Un projet n'en a pas.
+const decrireOnglet = ({ nom, page, sorte }) => ({ titre: nom, adresse: page, sorte: sorte === sortes.PROJETS ? undefined : sorte });
+let onglets = [];
+async function listerOnglets() {
+  const retires = sortes.listerTousEspaces().filter(({ retire }) => retire);
+  if (retires.length === 0) return sortes.listerEspaces().map(decrireOnglet);
+  const [liste, espace] = await Promise.all([window.pont.liste(), window.pont.lireEspace()]);
+  const aNotes = ({ sorte }) => sortes.retenirSorte(espace.notes, sorte).length > 0 || (liste?.notesPartagees ?? []).some(({ notes }) => sortes.retenirSorte(notes, sorte).length > 0)
+    || (sorte === sortes.PROJETS && liste?.projets?.length > 0) || (sorte === sortes.MANDATS && liste?.mandats?.length > 0);
+  return [...sortes.listerEspaces(), ...retires.filter(aNotes)].map(decrireOnglet);
+}
 // La page du groupe n'a pas d'onglet : elle n'est pas celle d'une sorte de notes. Le nom du groupe, à côté du logo, en ouvre le menu.
 const GROUPE = { titre: sortes.NOM_EQUIPE, adresse: EQUIPE };
 const FLECHES = [["precedent", "Précédent"], ["suivant", "Suivant"]];
@@ -49,37 +58,64 @@ async function installerFleches() {
   }));
 }
 
-function afficherOnglets() {
-  const plus = creer("button", "plus-onglets", "Plus");
-  plus.type = "button";
-  plus.setAttribute("aria-haspopup", "true");
-  plus.append(creerSigne("triangle"));
-  plus.addEventListener("click", () => ouvrirChoix(plus, "Plus", ONGLETS.filter(({ replie }) => replie).map(({ titre, adresse, sorte }) => ({
-    contenu: [titre], actif: sorte === sorteSoulignee, adresse,
-  }))));
-  trouver("onglets").append(...ONGLETS.map(({ titre, adresse, replie = false }) => {
-    const onglet = creer("a", replie ? "replie" : "", titre);
-    onglet.href = adresse;
-    return onglet;
-  }), plus);
+const plus = creer("button", "plus-onglets", "Plus");
+plus.type = "button";
+plus.setAttribute("aria-haspopup", "true");
+plus.append(creerSigne("triangle"));
+const listerLiens = () => [...trouver("onglets").querySelectorAll("a")];
+plus.addEventListener("click", () => ouvrirChoix(plus, "Plus", onglets.filter((_, rang) => listerLiens()[rang].hidden).map(({ titre, adresse, sorte }) => ({
+  contenu: [titre], actif: sorte === sorteSoulignee, adresse,
+}))));
+// Si rien n'a changé, les onglets demeurent : le focus du clavier est conservé.
+async function afficherOnglets() {
+  const nouveaux = await listerOnglets();
+  if (JSON.stringify(nouveaux) === JSON.stringify(onglets)) return;
+  onglets = nouveaux;
+  trouver("onglets").replaceChildren(...onglets.map(({ titre, adresse }) => Object.assign(creer("a", "", titre), { href: adresse })), plus);
+  marquerOnglet();
+  nommerPage();
 }
+// Les derniers onglets qui manquent de place vont dans le menu « Plus », comme dans le composant UnderlineNav de Primer.
+function ajusterOnglets() {
+  const zone = trouver("onglets");
+  const liens = listerLiens();
+  for (const lien of liens) lien.hidden = false;
+  plus.hidden = true;
+  const deborde = () => zone.scrollWidth > zone.clientWidth;
+  if (deborde()) {
+    plus.hidden = false;
+    for (const lien of liens.toReversed()) if (deborde()) lien.hidden = true;
+  }
+  plus.ariaCurrent = onglets.some(({ sorte }, rang) => sorte === sorteSoulignee && liens[rang].hidden) ? "true" : null;
+}
+new ResizeObserver(ajusterOnglets).observe(trouver("onglets"));
+// Le titre d'une liste suit le nom que le groupe a donné à l'espace.
+function nommerPage() {
+  const sorte = sortes.lireSortePage(location);
+  if (!sorte) return;
+  document.title = document.querySelector("h1").textContent = sortes.nommerSorte(sorte);
+}
+const estOffert = (sorte) => sortes.listerEspaces().some((espace) => espace.sorte === sorte);
 
 // L'onglet reste souligné dans la page d'un projet ou d'une note. aria-current vaut « page » dans la liste, et « true » dans une page qui en dépend.
 let sorteSoulignee = null; // aucun onglet. undefined : « Projets »
 export function soulignerOnglet(sorte) {
   sorteSoulignee = sorte;
-  trouver("onglets").querySelector(".plus-onglets").ariaCurrent = ONGLETS.some(({ sorte: autre, replie }) => replie && autre === sorte) ? "true" : null;
-  trouver("onglets").querySelectorAll("a").forEach((onglet, rang) => {
-    const { adresse, sorte: autre } = ONGLETS[rang];
-    onglet.ariaCurrent = autre !== sorte ? null : location.pathname.endsWith(`/${adresse}`) ? "page" : "true";
+  marquerOnglet();
+}
+function marquerOnglet() {
+  listerLiens().forEach((onglet, rang) => {
+    const { adresse, sorte } = onglets[rang];
+    onglet.ariaCurrent = sorte !== sorteSoulignee ? null : `${location.pathname.split("/").at(-1)}${location.search}`.startsWith(adresse) ? "page" : "true";
   });
+  ajusterOnglets(); // l'onglet souligné, en gras, est plus large
 }
 
-// Première étape du fil d'une note : l'onglet souligné, avec le même nom, ou la page du groupe. sorte : voir ONGLETS. undefined si la note n'a pas d'onglet.
+// Première étape du fil d'une note : l'onglet souligné, avec le même nom, ou la page du groupe. sorte : voir decrireOnglet. undefined si la note n'a pas d'onglet.
 export function situerOnglet(sorte) {
   if (sorte === EQUIPE) return GROUPE;
-  const onglet = ONGLETS.find(({ sorte: autre }) => autre === sorte);
-  return onglet && { titre: onglet.titre, adresse: onglet.adresse };
+  const espace = sortes.listerTousEspaces().find((autre) => autre.sorte === (sorte ?? sortes.PROJETS));
+  return espace && { titre: espace.nom, adresse: espace.page };
 }
 
 // Le fil d'Ariane indique la place de la page, et non le chemin suivi pour y arriver. Il suit le nom du groupe, et commence par l'onglet.
@@ -126,7 +162,7 @@ function creerBoutonJour() {
   return bouton;
 }
 
-// Bouton « + », comme sur GitHub : il crée une note de Journal, un projet, un mandat, une ressource, une idée ou un contact à partir de toute page. Un autre type de note s'ajoute ici avec sa page.
+// Bouton « + », comme sur GitHub : il crée une note de Journal, un projet, un mandat, une ressource, une idée, un contact ou une note d'un espace ajouté à partir de toute page. Un espace que le groupe a supprimé n'y est pas. Un autre type de note s'ajoute ici avec sa page.
 // Une note de projet n'y est pas : elle se crée dans « Ressources ».
 const boutonCreer = creer("button", "bouton-creer");
 boutonCreer.type = "button";
@@ -145,13 +181,17 @@ async function creerMandat() {
 }
 async function ouvrirMenuCreer() {
   const mandatBloque = await estMandatBloque();
+  const separer = (choix) => choix.map((autre, rang) => ({ ...autre, separe: rang === 0 }));
   ouvrirChoix(boutonCreer, AJOUTER, [
     { contenu: ["Note"], choisir: () => ouvrirNouvelleNoteJournal(boutonCreer) },
-    { contenu: ["Ressource"], choisir: () => ouvrirNouvelleRessource(boutonCreer) },
-    { contenu: ["Idée"], choisir: () => ouvrirNouvelleIdee(boutonCreer) },
-    { separe: true, contenu: [estHorsLigne() ? "Projet (hors ligne)" : "Projet"], inactif: estHorsLigne(), choisir: creerProjet },
-    { contenu: [mandatBloque ? "Mandat (hors ligne)" : "Mandat"], inactif: mandatBloque, choisir: creerMandat },
-    ...listerNouveauxContacts(boutonCreer).map((choix, rang) => ({ ...choix, separe: rang === 0 })),
+    ...(estOffert(sortes.RESSOURCES) ? [{ contenu: ["Ressource"], choisir: () => ouvrirNouvelleRessource(boutonCreer) }] : []),
+    ...(estOffert(sortes.IDEES) ? [{ contenu: ["Idée"], choisir: () => ouvrirNouvelleIdee(boutonCreer) }] : []),
+    ...separer([
+      ...(estOffert(sortes.PROJETS) ? [{ contenu: [estHorsLigne() ? "Projet (hors ligne)" : "Projet"], inactif: estHorsLigne(), choisir: creerProjet }] : []),
+      ...(estOffert(sortes.MANDATS) ? [{ contenu: [mandatBloque ? "Mandat (hors ligne)" : "Mandat"], inactif: mandatBloque, choisir: creerMandat }] : []),
+    ]),
+    ...(estOffert(sortes.CONTACTS) ? separer(listerNouveauxContacts(boutonCreer)) : []),
+    ...separer(sortes.listerAjoutes().map(({ cle, nom }) => ({ contenu: [nom], choisir: () => ouvrirNouvelleNoteEspace(boutonCreer, cle) }))),
   ]);
 }
 boutonCreer.addEventListener("click", ouvrirMenuCreer);
@@ -226,7 +266,9 @@ document.querySelector(".barre").addEventListener("click", async ({ target }) =>
 });
 
 trouver("compte").before(creerBoutonRecherche(), creerBoutonJour(), boutonCreer, lienNotifications);
-afficherOnglets();
+await lireListe(); // les espaces du groupe, tels que cet appareil les conserve
+await afficherOnglets();
+window.addEventListener("espaces", afficherOnglets);
 const estPage = (...pages) => pages.some((page) => location.pathname.endsWith(`/${page}`));
 // La sorte d'une note hors projet est connue avec son nom : sa page souligne alors l'onglet (projet.js).
 if (!estPage(EQUIPE, REGLAGES_EQUIPE, PROFIL, REGLAGES, SUPPRIMEES, IMPORTATION, COFFRE, NOTIFICATIONS) && (sortes.lireSortePage(location) || !sortes.estPageLocale(location))) soulignerOnglet(sortes.lireSortePage(location));
@@ -236,7 +278,10 @@ const trouverAncreGroupe = () => document.querySelector(".nom-equipe") ?? bouton
 suivreLienRecu(trouverAncreGroupe);
 // Clé d'un groupe que la personne vient de créer.
 window.pont.prendreCleAConserver().then((remise) => remise && remettreCle(trouverAncreGroupe(), remise));
+// Le menu de l'application est le même pour tous les groupes : une commande dit que le groupe n'offre plus son espace.
+const SORTES_MENU = { projet: sortes.PROJETS, mandat: sortes.MANDATS, personne: sortes.CONTACTS, organisation: sortes.CONTACTS, idee: sortes.IDEES, ressource: sortes.RESSOURCES };
 window.pont.surMenu((nom) => {
+  if (SORTES_MENU[nom] && !estOffert(SORTES_MENU[nom])) return signalerCommande(`Le groupe n'offre plus l'espace «\u00a0${sortes.nommerSorte(SORTES_MENU[nom])}\u00a0»`);
   if (nom === "nouvelle") ouvrirNouvelleNoteJournal(boutonCreer);
   if (nom === "projet") creerProjet();
   if (nom === "mandat") creerMandat();
@@ -246,4 +291,5 @@ window.pont.surMenu((nom) => {
   if (nom === "ressource") ouvrirNouvelleRessource(boutonCreer);
   if (nom === "a-propos") ouvrirAPropos(trouver("compte").querySelector(".bouton-compte"));
   if (nom === "reglages") window.location.href = REGLAGES;
+  return undefined;
 });

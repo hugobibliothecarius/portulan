@@ -8,8 +8,8 @@ import { ouvrirNouveauProjet } from "./nouveau-projet.js";
 import { CHOIX, estChoix, estPartage } from "../shared/onenote-pages.js";
 import { nommerFenetre } from "../shared/verbes.js";
 
-export const DOMAINE = "Domaine";
-export const APPLIQUER_DOMAINE = "Appliquer le domaine"; // commande sur les éléments cochés
+export const DOMAINE = "Espace";
+export const APPLIQUER_DOMAINE = "Appliquer l'espace"; // commande sur les éléments cochés
 export const IMPORTER = "Importer";
 export const RETIRER = "Retirer";
 

@@ -84,7 +84,7 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 .mois .pictogramme { margin: 0; }
 #journal th:first-child { width: 50%; }
 #journal th:nth-child(2) { width: 20%; }
-#contacts th:first-child, #idees th:first-child, #mandats th:first-child, #ressources th:first-child { width: 40%; }
+#contacts th:first-child, #idees th:first-child, #notes-espace th:first-child, #mandats th:first-child, #ressources th:first-child { width: 40%; }
 #supprimees tr > :first-child { width: 1%; padding-right: 0; }
 #supprimees :is(th, td):nth-child(2) { width: 32%; }
 #supprimees thead th { white-space: nowrap; }
@@ -148,8 +148,9 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 
 /* Fenêtre étroite : les colonnes les moins employées sont masquées. Elles restent dans la page du projet. */
 @media (max-width: 1011px) {
-  table:not(#mandats, #contacts, #idees, #ressources, #supprimees, #coffre, #pages-onenote, #notifications) :is(th, td):nth-child(5) { display: none; } /* Demandeur */
+  table:not(#mandats, #contacts, #idees, #notes-espace, #ressources, #supprimees, #coffre, #pages-onenote, #notifications) :is(th, td):nth-child(5) { display: none; } /* Demandeur */
   #contacts :is(th, td):nth-child(3) { display: none; } /* Unité */
+  #notes-espace :is(th, td):is(:nth-child(4), :nth-child(5)).champ { display: none; } /* deux premiers champs du groupe seulement */
 }
 @media (max-width: 767px) {
   #notifications :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; } /* Type et Personnes : l'icône et le texte demeurent */
@@ -158,15 +159,17 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
   #contacts :is(th, td):nth-child(5) { display: none; } /* Projets actifs */
   #mandats :is(th, td):nth-child(5) { display: none; } /* Responsable */
   #idees :is(th, td):nth-child(4) { display: none; } /* Projet */
+  #notes-espace :is(th, td):nth-child(3).champ { display: none; }
   #supprimees :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; } /* Supprimée par et Supprimée */
-  table:not(#mandats, #contacts, #idees, #ressources, #journal, #supprimees, #coffre, #pages-onenote, #notifications, .droits) :is(th, td):is(:nth-child(4), :nth-child(6)) { display: none; } /* Priorité et Responsable */
+  table:not(#mandats, #contacts, #idees, #notes-espace, #ressources, #journal, #supprimees, #coffre, #pages-onenote, #notifications, .droits) :is(th, td):is(:nth-child(4), :nth-child(6)) { display: none; } /* Priorité et Responsable */
 }
 @media (max-width: 543px) {
   #commandes-liste { flex-basis: 100%; margin-left: 0; } /* sous le nombre */
-  table:not(#mandats, #journal, #notifications) :is(th, td):nth-child(7) { display: none; } /* Participants */
+  table:not(#mandats, #journal, #notes-espace, #notifications) :is(th, td):nth-child(7) { display: none; } /* Participants */
   #mandats :is(th, td):nth-child(6) { display: none; } /* Participants */
   #mandats :is(th, td):nth-child(4), #idees :is(th, td):nth-child(6), #ressources :is(th, td):nth-child(5) { display: none; } /* Mise à jour */
   #contacts :is(th, td):nth-child(6), #idees :is(th, td):nth-child(5), #ressources :is(th, td):nth-child(4), #journal :is(th, td):nth-child(3) { display: none; } /* Responsable */
+  #notes-espace :is(.champ, .personne, [data-colonne="responsable"]) { display: none; } /* le titre et la mise à jour demeurent */
   #ressources :is(th, td):nth-child(2) { display: none; } /* Type : le pictogramme le montre aussi */
   #ressources th:first-child { width: 55%; }
   #supprimees :is(th, td):nth-child(3), #pages-onenote :is(th, td):is(:nth-child(3), :nth-child(6)), #coffre > * > * > :nth-child(3) { display: none; } /* Origine, Section et Mise à jour, ou Dossier */
@@ -180,7 +183,7 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 @media (max-width: 399px) {
   .page { padding: var(--espace-l); }
   :is(th, td) { padding-inline: var(--espace-s); }
-  table:not(#journal, #idees, #ressources, #supprimees, #coffre, #pages-onenote, .reglages, #notifications) :is(th, td):nth-child(3) { display: none; } /* Échéance ou Projets actifs */
+  table:not(#journal, #idees, #notes-espace, #ressources, #supprimees, #coffre, #pages-onenote, .reglages, #notifications) :is(th, td):nth-child(3) { display: none; } /* Échéance ou Projets actifs */
   #idees :is(th, td):nth-child(2) { display: none; } /* Type */
   #contacts :is(th, td):nth-child(4) { display: none; } /* Organisation */
 }

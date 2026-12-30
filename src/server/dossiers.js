@@ -1,13 +1,15 @@
-// Dossiers des fichiers .md sur l'ordinateur : un par domaine, avec le vrai titre des projets, des mandats et des notes.
+// Dossiers des fichiers .md sur l'ordinateur : un par espace, avec le vrai titre des projets, des mandats et des notes.
 // Dans le reste de l'application, une note a pour chemin « identifiant du projet/nom », ou « Hors projets/Journal/nom ». Ce chemin ne dépend pas du fichier : il demeure celui des versions communes.
 //   Projet, ou mandat du groupe : un dossier, « Projets/Guide de transcription/Protocole.md ». Un mandat qui n'est pas partagé, une idée ou un contact a aussi le sien : « Idées/Carte sonore/Carte sonore.md ».
 //   Journal : un dossier par année, puis par mois, d'après la date de la note : « Journal/2026/2026-12/Rencontre.md ».
 //   Ressources : « Ressources/Aide-mémoire.md ».
+//   Espace que le groupe a ajouté : « Procédures/Accueil.md ». Le dossier d'un espace a le nom que le groupe lui donne, et le suit.
 //   Archives : un projet, un mandat, une idée, un contact ou une ressource archivé est dans « Projets/Archives », « Mandats/Archives », etc. (voir archives.js).
-//   Une note partagée, ou visible d'un autre membre, est avec les autres de son domaine.
+//   Une note partagée, ou visible d'un autre membre, est avec les autres de son espace.
 //   Note du groupe : dans le dossier du groupe. Sa note principale a le nom de ce dossier : « Archives orales.md ».
-// Forme de dossiers.json : { espaces, fichiers, anciens, enCours }.
-// espaces : { identifiant: { nom, dossier } } pour un projet ou un mandat, { identifiant: { type } } pour un espace dont chaque note a sa place dans « fichiers ».
+// Forme de dossiers.json : { domaines, espaces, fichiers, anciens, enCours }.
+// domaines : { sorte: { nom, dossier } }, pour chaque espace du groupe dont le dossier n'a pas le nom de départ. Le dossier peut avoir un numéro, si son nom est pris.
+// espaces : ceux du serveur. { identifiant: { nom, dossier } } pour un projet ou un mandat, { identifiant: { type } } pour un espace dont chaque note a sa place dans « fichiers ».
 // fichiers : { chemin de la note: chemin du fichier, sans « .md » }. Un titre déjà pris a un numéro, qui ne change pas.
 // anciens : { ancien dossier, ou ancien fichier: identifiant, ou chemin de la note }, pour lire un lien qui le désigne encore. enCours : déplacement à terminer après une panne.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
@@ -15,11 +17,11 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { remplacerFichier } from "./conservation.js";
 import { estDate, lireSuivi } from "../shared/suivi.js";
 import { estArchive } from "../shared/archives.js";
-import { ESPACE, estEspaceEquipe, estEspacePersonnel, IMPORTATION, JOURNAL, MANDATS, NOM_ESPACE_EQUIPE, NON_ASSOCIEES, PROJETS, RESSOURCES, reunirLisibles, situerSorte, SORTES } from "../shared/espace.js";
+import { composerEspaces, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel, estSorte, FOURNIS, IMPORTATION, JOURNAL, MANDATS, NOM_ESPACE_EQUIPE, NON_ASSOCIEES, PROJETS, RESSOURCES, reunirLisibles, SORTES } from "../shared/espace.js";
 import { situerRegistre } from "./fichiers-internes.js";
 import { traduireLiens } from "../shared/liens-dossiers.js";
 import { completer as completerListes } from "../shared/listes-equipe.js";
-import { ARCHIVES, AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerDossier } from "../shared/noms-dossiers.js";
+import { ARCHIVES, AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerDossier, situerDocuments } from "../shared/noms-dossiers.js";
 import { estCheminValide, simplifier } from "../shared/notes.js";
 
 const SANS_ACCES = "Sans accès"; // dans un lien seulement : la personne n'a pas cette note sur son ordinateur
@@ -34,13 +36,6 @@ const lireJour = (date = new Date()) => date.toLocaleDateString("sv-SE"); // AAA
 
 const lireProprietes = (texte = "") => lireSuivi(texte.replaceAll("\r\n", "\n"));
 const retirerNumero = (nom) => nom.replace(/ \(\d+\)$/, "");
-// Parties d'un fichier : { domaine, estArchivee, reste }, où reste est ce qui suit le domaine, ou « Archives ».
-function analyser(fichier) {
-  const [domaine, ...reste] = fichier.split("/");
-  const estArchivee = domaine !== situerSorte(JOURNAL) && reste.length > 1 && estMeme(reste[0], ARCHIVES);
-  return { domaine, estArchivee, reste: estArchivee ? reste.slice(1) : reste };
-}
-
 // Date qui classe une note de Journal : celle de la note, puis celle de son nom. undefined si elle n'en a pas.
 function lireDate(note, { date, creation } = {}) {
   const debut = note.split("/").at(-1).slice(0, 10);
@@ -105,7 +100,7 @@ export function creerAcces({ situer, preparer, nommer, versDisque, deDisque }) {
 // textes : dossier des fichiers .md de la personne. bases : dossier de ses fichiers internes. liste : dernière liste reçue du serveur, si elle est connue.
 export function ouvrirDossiers({ textes, bases, liste }) {
   const chemin = situerRegistre(bases, "dossiers");
-  let { espaces, fichiers, anciens, enCours } = lireRegistre();
+  let { domaines, espaces, fichiers, anciens, enCours } = lireRegistre();
   let parFichier; // { fichier simplifié: note }, relu après un changement, comme le suivant
   let parNote; // { note simplifiée: fichier }
   let sontPerimes = false; // une note a une nouvelle place : les liens des autres la suivent
@@ -114,16 +109,28 @@ export function ouvrirDossiers({ textes, bases, liste }) {
 
   // Un registre illisible arrête l'application : vide, il ferait donner à une note le fichier d'une autre.
   function lireRegistre() {
-    return { espaces: {}, fichiers: {}, anciens: {}, ...(existsSync(chemin) && JSON.parse(readFileSync(chemin, "utf8"))) };
+    return { domaines: {}, espaces: {}, fichiers: {}, anciens: {}, ...(existsSync(chemin) && JSON.parse(readFileSync(chemin, "utf8"))) };
   }
   function conserver() {
-    remplacerFichier(chemin, JSON.stringify({ espaces, fichiers, anciens, enCours }, null, 2));
+    remplacerFichier(chemin, JSON.stringify({ domaines, espaces, fichiers, anciens, enCours }, null, 2));
   }
+  // Dossier d'un espace, d'après la sorte de ses notes. Un espace ajouté que la liste ne décrit pas encore a sa clé pour nom.
+  const situerSorte = (sorte) => (Object.hasOwn(domaines, sorte) ? domaines[sorte].dossier : FOURNIS.find((espace) => espace.sorte === sorte)?.dossier ?? sorte);
+  // Sortes des notes de la personne : celles des espaces fournis, puis des espaces ajoutés, même ceux que le groupe a supprimés.
+  const listerSortes = () => [...SORTES, ...Object.keys(domaines).filter(estAjoute)];
   const joindre = (fichier) => `${join(textes, ...fichier.split("/"))}.md`;
   const trouverNote = (fichier) => (parFichier ??= new Map(Object.entries(fichiers).map(([note, autre]) => [simplifier(autre), note]))).get(simplifier(fichier));
   const lireType = (id) => (Object.hasOwn(espaces, id) ? espaces[id].type : undefined);
   const lireDossierProjet = (id) => (Object.hasOwn(espaces, id) ? espaces[id].dossier : undefined);
   const estUnique = (note) => estLocal(note) || lireType(note.split("/")[0]) !== undefined; // chaque note a sa place, sans dossier de projet
+
+  // Parties d'un fichier : { domaine, estArchivee, reste }, où domaine est le dossier de l'espace, et reste ce qui le suit, ou ce qui suit « Archives ».
+  function analyser(fichier) {
+    const [domaine, ...reste] = fichier.split("/");
+    const estArchivee = domaine !== situerSorte(JOURNAL) && reste.length > 1 && estMeme(reste[0], ARCHIVES);
+    return { domaine, estArchivee, reste: estArchivee ? reste.slice(1) : reste };
+  }
+  const classer = (date) => classerJour(date, situerSorte(JOURNAL));
 
   // --- Place d'une note ---
 
@@ -141,9 +148,9 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     parFichier = parNote = undefined;
   }
 
-  // Dossier du domaine de la note, suivi de « Archives » si elle est archivée. suivi : ses propriétés.
+  // Dossier de l'espace de la note, suivi de « Archives » si elle est archivée. suivi : ses propriétés.
   const situerParent = (sorte, suivi) => (estArchive(sorte, suivi, listes) ? `${situerSorte(sorte)}/${ARCHIVES}` : situerSorte(sorte));
-  // Premier fichier libre dans le domaine de la note. actuel : le sien, s'il en a un. Un fichier de la personne qui n'est pas inscrit est la note cherchée : un autre logiciel l'a ajouté.
+  // Premier fichier libre dans l'espace de la note. actuel : le sien, s'il en a un. Un fichier de la personne qui n'est pas inscrit est la note cherchée : un autre logiciel l'a ajouté.
   function choisirFichier(note, suivi = {}, actuel = fichiers[note]) {
     const [id, ...reste] = note.split("/");
     const titre = lireType(id) === GROUPE && reste.join("/") === NOM_ESPACE_EQUIPE ? basename(textes) : reste.at(-1);
@@ -151,7 +158,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     const estPris = (fichier) => !(actuel && estMeme(fichier, actuel)) && (trouverNote(fichier) !== undefined || (!estLocal(note) && existsSync(joindre(fichier))));
     if (note === ADRESSES) return choisirLibre(`${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`, estPris);
     if (lireType(id) === GROUPE) return choisirLibre([...reste.slice(0, -1), titre].join("/"), estPris);
-    if (reste[0] === JOURNAL) return choisirLibre(`${classerJour(lireDate(note, suivi) ?? lireJour())}/${titre}`, estPris);
+    if (reste[0] === JOURNAL) return choisirLibre(`${classer(lireDate(note, suivi) ?? lireJour())}/${titre}`, estPris);
     const parent = situerParent(reste.slice(0, -1).join("/"), suivi);
     if (!AVEC_DOSSIER.includes(reste[0])) return choisirLibre(`${parent}/${titre}`, estPris);
     const projets = new Set(Object.values(espaces).flatMap(({ dossier }) => (dossier ? [simplifier(dossier)] : [])));
@@ -189,7 +196,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     if (inscrite) return inscrite.split("/");
     if (id === ESPACE) {
       const date = lireDate(note);
-      if (reste.length === 2 && reste[0] === JOURNAL && date) return [...classerJour(date).split("/"), reste[1]];
+      if (reste.length === 2 && reste[0] === JOURNAL && date) return [...classer(date).split("/"), reste[1]];
       if (reste.length !== 2) return reste;
       return [situerSorte(reste[0]), ...(AVEC_DOSSIER.includes(reste[0]) ? [reste[1]] : []), reste[1]];
     }
@@ -215,7 +222,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     }
     if (parties[0] === IMPORTATION) return [ESPACE, ...parties];
     const { domaine, reste } = analyser(fichier);
-    const sorte = SORTES.find((autre) => estMeme(situerSorte(autre), domaine));
+    const sorte = listerSortes().find((autre) => estMeme(situerSorte(autre), domaine));
     const estNote = reste.length === 1 || (sorte === JOURNAL ? /^\d{4}\/\d{4}-\d{2}$/.test(reste.slice(0, -1).join("/")) : AVEC_DOSSIER.includes(sorte) && reste.length === 2 && estMeme(...reste));
     return sorte && estNote ? [ESPACE, sorte, reste.at(-1)] : null;
   }
@@ -227,7 +234,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
 
   // --- Déplacement d'un fichier ---
 
-  // Retire les dossiers vides, sauf celui du domaine et ceux des projets.
+  // Retire les dossiers vides, sauf celui de l'espace et ceux des projets.
   function retirerVides(fichier) {
     const parties = fichier.split("/").slice(0, -1);
     while (parties.length > 1 && (retirerVide(join(textes, ...parties)) || !existsSync(join(textes, ...parties)))) parties.pop();
@@ -274,8 +281,10 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   }
   function terminerDeplacement() {
     if (!enCours) return;
-    const { ancienne, note, de, vers, projet } = enCours;
-    if (projet) {
+    const { ancienne, note, de, vers, projet, sorte } = enCours;
+    if (sorte) {
+      if (existsSync(join(textes, de)) && !existsSync(join(textes, vers))) renameSync(join(textes, de), join(textes, vers));
+    } else if (projet) {
       if (existsSync(join(textes, vers))) corrigerDossier(de, vers);
     } else {
       const dossier = lireDossierNote(note, vers);
@@ -297,6 +306,52 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     const vers = Object.hasOwn(fichiers, nouvelle) || !estUnique(nouvelle) ? trouverFichier(nouvelle) : choisirFichier(nouvelle, lireProprietes(acces.lire(ancienne) ?? ""), memeEspace ? fichiers[ancienne] : undefined);
     placer(nouvelle, vers, ancienne);
     conserver();
+  }
+
+  // --- Nom des dossiers des espaces ---
+
+  // Le dossier de chaque espace prend le nom que le groupe lui a donné. L'espace reçoit un numéro si son nom est celui d'un autre dossier.
+  function listerRenommes(reglages) {
+    return composerEspaces(reglages).filter(({ sorte, nom, dossier }) => (Object.hasOwn(domaines, sorte) ? domaines[sorte].nom !== nom : situerSorte(sorte) !== dossier));
+  }
+  function suivreEspace({ sorte, nom, dossier }) {
+    const de = situerSorte(sorte);
+    const aSource = existsSync(join(textes, de)); // sinon, un dossier du même nom que Portulan n'emploie pas est le sien
+    const presents = aSource ? readdirSync(textes, { withFileTypes: true }).filter((element) => element.isDirectory()).map((element) => element.name) : [];
+    const pris = new Set([IMPORTATION, SANS_ACCES, ...presents, ...[PROJETS, ...listerSortes()].map(situerSorte)].map(simplifier));
+    pris.delete(simplifier(de));
+    const vers = choisirLibre(nommerDossier(dossier), (autre) => pris.has(autre));
+    const avant = structuredClone({ domaines, espaces, fichiers, anciens });
+    domaines[sorte] = { nom, dossier: vers };
+    if (vers === de) return;
+    const suivreNom = (chemin) => `${vers}${chemin.slice(de.length)}`;
+    for (const [note, fichier] of Object.entries(fichiers)) if (fichier.startsWith(`${de}/`)) inscrire(note, suivreNom(fichier));
+    for (const [id, projet] of Object.entries(espaces)) {
+      if (!projet.dossier?.startsWith(`${de}/`)) continue;
+      const ancien = projet.dossier;
+      inscrireProjet(id, projet.nom, suivreNom(ancien));
+      if (!estMeme(ancien, espaces[id].dossier)) anciens[ancien] = id;
+    }
+    enCours = { sorte, de, vers };
+    conserver(); // avant le déplacement : après une panne, terminerDeplacement le reprend
+    try {
+      if (aSource) renameSync(join(textes, de), join(textes, vers));
+    } catch (erreur) {
+      ({ domaines, espaces, fichiers, anciens } = avant);
+      parFichier = parNote = enCours = undefined;
+      conserver();
+      throw erreur;
+    }
+    enCours = undefined;
+    sontPerimes = true;
+  }
+  // Un espace offert a toujours son dossier. Celui d'un espace que le groupe a supprimé est retiré s'il est vide.
+  function preparerEspaces(reglages) {
+    for (const { sorte, retire } of composerEspaces(reglages)) {
+      const dossier = join(textes, situerSorte(sorte));
+      if (retire) retirerVide(dossier);
+      else if (sorte !== PROJETS) mkdirSync(dossier, { recursive: true });
+    }
   }
 
   // --- Nom des dossiers des projets ---
@@ -364,7 +419,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   function listerDeplacees() {
     return Object.entries(fichiers).flatMap(([note, fichier]) => {
       const sorte = note.split("/")[1];
-      if (note === ADRESSES || estAttente(note) || !SORTES.includes(sorte) || lireType(note.split("/")[0]) === GROUPE) return [];
+      if (note === ADRESSES || estAttente(note) || !estSorte(sorte) || lireType(note.split("/")[0]) === GROUPE) return [];
       const { mtimeMs, size } = statSync(joindre(fichier), { throwIfNoEntry: false }) ?? {};
       if (mtimeMs === undefined) return [];
       let connue = lues.get(fichier);
@@ -377,7 +432,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       if (sorte === JOURNAL) {
         const estClassee = /^\d{4}\/\d{4}-\d{2}$/.test(fichier.split("/").slice(1, -1).join("/"));
         const date = lireDate(note, suivi) ?? (estClassee ? undefined : lireJour(new Date(mtimeMs))); // sans date, une note classée demeure où elle est
-        return date && dirname(fichier) !== classerJour(date) ? [{ note, suivi: { ...suivi, date } }] : [];
+        return date && dirname(fichier) !== classer(date) ? [{ note, suivi: { ...suivi, date } }] : [];
       }
       const { estArchivee, reste } = analyser(fichier);
       const estJuste = estArchivee === estArchive(sorte, suivi, listes) && (reste.length === 2 || !AVEC_DOSSIER.includes(sorte));
@@ -385,22 +440,26 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     });
   }
 
+  function essayer(nom, action) {
+    try {
+      action();
+    } catch (erreur) {
+      console.error(`« ${nom} » non déplacé :`, erreur.message); // occupé par un autre logiciel : nouvel essai à la prochaine liste
+    }
+  }
   // Les dossiers prennent les noms de la liste reçue, les notes vont dans le mois de leur date ou dans « Archives », puis les liens des fichiers les suivent.
   // suspendre(action) : exécute l'action pendant que les fichiers ouverts ne sont pas surveillés (voir fichiers.js).
   function suivre(recue, suspendre = (action) => action()) {
     if (recue?.equipe) listes = completerListes(recue.equipe.reglages);
-    const aChanger = reunirLisibles(recue ?? {}).map(decrire).filter((projet) => !estJuste(projet));
+    const renommes = recue?.equipe ? listerRenommes(recue.equipe.reglages) : [];
+    const listerAChanger = () => reunirLisibles(recue ?? {}).map(decrire).filter((projet) => !estJuste(projet));
     const deplacees = listerDeplacees();
-    if (aChanger.length + deplacees.length === 0 && !sontPerimes) return;
-    const essayer = (nom, action) => {
-      try {
-        action();
-      } catch (erreur) {
-        console.error(`« ${nom} » non déplacé :`, erreur.message); // occupé par un autre logiciel : nouvel essai à la prochaine liste
-      }
-    };
+    if (recue?.equipe && renommes.length === 0) preparerEspaces(recue.equipe.reglages);
+    if (renommes.length + listerAChanger().length + deplacees.length === 0 && !sontPerimes) return;
     suspendre(() => {
-      for (const projet of aChanger) essayer(projet.voulu?.[1] ?? projet.id, () => suivreProjet(projet));
+      for (const espace of renommes) essayer(espace.nom, () => suivreEspace(espace));
+      if (renommes.length > 0) preparerEspaces(recue.equipe.reglages);
+      for (const projet of listerAChanger()) essayer(projet.voulu?.[1] ?? projet.id, () => suivreProjet(projet));
       for (const { note, suivi } of deplacees) essayer(note, () => placer(note, choisirFichier(note, suivi)));
       conserver();
       actualiserLiens();
@@ -441,7 +500,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     conserver();
   }
 
-  // --- Notes de la personne. Un fichier ajouté dans un domaine par un autre logiciel en est une. ---
+  // --- Notes de la personne. Un fichier ajouté dans un espace par un autre logiciel en est une. ---
 
   // Chemins « Journal/nom » des notes d'une sorte, d'après le disque.
   function lister(sorte) {
@@ -491,9 +550,10 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     }
   }
 
-  if (existsSync(chemin)) {
-    terminerDeplacement();
-  } else {
+  const estNouveau = !existsSync(chemin);
+  if (!estNouveau) terminerDeplacement();
+  if (liste?.equipe) for (const espace of listerRenommes(liste.equipe.reglages)) essayer(espace.nom, () => suivreEspace(espace));
+  if (estNouveau) {
     inscrire(ADRESSES, `${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`); // ce nom est réservé : une note du même titre reçoit un numéro
     for (const { id, type, voulu } of reunirLisibles(liste ?? {}).map(decrire)) {
       if (type) espaces[id] = { type };
@@ -502,7 +562,8 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     conserver();
   }
   suivrePrincipale();
-  for (const sorte of SORTES) lister(sorte);
+  preparerEspaces(liste?.equipe?.reglages);
+  for (const sorte of listerSortes()) lister(sorte);
   actualiserLiens();
   return {
     ...acces,
@@ -510,10 +571,10 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       acces.sortir(note, cible);
       retirerVides(trouverFichier(note));
     },
-    deplacer, lister, suivre, retirer,
-    situerDomaine: (sorte) => join(textes, situerSorte(sorte)),
+    deplacer, lister, listerSortes, suivre, retirer,
+    situerDocuments: (note) => situerDocuments(trouverFichier(note), Object.fromEntries([PROJETS, ...listerSortes()].map((sorte) => [sorte, situerSorte(sorte)]))),
     // Nom du dossier d'un projet ou d'un mandat, avec son numéro s'il en a un. undefined s'il n'en a pas encore.
     lireNom: (id) => lireDossierProjet(id)?.split("/").at(-1),
-    lireDossier: lireDossierProjet, // avec son domaine : « Projets/Archives/Guide »
+    lireDossier: lireDossierProjet, // avec le dossier de son espace : « Projets/Archives/Guide »
   };
 }

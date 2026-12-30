@@ -1,6 +1,7 @@
 // Pictogrammes des états, comme dans Portulan, et des documents. Tracés d'Iconoir 7.12.2 (https://iconoir.com),
 // licence MIT, © 2021 Luca Burgio : un trait sur une grille de 24, dont la couleur et l'épaisseur sont dans commun.css.
 // Adaptés pour Portulan : « En cours » et « À commencer » (cercle d'Iconoir), le triangle et la poignée. Dessinés pour Portulan avec le même trait : la page avec un « P », pour un PDF, et le signe de Markdown, une marque du domaine public (CC0, https://github.com/dcurtis/markdown-mark).
+import { estAjoute } from "../shared/espace.js";
 import { lireListes } from "../shared/listes-equipe.js";
 
 const PICTOGRAMMES = {
@@ -133,11 +134,12 @@ SIGNES.dossier = DOCUMENTS.dossier;
 SIGNES.web = DOCUMENTS.web;
 SIGNES.image = DOCUMENTS.media;
 SIGNES.avertissement = { ...PICTOGRAMMES["En retard"], classe: "avertissement" };
-export const creerSigne = (nom) => dessiner(SIGNES[nom]);
+// Tous les espaces que le groupe a ajoutés ont le même pictogramme.
+export const creerSigne = (nom) => dessiner(SIGNES[estAjoute(nom) ? "domaine" : nom]);
 
 // Un état renommé conserve le pictogramme de son nom livré. etat : son nom actuel.
 export function creerPictogramme(etat) {
-  const anciens = Object.values(lireListes()).flatMap(({ etats }) => etats).filter(({ nom }) => nom === etat).flatMap((trouve) => trouve.anciens ?? []);
+  const anciens = Object.values(lireListes()).flatMap(({ etats = [] }) => etats).filter(({ nom }) => nom === etat).flatMap((trouve) => trouve.anciens ?? []);
   const nom = [etat, ...anciens].find((autre) => Object.hasOwn(PICTOGRAMMES, autre));
   return dessiner(nom ? PICTOGRAMMES[nom] : AUTRE);
 }

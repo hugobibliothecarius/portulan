@@ -326,7 +326,7 @@ export function listerManque(note, { avecOneDrive = false, absentes: sansChamp =
 export function retenirCoffre(elements, { portee, filtre }) {
   const recherche = lireRecherche(filtre);
   return elements.filter((element) => element.portee === portee && correspond({ nom: element.titre, motsCles: element.motsCles }, recherche)
-    && retenirProprietes({ domaines: [nommerSorte(element.domaine)], dossiers: [element.dossier || RACINE] }, recherche));
+    && retenirProprietes({ espaces: [nommerSorte(element.domaine)], dossiers: [element.dossier || RACINE] }, recherche));
 }
 // Lignes d'une note qui ont une métadonnée dans Portulan (voir decrireMetadonnees, coffre-champs.js).
 export const compterMetadonnees = ({ metadonnees }) => metadonnees.filter(({ metadonnee }) => metadonnee).length;

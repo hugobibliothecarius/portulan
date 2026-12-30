@@ -5,17 +5,16 @@ import { relierAppareils } from "./appareils.js";
 import { APPARENCES, POLICES, TAILLE_DEPART, TAILLES, trouverPolice, trouverTheme } from "../shared/apparence.js";
 import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
-import { DOMAINES, estChoisie, trouverDomaine } from "../shared/choix-synchronisation.js";
+import { estChoisie, estSynchronisable, trouverCle } from "../shared/choix-synchronisation.js";
 import { creer, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { ecouterMenus, trouverMenu } from "./contexte.js";
-import { NOM_EQUIPE } from "../shared/espace.js";
+import { listerEspaces, NOM_EQUIPE, nommerCle } from "../shared/espace.js";
 import { rendreDeroulant } from "./deroulement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { reglerMotif } from "./infobulle.js";
 import { informerTitres } from "./information.js";
 import { GERE, GERE_REGLAGES } from "../shared/libelles.js";
-import { NOMS_TYPES } from "../shared/niveaux.js";
 import { creerSigne } from "./pictogrammes.js";
 import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
 import { ouvrirSelecteur } from "./selecteur.js";
@@ -348,23 +347,23 @@ function nommerDate(date) {
 
 const afficherAppareils = relierAppareils(nommerMoment);
 
-// Synchronisation : la page affiche un choix par domaine. Un choix ouvre une fenêtre qui en dit les conséquences : rien ne va sur le serveur avant que la personne confirme.
+// Synchronisation : la page affiche un choix par espace. Un choix ouvre une fenêtre qui en dit les conséquences : rien ne va sur le serveur avant que la personne confirme.
 // Un serveur plus ancien ne connaît pas ce choix : la section est alors absente.
 const PARTAGEE = "Partagée"; // une note qui a des participants est déjà sur le serveur
-const LIGNES = [...Object.entries(NOMS_TYPES), ["equipe", NOM_EQUIPE]];
+const listerLignes = () => [...listerEspaces().map(({ cle, nom }) => [cle, nom]), ["equipe", NOM_EQUIPE]];
 let synchronisation = {}; // { etat, date, acces, estProprietaire, notes, partagees }, voir principal.js
 let modifie; // choix que la personne n'a pas encore confirmé
 
 const estPartageDomaine = (domaine) => (synchronisation.acces?.[domaine] ?? INVISIBLE) !== INVISIBLE; // par le propriétaire
-// Les projets, les mandats et les notes de l'équipe sont sur le serveur. Un domaine que le propriétaire partage y est aussi, dès que la personne a confirmé : elle ne le retire plus.
+// Les projets, les mandats et les notes de l'équipe sont sur le serveur. Un espace que le propriétaire partage y est aussi, dès que la personne a confirmé : elle ne le retire plus.
 const estGere = (domaine) => ["projets", "mandats", "equipe"].includes(domaine) || (estPartageDomaine(domaine) && synchronisation.etat.choix?.[domaine] === true);
-// Un mandat créé avant le groupe est encore sur l'ordinateur. L'avis « Partager » l'envoie au serveur. Si le propriétaire ne partage pas ce domaine, il suit le premier choix confirmé.
+// Un mandat créé avant le groupe est encore sur l'ordinateur. L'avis « Partager » l'envoie au serveur. Si le propriétaire ne partage pas cet espace, il suit le premier choix confirmé.
 const lireChoix = () => ({ ...(modifie ?? synchronisation.etat.choix), ...(!estPartageDomaine("mandats") && { mandats: true }) });
 const decrireChoix = (choix) => (Array.isArray(choix) ? choix.toSorted().join() : choix ?? "");
 const estChange = (domaine) => decrireChoix(lireChoix()[domaine]) !== decrireChoix(synchronisation.etat.choix?.[domaine]);
 
-const retenirDomaine = (notes, domaine) => notes.filter(({ id, nom }) => trouverDomaine(id, nom) === domaine);
-// Notes d'un domaine, partagées comprises : [{ id, titre, estPartagee, choisie }].
+const retenirDomaine = (notes, domaine) => notes.filter(({ id, nom }) => trouverCle(id, nom) === domaine);
+// Notes d'un espace, partagées comprises : [{ id, titre, estPartagee, choisie }].
 const listerNotes = (domaine) => [...retenirDomaine(synchronisation.notes, domaine), ...retenirDomaine(synchronisation.partagees, domaine).map((note) => ({ ...note, estPartagee: true }))]
   .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }))
   .map(({ id, nom, type, estPartagee = false }) => ({ id, titre: nommerTitreComplet({ nom, type }), estPartagee, choisie: estPartagee || estChoisie(lireChoix(), { id, nom }) }));
@@ -376,7 +375,7 @@ function nommerChoix(domaine) {
   return nombre === 0 ? AUCUNE : `${SELECTIONNEES} (${nombre} sur ${listerNotes(domaine).length})`;
 }
 
-// Coche ou décoche des notes d'un domaine. Si toutes ses notes sont cochées, les prochaines le sont aussi, comme l'indique « Toutes ».
+// Coche ou décoche des notes d'un espace. Si toutes ses notes sont cochées, les prochaines le sont aussi, comme l'indique « Toutes ».
 // Une note choisie sur un autre ordinateur, et que celui-ci n'a pas encore reçue, demeure choisie.
 function cocher(domaine, ids, estCochee) {
   const notes = listerNotes(domaine).filter(({ estPartagee }) => !estPartagee);
@@ -397,7 +396,7 @@ function choisirDomaine(ancre, domaine, choix) {
 
 const ouvrirDomaine = (ancre, domaine) => ouvrirSelecteur(ancre, {
   titre: SELECTION,
-  libelle: `${SELECTION} : ${NOMS_TYPES[domaine]}`,
+  libelle: `${SELECTION} : ${nommerCle(domaine)}`,
   champ: true,
   recherche: "Filtrer les notes",
   surFermeture: () => confirmerDomaine(ancre, domaine), // une seule fenêtre pour toutes les coches
@@ -415,7 +414,7 @@ const ouvrirDomaine = (ancre, domaine) => ouvrirSelecteur(ancre, {
   },
 });
 
-// Un seul menu par domaine. Une note partagée est déjà sur le serveur : « Aucune » ne la retire pas, et le menu le dit. Un domaine que le propriétaire vient de partager offre seulement « Toutes ».
+// Un seul menu par espace. Une note partagée est déjà sur le serveur : « Aucune » ne la retire pas, et le menu le dit. Un espace que le propriétaire vient de partager offre seulement « Toutes ».
 function listerValeurs(ancre, domaine) {
   const actuel = nommerChoix(domaine);
   const notes = listerNotes(domaine);
@@ -423,12 +422,12 @@ function listerValeurs(ancre, domaine) {
   const estImpose = estPartageDomaine(domaine);
   return [
     { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur" : "Les notes demeurent sur cet appareil", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
-    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste" : "Aucune note dans ce domaine", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
+    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste" : "Aucune note dans cet espace", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
     { contenu: [TOUTES], precision: "Les notes actuelles et les prochaines", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
   ];
 }
 
-// Les lignes sont créées une seule fois : le focus du clavier est conservé quand un choix change.
+// Les lignes sont créées une seule fois, sauf si le groupe change ses espaces : le focus du clavier est conservé quand un choix change.
 function creerLigneDomaine([domaine, nom]) {
   const ligne = creer("tr", "");
   const titre = creer("th", "", nom);
@@ -451,11 +450,16 @@ function creerLigneDomaine([domaine, nom]) {
   }
   return { ligne, actualiser };
 }
-const lignes = LIGNES.map(creerLigneDomaine);
-trouver("domaines").append(...lignes.map(({ ligne }) => ligne));
+let [lignes, affichees] = [[], ""];
 
 function afficherDomaines() {
   if (!synchronisation.etat) return; // un serveur plus ancien
+  const voulues = listerLignes();
+  if (JSON.stringify(voulues) !== affichees) { // le groupe a changé ses espaces
+    affichees = JSON.stringify(voulues);
+    lignes = voulues.map(creerLigneDomaine);
+    trouver("domaines").replaceChildren(...lignes.map(({ ligne }) => ligne));
+  }
   for (const { actualiser } of lignes) actualiser();
 }
 
@@ -479,7 +483,7 @@ function confirmerDomaine(ancre, domaine) {
   };
   if (!estChange(domaine)) return abandonner();
   const [choix, precedent] = [lireChoix(), synchronisation.etat.choix];
-  const ajoutes = Object.keys(DOMAINES).filter((autre) => estChange(autre) && (autre === "mandats" ? listerNotes(autre).length > 0 : choix[autre] === true || choix[autre].length > 0)); // les mandats de l'équipe sont déjà sur le serveur
+  const ajoutes = listerEspaces().map(({ cle }) => cle).filter((autre) => estSynchronisable(autre) && estChange(autre) && (autre === "mandats" ? listerNotes(autre).length > 0 : choix[autre] === true || choix[autre].length > 0)); // les mandats de l'équipe sont déjà sur le serveur
   const retirees = synchronisation.notes.filter((note) => estChoisie(precedent, note) && !estChoisie(choix, note));
   const enregistrer = async () => {
     const refus = await window.pont.reglerSynchronisation({ choix, precedent });
@@ -492,7 +496,7 @@ function confirmerDomaine(ancre, domaine) {
     signalerCommande(refus);
   });
   const compterNotes = (nombre) => (nombre === 1 ? "1 note" : `${nombre} notes`);
-  const decrire = (autre, contenu) => ({ signe: autre, nom: `${NOMS_TYPES[autre]} : ${contenu}` });
+  const decrire = (autre, contenu) => ({ signe: autre, nom: `${nommerCle(autre)} : ${contenu}` });
   const estRetrait = ajoutes.length === 0;
   ouvrirFormulaire({
     ancre, titre: estRetrait ? "Retirer du serveur" : "Synchroniser avec le serveur", champs: [], bouton: estRetrait ? "Retirer" : "Synchroniser", danger: estRetrait, enregistrer, surAnnulation: abandonner,

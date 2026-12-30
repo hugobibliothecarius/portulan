@@ -314,7 +314,7 @@ test("une note archivée va dans « Archives » avec tout son dossier, et revien
     "Projets/Cartes - 1900-1950/Inventaire.md", "Projets/Guide de transcription/Protocole.md", "Projets/Guide de transcription/image.png", "Ressources/Aide.md"]);
   assert.equal(dossiers.lire("guide/Protocole"), "[i](../Hors%20projets/Id%C3%A9es/Plan.md) [c](../cartes/Inventaire.md) [g](Guide.md)");
   assert.equal(lire("Idées/Plan/Plan.md"), "[p](../../Projets/Guide%20de%20transcription/Protocole.md)");
-  for (const domaine of ["Projets", "Mandats", "Idées", "Contacts", "Ressources"]) assert.equal(existsSync(join(dossiers.situerDomaine(domaine), "Archives")), false, domaine);
+  for (const domaine of ["Projets", "Mandats", "Idées", "Contacts", "Ressources"]) assert.equal(lister().some((fichier) => fichier.startsWith(`${domaine}/Archives/`)), false, domaine);
   // Un état que le groupe a nommé, et dont l'effet est d'archiver.
   dossiers.suivre({ ...avecEtat(LISTE, "Livré"), equipe: { reglages: { projets: { etats: [{ nom: "Livré", effet: "archive" }] } } } });
   assert.equal(dossiers.nommer("guide/Protocole"), "Projets/Archives/Guide de transcription/Protocole");

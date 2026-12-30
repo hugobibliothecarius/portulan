@@ -44,7 +44,7 @@ export const retirerEntete = (texte) => texte.replace(/^---\n(?:[\s\S]*?\n)??---
 function listerManques({ titre, domaine, type, contact }) {
   return [
     ...(new RegExp(`^${SANS_TITRE}( \\d+)?$`).test(titre) ? ["Titre"] : domaine === CONTACTS && lireGenre({ type }) === PERSONNE && !(contact?.prenom && contact.nom) ? ["Nom"] : []),
-    ...(domaine === SANS_DOMAINE ? ["Domaine"] : []),
+    ...(domaine === SANS_DOMAINE ? ["Espace"] : []),
   ];
 }
 
@@ -57,7 +57,7 @@ export function decrirePage(page) {
 
 export function retenirPages(pages, filtre) {
   const recherche = lireRecherche(filtre);
-  return pages.filter(({ titre, domaine, section, manques, motsCles }) => correspond({ nom: titre, motsCles }, recherche) && retenirProprietes({ sections: [section], domaines: [nommerSorte(domaine)], etats: [manques.length > 0 ? A_REMPLIR : PRETE] }, recherche));
+  return pages.filter(({ titre, domaine, section, manques, motsCles }) => correspond({ nom: titre, motsCles }, recherche) && retenirProprietes({ sections: [section], espaces: [nommerSorte(domaine)], etats: [manques.length > 0 ? A_REMPLIR : PRETE] }, recherche));
 }
 export const [TITRE_IMPORTATION, CHOISIR_FICHIERS] = ["Importation OneNote", "Choisir des fichiers"]; // page, et son action principale
 export const [A_REMPLIR, PRETE] = ["À remplir", "Prête"];

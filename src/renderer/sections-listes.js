@@ -1,10 +1,11 @@
-// Section « Métadonnées » de la page « Réglages » de l'équipe : un tableau pour les projets, un autre pour les mandats. Le propriétaire et les administrateurs les modifient.
+// Section « Métadonnées » de la page « Réglages » de l'équipe : un tableau pour les projets, un autre pour les mandats, puis un par espace que le groupe a ajouté. Le propriétaire et les administrateurs les modifient.
 // Chaque champ se modifie, se déplace et se supprime, qu'il soit fourni par Portulan ou ajouté par le groupe. L'attribution, l'état, l'échéance et la priorité ont chacun leur formulaire : leurs valeurs ont en plus un effet, une description ou des destinataires.
 import { associerMenu } from "./contexte.js";
 import { creer, creerBoutonAction, dessinerPriorite } from "./commun.js";
 import { ajouterPoignee } from "./deplacement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
+import { nommerCle } from "../shared/espace.js";
 import { completer, composerChamps, composerDisposition, composerEtats, corrigerReglages, creerCle, EFFETS, EN_RETARD, estFourni, estSelection, insererChamp, listerAutres, listerDisposition, listerPredefinis, renommer, TYPES_CHAMP, verifierReglages } from "../shared/listes-equipe.js";
 import { creerAbsence, creerTableauReglages } from "./tableau-reglages.js";
 import { AJOUTER, MODIFIER, nommerFenetre, SUPPRIMER } from "../shared/verbes.js";
@@ -24,7 +25,8 @@ const SINGULIERS = { projets: "projet", mandats: "mandat" };
 // signaler(message) : affiche le refus d'une commande sans formulaire. estInactif() : vrai si l'équipe ne peut pas changer maintenant.
 export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
   const completes = completer(equipe.reglages);
-  const listes = completes[cible];
+  const listes = completes[cible] ?? { champs: [] }; // un espace ajouté n'a aucun champ au départ
+  const nomCible = NOMS[cible] ?? nommerCle(cible);
   const attribution = completes.projets.champs.find(({ membres }) => membres); // les mandats emploient celle des projets : elle se modifie des deux tableaux
   const autres = listerAutres(listes.champs);
   const presents = listerDisposition(cible, completes);
@@ -93,7 +95,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
       ...composerChamps("projets", listerAutres(completes.projets.champs), completes).slice(1),
     ] } }),
   });
-  const etats = listes.etats.filter(({ retire }) => !retire);
+  const etats = (listes.etats ?? []).filter(({ retire }) => !retire);
   const ouvrirEtats = (ancre, champ) => ouvrirFourni(ancre, champ, {
     valeur: etats.map(({ nom, effet }) => ({ nom, detail: effet })),
     detail: { titre: "Effet", options: Object.entries(EFFETS[cible]).map(([valeur, titre]) => ({ valeur, titre })), defaut: "attente" },
@@ -112,7 +114,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
     echeance: { texte: ["Aucun projet ne sera affiché ", fort(EN_RETARD), "."] },
   };
   async function ouvrirSuppression(ancre, champ) {
-    const nombre = (await window.pont.demanderUsages())?.[cible].champs[champ.cle];
+    const nombre = (await window.pont.demanderUsages())?.[cible]?.champs[champ.cle];
     const restants = placerChamps(presents.filter((autre) => autre !== champ));
     ouvrirFormulaire({
       ancre, titre: nommerFenetre("Supprimer le champ", champ.nom), bouton: SUPPRIMER, danger: true, champs: [],
@@ -150,12 +152,12 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
 
   const section = creer("section", "liste-equipe");
   const entete = creer("header", "");
-  const intitule = creer("h3", "", NOMS[cible]);
+  const intitule = creer("h3", "", nomCible);
   intitule.id = `titre-champs-${cible}`;
   entete.append(intitule);
   if (estModifiable) {
     const bouton = creerBoutonAction({ titre: AJOUTER, signe: "plus" });
-    bouton.ariaLabel = `Ajouter un champ aux ${cible}`;
+    bouton.ariaLabel = `Ajouter un champ : ${nomCible}`;
     bouton.addEventListener("click", () => ouvrirAjout(bouton));
     entete.append(bouton);
   }

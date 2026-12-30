@@ -1,11 +1,12 @@
-// Vérifie le choix des notes synchronisées, quand la personne accepte le partage d'un domaine.
+// Vérifie le choix des notes synchronisées, quand la personne accepte le partage d'un espace.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ajouterDomaines } from "../src/shared/choix-synchronisation.js";
+import { ajouterEspaces } from "../src/shared/choix-synchronisation.js";
 
-test("un domaine partagé est synchronisé au complet, et les autres choix demeurent", () => {
-  assert.deepEqual(ajouterDomaines({ idees: ["a"], contacts: true }, ["journal", "idees"]), { idees: true, contacts: true, journal: true });
-  assert.deepEqual(ajouterDomaines(null, ["ressources"]), { ressources: true }); // aucun choix confirmé
-  assert.equal(ajouterDomaines({ journal: true }, ["journal"]), undefined);
-  assert.equal(ajouterDomaines({}, ["projets"]), undefined); // déjà sur le serveur
+test("un espace partagé est synchronisé au complet, et les autres choix demeurent", () => {
+  assert.deepEqual(ajouterEspaces({ idees: ["a"], contacts: true }, ["journal", "idees"]), { idees: true, contacts: true, journal: true });
+  assert.deepEqual(ajouterEspaces(null, ["ressources"]), { ressources: true }); // aucun choix confirmé
+  assert.equal(ajouterEspaces({ journal: true }, ["journal"]), undefined);
+  assert.equal(ajouterEspaces({}, ["projets"]), undefined); // déjà sur le serveur
+  assert.deepEqual(ajouterEspaces({}, ["espace-0a1b2c3d"]), { "espace-0a1b2c3d": true }); // ajouté par le groupe
 });

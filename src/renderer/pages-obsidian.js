@@ -6,7 +6,7 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { A_IMPORTER, AUCUN, compterMetadonnees, IMPORTEES, NON_IMPORTEES, RACINE, retenirCoffre, trierCoffre } from "../shared/coffre.js";
 import { compter, creer, creerMotsCles, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
-import { FOURNIS, nommerSorte } from "../shared/espace.js";
+import { listerEspaces, nommerSorte } from "../shared/espace.js";
 import { informerTitres } from "./information.js";
 import { CHOIX, estChoix } from "../shared/onenote-pages.js";
 import { ouvrirChoix } from "./formulaire.js";
@@ -140,7 +140,7 @@ const selection = installerSelection({
   noms: ["note sélectionnée", "notes sélectionnées"],
   lister: () => (choix.portee === A_IMPORTER ? listerAffiches() : []),
   listerCommandes: (choisies) => [
-    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, raison: choisies.some(estReglable) ? "" : "Le domaine d'une note déjà importée ne change pas", executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
+    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, raison: choisies.some(estReglable) ? "" : "L'espace d'une note déjà importée ne change pas", executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
     { titre: IMPORTER, signe: "importation", finale: true, executer: () => importer(choisies) },
   ],
 });
@@ -155,7 +155,7 @@ const actualiserOutils = installerOutils({
   lireNoms: () => (choix.portee === NON_IMPORTEES ? ["élément", "éléments"] : ["note", "notes"]), // des fichiers ne sont pas des notes
   proprietes: [
     { cle: "dossiers", titre: "Dossier", vide: "Aucune note", champ: "Filtrer les dossiers", lire: ({ dossier }) => [dossier || RACINE] },
-    { cle: "domaines", titre: DOMAINE, vide: "Aucune note", lire: ({ domaine }) => [nommerSorte(domaine)], ordre: [...FOURNIS.map(({ nom }) => nom), AUCUN] },
+    { cle: "espaces", titre: DOMAINE, vide: "Aucune note", lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [...listerEspaces().map(({ nom }) => nom), AUCUN]; } },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucune note n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,

@@ -4,7 +4,7 @@ import { parseDocument, stringify } from "yaml";
 import { estNiveau } from "../shared/visibilite.js";
 import { completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
-import { NOMS_DOMAINES, nommerNiveau } from "../shared/niveaux.js";
+import { listerTypes, nommerNiveau } from "../shared/niveaux.js";
 import { composerPriorite } from "./priorites.js";
 
 const VERSION = 1; // forme du fichier
@@ -229,7 +229,7 @@ export function comparerProfil(profil, equipe, usages) {
   }
 
   const niveaux = equipe.role === "proprietaire" && equipe.visibilite ? Object.entries(profil.visibilite).filter(([type, niveau]) => ![undefined, niveau].includes(equipe.visibilite[type])).map(([type, niveau]) => ({ type, niveau })) : [];
-  for (const { type, niveau } of niveaux) modifications.push({ nom: NOMS_DOMAINES[type], texte: `« ${nommerNiveau(equipe.visibilite[type])} » devient « ${nommerNiveau(niveau)} »` });
+  for (const { type, niveau } of niveaux) modifications.push({ nom: Object.fromEntries(listerTypes())[type], texte: `« ${nommerNiveau(equipe.visibilite[type])} » devient « ${nommerNiveau(niveau)} »` });
 
   const corriges = corrigerReglages(Object.fromEntries(Object.keys(PRECISIONS).map((cible) => [cible, { ...equipe.reglages?.[cible], ...reglages[cible] }])));
   const erreur = verifierReglages(corriges, equipe.reglages);

@@ -13,28 +13,63 @@ export const MANDATS = "Mandats";
 export const CONTACTS = "Contacts";
 export const IDEES = "Idées";
 export const RESSOURCES = "Ressources"; // sa page réunit aussi les liens écrits dans les autres notes
-// Domaines que Portulan fournit, dans l'ordre des onglets. Seule définition : les autres fichiers la lisent.
+// Espaces que Portulan fournit, dans l'ordre des onglets. Seule définition : les autres fichiers la lisent.
 // cle : dans les réglages du groupe et de la personne, et icône. nom : affiché. nature : nom d'une seule note, pour son étiquette. dossier : celui des fichiers .md sur l'ordinateur.
-// aDossiers : chaque note a son dossier, pour ses documents. estPersonnel : ses notes sont à une personne, qui les partage une à une. replie : voir barre.js.
+// aDossiers : chaque note a son dossier, pour ses documents. estPersonnel : ses notes sont à une personne, qui les partage une à une.
 export const FOURNIS = [
   { cle: "journal", sorte: JOURNAL, nom: "Journal", dossier: "Journal", page: pages.JOURNAL, estPersonnel: true },
   { cle: "projets", sorte: PROJETS, nom: "Projets", dossier: "Projets", page: pages.PROJETS },
   { cle: "mandats", sorte: MANDATS, nom: "Mandats", nature: "Mandat", dossier: "Mandats", page: pages.MANDATS, aDossiers: true },
   { cle: "ressources", sorte: RESSOURCES, nom: "Ressources", nature: "Ressource", dossier: "Ressources", page: pages.RESSOURCES, estPersonnel: true },
-  { cle: "idees", sorte: IDEES, nom: "Idées", nature: "Idée", dossier: "Idées", page: pages.IDEES, aDossiers: true, estPersonnel: true, replie: true },
-  { cle: "contacts", sorte: CONTACTS, nom: "Contacts", nature: "Contact", dossier: "Contacts", page: pages.CONTACTS, aDossiers: true, estPersonnel: true, replie: true },
+  { cle: "idees", sorte: IDEES, nom: "Idées", nature: "Idée", dossier: "Idées", page: pages.IDEES, aDossiers: true, estPersonnel: true },
+  { cle: "contacts", sorte: CONTACTS, nom: "Contacts", nature: "Contact", dossier: "Contacts", page: pages.CONTACTS, aDossiers: true, estPersonnel: true },
 ];
-const trouverFourni = (sorte) => FOURNIS.find((domaine) => domaine.sorte === sorte);
-// Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle.
-export const nommerSorte = (sorte) => trouverFourni(sorte)?.nom ?? sorte;
-export const situerSorte = (sorte) => trouverFourni(sorte)?.dossier ?? sorte;
+export const estFourni = (cle) => FOURNIS.some((espace) => espace.cle === cle);
+
+// --- Espaces d'un groupe : ceux que Portulan fournit, et ceux que le groupe ajoute ---
+
+// Clé d'un espace ajouté, qui est aussi la sorte de ses notes : « espace-3f9a21bc/Accueil ». Elle ne dépend pas du nom de l'espace, et deux groupes n'ont jamais la même.
+// Sa forme suffit à le reconnaître : une note demeure lisible et synchronisée quand le groupe a supprimé son espace.
+// Déclarée avec « function » : listes-equipe.js et visibilite.js, que ce module charge, l'emploient dès leur chargement.
+export function estAjoute(cle) {
+  return typeof cle === "string" && /^espace-[\da-f]{8}$/.test(cle);
+}
+// Sorte d'une note hors projet, d'un espace fourni ou ajouté. Un projet n'en est pas une.
+export const estSorte = (sorte) => SORTES.includes(sorte) || estAjoute(sorte);
+
+// Tous les espaces du groupe, dans l'ordre choisi. reglages : ceux du groupe, où « espaces » est [{ cle, nom, retire }]. Absente, le groupe a les espaces fournis.
+// nom : absent pour un espace fourni qui a son nom de départ. retire : l'espace n'est plus offert, et ses notes demeurent.
+export function composerEspaces(reglages) {
+  const places = (reglages?.espaces ?? FOURNIS).filter(({ cle }) => estFourni(cle) || estAjoute(cle));
+  return [...places, ...FOURNIS.filter(({ cle }) => !places.some((place) => place.cle === cle))].map(({ cle, nom, retire = false }) => {
+    const fourni = FOURNIS.find((espace) => espace.cle === cle);
+    if (!fourni) return { cle, sorte: cle, nom, nature: nom, dossier: nom, page: pages.adresserEspace(cle), estPersonnel: true, retire };
+    return { ...fourni, ...(nom && nom !== fourni.nom && { nom, dossier: nom }), retire };
+  });
+}
+
+// Espaces que la page emploie : ceux de la dernière équipe reçue du serveur. Le processus principal, qui sert plusieurs groupes, et le serveur emploient composerEspaces.
+let actuels = composerEspaces();
+export function employerEspaces(reglages) {
+  actuels = composerEspaces(reglages);
+}
+export const listerTousEspaces = () => actuels;
+export const listerEspaces = () => actuels.filter(({ retire }) => !retire);
+export const listerAjoutes = () => listerEspaces().filter(({ cle }) => estAjoute(cle));
+// Nom d'un espace d'après sa clé, celle des réglages.
+export const nommerCle = (cle) => actuels.find((espace) => espace.cle === cle)?.nom ?? "Espace inconnu";
+const trouverEspace = (sorte) => actuels.find((espace) => espace.sorte === sorte);
+// Icône d'une sorte de notes, qui a le nom de la clé de son espace (voir creerSigne, pictogrammes.js). undefined pour une autre valeur.
+export const trouverSigne = (sorte) => (estAjoute(sorte) ? sorte : FOURNIS.find((espace) => espace.sorte === sorte)?.cle);
+// Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle. Le nom d'un espace que cet appareil ne connaît pas encore arrive avec la prochaine liste.
+export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? "Espace inconnu" : sorte);
 // Fichier des adresses URL qu'aucune note ne contient, à côté du dossier « Ressources » : « Hors projets/Ressources.md ». Son nom tient lieu d'identifiant.
 export const NON_ASSOCIEES = "Ressources";
 // Pages de OneNote à préparer, dans « Hors projets/Importation », avec un sous-dossier par domaine. Elles ne sont dans aucune liste avant leur importation (voir onenote.js).
 export const IMPORTATION = "Importation";
 export const SORTES = FOURNIS.map(({ sorte }) => sorte).filter((sorte) => sorte !== PROJETS);
 // Nom d'une seule note de cette sorte. Une note de Journal, ou un projet, conserve le nom donné.
-export const nommerNature = (sorte) => trouverFourni(sorte)?.nature ?? nommerSorte(sorte);
+export const nommerNature = (sorte) => trouverEspace(sorte)?.nature ?? nommerSorte(sorte);
 
 // Un mandat de l'équipe est sur le serveur. Il a la forme d'un projet, avec cette marque : ses accès, son responsable et ses copies suivent les mêmes règles.
 export const MANDAT = "mandat";
@@ -59,7 +94,10 @@ export const PARTAGEE = "partagee";
 export const NOM_PARTAGEE = "Note partagée";
 export const estNotePartagee = (projet) => projet?.sorte === PARTAGEE;
 // Types de notes personnelles qui se partagent ainsi, et leur sorte. Un contact décrit une autre personne : il demeure à son auteur.
-export const PARTAGEABLES = Object.fromEntries(FOURNIS.filter(({ estPersonnel }) => estPersonnel).map(({ cle, sorte }) => [cle, sorte]));
+const PARTAGEABLES = Object.fromEntries(FOURNIS.filter(({ estPersonnel }) => estPersonnel).map(({ cle, sorte }) => [cle, sorte]));
+export const trouverSorte = (type) => (estAjoute(type) ? type : Object.hasOwn(PARTAGEABLES, type) ? PARTAGEABLES[type] : undefined);
+// Type d'une note personnelle, d'après sa sorte. Un mandat de l'ordinateur n'en a pas : les membres le voient quand il est partagé avec l'équipe.
+export const trouverType = (sorte) => (estAjoute(sorte) ? sorte : Object.keys(PARTAGEABLES).find((type) => PARTAGEABLES[type] === sorte));
 // Vrai pour un espace dont les notes sont celles d'une personne, avec leur dossier : elles se présentent comme une note hors projet.
 export const estEspacePersonnel = (projet) => estEspaceVisible(projet) || estNotePartagee(projet);
 export const retirerPrincipale = (espace) => ({ ...espace, notes: espace.notes.filter(({ nom }) => nom !== espace.nom) });
@@ -84,9 +122,9 @@ export const estLocale = (projet) => projet === ESPACE;
 export const lireSorte = (nom) => lireDossier(nom).slice(0, -1);
 export const retenirSorte = (notes, sorte) => notes.filter(({ nom }) => lireSorte(nom) === sorte);
 
-// Un contact et une ressource n'ont pas d'état : la personne les archive par une commande, que la propriété « archive » de la note conserve.
+// Un contact, une ressource et une note d'un espace ajouté n'ont pas d'état : la personne les archive par une commande, que la propriété « archive » de la note conserve.
 const ARCHIVABLES = [CONTACTS, RESSOURCES];
-export const estArchivable = (nom) => ARCHIVABLES.includes(lireSorte(nom));
+export const estArchivable = (nom) => ARCHIVABLES.includes(lireSorte(nom)) || estAjoute(lireSorte(nom));
 export const estNoteArchivee = ({ nom, archive }) => archive === true && estArchivable(nom);
 
 // Notes personnelles d'une sorte : celles de la personne, celles auxquelles elle participe, puis celles que les autres membres ont rendues visibles.
@@ -108,8 +146,8 @@ export const estFermee = ({ nom, niveau }) => niveau === TITRE && lireSorte(nom)
 export const offreVisibles = (liste, type) => (liste?.equipe?.visibilite?.[type] ?? INVISIBLE) !== INVISIBLE;
 
 // Sorte de notes d'une liste. undefined pour une autre page, et pour celle des projets.
-export const lireSortePage = ({ pathname }) => SORTES.find((sorte) => trouverPage(sorte) === pathname.split("/").at(-1));
-export const trouverPage = (sorte) => trouverFourni(sorte)?.page;
+export const lireSortePage = (adresse) => pages.lireEspaceAffiche(adresse) ?? SORTES.find((sorte) => trouverPage(sorte) === adresse.pathname.split("/").at(-1));
+export const trouverPage = (sorte) => (estAjoute(sorte) ? pages.adresserEspace(sorte) : FOURNIS.find((espace) => espace.sorte === sorte)?.page);
 // Vrai pour la page d'une note hors projet, et pour la liste d'une sorte de notes.
 export const estPageLocale = (adresse) => lireSortePage(adresse) !== undefined || estLocale(new URLSearchParams(adresse.search).get("id"));
 

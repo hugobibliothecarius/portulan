@@ -105,7 +105,7 @@ test("une page attend la personne, et n'est dans aucune liste de notes avant son
   assert.deepEqual(titres(onenote), ["Aucun/Parcours sonore"], "une page vide n'est pas offerte");
   assert.deepEqual(locales.lister(), []);
   const [{ id }] = onenote.lister();
-  assert.match(onenote.importer([id]).erreur, /domaine/);
+  assert.match(onenote.importer([id]).erreur, /espace/);
   assert.equal(onenote.attribuer([id], { domaine: "Idées" }), "");
   assert.match(onenote.attribuer([id], { domaine: "../x" }), /n'existe pas/);
   assert.equal(onenote.marquer([id], "carte", true), "");

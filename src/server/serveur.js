@@ -32,8 +32,8 @@ import { ajouterNotePartagee, ajouterProjet, changerSupprime, creerEspaceEquipe,
 import { comparerTextes } from "../shared/fusion.js";
 import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
-import { estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, MANDAT, PARTAGEABLES, RESSOURCES } from "../shared/espace.js";
-import { completer, corrigerReglages, corrigerTexte, listerAttribuables, nommerAttribution, reunirChamps, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { estAjoute, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, RESSOURCES, trouverSorte } from "../shared/espace.js";
+import { completer, conserverEspaces, corrigerReglages, corrigerTexte, listerAttribuables, nommerAttribution, reunirChamps, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
 import { lireNomNote, trouverSection } from "../shared/note.js";
@@ -225,7 +225,7 @@ function lireProprietesNote(id) {
   const connues = proprietes.get(id);
   if (!estOuverte && connues?.enregistrement === enregistrement) return connues.valeurs;
   try {
-    const valeurs = lireProprietes(lireTexteNote(id));
+    const valeurs = lireProprietes(lireTexteNote(id), lireSorte(identifiants[id].nom));
     if (!estOuverte) proprietes.set(id, { enregistrement, valeurs });
     return valeurs;
   } catch (erreur) {
@@ -485,17 +485,21 @@ function changerEquipe(personne, { nom, adresse }) {
   return FAIT;
 }
 
-// Le propriétaire et les administrateurs modifient les champs, les états et les priorités.
+// Le propriétaire et les administrateurs modifient les espaces, les champs, les états et les priorités.
 // avant : les réglages que la page affichait. S'ils ont changé depuis, la demande est refusée : elle effacerait le changement d'une autre personne.
-function changerListes(personne, { avant, reglages }) {
+// niveaux : facultatif, accès des membres aux notes de chaque espace que la demande ajoute. Ensuite, seul le propriétaire le change (voir nommerVisibilite).
+function changerListes(personne, { avant, reglages, niveaux = {} }) {
   if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs modifient les réglages du groupe." } };
-  const corriges = corrigerReglages(reglages);
-  if (!corriges) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  const recus = corrigerReglages(reglages);
+  if (!recus || typeof niveaux !== "object" || niveaux === null) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   const actuels = registre.equipe.reglages ?? {};
   if (!isDeepStrictEqual(avant, actuels)) return { code: 409, contenu: { erreur: "Une autre personne vient de modifier les réglages. Fermez cette fenêtre, puis recommencez." } };
+  const corriges = conserverEspaces(recus, actuels);
+  const estNouveau = (cle) => estAjoute(cle) && corriges.espaces?.some((espace) => espace.cle === cle) && !actuels.espaces?.some((espace) => espace.cle === cle);
+  if (Object.entries(niveaux).some(([cle, niveau]) => !estNouveau(cle) || !estNiveau(cle, niveau))) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   const erreur = verifierReglages(corriges, actuels);
   if (erreur) return { code: 400, contenu: { erreur } };
-  changerReglages(DONNEES, corriges);
+  changerReglages(DONNEES, corriges, niveaux);
   relireRegistre();
   console.log(`Réglages du groupe modifiés par ${personne}`);
   return FAIT;
@@ -820,7 +824,7 @@ async function nommerVisibilite(personne, { type, niveau }) {
 }
 
 // Copies des notes personnelles d'un type que les membres voient.
-const listerCopies = (type) => Object.keys(identifiants).filter((id) => identifiants[id].source && identifiants[id].nom.startsWith(`${PARTAGEABLES[type]}/`));
+const listerCopies = (type) => Object.keys(identifiants).filter((id) => identifiants[id].source && identifiants[id].nom.startsWith(`${trouverSorte(type)}/`));
 
 // Réduit une copie à un niveau plus fermé, ou la retire. L'ancien texte ne reste pas dans le document que les ordinateurs reçoivent : une autre note le remplace.
 function fermerCopie(id, type, niveau) {
@@ -859,7 +863,7 @@ async function changerVisibiliteProjet(personne, { projet, niveau }) {
 async function recevoirVisible(personne, { source, type, niveau: demande, nom, texte }) {
   if (typeof source !== "string" || !IDENTIFIANT.test(source)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   if (Object.hasOwn(identifiants, source)) return FAIT; // la note est maintenant partagée : voir publier
-  const dossier = PARTAGEABLES[type];
+  const dossier = trouverSorte(type);
   if (demande !== INVISIBLE && (!dossier || !estNiveau(type, demande) || typeof nom !== "string" || typeof texte !== "string")) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   // L'ordinateur peut avoir un réglage plus ancien que celui de l'équipe : le plus fermé s'applique. Une copie se lit seulement : les membres modifient une note quand elle passe sur le serveur (voir partagerNote).
   const niveau = demande === INVISIBLE ? demande : limiterNiveau(demande, NOTE, registre.equipe.visibilite[type]);
@@ -920,7 +924,7 @@ async function publier(projet) {
 // Place une note personnelle sur le serveur, sous le même identifiant, et la partage avec des membres de l'équipe. La même demande reçue deux fois ne crée qu'une note.
 // participants : { identifiant d'un membre: droit }. niveau : celui que la personne a accepté pour les autres membres. Il n'y a aucun participant si tous les membres modifient la note.
 async function partagerNote(personne, { id, type, nom, texte, niveau, participants }) {
-  const incomplete = ![id, nom, texte].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id) || !Object.hasOwn(PARTAGEABLES, type) || !estNiveau(type, niveau)
+  const incomplete = ![id, nom, texte].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id) || !trouverSorte(type) || !estNiveau(type, niveau)
     || typeof participants !== "object" || participants === null || (Object.keys(participants).length === 0 && limiterNiveau(niveau, registre.equipe.visibilite[type]) !== ECRITURE) || !Object.values(participants).every((droit) => DROITS.includes(droit));
   if (incomplete) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   if (Object.hasOwn(fusions, id) || Object.hasOwn(suppressions, id)) return REFUS;
@@ -937,7 +941,7 @@ async function partagerNote(personne, { id, type, nom, texte, niveau, participan
   relireRegistre();
   ecrireCopie(id, texte);
   historique.ajouter(id, [personne], "", texte);
-  const complet = `${PARTAGEABLES[type]}/${titre}`;
+  const complet = `${trouverSorte(type)}/${titre}`;
   attribuerNom(projet, id, complet);
   noterModification(activite, personne, id, new Date().toISOString(), [personne]);
   conserverActivite(ACTIVITE, activite);
@@ -1862,7 +1866,7 @@ const listerNotesPersonne = (personne) => [...listerProjets(registre, personne),
 }));
 
 // Champs de l'équipe que contient la note d'un projet ou d'un mandat.
-const listerChampsProjet = (projet) => reunirChamps(estMandatEquipe(registre.projets[projet]) ? "mandats" : "projets", completer(registre.equipe.reglages));
+const listerChampsProjet = (projet) => reunirChamps(estAjoute(projet) ? projet : estMandatEquipe(registre.projets[projet]) ? "mandats" : "projets", completer(registre.equipe.reglages));
 
 // Recherche dans les notes de la personne. Forme de la recherche : voir chercher.js.
 function repondreRecherche(personne, { recherche }) {

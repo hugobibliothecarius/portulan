@@ -192,7 +192,10 @@ html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) 
 /* Onglets : du texte seulement. Le trait de l'onglet choisi couvre le filet de la barre. Source : composant UnderlineNav de Primer. */
 #onglets { display: flex; margin-left: calc(-1 * var(--espace-s)); }
 #onglets > * { position: relative; display: flex; align-items: center; height: 32px; padding: 0 var(--espace-s); border-radius: var(--arrondi); color: inherit; text-decoration: none; }
-#onglets .plus-onglets { display: none; border: 0; background: none; font: inherit; cursor: pointer; }
+#onglets { min-width: 0; }
+#onglets > * { flex: none; white-space: nowrap; }
+#onglets > [hidden] { display: none; } /* dans le menu « Plus » (voir barre.js) */
+#onglets .plus-onglets { border: 0; background: none; font: inherit; cursor: pointer; }
 #onglets .plus-onglets .pictogramme { margin: 0 -4px 0 var(--espace-xs); }
 #onglets [aria-current] { font-weight: var(--gras); }
 #onglets [aria-current]::after { content: ""; position: absolute; inset: auto var(--espace-s) -9px; height: 2px; background: var(--voile); }
@@ -733,10 +736,6 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
   .reglages.avec-attribution :is(th, td):first-child { width: 31%; }
   .reglages.avec-attribution :is(th, td):nth-child(2) { width: 30%; } /* le nom d'un rôle n'est jamais coupé */
 }
-@media (max-width: 599px) {
-  #onglets .replie { display: none; } /* les derniers onglets sont dans le menu « Plus » */
-  #onglets .plus-onglets { display: flex; }
-}
 @media (max-width: 543px) {
   #fil li:nth-last-child(n + 3) { display: none; } /* la page et celle qui la contient */
   .barre:not(:has(.nom-equipe)) #fil li:nth-last-child(2)::before { content: none; }
@@ -753,8 +752,6 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
 }
 /* Sous la largeur minimale de la fenêtre : seulement quand la page est agrandie. */
 @media (max-width: 399px) {
-  :root { --hauteur-barre: 137px; } /* deux rangées d'onglets */
-  #onglets { flex-wrap: wrap; }
   .bouton-jour { display: none; } /* le nom de la note reste lisible */
 }
 

@@ -8,7 +8,7 @@ import { signalerAjout } from "./banniere.js";
 import { lireNoms } from "./champs-noms.js";
 import { creerChampsOrigine, ecrireOrigine } from "./champs-origine.js";
 import { creer, creerPrecision, lireDate } from "./commun.js";
-import { ESPACE, estFermee, FOURNIS, MANDATS, NOM_EQUIPE, nommerNature, reunirAccessibles } from "../shared/espace.js";
+import { ESPACE, estFermee, MANDATS, NOM_EQUIPE, nommerNature, reunirAccessibles, trouverSigne } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { listerNotesEquipe } from "./journal-liste.js";
@@ -23,8 +23,7 @@ import { AJOUTER, nommerFenetre, SUPPRIMER } from "../shared/verbes.js";
 const indexer = (associations) => new Map(associations.map((note) => [`${note.projet}/${note.note}`, note]));
 const lireValeurs = (association) => association.split("\n").filter(Boolean);
 // Icône de l'onglet de chaque note offerte.
-const SIGNES = { ...Object.fromEntries(FOURNIS.map(({ cle, sorte }) => [sorte, cle])), [NOM_EQUIPE]: "equipe" };
-const creerImage = (notes) => (valeur) => creerSigne(SIGNES[notes.get(valeur).sorte] ?? "projets");
+const creerImage = (notes) => (valeur) => creerSigne(notes.get(valeur).sorte === NOM_EQUIPE ? "equipe" : trouverSigne(notes.get(valeur).sorte) ?? "projets");
 const AUTRE = "Ajouter une autre note";
 // Vrai pour l'espace de l'équipe, et faux pour une seule de ses notes.
 const estEquipe = ({ sorte, estProjet }) => sorte === NOM_EQUIPE && estProjet;

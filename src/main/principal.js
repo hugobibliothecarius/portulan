@@ -21,7 +21,7 @@ import { listerMentions } from "../shared/mentions.js";
 import { lireDossier } from "../shared/renommage.js";
 import { estDate } from "../shared/suivi.js";
 import { ECRITURE } from "../shared/visibilite.js";
-import { ajouterDomaines } from "../shared/choix-synchronisation.js";
+import { ajouterEspaces } from "../shared/choix-synchronisation.js";
 import { listerMentionsEspace } from "./classement.js";
 import { suivreClassements } from "./classement-equipe.js";
 import { ouvrirConversations } from "./conversations.js";
@@ -34,7 +34,7 @@ import { ouvrirDossiers } from "../server/dossiers.js";
 import { abregerChemin } from "./chemin-affiche.js";
 import { ouvrirEmplacements } from "./emplacements.js";
 import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
-import { CONTACTS, decrireEspace, ESPACE, estArchivable, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
+import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estAjoute, estArchivable, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
 import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
 import { creerRetenue } from "./fermeture.js";
@@ -54,8 +54,7 @@ import { ouvrirIntegrations } from "./dossiers-synchronises.js";
 import { ouvrirICloud } from "./icloud.js";
 import { ouvrirOneDrive } from "./onedrive.js";
 import { composerMandat, composerNote, composerRessource, inscrireNotes, joindreCorps, listerAdresses, modifierAdresses, modifierPropriete, reporterRessource } from "../shared/modification.js";
-import { ecrireNiveau, lireNiveauApplique, lireNiveauNote, trouverType } from "../shared/niveaux.js";
-import { situerDocuments } from "../shared/noms-dossiers.js";
+import { ecrireNiveau, lireNiveauApplique, lireNiveauNote } from "../shared/niveaux.js";
 import { ouvrirNoms } from "./noms.js";
 import { estCopie, listerDossiers as listerDossiersOneNote } from "./onenote-copies.js";
 import { CHOISIR_FICHIERS, estPartage } from "../shared/onenote-pages.js";
@@ -1184,7 +1183,7 @@ async function confirmerPartages(personne, page, demandes) {
     confirmes.push(type);
   }
   const { choix } = personne.liste.lireConservee().synchronisation ?? {};
-  const synchronise = choix === undefined ? undefined : ajouterDomaines(choix, confirmes); // un serveur plus ancien n'a pas de choix
+  const synchronise = choix === undefined ? undefined : ajouterEspaces(choix, confirmes); // un serveur plus ancien n'a pas de choix
   if (synchronise) refus.push(await reglerSynchronisation(personne.serveur, personne.jeton, { choix: synchronise, precedent: choix }));
   suivreVisibles(personne);
   await actualiserProjets(personne);
@@ -1491,7 +1490,7 @@ async function rechercher(personne, recherche) {
   const { projetsCopies, lireTexte } = lireCopies(copies, lireAccessibles(personne));
   const reglages = completerListes(liste.lireConservee()?.equipe?.reglages);
   const mandats = new Set(projetsCopies.filter(estMandatEquipe).map(({ id }) => id));
-  const listerChampsProjet = (projet) => reunirChamps(mandats.has(projet) ? "mandats" : "projets", reglages);
+  const listerChampsProjet = (projet) => reunirChamps(estAjoute(projet) ? projet : mandats.has(projet) ? "mandats" : "projets", reglages);
   return { notes: chercherNotes(projetsCopies, recherche, lireTexte, listerChampsProjet), enCopies: true };
 }
 
@@ -1554,13 +1553,13 @@ function preparerNote(personne, { projet, note }) {
   return { ...ouverte, completer };
 }
 
-// Notes qui peuvent avoir un dossier dans un autre logiciel, comme OneDrive : { cle, domaine, nom, contenues }, où domaine et nom sont ceux des dossiers de l'ordinateur (voir situerDocuments, noms-dossiers.js).
+// Notes qui peuvent avoir un dossier dans un autre logiciel, comme OneDrive : { cle, domaine, nom, contenues }, où domaine et nom sont ceux des dossiers de l'ordinateur (voir situerDocuments, dossiers.js).
 // Un projet ou un mandat du groupe a un seul dossier, celui de sa note principale. contenues : notes où l'adresse du dossier peut être écrite, [{ projet, note }].
 // Les notes qu'un autre membre a rendues visibles sont exclues : elles se lisent seulement.
 function listerDossiers(personne) {
   const { dossiers, locales } = personne;
   if (!dossiers.lireDossier) return []; // la reprise des dossiers a échoué : nouvel essai au prochain lancement
-  const decrire = (projet) => ({ id, nom }) => ({ cle: `${projet}/${id}`, ...situerDocuments(dossiers.nommer(`${projet}/${nom}`)), contenues: [{ projet, note: id }] });
+  const decrire = (projet) => ({ id, nom }) => ({ cle: `${projet}/${id}`, ...dossiers.situerDocuments(`${projet}/${nom}`), contenues: [{ projet, note: id }] });
   const partagees = listerAccessibles(personne).filter((projet) => !estEspaceVisible(projet)).flatMap((projet) => {
     if (estEspaceEquipe(projet)) return retirerPrincipale(projet).notes.map(decrire(projet.id));
     if (estNotePartagee(projet)) return projet.notes.map(decrire(projet.id));
@@ -1957,6 +1956,11 @@ ipcMain.handle("creer-contact", (evenement, demande) => {
   return creerLocale(evenement, (locales) => locales.creerContact({ ...demande, connus }));
 });
 ipcMain.handle("creer-idee", (evenement, demande) => creerLocale(evenement, (locales) => locales.creerIdee(demande)));
+// Le nom de l'espace est celui que le serveur a envoyé : la note n'est pas créée dans un espace que le groupe n'offre plus.
+ipcMain.handle("creer-note-espace", (evenement, { cle, ...demande }) => {
+  const espace = composerEspaces(contextes.get(evenement.sender.id).personne.liste.lireConservee().equipe?.reglages).find((autre) => autre.cle === cle && !autre.retire);
+  return espace ? creerLocale(evenement, (locales) => locales.creerNote({ ...demande, espace })) : { erreur: "Le groupe n'offre plus cet espace" };
+});
 ipcMain.handle("ressources", ({ sender }) => lireRessources(contextes.get(sender.id).personne));
 ipcMain.handle("detacher-ressource", ({ sender }, demande) => detacherRessource(contextes.get(sender.id).personne, demande));
 ipcMain.handle("enregistrer-note-ressource", ({ sender }, demande) => enregistrerNoteRessource(contextes.get(sender.id).personne, demande, sender.id));
@@ -1974,8 +1978,9 @@ ipcMain.handle("recherche-locale", ({ sender }, recherche) => {
   const { personne } = contextes.get(sender.id);
   const espace = lireEspace(personne);
   // Le nom du sous-dossier ne fait pas partie de la recherche.
-  const notes = espace.notes.map((note) => ({ id: note.id, nom: decrireTitre(note).cherche }));
-  return chercherNotes([{ ...espace, notes }], recherche, personne.locales.lireTexte);
+  const notes = espace.notes.map((note) => ({ id: note.id, nom: decrireTitre(note).cherche, sorte: lireSorte(note.nom) }));
+  const reglages = completerListes(personne.liste.lireConservee()?.equipe?.reglages);
+  return chercherNotes([{ ...espace, notes }], recherche, personne.locales.lireTexte, (sorte) => reunirChamps(sorte, reglages));
 });
 ipcMain.handle("raccourcis", () => lireRaccourcis());
 // { cle, raccourci } : null retire le raccourci, et une demande sans raccourci rétablit celui de départ. Retourne la raison d'un refus.

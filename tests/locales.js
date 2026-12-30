@@ -21,6 +21,7 @@ function preparer(t) {
   mkdirSync(corbeille);
   const jeter = async (chemin) => renameSync(chemin, join(corbeille, "note.md"));
   const lire = (nom) => readFileSync(join(textes, "Hors projets/Journal", `${nom}.md`), "utf8");
+  mkdirSync(join(textes, "Hors projets/Journal"), { recursive: true });
   const ecrire = (nom, texte) => writeFileSync(join(textes, "Hors projets/Journal", `${nom}.md`), texte);
   return { textes, bases, corbeille, lire, ecrire, ouvrir: () => ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter }) };
 }

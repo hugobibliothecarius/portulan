@@ -2,13 +2,11 @@
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { creer, creerPrecision, creerSuite, trouver } from "./commun.js";
 import { associerMenu } from "./contexte.js";
-import { estEspaceEquipe, estEspacePersonnel, estLocale, estMandatEquipe, FOURNIS, lireSorte, MANDATS, nommerSorte, PROJETS } from "../shared/espace.js";
+import { estEspaceEquipe, estEspacePersonnel, estLocale, estMandatEquipe, lireSorte, listerTousEspaces, MANDATS, nommerSorte, PROJETS, trouverSigne } from "../shared/espace.js";
 import { creerSigne } from "./pictogrammes.js";
 import { nommerDateEcrite } from "../shared/tableau.js";
 import { decrireTitre, NOTE_DU_JOUR } from "../shared/types.js";
 
-// Groupes, dans l'ordre des onglets, avec l'icône de chacun.
-const SIGNES = Object.fromEntries(FOURNIS.map(({ cle, sorte }) => [sorte, cle]));
 const VISIBLES = 5; // par groupe : les autres s'affichent par un clic
 // Une note hors projet a sa sorte comme nom de projet (voir classement.js). Un mandat de l'équipe, une note partagée et une note visible d'un autre membre sont avec ceux de l'ordinateur.
 const lireSorteProjet = ({ projet, nom }) => (estLocale(projet.id) ? projet.nom : estEspacePersonnel(projet) ? lireSorte(nom) : estMandatEquipe(projet) ? MANDATS : PROJETS);
@@ -48,7 +46,7 @@ function creerEntrees({ projet, id, nom, type, nature, passages }, creerMenu, pr
   const lignes = creerLignes([estEspaceEquipe(projet) ? "Note du groupe" : estAutre ? `Note du ${estMandatEquipe(projet) ? "mandat" : "projet"} « ${projet.nom} »` : nature ?? (annee && `${NOTE_DU_JOUR}, ${nommerDateEcrite(fin)}`)]);
   const precision = creerPrecision(preciser(projet.id));
   if (estAutre) lignes[0].append(...precision); // le responsable suit le titre du mandat, et non celui de sa note
-  const note = creerEntree(estAutre ? "note" : SIGNES[sorte], titre, ...cible, [
+  const note = creerEntree(estAutre ? "note" : trouverSigne(sorte), titre, ...cible, [
     ...lignes, ...textes.map(creerPassage),
   ], creerMenu);
   note.querySelector(".titre-mention").append(...(estAutre ? [] : precision), ...montrerAcces(...cible));
@@ -90,7 +88,7 @@ export async function actualiserMentions(projet, id, creerMenu, preciser, montre
   const mentions = (reponse.mentions ?? []).toSorted((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || estAffiche(b) - estAffiche(a)
     || comparer(a.projet.nom, b.projet.nom) || estPrincipale(b) - estPrincipale(a) || comparer(a.nom, b.nom));
   const parSorte = Map.groupBy(mentions, lireSorteProjet);
-  const groupes = Object.keys(SIGNES).filter((sorte) => parSorte.has(sorte))
+  const groupes = listerTousEspaces().map(({ sorte }) => sorte).filter((sorte) => parSorte.has(sorte))
     .map((sorte) => ({ sorte, entrees: parSorte.get(sorte).flatMap((mention) => creerEntrees(mention, creerMenu, preciser, montrerAcces)) }));
   const total = groupes.reduce((somme, { entrees }) => somme + entrees.length, 0);
   bouton.disabled = compteur.hidden = !reponse.mentions;
