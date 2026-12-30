@@ -43,7 +43,8 @@ Le guide [« Installation »](docs/installation.md) explique chaque étape, do
 - Vos modifications, vos commentaires et vos mentions arrivent en temps réel chez les membres qui ont accès à la note.
 - Sans connexion, vous continuez à travailler. Portulan synchronise vos notes quand la connexion revient.
 - Chaque note est un fichier `.md`, que vous pouvez lire dans un autre éditeur.
-- Vous choisissez qui peut voir ou modifier une note, un projet ou un domaine.
+- Vous choisissez qui peut voir ou modifier une note, un projet ou un espace.
+- Vous ajoutez des espaces pour les notes propres à votre groupe, comme des procédures.
 
 ## Sauvegarde et serveur
 

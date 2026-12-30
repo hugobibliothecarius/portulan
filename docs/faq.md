@@ -14,7 +14,7 @@ Si votre serveur a une adresse accessible par Internet, sans Tailscale, d'autres
 
 ### Qui peut lire mes notes dans le groupe ?
 
-Les membres voient ce que permet le niveau d'accès de chaque domaine, choisi par le propriétaire. Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation.
+Les membres voient ce que permet le niveau d'accès de chaque espace, choisi par le propriétaire. Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation.
 
 Pour vérifier ou changer ces accès, consultez [« Partage »](utilisation.md#partage).
 

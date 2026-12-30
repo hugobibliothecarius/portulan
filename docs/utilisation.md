@@ -6,9 +6,9 @@ Dans Portulan, vous classez vos notes et vos projets, et vous en partagez une pa
 
 Un groupe a un propriétaire, des membres et un serveur. Le serveur transmet les notes partagées aux membres. Vos autres notes restent sur votre appareil, sauf si vous activez leur synchronisation.
 
-Portulan classe les notes dans six domaines :
+Portulan classe les notes dans des espaces, un par onglet. Un nouveau groupe en a six :
 
-| Domaine | Contenu |
+| Espace | Contenu |
 | --- | --- |
 | Journal | Notes du jour, rencontres et évènements |
 | Projets | Projets, avec leur état, leurs échéances, leurs participants et leurs notes |
@@ -16,6 +16,8 @@ Portulan classe les notes dans six domaines :
 | Ressources | Documents et adresses Web |
 | Idées | Idées à conserver ou à développer |
 | Contacts | Personnes et organisations |
+
+Le groupe peut [ajouter ses propres espaces](#espaces).
 
 Les fichiers `.md` de vos notes sont dans le dossier `Portulan/[Nom du groupe]` de votre dossier d'utilisateur.
 
@@ -81,6 +83,34 @@ Si vous n'avez plus d'appareil lié à votre profil, demandez un lien au propri�
 > [!WARNING]
 > Ce lien donne accès à toutes vos notes sur le serveur. Dans vos réglages, la section « Appareils » indique les appareils ajoutés par le propriétaire.
 
+### Espaces
+
+Le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et supprimer des espaces. Les membres y créent des notes.
+
+> [!IMPORTANT]
+> Avant d'ajouter un espace, mettez à jour le serveur et tous les appareils du groupe.
+
+1. Dans les réglages du groupe, section « Espaces », cliquez sur **Ajouter**.
+2. Inscrivez le nom de l'espace dans **Nom**.
+3. Choisissez ce que les autres membres voient dans **Niveau d'accès par défaut**, puis cliquez sur **Ajouter**. Pour changer ce niveau ensuite, ouvrez la section « Politique de partage ».
+4. Pour ajouter des champs, comme un état ou une date, ouvrez la section « Métadonnées ». La liste de l'espace affiche les quatre premiers champs.
+
+Le menu **···** de chaque espace contient les autres commandes :
+
+- **Modifier** : change le nom de l'espace. L'onglet et le dossier des notes prennent ce nom. Les dossiers de documents déjà créés dans OneDrive ou iCloud Drive conservent l'ancien.
+- **Déplacer** : change l'ordre des onglets.
+- **Supprimer** : retire l'espace, sans supprimer ses notes. L'onglet demeure chez les membres qui y ont encore des notes. Le Journal ne peut pas être supprimé.
+
+Pour reprendre un espace supprimé, cliquez sur **Ajouter**, puis choisissez l'espace.
+
+### Profil du groupe
+
+Le profil est un fichier qui contient les espaces, les champs, les états, les priorités et la politique de partage. Il ne contient aucune note et aucun membre. Il sert à donner les mêmes réglages à un autre groupe.
+
+1. Dans les réglages du premier groupe, section « Profil », cliquez sur **Exporter**.
+2. Dans la même section de l'autre groupe, cliquez sur **Importer**, puis choisissez le fichier.
+3. Vérifiez les changements affichés, dont les espaces à supprimer, puis cliquez sur **Importer**.
+
 ### Déplacement du serveur
 
 Le propriétaire peut déplacer le serveur de son appareil à un serveur dédié, ou l'inverse. Les membres demeurent dans le groupe.
@@ -125,7 +155,7 @@ L'importation crée une note dans Portulan pour chaque note choisie. Elle ne mod
 1. Pour copier les pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Sur un Mac, si la rangée « Adresse Web » est affichée, cliquez sur **Trouver**, puis sur **Autoriser** dans la fenêtre du système : Portulan lit l'adresse Web de votre OneDrive dans le dossier affiché.
 2. Dans le menu de votre photo ou de vos initiales, cliquez sur **Importation Obsidian**.
 3. Cliquez sur **Choisir un coffre**, puis sélectionnez le dossier du coffre.
-4. Vérifiez le domaine de chaque note. Portulan le propose d'après le nom du dossier. Pour le changer, utilisez le menu de la colonne « Domaine ». Pour plusieurs notes, cochez-les, puis cliquez sur **Appliquer le domaine**.
+4. Vérifiez l'espace de chaque note. Portulan le propose d'après le nom du dossier. Pour le changer, utilisez le menu de la colonne « Espace ». Pour plusieurs notes, cochez-les, puis cliquez sur **Appliquer l'espace**.
 5. Vérifiez les métadonnées. Cliquez sur leur nombre pour afficher, sous la note, chaque propriété d'Obsidian et la métadonnée de Portulan qui la reçoit. Si vous changez ce choix, il s'applique à toutes les notes du coffre qui ont cette propriété.
 6. Cochez les notes, puis cliquez sur **Importer**.
 
@@ -147,7 +177,7 @@ L'importation utilise les fichiers de sauvegarde `.one` de OneNote. Elle ne modi
 
 1. Dans le menu de votre photo ou de vos initiales, cliquez sur **Importation OneNote**.
 2. Cliquez sur **Choisir des fichiers**, puis sélectionnez les fichiers `.one`.
-3. Vérifiez le domaine de chaque page et remplissez les champs nommés dans la colonne « À remplir ».
+3. Vérifiez l'espace de chaque page et remplissez les champs nommés dans la colonne « À remplir ».
 4. Cochez les pages, puis cliquez sur **Importer**. Importez un projet ou un mandat seul, car Portulan ouvre son formulaire.
 
 ### Historique
@@ -162,7 +192,7 @@ Portulan place une note supprimée dans la corbeille. Vous avez 90 jours pour la
 
 ### Niveaux d'accès
 
-Le niveau d'accès détermine ce que les autres membres voient dans un domaine :
+Le niveau d'accès détermine ce que les autres membres voient dans un espace :
 
 | Niveau | Effet |
 | --- | --- |
@@ -171,7 +201,7 @@ Le niveau d'accès détermine ce que les autres membres voient dans un domaine 
 | Lecture | Les membres peuvent consulter la note. |
 | Écriture | Les membres peuvent consulter la note et modifier son contenu. |
 
-Le propriétaire choisit le niveau de chaque domaine dans les réglages du groupe, section « Politique de partage ». Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Un niveau plus fermé s'applique immédiatement.
+Le propriétaire choisit le niveau de chaque espace dans les réglages du groupe, section « Politique de partage ». Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Un niveau plus fermé s'applique immédiatement.
 
 ### Accès à une note
 
@@ -185,7 +215,7 @@ Vous pouvez aussi donner accès à une note ou à un projet à des membres préc
 
 La synchronisation vous donne accès à vos notes à partir de vos autres appareils. Elle ne les partage pas avec le groupe.
 
-Dans la section « Appareils » de vos réglages, choisissez les notes à synchroniser pour chaque domaine.
+Dans la section « Appareils » de vos réglages, choisissez les notes à synchroniser pour chaque espace.
 
 ## Réglages
 
