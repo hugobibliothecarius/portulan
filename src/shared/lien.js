@@ -30,16 +30,31 @@ export const lireTitres = (texte) => partagerLiens(texte).map(({ titre }) => tit
 // Passage cité dans un commentaire, sur une seule ligne et sans les signes de Markdown.
 export const lireCitation = (citation) => lireTitres(citation).replace(/^\s*(?:#{1,6}|>|[-*+]) /gm, "").replace(/\*\*|__|`|==/g, "").replace(/\s+/g, " ").trim();
 
+// Noms des notes d'un projet, prêts pour la recherche. Une même liste de noms sert à tous les liens d'un texte, et souvent à plusieurs textes : elle est préparée une seule fois. Elle ne doit pas changer ensuite.
+const index = new WeakMap();
+export function indexerNoms(noms) {
+  if (index.has(noms)) return index.get(noms);
+  const [chemins, semblables] = [new Map(), new Map()];
+  for (const nom of noms) {
+    const chemin = simplifier(nom);
+    const fin = chemin.slice(chemin.lastIndexOf("/") + 1);
+    if (!chemins.has(chemin)) chemins.set(chemin, nom);
+    semblables.set(fin, [...(semblables.get(fin) ?? []), nom]);
+  }
+  index.set(noms, { chemins, semblables });
+  return index.get(noms);
+}
+
 // Chemin de la note que désigne un lien, « projet/note ». dossier : celui de la note qui contient le lien, par exemple « rencontres/ ».
 // noms : ceux des notes du projet. null : autre adresse. undefined : plusieurs notes ont ce nom.
 export function trouverChemin(adresse, { projet, dossier, noms }) {
   const nom = adresse.match(/^\[\[(.+)\]\]$/)?.[1].replace(/\.md$/i, "");
   if (nom === undefined) return lireCheminNote(adresse.replace(/(\.md)#.*$/i, "$1"), `${projet}/${dossier}`);
   // La note du même dossier, sinon celle de ce chemin dans le projet, sinon la seule qui a ce nom.
-  const chercher = (cherche) => noms.find((candidat) => simplifier(candidat) === simplifier(cherche));
-  const proche = chercher(dossier + nom) ?? chercher(nom);
+  const { chemins, semblables: parNom } = indexerNoms(noms);
+  const proche = chemins.get(simplifier(dossier + nom)) ?? chemins.get(simplifier(nom));
   if (proche) return `${projet}/${proche}`;
-  const semblables = noms.filter((candidat) => simplifier(candidat.split("/").at(-1)) === simplifier(nom));
+  const semblables = parNom.get(simplifier(nom)) ?? [];
   return semblables.length > 1 ? undefined : `${projet}/${semblables[0] ?? dossier + nom}`;
 }
 

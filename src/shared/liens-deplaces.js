@@ -1,6 +1,6 @@
 // Correction des liens quand une note change de projet, par exemple un mandat envoyé à l'équipe. Pour un nouveau nom dans le même dossier, voir renommage.js.
 import { trouverBlocs } from "./renommage.js";
-import { ecrireAdresse, ecrireTitre, trouverChemin } from "./lien.js";
+import { ecrireAdresse, ecrireTitre, indexerNoms, trouverChemin } from "./lien.js";
 import { simplifier } from "./notes.js";
 
 const LIEN = /\[((?:[^[\]\\\n]|\\.)*)\]\((<[^<>\n]+>|(?:[^()\s]|\([^()\s]*\))+)\)|\[\[([^[\]|#\n]+)(#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g;
@@ -13,12 +13,13 @@ export function deplacerLiens(texte, { depart, arrivee = depart, noms, suivre = 
   const estDansBloc = trouverBlocs(texte);
   const finEntete = texte.startsWith("---\n") ? texte.match(ENTETE)?.[0].length ?? 0 : 0;
   const [projet, ...reste] = depart.split("/");
-  const connus = new Set(noms.map((nom) => simplifier(`${projet}/${nom}`)));
+  const { chemins } = indexerNoms(noms);
+  const estConnu = (chemin) => chemin.startsWith(`${projet}/`) && chemins.has(simplifier(chemin.slice(projet.length + 1)));
   return texte.replace(LIEN, (lien, titre, adresse, note, section, affiche, index) => {
     if (index < finEntete || estDansBloc(index)) return lien;
     const cible = note === undefined ? adresse.replace(/^<(.*)>$/, "$1") : `[[${note.trim()}]]`;
     const chemin = trouverChemin(cible, { projet, dossier: reste.join("/"), noms });
-    if (!chemin || (note !== undefined && !connus.has(simplifier(chemin)))) return lien;
+    if (!chemin || (note !== undefined && !estConnu(chemin))) return lien;
     const actuel = suivre(chemin);
     if (actuel === chemin && depart === arrivee) return lien;
     const suite = note === undefined ? cible.match(/\.md(#.*)$/i)?.[1] ?? "" : (section ?? "").replaceAll(" ", "%20");

@@ -604,14 +604,16 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   // Texte d'un mandat ou d'une ressource à envoyer à l'équipe. Sa note sera dans le dossier du mandat ou du projet : ses liens partent de cette place.
-  // projet : celui qui reçoit la ressource. L'identifiant d'un nouveau mandat n'est pas encore connu.
-  const lirePartage = (id, projet = "mandat") => deplacerLiens(lireTexte(id), { depart: `${ESPACE}/${lireDossier(notes[id])}`, arrivee: `${projet}/`, noms: lister().map(({ nom }) => nom) });
+  // projet : celui qui reçoit la ressource. L'identifiant d'un nouveau mandat n'est pas encore connu. estEnLot : d'autres notes se déplacent aussi, et celui qui appelle convertit ensuite les liens « [[note]] ».
+  const lirePartage = (id, projet = "mandat", { estEnLot = false } = {}) => deplacerLiens(lireTexte(id), { depart: `${ESPACE}/${lireDossier(notes[id])}`, arrivee: `${projet}/`, noms: estEnLot ? [] : lister().map(({ nom }) => nom) });
 
-  // Une note a une autre place, « projet/note » : les liens des notes hors projet vers elle la suivent. retires : noms des notes qui viennent de quitter cet espace.
-  function suivreDeplacement(ancien, nouveau, retires = []) {
+  // Des notes ont une autre place : les liens des notes hors projet vers elles les suivent. places : [[ancien, nouveau]], des chemins « projet/note ». retires : noms des notes qui viennent de quitter cet espace.
+  const suivreDeplacement = (ancien, nouveau, retires) => suivreDeplacements([[ancien, nouveau]], retires);
+  function suivreDeplacements(places, retires = []) {
+    const nouvelles = new Map(places.map(([ancien, nouveau]) => [simplifier(ancien), nouveau]));
     const liste = lister();
     const noms = [...retires, ...liste.map(({ nom }) => nom)];
-    const suivre = (chemin) => (simplifier(chemin) === simplifier(ancien) ? nouveau : chemin);
+    const suivre = (chemin) => nouvelles.get(simplifier(chemin)) ?? chemin;
     for (const { id, nom } of [...liste, ...listerSupprimees()]) {
       const texte = lireTexte(id);
       const corrige = deplacerLiens(texte, { depart: `${ESPACE}/${lireDossier(nom)}`, noms, suivre });
@@ -620,8 +622,9 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   // Le serveur conserve maintenant ce mandat ou cette ressource : son fichier va dans la corbeille, et les notes hors projet qui désignent la note mènent à celle de l'équipe.
-  // projet : identifiant du mandat, ou du projet qui a reçu la ressource. titre : nom de la note. note : son identifiant, absent pour un mandat. Retourne la promesse d'un message, ou d'une chaîne vide.
-  async function partager(id, { projet, titre, note }) {
+  // projet : identifiant du mandat, ou du projet qui a reçu la ressource. titre : nom de la note. note : son identifiant, absent pour un mandat. estEnLot : les liens sont corrigés ensuite, une seule fois, par terminerPartages. Retourne la promesse d'un message, ou d'une chaîne vide.
+  const partagees = [];
+  async function partager(id, { projet, titre, note, estEnLot = false }) {
     const ancien = lireNomNote(id);
     if (!ancien) return "";
     try {
@@ -631,12 +634,17 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       return "La note est sur le serveur, mais l'appareil a refusé de supprimer l'ancien fichier";
     }
     rmSync(cheminBase(ancien), { force: true });
-    suivreDeplacement(`${ESPACE}/${ancien}`, `${projet}/${titre}`, [ancien]);
+    partagees.push({ ancien, nouveau: `${projet}/${titre}` });
+    if (!estEnLot) terminerPartages();
     if (lireSorte(ancien) === MANDATS) renommerMandat(finDe(ancien), titre);
     delete notes[id];
     partages[id] = note ? `${projet}/${note}` : projet;
     conserver();
     return "";
+  }
+  function terminerPartages() {
+    const faites = partagees.splice(0);
+    if (faites.length > 0) suivreDeplacements(faites.map(({ ancien, nouveau }) => [`${ESPACE}/${ancien}`, nouveau]), faites.map(({ ancien }) => ancien));
   }
   // Retourne { projet, note }, où note est null pour un mandat, ou undefined.
   function trouverPartage(id) {
@@ -645,5 +653,5 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   for (const sorte of SORTES) mkdirSync(dossiers.situerDomaine(sorte), { recursive: true });
-  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, trouverPartage, corriger, suivreDeplacement, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
+  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
 }

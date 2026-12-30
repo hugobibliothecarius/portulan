@@ -40,7 +40,7 @@ function creerPauses() {
 }
 
 // locales : voir locales.js. lireNom() : nom de la personne. listerFiches() : projets et mandats du groupe que la personne peut ouvrir, [{ id, nom, domaine }]. offreMandats() : le serveur conserve les mandats.
-// creerFiche(domaine, { id, nom, texte }) : crée un projet ou un mandat, et retourne { projet, nom } ou { erreur }. associer(id, { projet, titre }) : place une ressource dans un projet, et retourne un message ou une chaîne vide.
+// creerFiche(domaine, { id, nom, texte }) : crée un projet ou un mandat, et retourne { projet, nom } ou { erreur }. associer(id, { projet, titre }) : place une ressource dans un projet, et retourne un message ou une chaîne vide. Ses liens « [[note]] » demeurent (voir relier), et ceux des autres notes vers elle sont corrigés à la fin (voir terminerPartages, locales.js).
 // nommer(id) : chemin d'une note du serveur, « projet/note ». lire({ projet, note }) : { texte, ecrire } ou { erreur }. actualiser() : demande la liste au serveur. lireReglages() : champs du groupe (voir listes-equipe.js). lireMembre() : la personne, avec son profil.
 // aOneDrive() : OneDrive est activé. preparerPieces({ projet, note }) : crée le dossier OneDrive de la note, et retourne { chemin, adresse } ou { erreur }.
 // surProgression(part) : part de l'importation qui est faite, de 0 à 1, puis undefined à la fin.
@@ -273,7 +273,9 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   // Place les ressources importées dans leur projet ou leur mandat, une seule fois : la personne peut ensuite les associer autrement.
   async function associerRessources(noter) {
     const fiches = listerFiches();
+    const pause = creerPauses();
     for (const note of coffre.notes) {
+      await pause();
       const connue = registre.notes[note.chemin];
       const [cible] = listerAssociations(note);
       if (note.domaine !== RESSOURCES || !cible || !connue || connue.estAssociee || situer(connue, fiches)?.projet !== ESPACE) continue;
@@ -284,6 +286,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       else Object.assign(connue, { estAssociee: true, copie: undefined });
       conserver();
     }
+    locales.terminerPartages();
   }
 
   // Copie les pièces jointes d'une note dans son dossier OneDrive. Un fichier du même nom est conservé : la copie reçoit un numéro, sauf si le contenu est le même.
@@ -348,10 +351,12 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       const intactes = listerIntactes(); // l'adresse d'un dossier OneDrive, écrite ensuite, n'est pas une modification de la personne
       const fiches = listerFiches();
       for (const { note } of choisies) {
+        await pause();
         const place = registre.notes[note.chemin] && situer(registre.notes[note.chemin], fiches);
         const erreur = place ? await copierPieces(note, place) : "";
         if (erreur) noter(note, erreur);
       }
+      await actualiser(); // les adresses écrites partent au serveur ensemble
       let attendues = await relier(intactes, (part) => noterFait((1 + part) / 2));
       for (let essai = 0; attendues > 0 && essai < ESSAIS; essai += 1) {
         await attendre(delai);

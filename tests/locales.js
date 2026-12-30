@@ -461,6 +461,21 @@ test("une ressource est une note de son dossier, reliée dans les notes choisies
   assert.equal(locales.lireNom(id), "Ressources/Aide-mémoire");
 });
 
+test("plusieurs ressources placées dans un projet : les liens sont corrigés ensemble, à la fin", async (t) => {
+  const { ouvrir, ecrire, lire } = preparer(t);
+  const locales = ouvrir();
+  locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  const [plan, bilan] = ["Plan", "Bilan"].map((titre) => locales.creerRessource({ titre, date: "2026-12-18" }).id);
+  const texte = "Voir [Plan](../Ressources/Plan.md) et [Bilan](../Ressources/Bilan.md).\n";
+  ecrire("Comité", texte);
+  locales.ecrireTexte(plan, "Voir [[Bilan]] et [Comité](../Journal/Comit%C3%A9.md)\n");
+  assert.equal(locales.lirePartage(plan, "guide", { estEnLot: true }), "Voir [[Bilan]] et [Comité](../Hors%20projets/Journal/Comit%C3%A9.md)\n", "l'autre ressource se déplace aussi : son lien est converti ensuite");
+  for (const [id, titre] of [[plan, "Plan"], [bilan, "Bilan"]]) assert.equal(await locales.partager(id, { projet: "guide", titre, note: id, estEnLot: true }), "");
+  assert.match(lire("Comité"), /\.\.\/Ressources\/Plan\.md/);
+  locales.terminerPartages();
+  assert.match(lire("Comité"), /\[Plan\]\(\.\.\/\.\.\/guide\/Plan\.md\) et \[Bilan\]\(\.\.\/\.\.\/guide\/Bilan\.md\)/);
+});
+
 test("une ressource placée dans un projet quitte l'ordinateur, et ses liens suivent", async (t) => {
   const { ouvrir, textes, ecrire, lire } = preparer(t);
   const locales = ouvrir();

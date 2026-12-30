@@ -263,13 +263,13 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
     lireNom: () => complete.liste.lireConservee().nom ?? personne.nom,
     lireReglages: () => complete.liste.lireConservee()?.equipe?.reglages,
     lireMembre: () => complete.liste.lireConservee()?.equipe?.membres.find(({ id }) => id === complete.liste.lireConservee().equipe.id),
-    listerFiches: () => lireAccessibles(complete).filter((projet) => !estEspaceEquipe(projet) && !estEspaceVisible(projet) && !estNotePartagee(projet)).map(({ id, nom, sorte }) => ({ id, nom, domaine: sorte === MANDAT ? MANDATS : PROJETS })),
+    listerFiches: () => listerAccessibles(complete).filter((projet) => !estEspaceEquipe(projet) && !estEspaceVisible(projet) && !estNotePartagee(projet)).map(({ id, nom, sorte }) => ({ id, nom, domaine: sorte === MANDAT ? MANDATS : PROJETS })),
     offreMandats: () => offreMandats(complete.liste.lireConservee()),
     creerFiche: (domaine, demande) => (domaine === MANDATS ? creerMandat : creerProjet)(serveur, jeton, demande),
-    associer: (id, destination) => placerDansProjet(complete, id, destination),
+    associer: (id, destination) => placerDansProjet(complete, id, { ...destination, estEnLot: true }),
     nommer: (id) => complete.noms.lireNom(id),
     lire: (note) => ouvrirTexte(complete, note),
-    preparerPieces: (note) => preparerDossierOneDrive(complete, note),
+    preparerPieces: (note) => preparerDossierOneDrive(complete, note, { estEnLot: true }),
     aOneDrive: () => Boolean(complete.onedrive.lire().dossier),
     actualiser: () => actualiserProjets(complete),
     surChangement: () => prevenirPersonne(complete, "coffre"),
@@ -985,6 +985,8 @@ function completer(personne, liste) {
 }
 
 const lireAccessibles = (personne) => reunirLisibles(completer(personne, personne.liste.lire()));
+// Les mêmes, sans lire les fichiers .md : pour les noms, les identifiants et les sortes seulement (voir lireConservee, liste.js). À employer dans une opération répétée pour chaque note.
+const listerAccessibles = (personne) => reunirLisibles(completer(personne, personne.liste.lireConservee()));
 
 // Crée une note. Sans serveur, elle est créée sur cet ordinateur, avec le même identifiant : une demande déjà reçue par le
 // serveur, dont la réponse s'est perdue, ne crée pas une deuxième note. Retourne { id, nom }, ou { erreur }.
@@ -1540,9 +1542,11 @@ function ouvrirTexte(personne, { projet, note }) {
 function preparerNote(personne, { projet, note }) {
   const ouverte = ouvrirTexte(personne, { projet, note });
   if (estLocale(projet) || ouverte.erreur) return ouverte;
-  const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
   // Une ressource ajoutée va avant les notes du projet que la page affiche sans les lire dans la section. L'espace de l'équipe n'a pas cette section dans une page.
-  const completer = (actuel) => (trouve && !estEspaceEquipe(trouve) && !estNotePartagee(trouve) ? inscrireNotes(actuel, trouve.notes, trouve.nom) : actuel);
+  const completer = (actuel) => {
+    const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
+    return trouve && !estEspaceEquipe(trouve) && !estNotePartagee(trouve) ? inscrireNotes(actuel, trouve.notes, trouve.nom) : actuel;
+  };
   return { ...ouverte, completer };
 }
 
@@ -1553,7 +1557,7 @@ function listerDossiers(personne) {
   const { dossiers, locales } = personne;
   if (!dossiers.lireDossier) return []; // la reprise des dossiers a échoué : nouvel essai au prochain lancement
   const decrire = (projet) => ({ id, nom }) => ({ cle: `${projet}/${id}`, ...situerDocuments(dossiers.nommer(`${projet}/${nom}`)), contenues: [{ projet, note: id }] });
-  const partagees = lireAccessibles(personne).filter((projet) => !estEspaceVisible(projet)).flatMap((projet) => {
+  const partagees = listerAccessibles(personne).filter((projet) => !estEspaceVisible(projet)).flatMap((projet) => {
     if (estEspaceEquipe(projet)) return retirerPrincipale(projet).notes.map(decrire(projet.id));
     if (estNotePartagee(projet)) return projet.notes.map(decrire(projet.id));
     const dossier = dossiers.lireDossier(projet.id); // « Projets/Archives/Guide », absent jusqu'à la prochaine liste
@@ -1624,23 +1628,23 @@ async function creerIntegrations(personne, { projet, id }, services) {
   return refus.map((texte) => texte.replace(/\.?$/, ".")).join(" ");
 }
 // Crée dans OneDrive le dossier d'une note importée, s'il n'existe pas, et écrit son adresse dans la note. Un projet ou un mandat a un seul dossier, pour toutes ses notes. Retourne { chemin, adresse }, où adresse est absente si la personne ne l'a pas inscrite, ou { erreur }.
-async function preparerDossierOneDrive(personne, { projet, note }) {
+async function preparerDossierOneDrive(personne, { projet, note }, options) {
   const dossiers = listerDossiers(personne);
   const estFiche = dossiers.some(({ cle }) => cle === projet);
   const cle = estFiche ? projet : `${projet}/${note}`;
   const { adresse, erreur: refus } = personne.onedrive.creer(cle, dossiers);
   if (refus) return { erreur: refus };
   if (adresse) {
-    const fiche = estFiche ? lireAccessibles(personne).find(({ id }) => id === projet) : undefined;
+    const fiche = estFiche ? listerAccessibles(personne).find(({ id }) => id === projet) : undefined;
     const principale = fiche?.notes.find(({ nom }) => nom === fiche.nom)?.id;
-    const erreur = await inscrireEmplacements(personne, { projet, note: principale ?? note }, [adresse]);
+    const erreur = await inscrireEmplacements(personne, { projet, note: principale ?? note }, [adresse], options);
     if (erreur) return { erreur };
   }
   return { chemin: adresse ? personne.onedrive.trouverLocal(adresse) : personne.onedrive.trouverDossier(cle), adresse };
 }
-// Écrit des adresses dans la section « Emplacements » d'une note. Celle du serveur est d'abord copiée sur l'appareil. Retourne un message, ou une chaîne vide.
+// Écrit des adresses dans la section « Emplacements » d'une note. Celle du serveur est d'abord copiée sur l'appareil. estEnLot : d'autres notes suivent, et celui qui appelle actualise la liste une seule fois, à la fin. Retourne un message, ou une chaîne vide.
 const [DELAI_COPIE, PAUSE_COPIE] = [10_000, 100];
-async function inscrireEmplacements(personne, note, adresses) {
+async function inscrireEmplacements(personne, note, adresses, { estEnLot = false } = {}) {
   const limite = Date.now() + DELAI_COPIE;
   let preparee = preparerNote(personne, note);
   while (preparee.erreur && Date.now() < limite) {
@@ -1650,7 +1654,7 @@ async function inscrireEmplacements(personne, note, adresses) {
   const texte = preparee.erreur ? null : modifierAdresses(preparee.texte, [...new Set([...listerAdresses(preparee.texte), ...adresses])]);
   if (texte === null) return "Le lien n'a pas pu être écrit dans la note.";
   preparee.ecrire(texte);
-  if (!estLocale(note.projet)) await actualiserProjets(personne); // la copie part au serveur
+  if (!estLocale(note.projet) && !estEnLot) await actualiserProjets(personne); // la copie part au serveur
   return "";
 }
 
@@ -1722,16 +1726,16 @@ function detacherRessource(personne, { projet, note, titre, adresse, description
 
 // Place une ressource personnelle dans un projet ou dans l'espace de l'équipe, sous le même identifiant : une demande reprise ne crée pas une deuxième note.
 // Son texte est écrit dans le fichier de la nouvelle note, puis envoyé avec les copies. Hors ligne, il part à la prochaine connexion. Retourne un message, ou une chaîne vide.
-async function placerDansProjet(personne, id, { projet, titre }) {
+async function placerDansProjet(personne, id, { projet, titre, estEnLot }) {
   const { locales, fichiers } = personne;
-  const lu = locales.lirePartage(id, projet);
+  const lu = locales.lirePartage(id, projet, { estEnLot });
   const texte = modifierPropriete(lu, "visibilite", null) ?? lu; // elle a maintenant l'accès du projet
   const { erreur } = await ajouterNote(personne, { projet, nom: titre, id });
   if (erreur) return erreur;
   fichiers.retirer(id); // la page de la note, si elle est ouverte, mène ensuite à la nouvelle place
   const chemin = `${projet}/${titre}`;
   deposerTexte(personne, id, chemin, texte);
-  return locales.partager(id, { projet, titre, note: id });
+  return locales.partager(id, { projet, titre, note: id, estEnLot });
 }
 
 // Ajoute ou modifie une ressource qui est une note. id : celui d'une ressource personnelle, ou undefined pour un ajout.
