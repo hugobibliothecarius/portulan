@@ -7,6 +7,7 @@
 // Une version antérieure l'y plaçait immédiatement, et conservait seulement son nom : "Journal/nom".
 // Une note supprimée définitivement a la forme { nom, effacee: true }.
 // partages : mandats envoyés à l'équipe, et ressources placées dans un projet, avec l'identifiant de leur note. Le serveur les conserve ensuite.
+// Un identifiant à la fois dans notes et dans partages est celui d'un envoi interrompu : la note est sur le serveur, et son ancien fichier est encore à retirer (voir terminerPartages).
 // Ce registre est distinct de noms.json : copies.js y retire de l'ordinateur toute note que le serveur ne connaît pas.
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
@@ -38,6 +39,7 @@ const lireJour = (date) => date.toLocaleDateString("sv-SE"); // AAAA-MM-JJ, à l
 export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => undefined }) {
   const chemin = situerRegistre(bases, "locales");
   const { notes, fusions, suppressions, partages, vierges } = lireRegistre();
+  const interrompus = Object.keys(partages).filter((id) => Object.hasOwn(notes, id)); // envois que la dernière fermeture de l'application a interrompus
   const lues = new Map(); // propriétés de chaque fichier, relues seulement quand il change
 
   // Un registre absent ou abîmé est vide : les notes sont retrouvées d'après leurs fichiers.
@@ -88,6 +90,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
         notes[id] = nom;
         change = true;
       }
+      if (Object.hasOwn(partages, id)) return []; // elle est sur le serveur, et son fichier va dans la corbeille
       try {
         return [{ id, nom, nouveau: false, ...lireNote(nom) }];
       } catch (erreur) {
@@ -622,29 +625,43 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   // Le serveur conserve maintenant ce mandat ou cette ressource : son fichier va dans la corbeille, et les notes hors projet qui désignent la note mènent à celle de l'équipe.
-  // projet : identifiant du mandat, ou du projet qui a reçu la ressource. titre : nom de la note. note : son identifiant, absent pour un mandat. estEnLot : les liens sont corrigés ensuite, une seule fois, par terminerPartages. Retourne la promesse d'un message, ou d'une chaîne vide.
-  const partagees = [];
+  // projet : identifiant du mandat, ou du projet qui a reçu la ressource. titre : nom de la note. note : son identifiant, absent pour un mandat. estEnLot : celui qui appelle corrige ensuite les liens, une seule fois (voir suivreDeplacements). Retourne la promesse d'un message, ou d'une chaîne vide.
   async function partager(id, { projet, titre, note, estEnLot = false }) {
     const ancien = lireNomNote(id);
     if (!ancien) return "";
+    partages[id] = note ? `${projet}/${note}` : projet;
+    conserver(); // avant l'attente : si l'application se ferme, la note du serveur demeure connue
     try {
       await jeter(cheminTexte(ancien));
     } catch (erreur) {
+      delete partages[id];
+      conserver();
       console.error(`Note « ${ancien} » non retirée :`, erreur.message);
       return "La note est sur le serveur, mais l'appareil a refusé de supprimer l'ancien fichier";
     }
     rmSync(cheminBase(ancien), { force: true });
-    partagees.push({ ancien, nouveau: `${projet}/${titre}` });
-    if (!estEnLot) terminerPartages();
+    if (!estEnLot) suivreDeplacement(`${ESPACE}/${ancien}`, `${projet}/${titre}`, [ancien]);
     if (lireSorte(ancien) === MANDATS) renommerMandat(finDe(ancien), titre);
     delete notes[id];
-    partages[id] = note ? `${projet}/${note}` : projet;
     conserver();
     return "";
   }
-  function terminerPartages() {
-    const faites = partagees.splice(0);
-    if (faites.length > 0) suivreDeplacements(faites.map(({ ancien, nouveau }) => [`${ESPACE}/${ancien}`, nouveau]), faites.map(({ ancien }) => ancien));
+  // Retire le fichier des notes dont l'envoi a été interrompu. Une seule fois par ouverture de l'application : un échec est repris à la suivante.
+  let reprise;
+  const terminerPartages = () => (reprise ??= retirerInterrompus());
+  async function retirerInterrompus() {
+    for (const id of interrompus) {
+      const nom = notes[id];
+      if (!nom || !Object.hasOwn(partages, id)) continue; // reçue de nouveau depuis
+      try {
+        if (existsSync(cheminTexte(nom))) await jeter(cheminTexte(nom));
+        rmSync(cheminBase(nom), { force: true });
+        delete notes[id];
+        conserver();
+      } catch (erreur) {
+        console.error(`Note « ${nom} » non retirée :`, erreur.message);
+      }
+    }
   }
   // Retourne { projet, note }, où note est null pour un mandat, ou undefined.
   function trouverPartage(id) {
@@ -653,5 +670,5 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   for (const sorte of SORTES) mkdirSync(dossiers.situerDomaine(sorte), { recursive: true });
-  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
+  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, suivreDeplacements, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
 }

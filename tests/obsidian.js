@@ -12,7 +12,9 @@ import { ouvrirObsidian } from "../src/main/obsidian.js";
 import { A_IMPORTER, analyserCoffre, compterMetadonnees, convertirNote, IMPORTEES, listerManque, NON_IMPORTEES, retenirCoffre } from "../src/shared/coffre.js";
 import { decrireMetadonnees } from "../src/shared/coffre-champs.js";
 import { CONTACTS, ESPACE, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../src/shared/espace.js";
+import { partagerLiens } from "../src/shared/lien.js";
 import { PROJETS } from "../src/shared/noms-dossiers.js";
+import { lireCheminNote } from "../src/shared/note.js";
 
 const ADRESSE = "https://exemple-my.sharepoint.com/personal/alice/Documents/Portulan";
 const COFFRE = {
@@ -45,10 +47,12 @@ function preparer(t, reglages = {}) {
   ecrireCoffre(coffre, COFFRE);
   const fiches = new Map();
   const demandes = [];
-  const locales = ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter: async (chemin) => rmSync(chemin), lireVisibilite: () => ({ journal: "note", ressources: "note" }) });
+  const ouvrirLesLocales = () => ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter: async (chemin) => { rmSync(chemin); await reglages.jete?.(); }, lireVisibilite: () => ({ journal: "note", ressources: "note" }) });
+  const associees = new Map(); // ressources que le serveur a reçues dans un projet : { titre, projet, texte }
+  let locales = ouvrirLesLocales();
   const lire = ({ projet, note }) => (projet === ESPACE
     ? { texte: locales.lireTexte(note), ecrire: (texte) => writeFileSync(join(textes, "Hors projets", `${locales.lireNom(note)}.md`), texte) }
-    : { texte: fiches.get(projet).texte, ecrire: (texte) => { fiches.get(projet).texte = texte; } });
+    : ((conservee) => ({ texte: conservee.texte, ecrire: (texte) => { conservee.texte = texte; } }))(associees.get(note) ?? fiches.get(projet)));
   const lectures = []; // une entrée par lecture des réglages du groupe
   const ouvrir = () => ouvrirObsidian({
     bases, locales, activites: ouvrirActivites({ bases }), lireNom: () => "Alice", lireReglages: () => (lectures.push("réglages"), reglages.groupe), lireMembre: () => ({ profil: { attribution: reglages.attribution } }), offreMandats: () => true, delai: 1, lire,
@@ -60,11 +64,22 @@ function preparer(t, reglages = {}) {
       fiches.set(`p-${id}`, { id: `p-${id}`, note: id, nom, domaine, texte });
       return { projet: `p-${id}`, nom };
     },
-    associer: async () => "", nommer: (id) => { const fiche = [...fiches.values()].find(({ note }) => note === id); return fiche && `${fiche.domaine}/${fiche.nom}/${fiche.nom}`; },
+    associer: async (id, { projet, titre }) => {
+      if (!reglages.associe) return "";
+      await reglages.associe(associees.size);
+      associees.set(id, { projet, titre, texte: locales.lirePartage(id, projet, { estEnLot: true }) });
+      return locales.partager(id, { projet, titre, note: id, estEnLot: true });
+    },
+    nommer: (id) => { if (associees.has(id)) return `${associees.get(id).projet}/${associees.get(id).titre}`; const fiche = [...fiches.values()].find(({ note }) => note === id); return fiche && `${fiche.domaine}/${fiche.nom}/${fiche.nom}`; },
     actualiser: async () => {}, aOneDrive: () => reglages.onedrive !== undefined, preparerPieces: async () => ({ chemin: nuage, ...(reglages.onedrive && { adresse: reglages.onedrive }) }),
   });
   const trouver = (titre) => [...fiches.values()].find(({ nom }) => nom === titre)?.texte ?? locales.lireTexte(locales.lister().find(({ nom }) => nom.endsWith(`/${titre}`)).id);
-  return { coffre, nuage, reglages, ouvrir, trouver, fiches, demandes, locales, lectures };
+  // Comme ouvrir, après une fermeture de l'application : les notes sont relues sur l'appareil.
+  const rouvrir = () => {
+    locales = ouvrirLesLocales();
+    return ouvrir();
+  };
+  return { coffre, nuage, reglages, ouvrir, rouvrir, trouver, fiches, associees, demandes, lectures, get locales() { return locales; } };
 }
 // Champs d'un groupe dont les noms diffèrent de ceux du coffre, et un projet du coffre.
 const creerListe = (...noms) => noms.map((nom) => ({ nom }));
@@ -373,6 +388,71 @@ test("une propriété n'est proposée que pour une métadonnée qui accepte ses 
   await obsidian.choisir(autre);
   assert.deepEqual(obsidian.listerMetadonnees().map(({ nom, choisi, options }) => [nom, choisi, options.some(({ cle }) => cle === { deadline: "echeance", priority: "priorite", status: "etat" }[nom])]), [["deadline", "", false], ["priority", "", false], ["status", "", false]]);
   assert.deepEqual(obsidian.lister().find(({ id }) => id === "Projets/Balado").manque, ["Propriété «\u00a0status\u00a0»", "Propriété «\u00a0deadline\u00a0»", "Propriété «\u00a0priority\u00a0»"]);
+});
+
+// Un projet, ses deux ressources, un mandat et une note de Journal, qui se citent tous.
+const LIEES = {
+  "Portulan/Réglages.md": "", "1. Projets/Balado.md": "---\ntype: projet\n---\n[[Plan]] [[Bilan]]\n", "2. Dossiers/Radio/Radio.md": "---\ntype: dossier\n---\n[[Plan]] [[Bilan]]\n",
+  "3. Ressources/Plan.md": '---\ntype: référence\nprojet: "[[Balado]]"\n---\n[[Bilan]]\n', "3. Ressources/Bilan.md": '---\ntype: référence\nprojet: "[[Balado]]"\n---\n[[Plan]]\n',
+  "0. Journal/2026-12-01.md": "---\ntype: note du jour\n---\n[[Plan]] [[Bilan]]\n",
+};
+// Liens « Plan » et « Bilan » de chaque note, avec le chemin qu'ils désignent. projet : celui de « Balado ».
+function verifierLiens({ fiches, associees, locales }) {
+  const [balado, radio] = ["Balado", "Radio"].map((titre) => [...fiches.values()].find(({ nom }) => nom === titre));
+  assert.deepEqual([...associees.values()].map(({ titre, projet }) => [titre, projet]).sort(), [["Bilan", balado.id], ["Plan", balado.id]]);
+  const jour = locales.lister().find(({ nom }) => nom.endsWith("2026-12-01"));
+  const textes = [[`${balado.domaine}/Balado/`, balado.texte], [`${radio.domaine}/Radio/`, radio.texte], [`${ESPACE}/${jour.nom.slice(0, jour.nom.lastIndexOf("/") + 1)}`, locales.lireTexte(jour.id)], ...[...associees.values()].map(({ texte }) => [`${balado.id}/`, texte])];
+  for (const [dossier, texte] of textes) {
+    const adresses = partagerLiens(texte.replace(/^---\n[\s\S]*?\n---\n/, "")).filter(({ titre }) => ["Plan", "Bilan"].includes(titre));
+    assert.ok(adresses.length > 0, texte);
+    for (const { titre, adresse } of adresses) assert.equal(lireCheminNote(adresse, dossier), `${balado.id}/${titre}`);
+  }
+}
+const preparerLiees = (t, reglages) => {
+  const essai = preparer(t, reglages);
+  const liees = join(dirname(essai.coffre), "liees");
+  ecrireCoffre(liees, LIEES);
+  return Object.assign(essai, { liees });
+};
+
+test("les ressources importées avant leur projet le rejoignent ensuite, et les liens de toutes les notes suivent", async (t) => {
+  const essai = preparerLiees(t, { associe: () => {} });
+  const obsidian = essai.ouvrir();
+  await obsidian.choisir(essai.liees);
+  const [projets, autres] = [(id) => id.startsWith("1."), (id) => !id.startsWith("1.")].map((retenu) => retenir(obsidian, A_IMPORTER).filter(retenu));
+  assert.equal((await obsidian.importer(autres)).nombre, 4);
+  assert.equal(essai.associees.size, 0);
+  assert.equal((await obsidian.importer(projets)).nombre, 1);
+  verifierLiens(essai);
+});
+
+test("une fermeture pendant l'association des ressources : le choix du coffre termine l'importation", async (t) => {
+  const essai = preparerLiees(t, { associe: (nombre) => (nombre === 1 ? new Promise(() => {}) : undefined) }); // la deuxième demande demeure sans réponse
+  const premiere = essai.ouvrir();
+  await premiere.choisir(essai.liees);
+  const [projets, autres] = [(id) => id.startsWith("1."), (id) => !id.startsWith("1.")].map((retenu) => retenir(premiere, A_IMPORTER).filter(retenu));
+  await premiere.importer(autres);
+  void premiere.importer(projets);
+  while (essai.associees.size === 0) await new Promise((suite) => { setTimeout(suite, 5); });
+  essai.reglages.associe = () => {};
+  const seconde = essai.ouvrir();
+  assert.equal(await seconde.choisir(essai.liees), "");
+  assert.deepEqual(retenir(seconde, A_IMPORTER), []);
+  verifierLiens(essai);
+});
+
+test("une fermeture pendant le retrait de l'ancien fichier d'une ressource ne crée pas une deuxième note", async (t) => {
+  const essai = preparerLiees(t, { associe: () => {}, jete: () => new Promise(() => {}) }); // le fichier est retiré, sans réponse
+  const premiere = essai.ouvrir();
+  await premiere.choisir(essai.liees);
+  void premiere.importer(retenir(premiere, A_IMPORTER));
+  while (essai.associees.size === 0) await new Promise((suite) => { setTimeout(suite, 5); });
+  essai.reglages.jete = undefined;
+  const seconde = essai.rouvrir();
+  assert.equal(await seconde.choisir(essai.liees), "");
+  assert.deepEqual(retenir(seconde, A_IMPORTER), []);
+  for (const { texte } of [...essai.associees.values(), ...essai.fiches.values()]) assert.ok(!texte.replace(/^---\n[\s\S]*?\n---\n/, "").includes("[["), texte);
+  verifierLiens(essai);
 });
 
 test("un autre coffre n'est pas choisi pendant une importation", async (t) => {

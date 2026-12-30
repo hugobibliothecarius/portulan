@@ -2390,6 +2390,7 @@ function suivrePersonne(personne) {
   personne.copieServeur.copier();
   reglerSauvegardeServeur(personne);
   personne.locales.effacerPerimees();
+  personne.locales.terminerPartages();
   personne.minuteries = [
     setInterval(() => actualiserProjets(personne), DELAI_COPIES),
     setInterval(() => actualiserNotifications(personne), DELAI_NOTIFICATIONS),

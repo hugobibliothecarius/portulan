@@ -97,6 +97,8 @@ Si le groupe emploie le champ « Attribution », un projet ou un mandat sans att
 
 Une deuxième importation du même coffre affiche seulement les notes nouvelles ou modifiées. Une note modifiée aussi dans Portulan n'est pas remplacée.
 
+Si Portulan se ferme pendant une importation, choisir de nouveau le même coffre termine le travail des notes déjà importées. Les autres notes sont encore dans la liste « À importer ».
+
 Une rencontre en duo est importée dans le Journal, sans accès pour les membres du groupe.
 
 ### Historique

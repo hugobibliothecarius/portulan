@@ -1,5 +1,5 @@
 // Importation d'un coffre d'Obsidian. Le coffre est seulement lu, et ses notes entrent dans Portulan à la demande de la personne.
-// Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, pieces, champs } }, choix }, où chemin est celui de la note dans le coffre. projet : absent pour une note personnelle.
+// Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, estAssociee, ancienne, pieces, champs } }, choix }, où chemin est celui de la note dans le coffre. estAssociee : la ressource est dans son projet ou son mandat. ancienne : sa place d'avant, absente quand les liens qui mènent à elle sont corrigés (voir listerDeplacees). projet : absent pour une note personnelle.
 // source : empreinte de la note du coffre à son importation. copie : empreinte du texte importé, qui dit si la personne l'a modifié ensuite. Absente tant que le texte d'une note du serveur n'est pas revenu sur l'appareil.
 // estCommencee : la demande est partie, sans réponse encore. La même demande, reprise avec le même identifiant, ne crée pas une deuxième note.
 // pieces : { chemin dans le coffre: { nom, adresse } }, pièces jointes copiées dans le dossier OneDrive de la note. adresse : absente si la personne ne l'a pas inscrite.
@@ -16,6 +16,7 @@ import { ajouterManquantes } from "../shared/modification.js";
 import { PROJETS } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
 import { lireDossier } from "../shared/renommage.js";
+import { deplacerLiens } from "../shared/liens-deplaces.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
 import { lireCoffre } from "./coffre-lecture.js";
@@ -30,20 +31,37 @@ const ATTENTE_PROGRESSION = 500; // en millisecondes. Une importation plus court
 const PAUSE = 50; // travail sans arrêt, en millisecondes. Une page affichée répond ainsi pendant une longue importation
 
 // Fonction à appeler après chaque note d'un long travail : elle laisse répondre les pages, si la dernière pause est assez ancienne.
-function creerPauses() {
+// avant() : appelée avant chaque pause. L'application peut se fermer pendant une pause.
+function creerPauses(avant = () => {}) {
   let derniere = performance.now();
   return async () => {
     if (performance.now() - derniere < PAUSE) return;
+    avant();
     await ceder();
     derniere = performance.now();
   };
 }
 
+// Suivi d'un long travail. noter(part) : part qui est faite, de 0 à 1. terminer() : à appeler à la fin. Un travail court n'affiche rien.
+function creerSuivi(surProgression) {
+  const debut = performance.now();
+  let annoncee = -1;
+  return {
+    noter(part) {
+      const centieme = Math.floor(part * 100);
+      if (centieme === annoncee || performance.now() - debut < ATTENTE_PROGRESSION) return;
+      annoncee = centieme;
+      surProgression(centieme / 100);
+    },
+    terminer: () => { if (annoncee >= 0) surProgression(undefined); },
+  };
+}
+
 // locales : voir locales.js. lireNom() : nom de la personne. listerFiches() : projets et mandats du groupe que la personne peut ouvrir, [{ id, nom, domaine }]. offreMandats() : le serveur conserve les mandats.
-// creerFiche(domaine, { id, nom, texte }) : crée un projet ou un mandat, et retourne { projet, nom } ou { erreur }. associer(id, { projet, titre }) : place une ressource dans un projet, et retourne un message ou une chaîne vide. Ses liens « [[note]] » demeurent (voir relier), et ceux des autres notes vers elle sont corrigés à la fin (voir terminerPartages, locales.js).
+// creerFiche(domaine, { id, nom, texte }) : crée un projet ou un mandat, et retourne { projet, nom } ou { erreur }. associer(id, { projet, titre }) : place une ressource dans un projet, et retourne un message ou une chaîne vide. Ses liens « [[note]] » demeurent (voir relier), et ceux des autres notes vers elle sont corrigés à la fin (voir listerDeplacees).
 // nommer(id) : chemin d'une note du serveur, « projet/note ». lire({ projet, note }) : { texte, ecrire } ou { erreur }. actualiser() : demande la liste au serveur. lireReglages() : champs du groupe (voir listes-equipe.js). lireMembre() : la personne, avec son profil.
 // aOneDrive() : OneDrive est activé. preparerPieces({ projet, note }) : crée le dossier OneDrive de la note, et retourne { chemin, adresse } ou { erreur }.
-// surProgression(part) : part de l'importation qui est faite, de 0 à 1, puis undefined à la fin.
+// surProgression(part) : part de l'importation, ou de sa reprise au choix du coffre, qui est faite, de 0 à 1, puis undefined à la fin.
 export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre, lireReglages, listerFiches, offreMandats, creerFiche, associer, nommer, lire, actualiser, aOneDrive, preparerPieces, surChangement = () => {}, surProgression = () => {}, delai = DELAI }) {
   const chemin = situerRegistre(bases, "obsidian");
   const conservees = lireRegistre();
@@ -161,7 +179,26 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       console.error("Coffre d'Obsidian non lu :", erreur.message);
       return erreur.code ? REFUS[erreur.code] ?? "Cet emplacement n'a pas pu être lu." : erreur.message;
     }
-    await relier(); // un lien demeuré en attente à la dernière importation
+    enCours = true;
+    const suivi = creerSuivi(surProgression);
+    let estReprise = false;
+    // La progression est au-dessus de la liste : la page affiche la liste avant la fin.
+    const noterFait = (part) => {
+      if (!estReprise) surChangement();
+      estReprise = true;
+      suivi.noter(part);
+    };
+    try {
+      await locales.terminerPartages();
+      // L'application s'est peut-être fermée pendant la dernière importation : ce qui restait à faire pour les notes importées est terminé.
+      if (await associerRessources(({ titre }, raison) => console.error(`Ressource « ${titre} » non associée :`, raison), (part) => noterFait(part / 2)) > 0) {
+        await actualiser();
+        await terminerLiens(undefined, (part) => noterFait((1 + part) / 2));
+      } else await relier();
+    } finally {
+      enCours = false;
+      suivi.terminer();
+    }
     surChangement();
     return "";
   }
@@ -244,11 +281,22 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       return !connue.copie || (place && calculerEmpreinte(lireActuel(place) ?? "") === connue.copie);
     }).map(([cle]) => cle));
   }
-  // Convertit les liens des notes importées, dont le texte actuel peut avoir changé. intactes : voir listerIntactes. noterFait(part) : part des notes déjà vues. Retourne le nombre de notes dont le texte n'est pas encore sur l'appareil.
+  // Ressources associées depuis la dernière correction des liens : { ancienne place: nouvelle place }, des chemins « projet/note ». Le registre conserve l'ancienne place jusqu'à ce que toutes les notes soient corrigées, même si l'application se ferme avant.
+  // Une autre note a pu recevoir le même nom depuis : ses liens ne changent pas.
+  function listerDeplacees(fiches) {
+    const occupees = new Set(locales.lister().map(({ nom }) => simplifier(`${ESPACE}/${nom}`)));
+    return Object.values(registre.notes).filter(({ ancienne }) => ancienne && !occupees.has(simplifier(ancienne)))
+      .map((connue) => [connue.ancienne, situer(connue, fiches)]).filter(([, place]) => place && place.projet !== ESPACE).map(([ancienne, { chemin: nouvelle }]) => [ancienne, nouvelle]);
+  }
+
+  // Convertit les liens des notes importées, et corrige ceux qui mènent à une ressource déplacée. Le texte actuel d'une note peut avoir changé. intactes : voir listerIntactes. noterFait(part) : part des notes déjà vues. Retourne le nombre de notes dont le texte n'est pas encore sur l'appareil.
   async function relier(intactes = listerIntactes(), noterFait = () => {}) {
     const fiches = listerFiches();
     const places = new Map(coffre.notes.map((note) => [note, registre.notes[note.chemin] && situer(registre.notes[note.chemin], fiches)]));
-    const pause = creerPauses();
+    const pause = creerPauses(conserver);
+    const deplacees = listerDeplacees(fiches);
+    const nouvelles = new Map(deplacees.map(([ancienne, nouvelle]) => [simplifier(ancienne), nouvelle]));
+    if (deplacees.length > 0) locales.suivreDeplacements(deplacees, deplacees.map(([ancienne]) => ancienne.slice(ESPACE.length + 1)));
     let attendues = 0;
     let vues = 0;
     for (const [note, place] of places) {
@@ -263,30 +311,57 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       }
       const connue = registre.notes[note.chemin];
       const converti = convertirLiens(texte, { dossier: note.dossier, arrivee: lireDossier(place.chemin), situer: (cible) => places.get(cible)?.chemin, trouver: coffre.trouver, trouverPiece: coffre.trouverPiece, adresser: (piece) => connue.pieces?.[piece]?.adresse });
-      if (converti !== texte) ecrire(converti, { conserverDate: true });
-      if (intactes.has(note.chemin)) connue.copie = calculerEmpreinte(converti);
+      const corrige = nouvelles.size === 0 ? converti : deplacerLiens(converti, { depart: lireDossier(place.chemin), noms: [], suivre: (cible) => nouvelles.get(simplifier(cible)) ?? cible });
+      if (corrige !== texte) ecrire(corrige, { conserverDate: true });
+      if (intactes.has(note.chemin)) connue.copie = calculerEmpreinte(corrige);
     }
+    if (attendues === 0) for (const connue of Object.values(registre.notes)) delete connue.ancienne;
     conserver();
     return attendues;
   }
 
-  // Place les ressources importées dans leur projet ou leur mandat, une seule fois : la personne peut ensuite les associer autrement.
-  async function associerRessources(noter) {
+  // Comme relier, et attend le texte des notes que le serveur vient de créer.
+  async function terminerLiens(intactes = listerIntactes(), noterFait) {
+    let attendues = await relier(intactes, noterFait);
+    for (let essai = 0; attendues > 0 && essai < ESSAIS; essai += 1) {
+      await attendre(delai);
+      attendues = await relier(intactes);
+    }
+    return attendues;
+  }
+
+  // Place les ressources importées dans leur projet ou leur mandat, une seule fois : la personne peut ensuite les associer autrement. noterFait(part) : appelée avant chaque ressource à placer, avec la part des notes déjà vues. Retourne le nombre de ressources placées.
+  async function associerRessources(noter, noterFait = () => {}) {
     const fiches = listerFiches();
     const pause = creerPauses();
-    for (const note of coffre.notes) {
+    let nombre = 0;
+    for (const [rang, note] of coffre.notes.entries()) {
       await pause();
       const connue = registre.notes[note.chemin];
       const [cible] = listerAssociations(note);
-      if (note.domaine !== RESSOURCES || !cible || !connue || connue.estAssociee || situer(connue, fiches)?.projet !== ESPACE) continue;
+      if (note.domaine !== RESSOURCES || !cible || !connue || connue.estAssociee) continue;
+      const place = situer(connue, fiches);
+      if (connue.ancienne && place && place.projet !== ESPACE) { // l'application s'est fermée juste après son placement
+        Object.assign(connue, { estAssociee: true, copie: undefined });
+        nombre += 1;
+        conserver();
+        continue;
+      }
+      if (place?.projet !== ESPACE) continue;
       const destination = registre.notes[cible.chemin] && situer(registre.notes[cible.chemin], fiches);
       if (!destination || destination.projet === ESPACE) continue;
+      noterFait(rang / coffre.notes.length);
+      connue.ancienne = place.chemin;
+      conserver();
       const refus = await associer(connue.id, { projet: destination.projet, titre: note.titre });
       if (refus) noter(note, refus);
-      else Object.assign(connue, { estAssociee: true, copie: undefined });
+      else {
+        Object.assign(connue, { estAssociee: true, copie: undefined });
+        nombre += 1;
+      }
       conserver();
     }
-    locales.terminerPartages();
+    return nombre;
   }
 
   // Copie les pièces jointes d'une note dans son dossier OneDrive. Un fichier du même nom est conservé : la copie reçoit un numéro, sauf si le contenu est le même.
@@ -323,14 +398,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const refus = [];
     const importees = [];
     const pause = creerPauses();
-    const debut = performance.now();
-    let annoncee = -1;
-    const noterFait = (part) => {
-      const centieme = Math.floor(part * 100);
-      if (centieme === annoncee || performance.now() - debut < ATTENTE_PROGRESSION) return;
-      annoncee = centieme;
-      surProgression(centieme / 100);
-    };
+    const { noter: noterFait, terminer } = creerSuivi(surProgression);
     const noter = ({ titre }, raison) => refus.push(`« ${titre} » : ${raison}`);
     try {
       const demandees = evaluer().filter(({ note }) => ids.includes(note.chemin));
@@ -357,15 +425,11 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
         if (erreur) noter(note, erreur);
       }
       await actualiser(); // les adresses écrites partent au serveur ensemble
-      let attendues = await relier(intactes, (part) => noterFait((1 + part) / 2));
-      for (let essai = 0; attendues > 0 && essai < ESSAIS; essai += 1) {
-        await attendre(delai);
-        attendues = await relier(intactes);
-      }
+      const attendues = await terminerLiens(intactes, (part) => noterFait((1 + part) / 2));
       if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le coffre pour terminer.");
     } finally {
       enCours = false;
-      if (annoncee >= 0) surProgression(undefined);
+      terminer();
     }
     activites.noter(ACTIVITE, "importees", importees);
     surChangement();

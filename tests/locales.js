@@ -441,6 +441,30 @@ test("un mandat envoyé au groupe quitte l'ordinateur, et les notes qui le nomme
   assert.equal(await locales.partager(id, { projet: "formation", titre: "Formation" }), "", "un envoi repris ne change rien");
 });
 
+test("une fermeture pendant le retrait d'une note envoyée : la note du serveur demeure connue, et l'ancien fichier est retiré ensuite", async (t) => {
+  for (const estJetee of [false, true]) { // la fermeture précède ou suit le déplacement du fichier
+    const { ouvrir, textes, bases, corbeille } = preparer(t);
+    const jeter = (chemin) => { if (estJetee) rmSync(chemin); return new Promise(() => {}); };
+    const premiere = ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter });
+    const { id } = premiere.creerRessource({ titre: "Plan", date: "2026-12-18" });
+    void premiere.partager(id, { projet: "guide", titre: "Plan", note: id, estEnLot: true });
+    const seconde = ouvrir();
+    assert.deepEqual([seconde.trouverPartage(id), seconde.lister()], [{ projet: "guide", note: id }, []]);
+    await Promise.all([seconde.terminerPartages(), seconde.terminerPartages()]);
+    assert.equal(existsSync(join(textes, "Hors projets/Ressources/Plan.md")), false);
+    assert.equal(existsSync(join(corbeille, "note.md")), !estJetee);
+    assert.deepEqual(ouvrir().trouverPartage(id), { projet: "guide", note: id });
+  }
+});
+
+test("une note que l'appareil refuse de retirer demeure sur l'appareil", async (t) => {
+  const { textes, bases } = preparer(t);
+  const locales = ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter: async () => { throw new Error("corbeille absente"); } });
+  const { id } = locales.creerRessource({ titre: "Plan", date: "2026-12-18" });
+  assert.match(await locales.partager(id, { projet: "guide", titre: "Plan", note: id }), /refusé/);
+  assert.deepEqual([locales.trouverPartage(id), locales.lister().length], [undefined, 1]);
+});
+
 test("une ressource est une note de son dossier, reliée dans les notes choisies seulement", (t) => {
   const { ouvrir, textes, lire } = preparer(t);
   const locales = ouvrir();
@@ -472,7 +496,7 @@ test("plusieurs ressources placées dans un projet : les liens sont corrigés en
   assert.equal(locales.lirePartage(plan, "guide", { estEnLot: true }), "Voir [[Bilan]] et [Comité](../Hors%20projets/Journal/Comit%C3%A9.md)\n", "l'autre ressource se déplace aussi : son lien est converti ensuite");
   for (const [id, titre] of [[plan, "Plan"], [bilan, "Bilan"]]) assert.equal(await locales.partager(id, { projet: "guide", titre, note: id, estEnLot: true }), "");
   assert.match(lire("Comité"), /\.\.\/Ressources\/Plan\.md/);
-  locales.terminerPartages();
+  locales.suivreDeplacements([["Hors projets/Ressources/Plan", "guide/Plan"], ["Hors projets/Ressources/Bilan", "guide/Bilan"]], ["Ressources/Plan", "Ressources/Bilan"]);
   assert.match(lire("Comité"), /\[Plan\]\(\.\.\/\.\.\/guide\/Plan\.md\) et \[Bilan\]\(\.\.\/\.\.\/guide\/Bilan\.md\)/);
 });
 
