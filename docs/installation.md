@@ -19,7 +19,7 @@ Vous créez l'installateur à partir du code. Créez celui de macOS sur un Mac e
 1. Ouvrez un terminal, puis copiez le répertoire GitHub sur votre appareil (`git clone`) :
 
    ```bash
-   git clone https://github.com/hugobibliothecarius/portulan.git
+   git clone https://github.com/portulan-org/portulan.git
    ```
 
 2. Ouvrez le dossier `portulan`, puis installez les bibliothèques que Portulan utilise :

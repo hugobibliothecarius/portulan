@@ -1,6 +1,7 @@
 // Vérifie la page Web d'une invitation : ses textes, son lien vers l'application, et ses cas particuliers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { creerLien, LIEN_APPLICATION, lireLien } from "../src/shared/lien-invitation.js";
 import { decrireLien } from "../site/textes.js";
 
@@ -23,4 +24,11 @@ test("l'installation demeure offerte si le serveur ne répond pas, mais non pour
 test("le lien vers l'application contient le même serveur et le même code", () => {
   const adresse = { serveur: "wss://groupe.exemple.org", code: "k7QmR2vT9x" };
   assert.deepEqual(lireLien(`${LIEN_APPLICATION}${new URL(creerLien(adresse)).hash}`), adresse);
+});
+
+test("la page est publiée à l'adresse que contient le lien d'une invitation", () => {
+  const { origin, pathname } = new URL(creerLien({ serveur: "wss://groupe.exemple.org", code: "k7QmR2vT9x" }));
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(origin, "https://portulan.org");
+  assert.ok(`${scripts.site}/`.endsWith(`--outdir=site/publication${pathname}`));
 });

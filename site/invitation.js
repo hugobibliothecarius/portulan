@@ -3,7 +3,7 @@
 import { creerLien, estLocale, LIEN_APPLICATION, lireLien } from "../src/shared/lien-invitation.js";
 import { decrireLien } from "./textes.js";
 
-const VERSIONS = "https://api.github.com/repos/hugobibliothecarius/portulan/releases/latest";
+const VERSIONS = "https://api.github.com/repos/portulan-org/portulan/releases/latest";
 const INSTALLATEURS = { macos: /^Portulan-.*\.dmg$/, windows: /^Portulan-.*\.exe$/ };
 const DELAI = 8_000;
 const trouver = (id) => document.getElementById(id);

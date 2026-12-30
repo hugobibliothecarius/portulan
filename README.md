@@ -26,7 +26,7 @@ Ces étapes installent l'application sous macOS et sous Windows. Créez l'instal
 1. Dans un terminal, créez l'installateur :
 
    ```bash
-   git clone https://github.com/hugobibliothecarius/portulan.git
+   git clone https://github.com/portulan-org/portulan.git
    cd portulan
    npm ci
    npm run installateur
