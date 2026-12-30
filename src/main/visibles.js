@@ -2,28 +2,21 @@
 // Forme de visibles.json : { adresse du serveur: { identifiant de la note: empreinte du dernier envoi } }.
 // Une copie est retirée du serveur seulement si cet ordinateur l'a envoyée, ou si la note y est, invisible. Une note que cet ordinateur ne connaît pas peut être sur un autre.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 import { preparerTexte } from "../shared/reduction.js";
 import { INVISIBLE } from "../shared/visibilite.js";
 import { lireSorte } from "../shared/espace.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { lireNiveauApplique, trouverType } from "../shared/niveaux.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 
 // locales : voir locales.js. lireAcces() : niveau de chaque type de note, dans la dernière liste reçue. envoyer(demande) : voir envoyerVisible (projets.js).
 export function ouvrirVisibles({ bases, serveur, locales, lireAcces, envoyer }) {
   const chemin = situerRegistre(bases, "visibles");
-  const serveurs = lireFichier();
+  const serveurs = lireRegistre(chemin); // sans suivi, les notes visibles sont envoyées de nouveau, ce qui ne change rien
   const envois = serveurs[serveur] ??= {};
 
-  function lireFichier() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {}; // les notes visibles sont envoyées de nouveau, ce qui ne change rien
-    }
-  }
   function noter(id, empreinte) {
     if (empreinte) envois[id] = empreinte;
     else delete envois[id];

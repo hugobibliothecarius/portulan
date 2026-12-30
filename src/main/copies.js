@@ -10,6 +10,7 @@ import { A_RELIRE, decrireCopie } from "../shared/avis.js";
 import { EQUIPE, estEspaceVisible, MANDAT, PARTAGEE, VISIBLES } from "../shared/espace.js";
 import { relierFichier } from "./fichier.js";
 import { situerRegistre, situerVersion, situerVersions } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { transformer } from "./liste.js";
 import { estCheminValide } from "../shared/notes.js";
 import { nommerTitreComplet } from "../shared/types.js";
@@ -50,18 +51,10 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
   // Forme de copies.json : { adresse du serveur: { identifiant: { enregistrement, empreinte, avis } } }.
   // enregistrement : date de la note sur le serveur. empreinte : celle du texte commun au serveur et au fichier .md.
   const chemin = situerRegistre(bases, "copies");
-  const serveurs = lireSuivi();
+  const serveurs = lireRegistre(chemin); // avec un suivi vide, les notes sont copiées de nouveau
   const suivi = serveurs[serveur] ??= {};
   const annonces = [];
 
-  // Un suivi absent ou abîmé est vide : les notes sont copiées de nouveau.
-  function lireSuivi() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
   const conserver = () => remplacerFichier(chemin, JSON.stringify(serveurs, null, 2));
 
   const lireFichiers = (note) => ({ md: dossiers.situer(note), yjs: situerVersion(bases, note) });

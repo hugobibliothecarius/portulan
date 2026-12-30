@@ -3,10 +3,11 @@
 // Forme de copie-serveur.json : { dossier, chemin, source, date, archives, probleme }. dossier : celui que la personne a choisi. chemin : celui des archives. source : date de la sauvegarde copiée. date : celle de la copie.
 // archives : noms des fichiers créés dans ce chemin, du plus ancien au plus récent. Les autres fichiers ne sont jamais retirés.
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { choisirLibre } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
 
@@ -20,15 +21,8 @@ const signaler = (cause) => new Error(cause, { cause });
 // demander(demande) : voir demanderSauvegarde (projets.js). situer(dossier) : dossier des archives. estChiffree(archive) : voir sauvegarde-serveur.js.
 export function ouvrirCopieServeur({ bases, demander, situer, estChiffree, surChangement }) {
   const registre = situerRegistre(bases, "copie-serveur");
-  let etat = lireEtat();
+  let etat = lireRegistre(registre);
 
-  function lireEtat() {
-    try {
-      return JSON.parse(readFileSync(registre, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
   function conserver(nouveau) {
     etat = nouveau;
     remplacerFichier(registre, JSON.stringify(etat, null, 2));

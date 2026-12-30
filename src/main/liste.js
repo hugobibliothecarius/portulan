@@ -3,28 +3,20 @@
 // recueLe : date de la réponse du serveur, ajoutée par cet appareil.
 // Après un refus : { ancien: { nom, estProprietaire } }, le dernier nom connu du groupe, et vrai si la personne en était propriétaire.
 // visite d'un projet : date de sa dernière ouverture, selon le serveur ou selon cet ordinateur, la plus récente des deux.
-import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 import { lireProprietes } from "../shared/chercher.js";
 import { lireSuivi } from "../shared/suivi.js";
 import { lireDroitNote, reunirLisibles } from "../shared/espace.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { estCheminValide, simplifier } from "../shared/notes.js";
 
 // Applique une transformation aux projets, aux mandats que la personne peut ouvrir, à l'espace de l'équipe, aux notes personnelles partagées et aux espaces des notes visibles des autres membres, et retourne la liste complétée.
 export const transformer = (liste, action) => ({ ...liste, projets: liste.projets?.map(action), ...(liste.mandats && { mandats: liste.mandats.map(action) }), ...(liste.espaceEquipe && { espaceEquipe: action(liste.espaceEquipe) }), ...(liste.notesPartagees && { notesPartagees: liste.notesPartagees.map(action) }), ...(liste.espacesVisibles && { espacesVisibles: liste.espacesVisibles.map(action) }) });
 
-// Une liste absente ou abîmée est vide : le serveur la redonne.
-function lireConservees(chemin) {
-  try {
-    return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-  } catch {
-    return {};
-  }
-}
 // Liste conservée, telle que le serveur l'a donnée, ou undefined.
 export function lireListe(bases, serveur) {
-  const { [serveur]: liste } = lireConservees(situerRegistre(bases, "liste"));
+  const { [serveur]: liste } = lireRegistre(situerRegistre(bases, "liste"));
   return liste?.ancien ? undefined : liste;
 }
 
@@ -32,7 +24,7 @@ export function lireListe(bases, serveur) {
 export function ouvrirListe(dossiers, bases, serveur) {
   const chemin = situerRegistre(bases, "liste");
 
-  const lireFichier = () => lireConservees(chemin);
+  const lireFichier = () => lireRegistre(chemin);
 
   function conserver(liste) {
     try {

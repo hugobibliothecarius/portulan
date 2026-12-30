@@ -213,8 +213,8 @@ function trouverVeille(serveur) {
 function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   const personne = { ...profil, serveur, jeton };
   const { id: cle, textes, bases, groupe, ancienGroupe } = lireDonnees(() => emplacements.ouvrir({ personne: personne.dossier, serveur, estSeule: PROFILS.length === 1, nom }));
-  const dossiers = ouvrirDossiers({ textes, bases, liste: lireListe(bases, serveur) });
-  const noms = ouvrirNoms(dossiers, bases, serveur);
+  const dossiers = lireDonnees(() => ouvrirDossiers({ textes, bases, liste: lireListe(bases, serveur) }));
+  const noms = lireDonnees(() => ouvrirNoms(dossiers, bases, serveur));
   const complete = { ...personne, cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } };
   complete.fichiers = ouvrirFichiers((chemin, surModification) => relierNoteFichier(complete, chemin, surModification));
   complete.entetes = suivreEntetes(() => actualiserProjets(complete));

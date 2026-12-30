@@ -10,6 +10,7 @@ import { SANS_ACTIVITES } from "./activites.js";
 import { estChoisie } from "../shared/choix-synchronisation.js";
 import { lireSorte, NON_ASSOCIEES } from "../shared/espace.js";
 import { situerRegistre, situerTexte } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { numeroter, simplifier } from "../shared/notes.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 import { reunirVersions } from "./reunion.js";
@@ -26,17 +27,9 @@ const finDe = (nom) => nom.slice(lireDossier(nom).length);
 export function ouvrirSynchronisation({ bases, serveur, locales, demandes, estOuverte, renommer, supprimer, surChangement, activites = SANS_ACTIVITES }) {
   const chemin = situerRegistre(bases, "synchronisation");
   const cheminBase = (id) => situerTexte(bases, id);
-  const serveurs = lireFichier();
+  const serveurs = lireRegistre(chemin); // un suivi vide ne retire rien : les textes des deux côtés sont comparés
   const suivi = serveurs[serveur] ??= { notes: {} };
 
-  // Un suivi absent ou abîmé est vide : les textes des deux côtés sont comparés, et rien n'est retiré.
-  function lireFichier() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
   const conserver = () => remplacerFichier(chemin, JSON.stringify(serveurs, null, 2));
   const lireBase = (id) => (suivi.notes[id] && existsSync(cheminBase(id)) ? readFileSync(cheminBase(id), "utf8") : undefined);
   function noter(id, { revision, nom, texte }) {

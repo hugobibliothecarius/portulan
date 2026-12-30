@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ouvrirDossiersDirects } from "./aides/dossiers-directs.js";
-import { situerVersions } from "../src/server/fichiers-internes.js";
+import { situerRegistre, situerVersions } from "../src/server/fichiers-internes.js";
 import { ouvrirNoms } from "../src/main/noms.js";
 
 function preparer(t) {
@@ -82,4 +82,12 @@ test("une note copiée est trouvée par son nom, sans égard aux majuscules", (t
   ecrire("plan", "A");
   assert.deepEqual(noms().trouverCopie("atelier/Plan"), { id: "a", nom: "atelier/plan" });
   assert.equal(noms("ws://b").trouverCopie("atelier/plan"), undefined, "identifiant d'un autre serveur");
+});
+
+test("un registre illisible arrête l'ouverture et n'est pas remplacé", (t) => {
+  const { bases, noms } = preparer(t);
+  noms().suivre("a", "atelier/plan");
+  writeFileSync(situerRegistre(bases, "noms"), "{ abîmé");
+  assert.throws(() => noms(), SyntaxError);
+  assert.equal(readFileSync(situerRegistre(bases, "noms"), "utf8"), "{ abîmé");
 });

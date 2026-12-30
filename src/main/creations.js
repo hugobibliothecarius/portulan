@@ -1,26 +1,18 @@
 // Notes créées sans serveur. Elles sont ouvertes et modifiables sur l'ordinateur, puis le serveur les crée à son retour.
 // Forme de creations.json : { adresse du serveur: { identifiant: { projet, nom, description, date, proprietes } } }. Seule une note créée par une version précédente a une description.
 // proprietes : celles que la liste affiche, comme le type d'une rencontre de l'équipe.
-import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 import { reunirAccessibles } from "../shared/espace.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { transformer } from "./liste.js";
 import { verifierNouveauNom } from "../shared/notes.js";
 
 // bases : dossier des fichiers internes de la personne (voir fichiers-internes.js).
 export function ouvrirCreations(bases, serveur) {
   const chemin = situerRegistre(bases, "creations");
-  const serveurs = lireFichier();
+  const serveurs = lireRegistre(chemin);
   const creations = serveurs[serveur] ??= {};
-
-  function lireFichier() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
   const conserver = () => remplacerFichier(chemin, JSON.stringify(serveurs, null, 2));
 
   // Retourne un message si la note ne peut pas être créée. liste : dernière liste des projets, complétée.

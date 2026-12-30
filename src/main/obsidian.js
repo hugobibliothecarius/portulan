@@ -19,6 +19,7 @@ import { lireDossier } from "../shared/renommage.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { lireCoffre } from "./coffre-lecture.js";
 
 const calculerEmpreinte = (texte) => createHash("sha256").update(texte).digest("base64url").slice(0, 22);
@@ -64,19 +65,12 @@ function creerSuivi(surProgression) {
 // surProgression(part) : part de l'importation, ou de sa reprise au choix du coffre, qui est faite, de 0 à 1, puis undefined à la fin.
 export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre, lireReglages, listerFiches, offreMandats, creerFiche, associer, nommer, lire, actualiser, aOneDrive, preparerPieces, surChangement = () => {}, surProgression = () => {}, delai = DELAI }) {
   const chemin = situerRegistre(bases, "obsidian");
-  const conservees = lireRegistre();
+  const conservees = { notes: {}, ...lireRegistre(chemin) };
   let registre = conservees; // notes, domaines et métadonnées du coffre choisi. Un coffre qui n'est pas celui de Portulan pour Obsidian a les siens : deux coffres ont souvent des notes du même nom.
   let coffre; // dernier coffre lu, jusqu'à la fermeture de l'application
   let enCours = false;
   let estInterruptible = false; // une fermeture de l'application laisserait une importation à terminer
 
-  function lireRegistre() {
-    try {
-      return { notes: {}, ...JSON.parse(readFileSync(chemin, "utf8")) };
-    } catch {
-      return { notes: {} };
-    }
-  }
   const conserver = () => remplacerFichier(chemin, JSON.stringify(conservees, null, 2));
 
   // --- Notes déjà importées ---

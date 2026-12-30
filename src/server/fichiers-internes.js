@@ -38,6 +38,8 @@ Le dossier d'un groupe contient :
   registres : titres et identifiants des notes, dernière liste reçue du serveur, activité et réglages de ce groupe.
   notes : état des notes au dernier échange avec le serveur, et commentaires.
   corbeille : notes supprimées, que Portulan peut encore restaurer.
+
+Un fichier que Portulan n'a pas pu lire est conservé à côté du nouveau. Son nom contient « illisible ».
 `;
 // Le fichier est écrit au lancement s'il manque ou s'il a changé.
 export function decrireDossiers(donnees, texte = LISEZ_MOI) {

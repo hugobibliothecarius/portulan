@@ -1,21 +1,17 @@
 // Règles communes aux dossiers des notes dans OneDrive et dans iCloud Drive : même place, même nom et même suivi (voir onedrive.js et icloud.js).
 // Une note est décrite ainsi : { cle, domaine, nom } (voir listerDossiers, principal.js). Un registre associe sa clé à son dossier : { [cle]: { nom, chemin } }.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { ARCHIVES, choisirLibre } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
 
 // Réglages de toutes les intégrations d'une personne, dans un seul fichier : integrations.json. Chaque service lit et modifie les siens.
 export function ouvrirIntegrations(bases) {
   const fichier = situerRegistre(bases, "integrations");
-  let reglages = {};
-  try {
-    reglages = JSON.parse(readFileSync(fichier, "utf8")) ?? {};
-  } catch {
-    // aucune intégration activée
-  }
+  let reglages = lireRegistre(fichier);
   return {
     lire: () => reglages,
     // Une valeur undefined retire le réglage.

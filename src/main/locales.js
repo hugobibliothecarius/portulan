@@ -19,6 +19,7 @@ import { estDate, lireSuivi } from "../shared/suivi.js";
 import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, separerNoms, TYPES_CONTACT } from "../shared/contacts-liste.js";
 import { CONTACTS, ESPACE, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, SORTES } from "../shared/espace.js";
 import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { ETATS_IDEE } from "../shared/idees-liste.js";
 import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
@@ -38,19 +39,15 @@ const lireJour = (date) => date.toLocaleDateString("sv-SE"); // AAAA-MM-JJ, à l
 // lireVisibilite() : niveau des nouvelles notes de chaque type, choisi dans l'équipe. undefined si l'équipe n'est pas connue.
 export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => undefined }) {
   const chemin = situerRegistre(bases, "locales");
-  const { notes, fusions, suppressions, partages, vierges } = lireRegistre();
+  const { notes, fusions, suppressions, partages, vierges } = lireLocales();
   const interrompus = Object.keys(partages).filter((id) => Object.hasOwn(notes, id)); // envois que la dernière fermeture de l'application a interrompus
   const lues = new Map(); // propriétés de chaque fichier, relues seulement quand il change
 
-  // Un registre absent ou abîmé est vide : les notes sont retrouvées d'après leurs fichiers.
-  function lireRegistre() {
-    try {
-      const { notes = {}, fusions = {}, suppressions = {}, partages = {}, vierges = {} } = JSON.parse(readFileSync(chemin, "utf8"));
-      const dater = ([id, suppression]) => [id, typeof suppression === "string" ? { nom: suppression } : suppression]; // forme de la version antérieure
-      return { notes, fusions, suppressions: Object.fromEntries(Object.entries(suppressions).map(dater)), partages, vierges };
-    } catch {
-      return { notes: {}, fusions: {}, suppressions: {}, partages: {}, vierges: {} };
-    }
+  // Avec un registre vide, les notes sont retrouvées d'après leurs fichiers.
+  function lireLocales() {
+    const { notes = {}, fusions = {}, suppressions = {}, partages = {}, vierges = {} } = lireRegistre(chemin);
+    const dater = ([id, suppression]) => [id, typeof suppression === "string" ? { nom: suppression } : suppression]; // forme de la version antérieure
+    return { notes, fusions, suppressions: Object.fromEntries(Object.entries(suppressions).map(dater)), partages, vierges };
   }
   const conserver = () => remplacerFichier(chemin, JSON.stringify({ notes, fusions, suppressions, partages, vierges }, null, 2));
   const cheminTexte = (nom) => dossiers.situer(`${ESPACE}/${nom}`);

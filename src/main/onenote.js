@@ -5,11 +5,11 @@
 // page : { etat, id, section, creation, modification, titre, empreinte, origine, remplacee }. etat : « attente », « retiree » ou « importee ». id : celui de la note, ou de la page à préparer.
 // empreinte : celle de la page dans OneNote. origine : celle de son texte à la lecture, qui dit si la personne l'a modifié. remplacee : { id, origine, modification } de la note déjà importée, quand la personne choisit de nouveau la page.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { contientMotsCles } from "../shared/mots-cles.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { lireDossier } from "../shared/renommage.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { basculerTag, modifierPropriete } from "../shared/modification.js";
 import { estDate, lireSuivi } from "../shared/suivi.js";
 import { listerCopies, lireCopies } from "./onenote-copies.js";
@@ -33,18 +33,11 @@ const ACTIVITE = "importation";
 // surChangement() : la liste des pages a changé.
 export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = () => {}, estOuverte = () => false, lire = lireCopies, surChangement = () => {} }) {
   const chemin = situerRegistre(bases, "onenote");
-  const { domaines = {}, pages = {} } = lireRegistre();
+  const { domaines = {}, pages = {} } = lireRegistre(chemin);
   const registre = { domaines, pages }; // une version antérieure conservait aussi un emplacement, lu chaque heure
   activites.resoudre(ACTIVITE); // une erreur de cette lecture
   let enCours = Promise.resolve();
 
-  function lireRegistre() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8"));
-    } catch {
-      return {};
-    }
-  }
   const conserver = () => remplacerFichier(chemin, JSON.stringify(registre, null, 2));
   const trouver = (id) => Object.values(registre.pages).find((page) => page.id === id && page.etat !== "importee");
   const lireCorps = (id) => retirerEntete(locales.lireTexte(id));

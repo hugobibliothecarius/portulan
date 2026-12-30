@@ -1,9 +1,9 @@
 // Activités de l'appareil, affichées dans la page « Activité » de « Réglages » : synchronisations et sauvegardes, avec leurs erreurs. Elles sont conservées sur l'ordinateur pendant 14 jours.
 // Forme de activites.json : [{ date, type, action, elements, raisons }], de la plus récente à la plus ancienne. elements : titres des notes, ou nom de l'archive.
 // raisons, pour une erreur seulement : [{ raison, elements }]. Une erreur a pour action « echec », puis « resolue ».
-import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 
 const JOUR = 24 * 60 * 60_000;
 const [CONSERVATION, REUNION] = [14 * JOUR, JOUR / 24]; // une note écrite pendant une heure donne une seule ligne, et non une ligne à chaque envoi
@@ -11,16 +11,9 @@ const [CONSERVATION, REUNION] = [14 * JOUR, JOUR / 24]; // une note écrite pend
 // lireDate : remplacée dans les tests. surChangement() : la liste a changé.
 export function ouvrirActivites({ bases, surChangement = () => {}, lireDate = () => new Date() }) {
   const chemin = situerRegistre(bases, "activites");
-  let activites = lireFichier();
+  const lues = lireRegistre(chemin);
+  let activites = Array.isArray(lues) ? lues : []; // un fichier absent donne un objet vide
 
-  function lireFichier() {
-    try {
-      const lues = JSON.parse(readFileSync(chemin, "utf8"));
-      return Array.isArray(lues) ? lues : [];
-    } catch {
-      return [];
-    }
-  }
   // Conserver une activité ne doit jamais arrêter une synchronisation ni une sauvegarde.
   function conserver(nouvelles) {
     activites = nouvelles.filter(({ date }) => lireDate() - new Date(date) < CONSERVATION);

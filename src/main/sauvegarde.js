@@ -4,7 +4,7 @@
 // Forme de sauvegarde.json : { dossier, precedent, ordinateur, empreinte, archive, date }. dossier : absent si la personne n'a rien choisi,
 // et null si elle ne veut pas de sauvegarde. precedent : celui d'avant cet arrêt.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
@@ -13,6 +13,7 @@ import { archiver, listerFichiers, nommerArchive } from "./archive.js";
 import { abregerChemin } from "./chemin-affiche.js";
 import { situer as situerNiveaux } from "./dossiers-synchronises.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { nommerDateEcrite } from "../shared/tableau.js";
 
 const ONEDRIVE = "OneDrive"; // celui de la personne. Le nom d'une organisation suit celui des autres
@@ -69,19 +70,12 @@ const lireJour = () => new Date().toLocaleDateString("sv-SE");
 // surChangement() : le problème à afficher a changé (voir lireAvis).
 export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChangement, trouver = trouverDossiers, activites = SANS_ACTIVITES }) {
   const chemin = situerRegistre(bases, "sauvegarde");
-  let reglages = lireReglages();
+  let reglages = lireRegistre(chemin);
   let avis = ""; // problème à afficher partout, ou une chaîne vide
 
   // Emplacement employé : celui par défaut tant que la personne n'a rien choisi.
   const lireDossier = () => (reglages.dossier === undefined ? trouver().find(({ estDefaut }) => estDefaut)?.chemin : reglages.dossier);
 
-  function lireReglages() {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
   function conserver(nouveaux) {
     reglages = { ...reglages, ...nouveaux };
     remplacerFichier(chemin, JSON.stringify(reglages, null, 2));

@@ -1,9 +1,9 @@
 // Vérifie les notes créées sans serveur, conservées sur l'ordinateur jusqu'à son retour.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { remplacerFichier } from "../src/server/conservation.js";
 import { ouvrirCreations } from "../src/main/creations.js";
 import { situerRegistre } from "../src/server/fichiers-internes.js";
@@ -56,10 +56,15 @@ test("sans serveur, le dernier droit connu et les noms déjà pris s'appliquent"
   assert.equal(ajouter("atelier", "suite"), "Une note a déjà ce titre.");
 });
 
-test("un fichier abîmé n'empêche pas l'ouverture de l'application", (t) => {
+test("un fichier abîmé n'empêche pas l'ouverture de l'application, et une nouvelle note ne l'efface pas", (t) => {
   const { bases, ouvrir } = preparer(t);
-  remplacerFichier(situerRegistre(bases, "creations"), "{ abîmé");
+  const chemin = situerRegistre(bases, "creations");
+  remplacerFichier(chemin, "{ abîmé");
   assert.deepEqual(ouvrir().lister(), []);
+  ouvrir().ajouter("2", { projet: "atelier", nom: "Compte rendu" }, LISTE);
+  assert.equal(ouvrir().lister().length, 1);
+  const copie = readdirSync(dirname(chemin)).find((nom) => nom.includes(".illisible-"));
+  assert.equal(readFileSync(join(dirname(chemin), copie), "utf8"), "{ abîmé");
 });
 
 test("une note du groupe créée sans serveur a déjà son type et sa date dans la liste", (t) => {

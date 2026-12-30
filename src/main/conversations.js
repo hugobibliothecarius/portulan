@@ -2,11 +2,12 @@
 // Un fichier par note, « commentaires/identifiant.json » : { serveur, enregistrement, conversations }, comme la réponse du serveur.
 // Commentaires en attente, dans commentaires.json : { adresse du serveur: [{ projet, note, demande, date }] }.
 // Sans serveur, une personne commente et répond. Une modification, une suppression ou une résolution attend le serveur, qui vérifie chaque droit.
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { listerNommes } from "../shared/arobase.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerCommentaires, situerRegistre } from "../server/fichiers-internes.js";
+import { lireRegistre } from "./registres.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 
 const estIdentifiant = (id) => typeof id === "string" && /^[\w-]+$/.test(id); // il devient un nom de fichier
@@ -31,21 +32,14 @@ function joindreAttente(conversations, enAttente, { nom, nommer }) {
 export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerNote, surChangement }) {
   const dossier = situerCommentaires(bases);
   const cheminAttente = situerRegistre(bases, "commentaires");
-  const lireFichier = (chemin) => {
-    try {
-      return JSON.parse(readFileSync(chemin, "utf8")) ?? {};
-    } catch {
-      return {}; // absent ou abîmé
-    }
-  };
-  const serveurs = lireFichier(cheminAttente);
+  const serveurs = lireRegistre(cheminAttente);
   const attente = serveurs[serveur] ??= [];
   const annonces = [];
   const conserverAttente = () => remplacerFichier(cheminAttente, JSON.stringify(serveurs, null, 2));
 
   const cheminCopie = (note) => join(dossier, `${note}.json`);
   function lireCopie(note) {
-    const copie = lireFichier(cheminCopie(note));
+    const copie = lireRegistre(cheminCopie(note));
     return copie.serveur === serveur && Array.isArray(copie.conversations) ? copie : undefined;
   }
   const conserverCopie = (note, conversations, enregistrement) => remplacerFichier(cheminCopie(note), JSON.stringify({ serveur, enregistrement, conversations }, null, 2));

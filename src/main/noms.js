@@ -1,8 +1,9 @@
 // Fichiers .md des notes renommées. Chaque ordinateur retient le nom sous lequel il a conservé une note,
 // ce qui permet de renommer son fichier quand le serveur donne un autre nom, même longtemps après.
 // Forme de noms.json : { adresse du serveur: { identifiant: "projet/nom" } }. Une même note a un autre identifiant sur un autre serveur.
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
+import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre, situerVersion } from "../server/fichiers-internes.js";
 import { simplifier } from "../shared/notes.js";
 
@@ -11,6 +12,7 @@ const estMeme = (a, b) => simplifier(a) === simplifier(b); // un seul fichier su
 // dossiers : fichiers .md de la personne (voir dossiers.js). bases : dossier des fichiers internes de la personne (voir fichiers-internes.js).
 export function ouvrirNoms(dossiers, bases, serveur) {
   const chemin = situerRegistre(bases, "noms");
+  // Un registre illisible arrête l'application : vide, il ferait donner à une note renommée le fichier d'une autre.
   const serveurs = existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : {};
   const noms = serveurs[serveur] ??= {};
   const fichiers = (note) => [dossiers.situer(note), situerVersion(bases, note)];
@@ -30,9 +32,7 @@ export function ouvrirNoms(dossiers, bases, serveur) {
   function conserver() {
     aConserver = groupe > 0;
     if (aConserver) return;
-    mkdirSync(dirname(chemin), { recursive: true });
-    writeFileSync(`${chemin}.tmp`, JSON.stringify(serveurs, null, 2));
-    renameSync(`${chemin}.tmp`, chemin);
+    remplacerFichier(chemin, JSON.stringify(serveurs, null, 2));
   }
 
   function deplacer(ancien, nouveau) {
