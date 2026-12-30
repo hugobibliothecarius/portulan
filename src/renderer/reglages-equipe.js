@@ -374,8 +374,8 @@ function reserverListes() {
 const creerSection = (cible) => creerListes(cible, lireContexte());
 
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
-async function importer({ reglages, niveaux }) {
-  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages });
+async function importer({ reglages, niveaux, nouveaux }) {
+  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux: nouveaux });
   for (const niveau of niveaux) refus ||= await window.pont.modifierVisibilite(niveau);
   await actualiser();
   return refus;

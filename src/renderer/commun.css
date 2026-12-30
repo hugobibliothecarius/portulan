@@ -597,6 +597,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .apercu ul { margin: 0; padding: 0 0 0 var(--espace-m); border-left: 2px solid var(--bordure); list-style: none; }
 .apercu.ajout ul { border-color: #238636; }
 .apercu.modification ul { border-color: #9e6a03; }
+.apercu.retrait ul { border-color: var(--rouge); }
 .apercu li { padding: 3px 0; overflow-wrap: anywhere; }
 .apercu strong { font-weight: var(--gras); }
 

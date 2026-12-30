@@ -48,6 +48,9 @@ export function composerEspaces(reglages) {
   });
 }
 
+// Forme conservée d'un espace dans les réglages du groupe : un espace fourni qui a son nom de départ n'en contient pas.
+export const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== nom && { nom }), ...(retire && { retire }) });
+
 // Espaces que la page emploie : ceux de la dernière équipe reçue du serveur. Le processus principal, qui sert plusieurs groupes, et le serveur emploient composerEspaces.
 let actuels = composerEspaces();
 export function employerEspaces(reglages) {

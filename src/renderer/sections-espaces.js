@@ -3,7 +3,7 @@
 import { associerMenu } from "./contexte.js";
 import { ajouterPoignee } from "./deplacement.js";
 import { fort } from "./effets.js";
-import { composerEspaces, estAjoute, FOURNIS } from "../shared/espace.js";
+import { abregerEspace, composerEspaces, estAjoute } from "../shared/espace.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { corrigerReglages, corrigerTexte, verifierReglages } from "../shared/listes-equipe.js";
 import { ACCES_MEMBRES, decrireNiveau, nommerNiveau } from "../shared/niveaux.js";
@@ -13,8 +13,6 @@ import { ECRITURE, NIVEAUX } from "../shared/visibilite.js";
 
 // Clé d'un nouvel espace : le groupe en a peu, et huit chiffres hexadécimaux suffisent pour qu'aucun autre groupe n'ait la même.
 const creerCleEspace = () => `espace-${crypto.randomUUID().slice(0, 8)}`;
-// Forme conservée : un espace fourni qui a son nom de départ n'en contient pas.
-const abreger = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== nom && { nom }), ...(retire && { retire }) });
 
 // equipe, signaler et estInactif : comme dans creerListes. changer(reglages, niveaux) : enregistre tous les réglages, et retourne la promesse d'un message si le serveur refuse.
 export function creerEspaces({ equipe, changer, signaler, estInactif }) {
@@ -23,7 +21,7 @@ export function creerEspaces({ equipe, changer, signaler, estInactif }) {
   const estModifiable = equipe.role !== "membre";
 
   async function enregistrer(nouveaux, niveaux) {
-    const reglages = corrigerReglages({ ...equipe.reglages, espaces: nouveaux.map(abreger) });
+    const reglages = corrigerReglages({ ...equipe.reglages, espaces: nouveaux.map(abregerEspace) });
     return verifierReglages(reglages, equipe.reglages) || changer(reglages, niveaux);
   }
   const executer = async (promesse) => signaler(await promesse);

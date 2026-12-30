@@ -148,3 +148,42 @@ test("un fichier qui n'est pas un profil valide est refusé", () => {
   assert.match(comparer(composer("  champs: [{ nom: Phase, type: Liste }]")).erreur, /inconnu/);
   assert.match(comparer(composer("  etats: [{ nom: Suspendu, effet: pause }]")).erreur, /inconnu/);
 });
+
+const CLE = "espace-0a1b2c3d";
+const REVISION = { cle: "date_de_revision", nom: "Date de révision", type: "Date" };
+const ESPACES = corrigerReglages({ ...REGLAGES, espaces: [{ cle: "journal" }, { cle: CLE, nom: "Procédures" }, { cle: "projets" }, { cle: "idees", nom: "Pistes" }, { cle: "contacts", retire: true }, { cle: "espace-ffffffff", nom: "Ancien", retire: true }], [CLE]: { champs: [REVISION], disposition: [{ cle: REVISION.cle }] } });
+
+test("le profil contient les espaces, leur ordre, leurs champs et leur accès", (t) => {
+  t.after(() => employerListes());
+  const complet = { ...EQUIPE, reglages: ESPACES, visibilite: { ...VISIBILITE, [CLE]: "note", "espace-ffffffff": "titre" } };
+  const texte = composerProfil(complet);
+  assert.doesNotMatch(texte, /Ancien|ffffffff/);
+  employerListes(ESPACES);
+  const meme = comparer(texte, complet);
+  assert.deepEqual([meme.ajouts, meme.modifications, meme.suppressions, meme.conserves, meme.niveaux, meme.nouveaux], [[], [], [], [], [], {}]);
+  assert.deepEqual(completer(meme.reglages), completer(ESPACES));
+
+  employerListes(REGLAGES);
+  const autre = comparer(texte);
+  assert.deepEqual(dire(autre.ajouts), ["Procédures : espace", "Date de révision : champ de l'espace « Procédures », date"]);
+  assert.deepEqual(dire(autre.modifications), ["Idées : espace, devient « Pistes »", "Espaces : ordre"]);
+  assert.deepEqual(dire(autre.suppressions), ["Contacts : espace"]);
+  assert.deepEqual(dire(autre.conserves), []);
+  assert.deepEqual(autre.nouveaux, { [CLE]: "note" });
+  assert.deepEqual(autre.reglages[CLE].champs, [REVISION]);
+  assert.deepEqual(autre.reglages.espaces.filter(({ cle }) => [CLE, "contacts"].includes(cle)), [{ cle: CLE, nom: "Procédures" }, { cle: "contacts", retire: true }]);
+});
+
+test("un espace du même nom reçoit les champs du fichier, et un fichier sans espaces n'en change aucun", (t) => {
+  t.after(() => employerListes());
+  const equipe = { ...EQUIPE, reglages: corrigerReglages({ espaces: [{ cle: "journal" }, { cle: "espace-11111111", nom: "procédures" }] }), visibilite: { ...VISIBILITE, "espace-11111111": "invisible" } };
+  employerListes(equipe.reglages);
+  const { reglages, ajouts, conserves, niveaux, nouveaux } = comparer(composerProfil({ ...EQUIPE, reglages: ESPACES, visibilite: { [CLE]: "note" } }), equipe);
+  assert.ok(!reglages.espaces.some(({ cle }) => cle === CLE));
+  assert.deepEqual([reglages["espace-11111111"].champs, dire(ajouts).at(-1), nouveaux], [[REVISION], "Date de révision : champ de l'espace « Procédures », date", {}]);
+  assert.deepEqual(niveaux, [{ type: "espace-11111111", niveau: "note" }]);
+  assert.ok(!dire(conserves).includes("procédures : espace"));
+  assert.deepEqual(comparer("profil: 1\n", equipe).reglages.espaces, equipe.reglages.espaces);
+  assert.match(lireProfil("profil: 1\nespaces: [autre]\n").erreur, /clé valide/);
+  assert.match(lireProfil("profil: 1\nespaces: [[journal]]\n").erreur, /pas un profil/);
+});
