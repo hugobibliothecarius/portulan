@@ -1,7 +1,7 @@
 // Contenu de la page « Notifications » : une ligne par conversation, avec son dernier commentaire, et une ligne par changement d'accès ou par projet supprimé ou restauré.
 import { contientTexte, lireRecherche, retenirProprietes } from "./chercher.js";
 import { adresserNote, adresserProjet, adresserReglages } from "./adresses.js";
-import { estEspaceEquipe, estNotePartagee, lireSorte, nommerProjet, reunirAccessibles } from "./espace.js";
+import { estEspaceEquipe, estNotePartagee, lireSorte, nommerProjet, nommerSorte, reunirAccessibles } from "./espace.js";
 import { lireCitation } from "./lien.js";
 import { nommerHeure, nommerJour } from "./tableau.js";
 import { nommerTitre } from "./types.js";
@@ -57,7 +57,7 @@ export function decrireNotifications(liste) {
     const titre = nommerTitre(note);
     const adresse = estPrincipale ? adresserProjet(projet.id) : adresserNote({ projet: projet.id, id: note.id });
     return [{
-      ...notification, espace: projet, origine: estNotePartagee(projet) ? lireSorte(note.nom) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estNotePartagee(projet) ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? "Commentaire",
+      ...notification, espace: projet, origine: estNotePartagee(projet) ? nommerSorte(lireSorte(note.nom)) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estNotePartagee(projet) ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? "Commentaire",
       extrait: `${notification.citation ? `«\u00a0${lireCitation(notification.citation)}\u00a0»\u00a0: ` : ""}${notification.texte.replace(/\s+/g, " ")}`,
       adresse: `${adresse}&commentaire=${encodeURIComponent(notification.id)}`,
     }];

@@ -3,9 +3,10 @@ import { adresserNote } from "../shared/adresses.js";
 import { basculerValeur } from "../shared/chercher.js";
 import { signalerCommande, signalerImportation, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
-import { A_IMPORTER, AUCUN, compterMetadonnees, DOMAINES_COFFRE, IMPORTEES, NON_IMPORTEES, RACINE, retenirCoffre, trierCoffre } from "../shared/coffre.js";
+import { A_IMPORTER, AUCUN, compterMetadonnees, IMPORTEES, NON_IMPORTEES, RACINE, retenirCoffre, trierCoffre } from "../shared/coffre.js";
 import { compter, creer, creerMotsCles, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
+import { FOURNIS, nommerSorte } from "../shared/espace.js";
 import { informerTitres } from "./information.js";
 import { CHOIX, estChoix } from "../shared/onenote-pages.js";
 import { ouvrirChoix } from "./formulaire.js";
@@ -126,7 +127,7 @@ function creerRangees(element) {
   };
   rangee.append(
     portee === A_IMPORTER ? selection.creerCase(element, titre) : creer("td", ""), cellule, remplir(dossier),
-    remplir(domaine === AUCUN ? "" : estReglable(element) ? creerMenu(CHOIX.find((offert) => estChoix(offert, { domaine, type }))?.texte ?? domaine, `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : domaine),
+    remplir(domaine === AUCUN ? "" : estReglable(element) ? creerMenu(CHOIX.find((offert) => estChoix(offert, { domaine, type }))?.texte ?? domaine, `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : nommerSorte(domaine)),
     remplir(creerNombre(element)), remplir(manque.join(", ")),
   );
   const rangees = !deroulees.has(element.id) || element.metadonnees.length === 0 ? [rangee] : [rangee, creerDetails(element)];
@@ -154,7 +155,7 @@ const actualiserOutils = installerOutils({
   lireNoms: () => (choix.portee === NON_IMPORTEES ? ["élément", "éléments"] : ["note", "notes"]), // des fichiers ne sont pas des notes
   proprietes: [
     { cle: "dossiers", titre: "Dossier", vide: "Aucune note", champ: "Filtrer les dossiers", lire: ({ dossier }) => [dossier || RACINE] },
-    { cle: "domaines", titre: DOMAINE, vide: "Aucune note", lire: ({ domaine }) => [domaine], ordre: [...DOMAINES_COFFRE, AUCUN] },
+    { cle: "domaines", titre: DOMAINE, vide: "Aucune note", lire: ({ domaine }) => [nommerSorte(domaine)], ordre: [...FOURNIS.map(({ nom }) => nom), AUCUN] },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucune note n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,

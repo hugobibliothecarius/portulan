@@ -1,24 +1,40 @@
 // Espace des notes hors projet. Il a la forme d'un projet dans les pages, avec un sous-dossier par sorte de note.
 // Le nom du dossier contient une espace : aucun projet créé dans l'application ne peut avoir cet identifiant.
+import * as pages from "./adresses.js";
 import { lireDossier } from "./renommage.js";
 import { INVISIBLE, TITRE } from "./visibilite.js";
 import { simplifier } from "./notes.js";
 
 export const ESPACE = "Hors projets";
-// Sortes de notes : sous-dossier et nom affiché.
+// Sortes de notes : début de leur nom dans l'application et sur le serveur, « Idées/Carte sonore ». Ces valeurs sont dans les registres : elles ne changent jamais.
 export const JOURNAL = "Journal";
+export const PROJETS = "Projets"; // un projet n'est pas une note hors projet : aucun nom ne commence ainsi
 export const MANDATS = "Mandats";
 export const CONTACTS = "Contacts";
 export const IDEES = "Idées";
 export const RESSOURCES = "Ressources"; // sa page réunit aussi les liens écrits dans les autres notes
+// Domaines que Portulan fournit, dans l'ordre des onglets. Seule définition : les autres fichiers la lisent.
+// cle : dans les réglages du groupe et de la personne, et icône. nom : affiché. nature : nom d'une seule note, pour son étiquette. dossier : celui des fichiers .md sur l'ordinateur.
+// aDossiers : chaque note a son dossier, pour ses documents. estPersonnel : ses notes sont à une personne, qui les partage une à une. replie : voir barre.js.
+export const FOURNIS = [
+  { cle: "journal", sorte: JOURNAL, nom: "Journal", dossier: "Journal", page: pages.JOURNAL, estPersonnel: true },
+  { cle: "projets", sorte: PROJETS, nom: "Projets", dossier: "Projets", page: pages.PROJETS },
+  { cle: "mandats", sorte: MANDATS, nom: "Mandats", nature: "Mandat", dossier: "Mandats", page: pages.MANDATS, aDossiers: true },
+  { cle: "ressources", sorte: RESSOURCES, nom: "Ressources", nature: "Ressource", dossier: "Ressources", page: pages.RESSOURCES, estPersonnel: true },
+  { cle: "idees", sorte: IDEES, nom: "Idées", nature: "Idée", dossier: "Idées", page: pages.IDEES, aDossiers: true, estPersonnel: true, replie: true },
+  { cle: "contacts", sorte: CONTACTS, nom: "Contacts", nature: "Contact", dossier: "Contacts", page: pages.CONTACTS, aDossiers: true, estPersonnel: true, replie: true },
+];
+const trouverFourni = (sorte) => FOURNIS.find((domaine) => domaine.sorte === sorte);
+// Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle.
+export const nommerSorte = (sorte) => trouverFourni(sorte)?.nom ?? sorte;
+export const situerSorte = (sorte) => trouverFourni(sorte)?.dossier ?? sorte;
 // Fichier des adresses URL qu'aucune note ne contient, à côté du dossier « Ressources » : « Hors projets/Ressources.md ». Son nom tient lieu d'identifiant.
 export const NON_ASSOCIEES = "Ressources";
 // Pages de OneNote à préparer, dans « Hors projets/Importation », avec un sous-dossier par domaine. Elles ne sont dans aucune liste avant leur importation (voir onenote.js).
 export const IMPORTATION = "Importation";
-export const SORTES = [JOURNAL, MANDATS, RESSOURCES, IDEES, CONTACTS];
-// Nom d'une seule note de cette sorte, pour son étiquette. Une note de Journal, ou un projet, conserve le nom donné.
-const NATURES = { [MANDATS]: "Mandat", [CONTACTS]: "Contact", [IDEES]: "Idée", [RESSOURCES]: "Ressource" };
-export const nommerNature = (sorte) => NATURES[sorte] ?? sorte;
+export const SORTES = FOURNIS.map(({ sorte }) => sorte).filter((sorte) => sorte !== PROJETS);
+// Nom d'une seule note de cette sorte. Une note de Journal, ou un projet, conserve le nom donné.
+export const nommerNature = (sorte) => trouverFourni(sorte)?.nature ?? nommerSorte(sorte);
 
 // Un mandat de l'équipe est sur le serveur. Il a la forme d'un projet, avec cette marque : ses accès, son responsable et ses copies suivent les mêmes règles.
 export const MANDAT = "mandat";
@@ -42,8 +58,8 @@ export const estEspaceVisible = (projet) => projet?.sorte === VISIBLES;
 export const PARTAGEE = "partagee";
 export const NOM_PARTAGEE = "Note partagée";
 export const estNotePartagee = (projet) => projet?.sorte === PARTAGEE;
-// Types de notes personnelles qui se partagent ainsi, et leur dossier. Un contact décrit une autre personne : il demeure à son auteur.
-export const PARTAGEABLES = { journal: JOURNAL, idees: IDEES, ressources: RESSOURCES, contacts: CONTACTS };
+// Types de notes personnelles qui se partagent ainsi, et leur sorte. Un contact décrit une autre personne : il demeure à son auteur.
+export const PARTAGEABLES = Object.fromEntries(FOURNIS.filter(({ estPersonnel }) => estPersonnel).map(({ cle, sorte }) => [cle, sorte]));
 // Vrai pour un espace dont les notes sont celles d'une personne, avec leur dossier : elles se présentent comme une note hors projet.
 export const estEspacePersonnel = (projet) => estEspaceVisible(projet) || estNotePartagee(projet);
 export const retirerPrincipale = (espace) => ({ ...espace, notes: espace.notes.filter(({ nom }) => nom !== espace.nom) });
@@ -91,10 +107,9 @@ export const estFermee = ({ nom, niveau }) => niveau === TITRE && lireSorte(nom)
 // Vrai si le propriétaire de l'équipe a activé le partage des notes de ce type (voir TYPES, visibilite.js) : une liste offre alors aussi « Toutes ». Sinon, elle répéterait les notes de la personne.
 export const offreVisibles = (liste, type) => (liste?.equipe?.visibilite?.[type] ?? INVISIBLE) !== INVISIBLE;
 
-const PAGES = { "journal.html": JOURNAL, "mandats.html": MANDATS, "contacts.html": CONTACTS, "idees.html": IDEES, "ressources.html": RESSOURCES };
-// Sorte de notes d'une liste. undefined pour une autre page.
-export const lireSortePage = ({ pathname }) => PAGES[pathname.split("/").at(-1)];
-export const trouverPage = (sorte) => Object.keys(PAGES).find((page) => PAGES[page] === sorte);
+// Sorte de notes d'une liste. undefined pour une autre page, et pour celle des projets.
+export const lireSortePage = ({ pathname }) => SORTES.find((sorte) => trouverPage(sorte) === pathname.split("/").at(-1));
+export const trouverPage = (sorte) => trouverFourni(sorte)?.page;
 // Vrai pour la page d'une note hors projet, et pour la liste d'une sorte de notes.
 export const estPageLocale = (adresse) => lireSortePage(adresse) !== undefined || estLocale(new URLSearchParams(adresse.search).get("id"));
 

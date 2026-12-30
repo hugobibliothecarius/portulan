@@ -1,5 +1,5 @@
 // Barre du haut, au même endroit dans toutes les pages : fil d'Ariane, flèches Précédent et Suivant, recherche, note du jour, « + », puis onglets.
-import { adresserNote, adresserProfil, COFFRE, CONTACTS, EQUIPE, IDEES, IMPORTATION, JOURNAL, MANDATS, NOTIFICATIONS, PROFIL, REGLAGES, REGLAGES_EQUIPE, RESSOURCES, SUPPRIMEES } from "../shared/adresses.js";
+import { adresserNote, adresserProfil, COFFRE, EQUIPE, IMPORTATION, NOTIFICATIONS, PROFIL, REGLAGES, REGLAGES_EQUIPE, SUPPRIMEES } from "../shared/adresses.js";
 import { ouvrirAPropos } from "./a-propos.js";
 import "./annonces.js"; // avis de toute l'application
 import { estHorsLigne } from "./banniere.js";
@@ -30,14 +30,7 @@ import { AJOUTER } from "../shared/verbes.js";
 
 // sorte : celle des notes de la page. Un projet n'en a pas. replie : dans une fenêtre étroite, l'onglet passe dans le menu « Plus »,
 // comme dans le composant UnderlineNav de Primer. Les largeurs sont dans commun.css.
-const ONGLETS = [
-  { titre: "Journal", adresse: JOURNAL, sorte: sortes.JOURNAL },
-  { titre: "Projets", adresse: "accueil.html" },
-  { titre: "Mandats", adresse: MANDATS, sorte: sortes.MANDATS },
-  { titre: "Ressources", adresse: RESSOURCES, sorte: sortes.RESSOURCES },
-  { titre: "Idées", adresse: IDEES, sorte: sortes.IDEES, replie: true },
-  { titre: "Contacts", adresse: CONTACTS, sorte: sortes.CONTACTS, replie: true },
-];
+const ONGLETS = sortes.FOURNIS.map(({ nom, page, sorte, replie }) => ({ titre: nom, adresse: page, sorte: sorte === sortes.PROJETS ? undefined : sorte, replie }));
 // La page du groupe n'a pas d'onglet : elle n'est pas celle d'une sorte de notes. Le nom du groupe, à côté du logo, en ouvre le menu.
 const GROUPE = { titre: sortes.NOM_EQUIPE, adresse: EQUIPE };
 const FLECHES = [["precedent", "Précédent"], ["suivant", "Suivant"]];

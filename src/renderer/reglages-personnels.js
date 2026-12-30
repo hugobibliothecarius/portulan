@@ -8,12 +8,14 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { DOMAINES, estChoisie, trouverDomaine } from "../shared/choix-synchronisation.js";
 import { creer, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { ecouterMenus, trouverMenu } from "./contexte.js";
+import { NOM_EQUIPE } from "../shared/espace.js";
 import { rendreDeroulant } from "./deroulement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { reglerMotif } from "./infobulle.js";
 import { informerTitres } from "./information.js";
 import { GERE, GERE_REGLAGES } from "../shared/libelles.js";
+import { NOMS_TYPES } from "../shared/niveaux.js";
 import { creerSigne } from "./pictogrammes.js";
 import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
 import { ouvrirSelecteur } from "./selecteur.js";
@@ -349,8 +351,7 @@ const afficherAppareils = relierAppareils(nommerMoment);
 // Synchronisation : la page affiche un choix par domaine. Un choix ouvre une fenêtre qui en dit les conséquences : rien ne va sur le serveur avant que la personne confirme.
 // Un serveur plus ancien ne connaît pas ce choix : la section est alors absente.
 const PARTAGEE = "Partagée"; // une note qui a des participants est déjà sur le serveur
-const SIGNES = { journal: "journal", mandats: "mandats", contacts: "contacts", idees: "idees", ressources: "ressources" };
-const LIGNES = [["journal", "Journal"], ["projets", "Projets"], ["mandats", "Mandats"], ["ressources", "Ressources"], ["idees", "Idées"], ["contacts", "Contacts"], ["equipe", "Groupe"]];
+const LIGNES = [...Object.entries(NOMS_TYPES), ["equipe", NOM_EQUIPE]];
 let synchronisation = {}; // { etat, date, acces, estProprietaire, notes, partagees }, voir principal.js
 let modifie; // choix que la personne n'a pas encore confirmé
 
@@ -396,7 +397,7 @@ function choisirDomaine(ancre, domaine, choix) {
 
 const ouvrirDomaine = (ancre, domaine) => ouvrirSelecteur(ancre, {
   titre: SELECTION,
-  libelle: `${SELECTION} : ${DOMAINES[domaine]}`,
+  libelle: `${SELECTION} : ${NOMS_TYPES[domaine]}`,
   champ: true,
   recherche: "Filtrer les notes",
   surFermeture: () => confirmerDomaine(ancre, domaine), // une seule fenêtre pour toutes les coches
@@ -491,7 +492,7 @@ function confirmerDomaine(ancre, domaine) {
     signalerCommande(refus);
   });
   const compterNotes = (nombre) => (nombre === 1 ? "1 note" : `${nombre} notes`);
-  const decrire = (autre, contenu) => ({ signe: SIGNES[autre], nom: `${DOMAINES[autre]} : ${contenu}` });
+  const decrire = (autre, contenu) => ({ signe: autre, nom: `${NOMS_TYPES[autre]} : ${contenu}` });
   const estRetrait = ajoutes.length === 0;
   ouvrirFormulaire({
     ancre, titre: estRetrait ? "Retirer du serveur" : "Synchroniser avec le serveur", champs: [], bouton: estRetrait ? "Retirer" : "Synchroniser", danger: estRetrait, enregistrer, surAnnulation: abandonner,

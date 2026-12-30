@@ -1,10 +1,9 @@
 // Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Pour un projet ou un mandat, ce sont les champs du groupe.
 // Une correspondance est { propriété du coffre: clé du champ }. Une clé vide est le choix « Aucun » : la propriété demeure dans la note, sans être affichée.
 import { listerAssociations } from "./coffre.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "./espace.js";
+import { CONTACTS, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
 import { completer, estSelection, listerDisposition, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
-import { PROJETS } from "./noms-dossiers.js";
 import { simplifier } from "./notes.js";
 import { estDate, LIBELLES, LIBELLES_CONTACT, lireNom, RESERVEES } from "./suivi.js";
 

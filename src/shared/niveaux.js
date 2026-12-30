@@ -1,18 +1,17 @@
 // Politique de partage, dans les pages : le nom des types de notes et des niveaux, et ce que chaque niveau montre aux membres de l'équipe.
 import { ECRITURE, estLisible, estNiveau, INVISIBLE, limiterNiveau, NIVEAUX, NOTE, TITRE } from "./visibilite.js";
-import { CONTACTS, IDEES, JOURNAL, RESSOURCES } from "./espace.js";
+import { FOURNIS, NOM_EQUIPE, PARTAGEABLES } from "./espace.js";
 import { simplifier } from "./notes.js";
 
 export const ACCES_MEMBRES = "Niveau d'accès par défaut"; // colonne du réglage, et titre de son menu
-export const NOMS_TYPES = { journal: "Journal", projets: "Projets", mandats: "Mandats", ressources: "Ressources", idees: "Idées", contacts: "Contacts" };
+export const NOMS_TYPES = Object.fromEntries(FOURNIS.map(({ cle, nom }) => [cle, nom]));
 export const GROUPE = "groupe"; // les notes du groupe : leur niveau n'attend la confirmation de personne, et n'est donc pas parmi les types précédents
-export const NOMS_DOMAINES = { [GROUPE]: "Groupe", ...NOMS_TYPES };
+export const NOMS_DOMAINES = { [GROUPE]: NOM_EQUIPE, ...NOMS_TYPES };
 
 export const nommerNiveau = (niveau) => (niveau === ECRITURE ? "Écriture" : niveau === NOTE ? "Lecture" : niveau === TITRE ? "Métadonnées seulement" : "Aucun");
 
 // Type d'une note personnelle, d'après sa sorte. Un mandat de l'ordinateur n'en a pas : les membres le voient quand il est partagé avec l'équipe.
-const TYPES_SORTES = { [JOURNAL]: "journal", [CONTACTS]: "contacts", [IDEES]: "idees", [RESSOURCES]: "ressources" };
-export const trouverType = (sorte) => TYPES_SORTES[sorte];
+export const trouverType = (sorte) => Object.keys(PARTAGEABLES).find((type) => PARTAGEABLES[type] === sorte);
 
 // Une note personnelle contient le niveau que son auteur a accepté, dans la propriété « visibilite » : son nom affiché, ou rien pour « Aucun ». Une valeur inconnue ne donne jamais accès à une note.
 export const ecrireNiveau = (type, niveau) => (estNiveau(type, niveau) && niveau !== INVISIBLE ? nommerNiveau(niveau) : null);

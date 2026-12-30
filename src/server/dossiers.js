@@ -15,11 +15,11 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { remplacerFichier } from "./conservation.js";
 import { estDate, lireSuivi } from "../shared/suivi.js";
 import { estArchive } from "../shared/archives.js";
-import { ESPACE, estEspaceEquipe, estEspacePersonnel, IMPORTATION, JOURNAL, MANDATS, NOM_ESPACE_EQUIPE, NON_ASSOCIEES, RESSOURCES, reunirLisibles, SORTES } from "../shared/espace.js";
+import { ESPACE, estEspaceEquipe, estEspacePersonnel, IMPORTATION, JOURNAL, MANDATS, NOM_ESPACE_EQUIPE, NON_ASSOCIEES, PROJETS, RESSOURCES, reunirLisibles, situerSorte, SORTES } from "../shared/espace.js";
 import { situerRegistre } from "./fichiers-internes.js";
 import { traduireLiens } from "../shared/liens-dossiers.js";
 import { completer as completerListes } from "../shared/listes-equipe.js";
-import { ARCHIVES, AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerDossier, PROJETS } from "../shared/noms-dossiers.js";
+import { ARCHIVES, AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerDossier } from "../shared/noms-dossiers.js";
 import { estCheminValide, simplifier } from "../shared/notes.js";
 
 const SANS_ACCES = "Sans accès"; // dans un lien seulement : la personne n'a pas cette note sur son ordinateur
@@ -37,7 +37,7 @@ const retirerNumero = (nom) => nom.replace(/ \(\d+\)$/, "");
 // Parties d'un fichier : { domaine, estArchivee, reste }, où reste est ce qui suit le domaine, ou « Archives ».
 function analyser(fichier) {
   const [domaine, ...reste] = fichier.split("/");
-  const estArchivee = domaine !== JOURNAL && reste.length > 1 && estMeme(reste[0], ARCHIVES);
+  const estArchivee = domaine !== situerSorte(JOURNAL) && reste.length > 1 && estMeme(reste[0], ARCHIVES);
   return { domaine, estArchivee, reste: estArchivee ? reste.slice(1) : reste };
 }
 
@@ -141,21 +141,21 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     parFichier = parNote = undefined;
   }
 
-  // Domaine de la note, suivi de « Archives » si elle est archivée. suivi : ses propriétés.
-  const situerParent = (domaine, suivi) => (estArchive(domaine, suivi, listes) ? `${domaine}/${ARCHIVES}` : domaine);
+  // Dossier du domaine de la note, suivi de « Archives » si elle est archivée. suivi : ses propriétés.
+  const situerParent = (sorte, suivi) => (estArchive(sorte, suivi, listes) ? `${situerSorte(sorte)}/${ARCHIVES}` : situerSorte(sorte));
   // Premier fichier libre dans le domaine de la note. actuel : le sien, s'il en a un. Un fichier de la personne qui n'est pas inscrit est la note cherchée : un autre logiciel l'a ajouté.
   function choisirFichier(note, suivi = {}, actuel = fichiers[note]) {
     const [id, ...reste] = note.split("/");
     const titre = lireType(id) === GROUPE && reste.join("/") === NOM_ESPACE_EQUIPE ? basename(textes) : reste.at(-1);
     if (estAttente(note)) return reste.join("/");
     const estPris = (fichier) => !(actuel && estMeme(fichier, actuel)) && (trouverNote(fichier) !== undefined || (!estLocal(note) && existsSync(joindre(fichier))));
-    if (note === ADRESSES) return choisirLibre(`${RESSOURCES}/${NON_ASSOCIEES}`, estPris);
+    if (note === ADRESSES) return choisirLibre(`${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`, estPris);
     if (lireType(id) === GROUPE) return choisirLibre([...reste.slice(0, -1), titre].join("/"), estPris);
     if (reste[0] === JOURNAL) return choisirLibre(`${classerJour(lireDate(note, suivi) ?? lireJour())}/${titre}`, estPris);
     const parent = situerParent(reste.slice(0, -1).join("/"), suivi);
     if (!AVEC_DOSSIER.includes(reste[0])) return choisirLibre(`${parent}/${titre}`, estPris);
     const projets = new Set(Object.values(espaces).flatMap(({ dossier }) => (dossier ? [simplifier(dossier)] : [])));
-    const estReserve = (dossier) => projets.has(dossier) || estMeme(dossier, `${reste[0]}/${ARCHIVES}`);
+    const estReserve = (dossier) => projets.has(dossier) || estMeme(dossier, `${situerSorte(reste[0])}/${ARCHIVES}`);
     return `${choisirLibre(`${parent}/${titre}`, (dossier) => estReserve(dossier) || estPris(`${dossier}/${titre}`))}/${titre}`;
   }
 
@@ -165,7 +165,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     if (Object.hasOwn(fichiers, note)) return fichiers[note];
     if (estUnique(note)) return choisirFichier(note, suivi);
     if (!lireDossierProjet(id)) {
-      inscrireProjet(id, id, choisirDossier([PROJETS, id], undefined, false));
+      inscrireProjet(id, id, choisirDossier([situerSorte(PROJETS), id], undefined, false));
       conserver();
     }
     return [espaces[id].dossier, ...reste].join("/");
@@ -190,7 +190,8 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     if (id === ESPACE) {
       const date = lireDate(note);
       if (reste.length === 2 && reste[0] === JOURNAL && date) return [...classerJour(date).split("/"), reste[1]];
-      return reste.length === 2 && AVEC_DOSSIER.includes(reste[0]) ? [...reste, reste[1]] : reste;
+      if (reste.length !== 2) return reste;
+      return [situerSorte(reste[0]), ...(AVEC_DOSSIER.includes(reste[0]) ? [reste[1]] : []), reste[1]];
     }
     if (lireDossierProjet(id)) return [...espaces[id].dossier.split("/"), ...reste];
     if (lireType(id) === GROUPE) return reste;
@@ -214,7 +215,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     }
     if (parties[0] === IMPORTATION) return [ESPACE, ...parties];
     const { domaine, reste } = analyser(fichier);
-    const sorte = SORTES.find((autre) => estMeme(autre, domaine));
+    const sorte = SORTES.find((autre) => estMeme(situerSorte(autre), domaine));
     const estNote = reste.length === 1 || (sorte === JOURNAL ? /^\d{4}\/\d{4}-\d{2}$/.test(reste.slice(0, -1).join("/")) : AVEC_DOSSIER.includes(sorte) && reste.length === 2 && estMeme(...reste));
     return sorte && estNote ? [ESPACE, sorte, reste.at(-1)] : null;
   }
@@ -304,8 +305,8 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   // aSource : le dossier du projet existe. Sinon, un dossier du même nom que personne n'emploie est le sien, renommé avant une panne.
   function choisirDossier([domaine, nom], actuel, aSource) {
     const presents = aSource && existsSync(join(textes, domaine)) ? readdirSync(join(textes, domaine), { withFileTypes: true }).filter((element) => element.isDirectory()).map(({ name }) => `${domaine}/${name}`) : [];
-    const mandats = Object.values(fichiers).filter((fichier) => fichier.startsWith(`${MANDATS}/`)).map((fichier) => dirname(fichier));
-    const pris = new Set([...presents, ...mandats, ...[PROJETS, MANDATS].map((parent) => `${parent}/${ARCHIVES}`), ...Object.values(espaces).flatMap(({ dossier }) => dossier ?? [])].map(simplifier));
+    const mandats = Object.values(fichiers).filter((fichier) => fichier.startsWith(`${situerSorte(MANDATS)}/`)).map((fichier) => dirname(fichier));
+    const pris = new Set([...presents, ...mandats, ...[PROJETS, MANDATS].map((sorte) => `${situerSorte(sorte)}/${ARCHIVES}`), ...Object.values(espaces).flatMap(({ dossier }) => dossier ?? [])].map(simplifier));
     if (actuel) pris.delete(simplifier(actuel));
     return choisirLibre(`${domaine}/${nommerDossier(nom)}`, (dossier) => pris.has(dossier));
   }
@@ -313,7 +314,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     espaces[id] = { nom, dossier };
     for (const ancien of Object.keys(anciens)) if (estMeme(ancien, dossier)) delete anciens[ancien];
   }
-  const parentActuel = ({ id, ...projet }) => (lireDossierProjet(id) ? dirname(espaces[id].dossier) : lireDomaine(projet)); // propriétés illisibles : le projet demeure à sa place
+  const parentActuel = ({ id, ...projet }) => (lireDossierProjet(id) ? dirname(espaces[id].dossier) : situerSorte(lireDomaine(projet))); // propriétés illisibles : le projet demeure à sa place
   const decrire = (projet) => (estEspaceEquipe(projet) ? { id: projet.id, type: GROUPE } : estEspacePersonnel(projet) ? { id: projet.id, type: PERSONNEL } : { id: projet.id, voulu: [projet.suivi?.erreur ? parentActuel(projet) : situerParent(lireDomaine(projet), projet.suivi ?? {}), projet.nom] });
   const estJuste = ({ id, type, voulu }) => (type ? lireType(id) === type : espaces[id]?.nom === voulu[1] && dirname(espaces[id].dossier ?? "") === voulu[0]);
 
@@ -451,7 +452,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       if (sorte === JOURNAL || titre === undefined || trouverNote(fichier) !== undefined) return true;
       return AVEC_DOSSIER.includes(sorte) && suite.length === 0 && (estMeme(retirerNumero(dossier), titre) || estMeme(dossier, titre) || titre.includes(" (copie "));
     };
-    const presents = parcourir(join(textes, sorte)).filter((parties) => parties.at(-1).endsWith(".md")).map((parties) => [sorte, ...parties].join("/").slice(0, -3)).filter(estNote);
+    const presents = parcourir(join(textes, situerSorte(sorte))).filter((parties) => parties.at(-1).endsWith(".md")).map((parties) => [situerSorte(sorte), ...parties].join("/").slice(0, -3)).filter(estNote);
     const connus = new Set(presents.map(simplifier));
     const debut = `${ESPACE}/${sorte}/`;
     let change = false;
@@ -493,7 +494,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   if (existsSync(chemin)) {
     terminerDeplacement();
   } else {
-    inscrire(ADRESSES, `${RESSOURCES}/${NON_ASSOCIEES}`); // ce nom est réservé : une note du même titre reçoit un numéro
+    inscrire(ADRESSES, `${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`); // ce nom est réservé : une note du même titre reçoit un numéro
     for (const { id, type, voulu } of reunirLisibles(liste ?? {}).map(decrire)) {
       if (type) espaces[id] = { type };
       else inscrireProjet(id, voulu[1], choisirDossier(voulu, undefined, false));
@@ -510,7 +511,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       retirerVides(trouverFichier(note));
     },
     deplacer, lister, suivre, retirer,
-    situerDomaine: (domaine) => join(textes, domaine),
+    situerDomaine: (sorte) => join(textes, situerSorte(sorte)),
     // Nom du dossier d'un projet ou d'un mandat, avec son numéro s'il en a un. undefined s'il n'en a pas encore.
     lireNom: (id) => lireDossierProjet(id)?.split("/").at(-1),
     lireDossier: lireDossierProjet, // avec son domaine : « Projets/Archives/Guide »

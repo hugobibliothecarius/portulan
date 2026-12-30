@@ -2,14 +2,13 @@
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { creer, creerPrecision, creerSuite, trouver } from "./commun.js";
 import { associerMenu } from "./contexte.js";
-import { CONTACTS, estEspaceEquipe, estEspacePersonnel, estLocale, estMandatEquipe, IDEES, JOURNAL, lireSorte, MANDATS, RESSOURCES } from "../shared/espace.js";
+import { estEspaceEquipe, estEspacePersonnel, estLocale, estMandatEquipe, FOURNIS, lireSorte, MANDATS, nommerSorte, PROJETS } from "../shared/espace.js";
 import { creerSigne } from "./pictogrammes.js";
 import { nommerDateEcrite } from "../shared/tableau.js";
 import { decrireTitre, NOTE_DU_JOUR } from "../shared/types.js";
 
-const PROJETS = "Projets";
 // Groupes, dans l'ordre des onglets, avec l'icône de chacun.
-const SIGNES = { [JOURNAL]: "journal", [PROJETS]: "projets", [MANDATS]: "mandats", [RESSOURCES]: "ressources", [IDEES]: "idees", [CONTACTS]: "contacts" };
+const SIGNES = Object.fromEntries(FOURNIS.map(({ cle, sorte }) => [sorte, cle]));
 const VISIBLES = 5; // par groupe : les autres s'affichent par un clic
 // Une note hors projet a sa sorte comme nom de projet (voir classement.js). Un mandat de l'équipe, une note partagée et une note visible d'un autre membre sont avec ceux de l'ordinateur.
 const lireSorteProjet = ({ projet, nom }) => (estLocale(projet.id) ? projet.nom : estEspacePersonnel(projet) ? lireSorte(nom) : estMandatEquipe(projet) ? MANDATS : PROJETS);
@@ -61,7 +60,7 @@ function creerEntrees({ projet, id, nom, type, nature, passages }, creerMenu, pr
 
 // Titre d'un groupe, avec le nombre de ses entrées, puis les premières. Un clic affiche les autres, et le focus va à la première d'entre elles.
 function creerGroupe(sorte, entrees) {
-  const titre = creer("h2", "", sorte);
+  const titre = creer("h2", "", nommerSorte(sorte));
   titre.append(" ", creer("span", "compteur", String(entrees.length)));
   const liste = creer("ul", "");
   liste.append(...entrees.slice(0, VISIBLES));

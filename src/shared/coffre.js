@@ -3,10 +3,9 @@
 // Le coffre est seulement lu. Les mêmes règles donnent l'aperçu et le texte des notes : l'aperçu annonce exactement ce que l'importation écrit.
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "./espace.js";
+import { CONTACTS, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
 import { ecrireAdresse, ecrireTitre } from "./lien.js";
 import { lireTextes, modifierListe, modifierPropriete } from "./modification.js";
-import { PROJETS } from "./noms-dossiers.js";
 import { simplifier, verifierNouveauNom } from "./notes.js";
 import { partagerNom } from "./onenote-pages.js";
 import { trouverBlocs } from "./renommage.js";
@@ -18,7 +17,6 @@ export const CHOISIR_COFFRE = "Choisir un coffre";
 export const AUCUN = "Aucun"; // domaine d'un élément qui n'est pas importé
 export const RACINE = "Racine du coffre"; // dossier d'une note qui n'est dans aucun dossier
 export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = ["À importer", "Importées", "Non importées"];
-export const DOMAINES_COFFRE = [JOURNAL, PROJETS, MANDATS, RESSOURCES, IDEES, CONTACTS];
 
 // « Portulan » contient les réglages, les modèles, les données du groupe et la clé des duos : aucun de ses fichiers n'est ouvert.
 export const DOSSIER_PORTULAN = "Portulan";
@@ -328,7 +326,7 @@ export function listerManque(note, { avecOneDrive = false, absentes: sansChamp =
 export function retenirCoffre(elements, { portee, filtre }) {
   const recherche = lireRecherche(filtre);
   return elements.filter((element) => element.portee === portee && correspond({ nom: element.titre, motsCles: element.motsCles }, recherche)
-    && retenirProprietes({ domaines: [element.domaine], dossiers: [element.dossier || RACINE] }, recherche));
+    && retenirProprietes({ domaines: [nommerSorte(element.domaine)], dossiers: [element.dossier || RACINE] }, recherche));
 }
 // Lignes d'une note qui ont une métadonnée dans Portulan (voir decrireMetadonnees, coffre-champs.js).
 export const compterMetadonnees = ({ metadonnees }) => metadonnees.filter(({ metadonnee }) => metadonnee).length;

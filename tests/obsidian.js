@@ -13,7 +13,7 @@ import { A_IMPORTER, analyserCoffre, compterMetadonnees, convertirNote, IMPORTEE
 import { decrireMetadonnees } from "../src/shared/coffre-champs.js";
 import { CONTACTS, ESPACE, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../src/shared/espace.js";
 import { partagerLiens } from "../src/shared/lien.js";
-import { PROJETS } from "../src/shared/noms-dossiers.js";
+import { PROJETS } from "../src/shared/espace.js";
 import { lireCheminNote } from "../src/shared/note.js";
 
 const ADRESSE = "https://exemple-my.sharepoint.com/personal/alice/Documents/Portulan";

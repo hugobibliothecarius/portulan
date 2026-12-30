@@ -44,18 +44,18 @@ export async function chercherPartout(filtre, recevoir) {
 }
 
 const LISTES = [
-  { page: JOURNAL, texte: "Journal", retenir: (choix) => retenirNotes([...lireNotes(sortes.JOURNAL).map((note) => (note.projet ? decrireVisible(note) : decrire(note))), ...rencontres], { ...choix, annee: "" }) },
-  { page: PROJETS, texte: "Projets", portee: "tous" },
+  { page: JOURNAL, texte: sortes.nommerSorte(sortes.JOURNAL), retenir: (choix) => retenirNotes([...lireNotes(sortes.JOURNAL).map((note) => (note.projet ? decrireVisible(note) : decrire(note))), ...rencontres], { ...choix, annee: "" }) },
+  { page: PROJETS, texte: sortes.nommerSorte(sortes.PROJETS), portee: "tous" },
   { page: PROJETS, texte: PORTEES.archives.nom, portee: "archives" },
-  { page: MANDATS, texte: "Mandats", portee: "tous" },
+  { page: MANDATS, texte: sortes.nommerSorte(sortes.MANDATS), portee: "tous" },
   { page: MANDATS, texte: PORTEES_MANDATS.archives.nom, portee: "archives" },
-  { page: RESSOURCES, texte: "Ressources", portee: "toutes" },
+  { page: RESSOURCES, texte: sortes.nommerSorte(sortes.RESSOURCES), portee: "toutes" },
   { page: RESSOURCES, texte: PORTEES_RESSOURCES.archives.nom, portee: "archives" },
-  { page: IDEES, texte: "Idées", portee: "toutes" },
+  { page: IDEES, texte: sortes.nommerSorte(sortes.IDEES), portee: "toutes" },
   { page: IDEES, texte: PORTEES_IDEES.archives.nom, portee: "archives" },
-  { page: CONTACTS, texte: "Contacts", portee: "tous" },
+  { page: CONTACTS, texte: sortes.nommerSorte(sortes.CONTACTS), portee: "tous" },
   { page: CONTACTS, texte: PORTEES_CONTACTS.archives.nom, portee: "archives" },
-  { page: EQUIPE, texte: "Groupe", retenir: (choix) => retenirNotes(notesEquipe, { ...choix, annee: "" }) },
+  { page: EQUIPE, texte: sortes.NOM_EQUIPE, retenir: (choix) => retenirNotes(notesEquipe, { ...choix, annee: "" }) },
 ];
 const RETENIR = {
   [PROJETS]: (choix) => retenirProjets(equipe, { ...choix, aujourdhui: lireDate() }),

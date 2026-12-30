@@ -2,7 +2,7 @@
 import { lireDossier } from "../shared/renommage.js";
 import { estPresent, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { fort } from "./effets.js";
-import { CONTACTS, estEspaceEquipe, estLocale, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, MANDATS } from "../shared/espace.js";
+import { CONTACTS, estEspaceEquipe, estLocale, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, MANDATS, nommerSorte } from "../shared/espace.js";
 import { simplifier } from "../shared/notes.js";
 import { DELAI_RESTAURATION } from "../shared/suppressions-liste.js";
 
@@ -43,7 +43,7 @@ export const listerNotesProjet = ({ nom, notes }) => notes.filter((autre) => aut
 
 // Autres projets qui mentionnent une note, pour l'aider à choisir : « Mentionnée dans « Atlas » et 2 autres », ou undefined. mentions : voir compterMentions. Journal n'aide pas à choisir : presque toute note y est mentionnée.
 export function decrireUsage(mentions, projet) {
-  const noms = [...new Set(mentions.filter((mention) => mention.projet.id !== projet && mention.projet.nom !== JOURNAL).map((mention) => mention.projet.nom))];
+  const noms = [...new Set(mentions.filter((mention) => mention.projet.id !== projet && mention.projet.nom !== JOURNAL).map((mention) => nommerSorte(mention.projet.nom)))];
   if (noms.length === 0) return undefined;
   const autres = noms.length - 1;
   return `Mentionnée dans «\u00a0${noms[0]}\u00a0»${autres === 0 ? "" : autres === 1 ? " et 1 autre" : ` et ${autres} autres`}`;

@@ -2,15 +2,13 @@
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, RESSOURCES } from "./espace.js";
+import { CONTACTS, FOURNIS, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
 import { ETATS_IDEE } from "./idees-liste.js";
 import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 
-const PROJETS = "Projets";
-export const DOMAINES = [JOURNAL, PROJETS, MANDATS, RESSOURCES, IDEES, CONTACTS];
 // Choix offerts pour une page. Un contact est une personne ou une organisation : ses propriétés en dépendent.
-export const CHOIX = DOMAINES.flatMap((domaine) => (domaine === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine, genre, texte: `${domaine} : ${genre.toLowerCase()}` })) : [{ domaine, texte: domaine }]));
+export const CHOIX = FOURNIS.flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: `${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
 export const estChoix = (choix, { domaine, type }) => choix.domaine === domaine && (!choix.genre || choix.genre === lireGenre({ type }));
 export const SANS_DOMAINE = "Aucun"; // sous-dossier et valeur affichée d'une page dont le domaine est à choisir
 export const SANS_TITRE = "Page sans titre";
@@ -59,7 +57,7 @@ export function decrirePage(page) {
 
 export function retenirPages(pages, filtre) {
   const recherche = lireRecherche(filtre);
-  return pages.filter(({ titre, domaine, section, manques, motsCles }) => correspond({ nom: titre, motsCles }, recherche) && retenirProprietes({ sections: [section], domaines: [domaine], etats: [manques.length > 0 ? A_REMPLIR : PRETE] }, recherche));
+  return pages.filter(({ titre, domaine, section, manques, motsCles }) => correspond({ nom: titre, motsCles }, recherche) && retenirProprietes({ sections: [section], domaines: [nommerSorte(domaine)], etats: [manques.length > 0 ? A_REMPLIR : PRETE] }, recherche));
 }
 export const [TITRE_IMPORTATION, CHOISIR_FICHIERS] = ["Importation OneNote", "Choisir des fichiers"]; // page, et son action principale
 export const [A_REMPLIR, PRETE] = ["À remplir", "Prête"];

@@ -25,7 +25,7 @@ import {
 } from "./edition.js";
 import { adresserTeams, decrireContact, estTeams, lireGenre, listerJournal, listerPersonnes, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { ajouterPoignee } from "./deplacement.js";
-import { CONTACTS as SORTE_CONTACTS, ESPACE, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, offreMandats, offrePartage, PARTAGEABLES, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
+import { CONTACTS as SORTE_CONTACTS, ESPACE, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, PARTAGEABLES, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { lireFormat, MARKDOWN } from "../shared/formats.js";
@@ -404,7 +404,7 @@ function afficherValeurs() {
   const page = trouverAttente();
   const { precision, fin } = decrireAffichee();
   const jour = precision && fin; // la date d'une note du jour est celle de son fichier : elle ne se modifie pas, sinon elle contredirait le titre
-  const creerDomaine = () => creerValeurModifiable(DOMAINE, creer("span", "", lireSorteNote()), (ancre) => ouvrirDomaines(ancre, decrirePage(page), attribuerDomaine));
+  const creerDomaine = () => creerValeurModifiable(DOMAINE, creer("span", "", nommerSorte(lireSorteNote())), (ancre) => ouvrirDomaines(ancre, decrirePage(page), attribuerDomaine));
   remplacer(trouver("valeurs"), [suivi, evaluation, miseAJour, modifiable, nombre, jour, page && lireSorteNote(), listerDisposition(estMandat() ? "mandats" : "projets")], () => {
     if (suivi.erreur) return [creerValeur("État", ...creerEtat({ suivi }))]; // à corriger en mode source
     const etatMandat = estMandat() && lireEtat(suivi);

@@ -1,8 +1,8 @@
 // Notes que la personne synchronise avec le serveur : un choix par domaine, puis par note. Le serveur, l'ordinateur et la page « Réglages » suivent la même règle.
 // choix : { domaine: true, pour toutes ses notes et les prochaines, ou liste d'identifiants }. Un domaine absent n'est pas synchronisé. Sans choix appliqué, rien ne l'est.
-import { CONTACTS, IDEES, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES } from "./espace.js";
+import { FOURNIS, lireSorte, NON_ASSOCIEES, PROJETS } from "./espace.js";
 
-export const DOMAINES = { journal: JOURNAL, mandats: MANDATS, ressources: RESSOURCES, idees: IDEES, contacts: CONTACTS };
+export const DOMAINES = Object.fromEntries(FOURNIS.filter(({ sorte }) => sorte !== PROJETS).map(({ cle, sorte }) => [cle, sorte])); // clé et sorte
 export const trouverDomaine = (id, nom) => (id === NON_ASSOCIEES ? "ressources" : Object.keys(DOMAINES).find((domaine) => DOMAINES[domaine] === lireSorte(nom)));
 
 // Le fichier des ressources non associées n'est pas une note : il suit seulement avec tout le domaine.

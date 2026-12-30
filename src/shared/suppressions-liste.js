@@ -1,7 +1,7 @@
 // Corbeille : délai de restauration, le même sur le serveur et sur l'ordinateur, et contenu de la page « Corbeille ».
 import { correspond, lireRecherche, normaliser, retenirProprietes } from "./chercher.js";
 import { estChoisie } from "./choix-synchronisation.js";
-import { ESPACE, estEspaceEquipe, estMandatEquipe, estNotePartagee, lireSorte, MANDATS, nommerProjet, reunirAccessibles } from "./espace.js";
+import { ESPACE, estEspaceEquipe, estMandatEquipe, estNotePartagee, lireSorte, MANDATS, nommerProjet, nommerSorte, PROJETS, reunirAccessibles } from "./espace.js";
 import { decrireTitre, nommerTitreComplet, nommerType } from "./types.js";
 
 export const DELAI_RESTAURATION = 90; // jours
@@ -24,9 +24,8 @@ export const offreChoixNotes = (liste) => liste?.choixNotes === true;
 export const offreSuppressionProjet = (liste) => liste?.projetsSupprimes !== undefined;
 
 // Un projet ou un mandat supprimé avec ses notes forme un seul élément de la corbeille. nature : « projet » ou « mandat », absente pour une note. nombre : ses autres notes. titres : ces notes, [{ id, titre }]. Un serveur plus ancien ne les envoie pas.
-export const PROJETS = "Projets"; // origine d'un projet, comme « Mandats » pour un mandat
 const decrireProjet = ({ id, nom, sorte: nature = "projet", notes: nombre, titres = [], date, personne, responsable, motsCles = [] }) => ({
-  id, projet: id, titre: nom, nature, nombre, titres, date, motsCles, type: nature === "projet" ? "Projet" : "Mandat", origine: nature === "projet" ? PROJETS : MANDATS,
+  id, projet: id, titre: nom, nature, nombre, titres, date, motsCles, type: nature === "projet" ? "Projet" : "Mandat", origine: nommerSorte(nature === "projet" ? PROJETS : MANDATS),
   personne: personne ?? "", portee: nature, effacable: true, responsable,
 });
 // Ce que contient l'élément, à côté de son titre : « Projet et 5 notes ». Une chaîne vide pour une note.
@@ -44,8 +43,8 @@ export function reunirSupprimees(liste, locales) {
   return [
     ...(liste.projetsSupprimes ?? []).filter((projet) => estDansDelai(projet)).map(decrireProjet),
     ...reunirAccessibles(liste).flatMap(({ id: projet, nom, sorte, responsable, suppressions = [] }) => suppressions.filter((note) => estDansDelai(note))
-      .map((note) => ({ ...decrire(note), projet, origine: estNotePartagee({ sorte }) ? lireSorte(note.nom) : nommerProjet({ nom, sorte }), personne: note.personne ?? "", portee: estEspaceEquipe({ sorte }) ? "equipe" : estMandatEquipe({ sorte }) ? "mandat" : estNotePartagee({ sorte }) ? "partagee" : "projet", effacable: note.effacable, responsable: estEspaceEquipe({ sorte }) ? note.responsable : responsable }))),
-    ...locales.map((note) => ({ ...decrire(note), projet: ESPACE, origine: lireSorte(note.nom), personne: liste.nom ?? "", portee: "ordinateur", effacable: true, synchronisee: estChoisie(synchronisation?.choix, note) })),
+      .map((note) => ({ ...decrire(note), projet, origine: estNotePartagee({ sorte }) ? nommerSorte(lireSorte(note.nom)) : nommerProjet({ nom, sorte }), personne: note.personne ?? "", portee: estEspaceEquipe({ sorte }) ? "equipe" : estMandatEquipe({ sorte }) ? "mandat" : estNotePartagee({ sorte }) ? "partagee" : "projet", effacable: note.effacable, responsable: estEspaceEquipe({ sorte }) ? note.responsable : responsable }))),
+    ...locales.map((note) => ({ ...decrire(note), projet: ESPACE, origine: nommerSorte(lireSorte(note.nom)), personne: liste.nom ?? "", portee: "ordinateur", effacable: true, synchronisee: estChoisie(synchronisation?.choix, note) })),
   ];
 }
 

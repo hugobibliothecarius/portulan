@@ -11,9 +11,8 @@ import { setImmediate as ceder, setTimeout as attendre } from "node:timers/promi
 import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerManque, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
 import { analyserMetadonnees, choisirChamps, decrireMetadonnees, deplacerValeurs, listerAcceptables, prevoirAttribution } from "../shared/coffre-champs.js";
 import { adresserDossier } from "../shared/adresses-onedrive.js";
-import { ESPACE, MANDATS, RESSOURCES } from "../shared/espace.js";
+import { ESPACE, MANDATS, PROJETS, RESSOURCES } from "../shared/espace.js";
 import { ajouterManquantes } from "../shared/modification.js";
-import { PROJETS } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
 import { lireDossier } from "../shared/renommage.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";

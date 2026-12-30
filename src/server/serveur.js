@@ -32,7 +32,7 @@ import { ajouterNotePartagee, ajouterProjet, changerSupprime, creerEspaceEquipe,
 import { comparerTextes } from "../shared/fusion.js";
 import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
-import { CONTACTS, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, MANDAT, PARTAGEABLES, RESSOURCES } from "../shared/espace.js";
+import { estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, MANDAT, PARTAGEABLES, RESSOURCES } from "../shared/espace.js";
 import { completer, corrigerReglages, corrigerTexte, listerAttribuables, nommerAttribution, reunirChamps, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
@@ -816,7 +816,7 @@ async function nommerVisibilite(personne, { type, niveau }) {
 }
 
 // Copies des notes personnelles d'un type que les membres voient.
-const listerCopies = (type) => Object.keys(identifiants).filter((id) => identifiants[id].source && identifiants[id].nom.startsWith(`${DOSSIERS[type]}/`));
+const listerCopies = (type) => Object.keys(identifiants).filter((id) => identifiants[id].source && identifiants[id].nom.startsWith(`${PARTAGEABLES[type]}/`));
 
 // Réduit une copie à un niveau plus fermé, ou la retire. L'ancien texte ne reste pas dans le document que les ordinateurs reçoivent : une autre note le remplace.
 function fermerCopie(id, type, niveau) {
@@ -855,7 +855,7 @@ async function changerVisibiliteProjet(personne, { projet, niveau }) {
 async function recevoirVisible(personne, { source, type, niveau: demande, nom, texte }) {
   if (typeof source !== "string" || !IDENTIFIANT.test(source)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   if (Object.hasOwn(identifiants, source)) return FAIT; // la note est maintenant partagée : voir publier
-  const dossier = DOSSIERS[type];
+  const dossier = PARTAGEABLES[type];
   if (demande !== INVISIBLE && (!dossier || !estNiveau(type, demande) || typeof nom !== "string" || typeof texte !== "string")) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   // L'ordinateur peut avoir un réglage plus ancien que celui de l'équipe : le plus fermé s'applique. Une copie se lit seulement : les membres modifient une note quand elle passe sur le serveur (voir partagerNote).
   const niveau = demande === INVISIBLE ? demande : limiterNiveau(demande, NOTE, registre.equipe.visibilite[type]);
@@ -1209,8 +1209,6 @@ function prevenirFenetres(projet) {
   }
 }
 
-// Dossier des notes visibles de chaque type : le même que sur l'ordinateur de leur auteur.
-const DOSSIERS = { journal: JOURNAL, contacts: CONTACTS, idees: IDEES, ressources: RESSOURCES };
 const IDENTIFIANT = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 
 // Crée une note vide, sous l'identifiant choisi par l'ordinateur de la personne. La même demande reçue deux fois ne crée qu'une note.

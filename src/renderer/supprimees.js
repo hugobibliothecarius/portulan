@@ -4,13 +4,13 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { annoncerEffacement, avertirEffacement, estEffacable, expliquerCoupure, expliquerRefus, nommerEffacement } from "./effacement.js";
-import { SORTES } from "../shared/espace.js";
+import { FOURNIS } from "../shared/espace.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { informer } from "./information.js";
 import { estFiltree, installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
 import { installerSelection } from "./selection.js";
-import { calculerFin, contientTitre, DELAI_RESTAURATION, listerContenues, nommerContenu, PROJETS, retenirSupprimees, reunirSupprimees, trierSupprimees } from "../shared/suppressions-liste.js";
+import { calculerFin, contientTitre, DELAI_RESTAURATION, listerContenues, nommerContenu, retenirSupprimees, reunirSupprimees, trierSupprimees } from "../shared/suppressions-liste.js";
 import { abregerDate, nommerJour } from "../shared/tableau.js";
 import { NOTE_DU_JOUR, TYPES } from "../shared/types.js";
 import { RESTAURER, SUPPRIMER } from "../shared/verbes.js";
@@ -129,7 +129,7 @@ const actualiserOutils = installerOutils({
   noms: ["élément", "éléments"],
   proprietes: [
     { cle: "types", titre: "Type", vide: "Aucun élément", lire: ({ type }) => [type], ordre: ["Projet", "Mandat", ...Object.keys(TYPES), NOTE_DU_JOUR] },
-    { cle: "origines", titre: "Origine", vide: "Aucun élément", champ: "Filtrer les origines", lire: ({ origine }) => [origine], ordre: [PROJETS, ...SORTES] },
+    { cle: "origines", titre: "Origine", vide: "Aucun élément", champ: "Filtrer les origines", lire: ({ origine }) => [origine], ordre: FOURNIS.map(({ nom }) => nom) },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucun élément n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,

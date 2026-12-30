@@ -6,11 +6,11 @@ import { estHorsLigne, signalerCommande, signalerImportation, signalerMessage, s
 import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, occuper, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
-import { ESPACE, offreMandats } from "../shared/espace.js";
+import { ESPACE, FOURNIS, nommerSorte, offreMandats } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { informerTitres } from "./information.js";
 import { APPLIQUER_DOMAINE, DOMAINE, expliquerImportation, importer, IMPORTER, ouvrirDomaines, RETIRER } from "./onenote-actions.js";
-import { A_REMPLIR, CHOISIR_FICHIERS, decrirePage, DOMAINES, PRETE, retenirPages, SANS_DOMAINE, trierPages } from "../shared/onenote-pages.js";
+import { A_REMPLIR, CHOISIR_FICHIERS, decrirePage, PRETE, retenirPages, SANS_DOMAINE, trierPages } from "../shared/onenote-pages.js";
 import { creerOuvertures } from "./ouverture.js";
 import { installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -88,8 +88,8 @@ function creerRangee(page) {
     modifierChoix({ filtre: basculerValeur(choix.filtre, "motsCles", motCle) });
   }));
   const place = creer("td", "");
-  const bouton = creerValeurReglable(domaine);
-  bouton.ariaLabel = `${domaine}, ${DOMAINE} : ${titre}`;
+  const bouton = creerValeurReglable(nommerSorte(domaine));
+  bouton.ariaLabel = `${nommerSorte(domaine)}, ${DOMAINE} : ${titre}`;
   bouton.setAttribute("aria-haspopup", "true");
   bouton.addEventListener("click", () => ouvrirDomaines(bouton, page, attribuer([page])));
   place.append(bouton);
@@ -124,7 +124,7 @@ const actualiserOutils = installerOutils({
   noms: ["page", "pages"],
   proprietes: [
     { cle: "sections", titre: "Section", vide: "Aucune page", champ: "Filtrer les sections", lire: ({ section }) => [section] },
-    { cle: "domaines", titre: DOMAINE, vide: "Aucune page", lire: ({ domaine }) => [domaine], ordre: [SANS_DOMAINE, ...DOMAINES] },
+    { cle: "domaines", titre: DOMAINE, vide: "Aucune page", lire: ({ domaine }) => [nommerSorte(domaine)], ordre: [SANS_DOMAINE, ...FOURNIS.map(({ nom }) => nom)] },
     { cle: "etats", titre: "État", vide: "Aucune page", lire: ({ manques }) => [manques.length > 0 ? A_REMPLIR : PRETE], ordre: [A_REMPLIR, PRETE] },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucune page n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],

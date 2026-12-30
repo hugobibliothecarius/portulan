@@ -127,7 +127,7 @@ const listerNotes = () => projets.flatMap((source) => source.notes.filter((note)
   if (sortes.estLocale(projet) || sortes.estEspacePersonnel(source)) {
     const sorte = sortes.lireSorte(nom);
     const { titre, cherche, precision } = decrireTitre(note);
-    const chemin = sortes.estLocale(projet) || source.estResponsable ? sorte : `${sorte}, ${source.responsable}`;
+    const chemin = sortes.estLocale(projet) || source.estResponsable ? sortes.nommerSorte(sorte) : `${sortes.nommerSorte(sorte)}, ${source.responsable}`;
     if (sorte === sortes.CONTACTS) {
       const contact = decrireContact(note, projets.filter((autre) => !sortes.estLocale(autre.id) && !sortes.estEspacePersonnel(autre)));
       return { projet, id, source, motsCles, nom: contact.titre, type: contact.genre, proprietes: lireProprietes(contact), estProjet: false, etiquettes: creerArchive(sortes.estNoteArchivee(note)), chemin };
@@ -144,12 +144,12 @@ const listerNotes = () => projets.flatMap((source) => source.notes.filter((note)
   }
   if (sortes.estMandatEquipe(source) && nom === nomProjet) {
     const { projets: classes = [] } = suivi;
-    return { projet, id, nom, source, motsCles: suivi.motsCles, projets: classes, proprietes: lireProprietesMandat({ ...suivi, projets: classes, source }), estProjet: true, etiquettes: creerArchive(estMandatClos(suivi)), chemin: sortes.MANDATS };
+    return { projet, id, nom, source, motsCles: suivi.motsCles, projets: classes, proprietes: lireProprietesMandat({ ...suivi, projets: classes, source }), estProjet: true, etiquettes: creerArchive(estMandatClos(suivi)), chemin: sortes.nommerSorte(sortes.MANDATS) };
   }
   if (sortes.estEspaceEquipe(source)) return { projet, id, nom, source, motsCles, projets: note.projets ?? [], type: type === sortes.RESSOURCE ? undefined : decrire(note).type, estProjet: false, etiquettes: [], chemin: sortes.NOM_EQUIPE };
   const estProjet = nom === nomProjet;
-  const contenant = sortes.estMandatEquipe(source) ? sortes.MANDATS : "Projets";
-  return { projet, id, nom, source, projets: contenant === sortes.MANDATS ? [] : [nomProjet], ...(estProjet ? { type: suivi.type, motsCles: suivi.motsCles } : { type, motsCles }), estProjet, etiquettes: creerArchive(estProjet && estClos({ suivi })), chemin: estProjet ? contenant : `${contenant} / ${[nomProjet, source.precision].filter(Boolean).join(", ")}` };
+  const contenant = sortes.estMandatEquipe(source) ? sortes.MANDATS : sortes.PROJETS;
+  return { projet, id, nom, source, projets: contenant === sortes.MANDATS ? [] : [nomProjet], ...(estProjet ? { type: suivi.type, motsCles: suivi.motsCles } : { type, motsCles }), estProjet, etiquettes: creerArchive(estProjet && estClos({ suivi })), chemin: estProjet ? sortes.nommerSorte(contenant) : `${sortes.nommerSorte(contenant)} / ${[nomProjet, source.precision].filter(Boolean).join(", ")}` };
 }));
 const proposerNote = (contenu, { projet, id, nom, precision, source, estProjet, etiquettes, chemin }) =>
   creerProposition({ titre: nom, image: creerPictogrammeDocument(MARKDOWN), contenu, etiquettes: [...creerPrecision(estProjet ? source.precision : precision), ...creerAcces(source, id), ...etiquettes], format: MARKDOWN, precision: chemin, adresse: estProjet ? adresserProjet(projet) : adresserNote({ projet, id }) });
@@ -159,7 +159,7 @@ const colorer = (texte) => partagerRecherche(texte).map(({ texte: partie, estVal
 
 // Alterne les sortes de notes : les nombreuses notes de Journal ne cachent pas celles des projets, des mandats et de l'équipe.
 function alterner(notes) {
-  const sortesNotes = [...Map.groupBy(notes, ({ projet, chemin }) => (sortes.estLocale(projet) || [sortes.MANDATS, sortes.NOM_EQUIPE].includes(chemin) ? chemin : "")).values()];
+  const sortesNotes = [...Map.groupBy(notes, ({ projet, chemin }) => (sortes.estLocale(projet) || [sortes.nommerSorte(sortes.MANDATS), sortes.NOM_EQUIPE].includes(chemin) ? chemin : "")).values()];
   const longueur = Math.max(0, ...sortesNotes.map((groupe) => groupe.length));
   return Array.from({ length: longueur }, (_, position) => sortesNotes.map((groupe) => groupe[position])).flat().filter(Boolean);
 }
@@ -186,10 +186,10 @@ function actualiser() {
   const ailleurs = ecrireRecherche({ ...recherche, projets: [] });
   const proposer = (cherche, precision, adresse = adresserListe(cherche)) => creerProposition({ titre: precision, image: creerSigne("recherche"), contenu: cherche ? colorer(cherche) : ["Toutes les notes"], precision, adresse });
   const partout = () => proposer(ailleurs, "Rechercher dans tous les projets");
-  const proposerSorte = (page, nom) => proposer(ailleurs, `Rechercher dans ${nom}`, adresserListe(ailleurs, { page }));
+  const proposerSorte = (page, sorte, cherche = ailleurs) => proposer(cherche, `Rechercher dans ${sortes.nommerSorte(sorte)}`, adresserListe(cherche, { page }));
   const locales = [[JOURNAL, sortes.JOURNAL], ...(recherche.types.length > 0 ? [] : [[MANDATS, sortes.MANDATS]]), [RESSOURCES, sortes.RESSOURCES], [IDEES, sortes.IDEES], [CONTACTS, sortes.CONTACTS], ...(projets.some(sortes.estEspaceEquipe) ? [[EQUIPE, sortes.NOM_EQUIPE]] : [])] // un mandat n'a pas de type
     .sort(([, a], [, b]) => (b === sorteAffichee) - (a === sorteAffichee));
-  const autres = () => locales.map(([page, nom]) => proposerSorte(page, nom));
+  const autres = () => locales.map(([page, sorte]) => proposerSorte(page, sorte));
   const ici = () => proposer(dansProjet, "Rechercher dans ce projet");
   let recherches;
   const nommerEtats = (cible) => (estPresent(cible, "etat") ? listerEtats(cible) : []).map(({ nom }) => nom);
@@ -197,13 +197,13 @@ function actualiser() {
   const [estEtatMandat, estEtatIdee] = [nommerEtats("mandats"), ETATS_IDEE].map(estEtat);
   if (estEtatMandat || estEtatIdee) recherches = [ // « En attente » est un état des projets et des mandats
     estEtat(nommerEtats("projets")) && proposer(texte, "Rechercher dans tous les projets"),
-    estEtatMandat && proposer(texte, "Rechercher dans Mandats", adresserListe(texte, { page: MANDATS })),
-    estEtatIdee && proposer(texte, "Rechercher dans Idées", adresserListe(texte, { page: IDEES })),
+    estEtatMandat && proposerSorte(MANDATS, sortes.MANDATS, texte),
+    estEtatIdee && proposerSorte(IDEES, sortes.IDEES, texte),
   ].filter(Boolean);
-  else if (recherche.responsables.length > 0 && recherche.priorites.length === 0) recherches = [proposer(texte, "Rechercher dans tous les projets"), proposer(texte, "Rechercher dans Mandats", adresserListe(texte, { page: MANDATS }))];
+  else if (recherche.responsables.length > 0 && recherche.priorites.length === 0) recherches = [proposer(texte, "Rechercher dans tous les projets"), proposerSorte(MANDATS, sortes.MANDATS, texte)];
   else if ([recherche.etats, recherche.priorites].some((valeurs) => valeurs.length > 0)) recherches = [proposer(texte, "Rechercher dans tous les projets")]; // seuls les projets ont ces propriétés
-  else if ([recherche.unites, recherche.organisations].some((valeurs) => valeurs.length > 0)) recherches = [proposer(texte, "Rechercher dans Contacts", adresserListe(texte, { page: CONTACTS }))]; // seuls les contacts ont ces propriétés
-  else if (recherche.associations.length > 0) recherches = [proposer(texte, "Rechercher dans Ressources", adresserListe(texte, { page: RESSOURCES }))];
+  else if ([recherche.unites, recherche.organisations].some((valeurs) => valeurs.length > 0)) recherches = [proposerSorte(CONTACTS, sortes.CONTACTS, texte)]; // seuls les contacts ont ces propriétés
+  else if (recherche.associations.length > 0) recherches = [proposerSorte(RESSOURCES, sortes.RESSOURCES, texte)];
   else if (sorteAffichee && recherche.projets.length === 0) recherches = [...autres(), partout()];
   else if (!dansProjet) recherches = [recherche.projets.length > 0 ? proposer(texte, "Rechercher dans un projet") : partout(), ...autres()];
   else recherches = recherche.projets.length > 0 ? [ici(), partout(), ...autres()] : [partout(), ici(), ...autres()];
