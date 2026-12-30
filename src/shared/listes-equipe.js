@@ -205,7 +205,7 @@ export function nommerAttribution(membre, listes = actuelles) {
 
 // Donne un nom à une valeur ou à un état. Les notes contiennent encore le nom précédent.
 export const renommer = (element, nom) => (corrigerTexte(nom) === element.nom ? element : { ...element, nom, anciens: [...element.anciens ?? [], element.nom] });
-export const estRetireNomme = (etat, nom) => etat.retire === true && estNomme(corrigerTexte(nom))(etat);
+const estRetireNomme = (etat, nom) => etat.retire === true && estNomme(corrigerTexte(nom))(etat);
 // Place un état après les autres du même effet. Un état retiré qui avait ce nom revient dans la liste.
 export function insererEtat(etats, etat) {
   const autres = etats.filter((autre) => !estRetireNomme(autre, etat.nom));

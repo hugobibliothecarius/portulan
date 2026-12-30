@@ -124,7 +124,7 @@ export const estFiltree = (filtre) => !estVide(lireRecherche(filtre));
 
 // « Aussi dans : Projets archivés (1), Journal (19) ». ailleurs : [{ nombre, texte, choisir, adresse }]. Un clic change la portée
 // (choisir), ou ouvre une autre page avec la même recherche (adresse).
-export function creerAilleurs(ailleurs) {
+function creerAilleurs(ailleurs) {
   return ailleurs.flatMap(({ nombre, texte, choisir, adresse }, rang) => {
     const element = creer(adresse ? "a" : "button", "lien", texte);
     if (adresse) element.href = adresse;

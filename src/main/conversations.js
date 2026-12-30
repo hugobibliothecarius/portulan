@@ -14,7 +14,7 @@ const estIdentifiant = (id) => typeof id === "string" && /^[\w-]+$/.test(id); //
 // Même forme que la réponse du serveur (voir presenter, commentaires.js).
 const adresser = (texte, destinataires) => ({ destinataires, nommes: destinataires.map((nom) => listerNommes(texte, [nom])[0] ?? null) });
 // Ajoute les commentaires en attente aux conversations reçues. Une réponse à une conversation que le serveur n'a plus en ouvre une nouvelle.
-export function joindreAttente(conversations, enAttente, { nom, nommer }) {
+function joindreAttente(conversations, enAttente, { nom, nommer }) {
   const completes = structuredClone(conversations);
   for (const { demande: { id, conversation, texte, passage, destinataires = [] }, date } of enAttente) {
     if (completes.some(({ commentaires }) => commentaires.some((commentaire) => commentaire.id === id))) continue; // déjà reçu : la réponse du serveur s'est perdue

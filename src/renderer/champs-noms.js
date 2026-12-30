@@ -11,7 +11,7 @@ const comparer = (a, b) => a.localeCompare(b, "fr");
 const estParmi = (noms, nom) => noms.some((autre) => simplifier(autre) === simplifier(nom));
 
 // Noms à offrir : { personnes, organisations, fiches }, où fiches sont ceux qui ont déjà une fiche. fiches : [{ titre, genre }].
-export function reunirNoms(fiches, membres) {
+function reunirNoms(fiches, membres) {
   const [personnes, organisations] = [PERSONNE, ORGANISATION].map((voulu) => fiches.filter(({ genre }) => genre === voulu).map(({ titre }) => titre));
   return { personnes: [...personnes, ...membres.filter((nom) => !estParmi(personnes, nom))].sort(comparer), organisations: organisations.sort(comparer), fiches: fiches.map(({ titre }) => titre) };
 }

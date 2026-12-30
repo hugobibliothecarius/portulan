@@ -9,7 +9,7 @@ export default [
   { ignores: ["**/assemblage/", "site/publication/", "donnees/", "executables/", "installateurs/"] },
   {
     files: ["**/*.js", "**/*.cjs"],
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    linterOptions: { noInlineConfig: true }, // un commentaire ne peut pas désactiver une règle
     rules: {
       "no-undef": "error", // nom qui n'existe pas
       "no-unused-vars": ["error", { args: "none", caughtErrors: "none", ignoreRestSiblings: true }],
@@ -25,6 +25,15 @@ export default [
       "no-unreachable": "error",
       "no-unsafe-finally": "error",
       "no-unsafe-negation": "error",
+      "no-debugger": "error",
+      "no-else-return": "error",
+      "no-empty": "error", // un bloc vide dit pourquoi il l'est
+      "no-lonely-if": "error",
+      "no-unneeded-ternary": "error",
+      "no-useless-assignment": "error",
+      "no-useless-catch": "error",
+      "no-useless-return": "error",
+      "preserve-caught-error": "error", // une erreur relancée conserve sa cause
       "use-isnan": "error",
       "valid-typeof": "error",
     },

@@ -218,7 +218,7 @@ function actualiser() {
   choisir(Math.min(rang, propositions.length - 1));
 }
 
-export async function ouvrirRechercheNotes() {
+async function ouvrirRechercheNotes() {
   if (fenetre.open) return;
   document.querySelector(".liste-ouverte:popover-open")?.hidePopover();
   champ.value = projetAffiche ? `projet:"${projetAffiche}" ` : "";

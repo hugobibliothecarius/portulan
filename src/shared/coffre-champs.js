@@ -46,7 +46,7 @@ export const listerAcceptables = (champs, { valeurs, notes }) => champs.filter((
   && (champ.type !== "Date" || valeurs.every(estDate)) && (!estPriorite(champ) || valeurs.every((valeur) => estRang(champ, valeur)))
   && (!SYNONYMES[champ.cle] || notes.every((note) => note.valeurs.length === 1)));
 // Valeurs que la liste du champ ne contient pas. Elles sont importées et affichées telles quelles.
-export const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !(estPriorite(champ) ? estRang(champ, valeur) : trouverNomme(champ.valeurs, valeur))) : []);
+const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !(estPriorite(champ) ? estRang(champ, valeur) : trouverNomme(champ.valeurs, valeur))) : []);
 
 // Vrai si aucune métadonnée du groupe n'est à associer à cette propriété.
 const estIgnoree = (note, nom) => IGNOREES.includes(nom) || nommerPropre(note, nom) !== undefined;

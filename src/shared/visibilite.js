@@ -12,7 +12,7 @@ export const estLisible = (niveau) => niveau === NOTE || niveau === ECRITURE; //
 // Niveaux au départ : ceux que Portulan avait avant ce réglage.
 // « groupe » : les notes du groupe, que tous les membres modifient au départ. Ce niveau vaut pour les notes des autres : la personne qui a créé une note, et le propriétaire du groupe, conservent leurs droits.
 const DEPART = { groupe: ECRITURE, journal: INVISIBLE, projets: TITRE, mandats: TITRE, contacts: INVISIBLE, idees: INVISIBLE, ressources: INVISIBLE };
-export const TYPES = Object.keys(DEPART);
+const TYPES = Object.keys(DEPART);
 
 // Tous les types ont les mêmes niveaux.
 export const estNiveau = (type, niveau) => TYPES.includes(type) && NIVEAUX.includes(niveau);

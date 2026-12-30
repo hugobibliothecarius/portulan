@@ -7,7 +7,7 @@ import { ETATS_IDEE } from "./idees-liste.js";
 import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 
-export const PROJETS = "Projets";
+const PROJETS = "Projets";
 export const DOMAINES = [JOURNAL, PROJETS, MANDATS, RESSOURCES, IDEES, CONTACTS];
 // Choix offerts pour une page. Un contact est une personne ou une organisation : ses propriétés en dépendent.
 export const CHOIX = DOMAINES.flatMap((domaine) => (domaine === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine, genre, texte: `${domaine} : ${genre.toLowerCase()}` })) : [{ domaine, texte: domaine }]));
@@ -43,7 +43,7 @@ export function preparerTexte(texte, domaine, page) {
 export const retirerEntete = (texte) => texte.replace(/^---\n(?:[\s\S]*?\n)??---[ \t]*(?:\n|$)/, "").trim();
 
 // Ce qui manque à une page avant son importation. Les champs qu'un projet ou un mandat exige sont dans son formulaire.
-export function listerManques({ titre, domaine, type, contact }) {
+function listerManques({ titre, domaine, type, contact }) {
   return [
     ...(new RegExp(`^${SANS_TITRE}( \\d+)?$`).test(titre) ? ["Titre"] : domaine === CONTACTS && lireGenre({ type }) === PERSONNE && !(contact?.prenom && contact.nom) ? ["Nom"] : []),
     ...(domaine === SANS_DOMAINE ? ["Domaine"] : []),

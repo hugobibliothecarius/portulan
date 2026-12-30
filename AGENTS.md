@@ -26,3 +26,39 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - Lancer `npm test` et `npm run verification` avant de remettre un changement.
 - Tester avec des données fictives. Ne jamais lire ni modifier les notes d'un utilisateur.
 - Mettre à jour `docs/` quand un libellé, une commande ou un emplacement change.
+
+## Portée d'un changement
+
+- Modifier seulement ce que la demande exige. Ne pas renommer, reformater ni réécrire le reste.
+- Conserver les façons de faire et les bibliothèques en place. Préférer JavaScript à une nouvelle dépendance.
+- Ne rien ajouter pour un besoin futur : ni réglage, ni fonction générique, ni couche intermédiaire.
+- Ne pas créer de fonction ni de fichier qui ne fait qu'en appeler un autre. Ne pas découper une fonction courte et lisible.
+- Ne pas vérifier de nouveau une valeur déjà garantie par le code appelant ou par un schéma. Vérifier ce qui vient d'un fichier, du réseau ou d'une personne.
+- Ne pas masquer une erreur. Un `catch` traite l'erreur ou dit pourquoi elle est sans conséquence. L'inscrire au journal et continuer est admis seulement si un élément illisible ne doit pas bloquer les autres.
+- Préférer un retour immédiat à des conditions imbriquées.
+- Écrire des commentaires courts et factuels, sans excuse ni leçon.
+
+## Nettoyage du code
+
+- Commencer par un audit, sans rien modifier : code inutile, structure, risques. Attendre l'accord du responsable du projet.
+- Ne changer ni le comportement, ni les canaux entre les pages et l'application, ni les demandes au serveur.
+- Procéder par petits lots. Lancer `npm run verification` et `npm test` après chacun.
+- Corriger la cause d'une erreur d'ESLint ou de Knip. Ne pas affaiblir `eslint.config.js` ni `knip.json`.
+- Ne laisser ni message de débogage, ni code en commentaire. Les messages du journal du serveur sont voulus.
+
+## Licences et sécurité
+
+- Ne pas modifier `LICENSE` ni un avis de droit d'auteur. N'ajouter aucun code ni aucune dépendance sous GPL, AGPL, SSPL ou sans licence.
+- N'inscrire aucun secret, aucune adresse interne ni aucun chemin personnel, même dans un test ou un message d'erreur. Cette règle comprend les clés de Tailscale.
+- Conserver `contextIsolation`, `sandbox` et l'absence de Node.js dans les pages. Ne pas exposer `ipcRenderer` par `window.pont`.
+
+## Serveur et installation
+
+- Le serveur écoute seulement sur `127.0.0.1`. Ne jamais le faire écouter sur `0.0.0.0` ni sur une autre adresse.
+- Le code n'appelle pas Tailscale : l'utilisateur lance `tailscale serve`. Ne jamais remplacer `serve` par `funnel`, qui rend le serveur accessible par Internet.
+- Ne retirer aucune vérification d'accès du serveur, même sur un réseau privé.
+- Lancer un programme avec `execFile` et une liste d'arguments, jamais avec `exec` ni une commande assemblée en texte. Conserver les délais, les codes de sortie et la lecture des erreurs.
+- Ne pas retirer un champ reçu d'un programme externe parce que le code ne l'emploie pas.
+- Conserver ce qui est propre à macOS, à Windows et à Linux, et les vérifications des droits d'administrateur.
+- Une installation interrompue peut être relancée. Un nettoyage ne supprime ni service, ni règle de pare-feu, ni données d'un programme externe.
+- Les commandes du système sont dans `src/server/installation.js`, et les fichiers de service, dans `src/server/service.js`. Sans `ESSAI_SERVICE=oui`, les tests ne modifient pas le système.

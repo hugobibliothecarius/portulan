@@ -25,7 +25,7 @@ const creerCode = () => randomBytes(16).toString("base64url");
 const calculerFin = (maintenant) => new Date(maintenant + DUREE).toISOString();
 const estExpiree = ({ expire }, maintenant) => Date.parse(expire) <= maintenant;
 
-export function lireInvitations(donnees) {
+function lireInvitations(donnees) {
   const chemin = situerRegistre(donnees, "invitations");
   return existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : {};
 }

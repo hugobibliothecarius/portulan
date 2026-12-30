@@ -1,6 +1,6 @@
 // Lien d'une invitation : l'adresse d'une page Web, puis, après « # », l'adresse du serveur et le code. Un navigateur ne transmet pas au site ce qui suit « # » : le code demeure sur l'appareil.
 // Ce fichier est employé par l'application et ses tests : il ne contient rien qui dépend d'une page ni d'Electron.
-export const PAGE_INVITATION = "https://hugobibliothecarius.github.io/portulan/";
+const PAGE_INVITATION = "https://hugobibliothecarius.github.io/portulan/";
 export const LIEN_APPLICATION = "portulan://joindre/"; // ouvre l'application installée, avec les mêmes valeurs après « # »
 export const ADRESSE_REFUSEE = "Cette adresse n'est pas celle d'un serveur. Exemple : https://groupe.exemple.org";
 const LOCALES = ["127.0.0.1", "localhost", "[::1]"];

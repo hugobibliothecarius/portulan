@@ -142,7 +142,7 @@ export function partagerNote(texte, affichees = SECTIONS) {
 }
 
 // Portulan inscrit un seul objectif, dans l'entête : il est affiché en tête de la liste, sauf s'il y est déjà.
-export const rattacherObjectif = (objectifs, objectif) =>
+const rattacherObjectif = (objectifs, objectif) =>
   (!objectif || objectifs.some(({ texte }) => texte === objectif) ? objectifs : [{ texte: objectif, termine: false }, ...objectifs]);
 
 // Jalons à venir par date, puis ceux qui n'en ont pas. Les jalons terminés sont à part.

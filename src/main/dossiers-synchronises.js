@@ -29,7 +29,7 @@ export function ouvrirIntegrations(bases) {
 // Niveaux du dossier proposé : Portulan, puis le groupe. Deux groupes peuvent ainsi avoir une note du même titre.
 export const listerNiveaux = (groupe = "") => ["Portulan", groupe].filter(Boolean);
 
-export const estMemeChemin = (a, b) => a?.toLowerCase() === b.toLowerCase(); // macOS et Windows confondent « Plan » et « plan »
+const estMemeChemin = (a, b) => a?.toLowerCase() === b.toLowerCase(); // macOS et Windows confondent « Plan » et « plan »
 export const estDossier = (chemin) => existsSync(chemin) && statSync(chemin).isDirectory();
 // Sur macOS, une application est un dossier, qui contient « Contents » : l'ouvrir la lancerait.
 export const estApplication = (chemin) => /\.app$/i.test(chemin) || existsSync(join(chemin, "Contents"));

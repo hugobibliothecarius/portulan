@@ -25,7 +25,7 @@ function lireTableau({ vue, element, taille }) {
   return noeud?.type.name === "table" && mesurer(noeud) === taille ? { position, noeud } : undefined;
 }
 
-export function trouverCelluleAffichee(vue, element) {
+function trouverCelluleAffichee(vue, element) {
   const cellule = element.closest?.("th, td");
   if (!vue.editable || !cellule || !vue.dom.contains(cellule)) return undefined;
   return decrire(vue, vue.posAtDOM(cellule.closest("table").rows[0], 0) - 2, cellule.parentElement.rowIndex, cellule.cellIndex);
@@ -90,13 +90,13 @@ function supprimerTableau(ici) {
 }
 
 const lireTaille = (ici) => ici.taille.split(" × ").map(Number);
-export const agrandirTableau = (ici, lignes, colonnes) => (lignes > 0 || colonnes > 0) && changer(ici, (grille) => agrandir(grille, lignes, colonnes));
-export const placerLigne = (ici, rang) => changer(ici, (grille) => deplacerLigne(grille, ici.rang, rang), rang);
-export const placerColonne = (ici, colonne) => changer(ici, (grille) => deplacerColonne(grille, ici.colonne, colonne), ici.rang, colonne);
+const agrandirTableau = (ici, lignes, colonnes) => (lignes > 0 || colonnes > 0) && changer(ici, (grille) => agrandir(grille, lignes, colonnes));
+const placerLigne = (ici, rang) => changer(ici, (grille) => deplacerLigne(grille, ici.rang, rang), rang);
+const placerColonne = (ici, colonne) => changer(ici, (grille) => deplacerColonne(grille, ici.colonne, colonne), ici.rang, colonne);
 
 // --- Menus, dans la forme de contexte.js ---
 
-export function creerCommandesLigne(ici) {
+function creerCommandesLigne(ici) {
   const { rang } = ici;
   const [lignes] = lireTaille(ici);
   const ajouter = (place) => () => changer(ici, (grille) => ajouterLignes(grille, place), place);
@@ -115,7 +115,7 @@ export function creerCommandesLigne(ici) {
 
 const SENS = { "À gauche": null, "Au centre": "center", "À droite": "right" };
 
-export function creerCommandesColonne(ici) {
+function creerCommandesColonne(ici) {
   const { rang, colonne } = ici;
   const [lignes, colonnes] = lireTaille(ici);
   const actuel = lireGrille(lireTableau(ici).noeud).alignements[colonne];

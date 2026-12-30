@@ -157,7 +157,7 @@ export function creerPastilleMuette(nom) {
 }
 
 // Nom d'un membre de l'équipe, qui mène à son profil. Un nom seulement écrit dans une note n'a pas de lien.
-export function creerNomMembre(id, nom) {
+function creerNomMembre(id, nom) {
   if (!profils.has(id)) return creer("span", "", nom);
   const lien = creer("a", "nom-membre", nom);
   lien.href = adresserProfil(id);

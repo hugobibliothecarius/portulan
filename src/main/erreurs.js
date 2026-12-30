@@ -42,7 +42,7 @@ export function ouvrirErreurs({ dossier, secrets = [], lireDate = () => new Date
       mkdirSync(dossier, { recursive: true });
       appendFileSync(join(dossier, `${jour}.log`), [`${jour} ${heure} ${texte}`, ...parties.flatMap(({ appels }) => appels).map(masquer), ""].join("\n"));
       for (const nom of lister().slice(0, -JOURS)) rmSync(join(dossier, nom));
-    } catch {}
+    } catch { /* le journal ne peut pas noter sa propre erreur */ }
   }
 
   // Le dossier est créé au besoin : la personne peut l'ouvrir avant la première erreur.

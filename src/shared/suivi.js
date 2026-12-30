@@ -19,7 +19,7 @@ const LISTES = ["demandeur", "responsable", "attentes", ...PROPRIETES_LIENS]; //
 export const LIBELLES = {
   role: "Rôle", demandeur: "Demandeur", client: "Client", volet: "Volet", secteur: "Secteur", provenance: "Provenance", consulte: "Consultation", origine: "Origine", evaluation: "Évaluation", commentaire: "Commentaire",
 };
-export const DESCRIPTION = Object.keys(LIBELLES);
+const DESCRIPTION = Object.keys(LIBELLES);
 export const SOURCE = ["provenance", "consulte"]; // note tirée d'une autre source : d'où elle vient, et quand elle a été consultée
 // Propriétés d'un contact, personne ou organisation, avec les noms de Portulan.
 export const LIBELLES_CONTACT = {
