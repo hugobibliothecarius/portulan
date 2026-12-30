@@ -557,7 +557,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .reglages.avec-actions :is(th, td):last-child:last-child { width: 24px; padding-left: 0; text-align: right; }
 .reglages.avec-attribution { table-layout: fixed; }
 .reglages.avec-attribution :is(th, td):first-child { width: 32%; }
-.reglages.avec-attribution :is(th, td):nth-child(2) { width: 40%; }
+.reglages.avec-attribution :is(th, td):nth-child(2) { width: 36%; }
 .avec-attribution .nom-attribue small { display: none; } /* dans sa colonne */
 .reglages.trois-colonnes { table-layout: fixed; }
 .reglages.trois-colonnes :is(th, td):first-child { width: 28%; }
@@ -633,9 +633,7 @@ body:has(.fantome) { cursor: grabbing; }
 .personnes:not(.versions) tbody th { padding-left: calc(24px + var(--espace-s)); }
 .personnes th > :is(.pastille, .pictogramme):first-child { width: 24px; margin-right: var(--espace-s); margin-left: calc(-24px - var(--espace-s)); }
 .personnes th > .pictogramme:first-child { vertical-align: middle; } /* à la place d'une pastille */
-.personnes th > :is(.nom-attribue, .nom-precis) { display: inline; }
-.personnes th > :has(+ .etiquette) { margin-right: var(--espace-s); }
-.personnes th > .etiquette { margin-left: 0; }
+.personnes th :is(.nom-attribue, .nom-precis) { display: inline; }
 
 /* Case à cocher : composant Checkbox de Primer, 16 px, alignée sur la première ligne du texte. Dans un menu, la ligne entière est la case (aria-checked). */
 .case { display: grid; flex: none; appearance: none; width: 16px; height: 16px; margin: 2px 0; border: 1px solid var(--texte-discret); border-radius: 3px; background: var(--fond); cursor: pointer; }
@@ -732,6 +730,8 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
   .banniere .bouton { grid-area: 2 / 2; justify-self: start; } /* sous le texte, pour ne pas le comprimer */
   .banniere .bouton-croix { grid-area: 1 / 4; }
   .bouton-jour span { display: none; }
+  .reglages.avec-attribution :is(th, td):first-child { width: 31%; }
+  .reglages.avec-attribution :is(th, td):nth-child(2) { width: 30%; } /* le nom d'un rôle n'est jamais coupé */
 }
 @media (max-width: 599px) {
   #onglets .replie { display: none; } /* les derniers onglets sont dans le menu « Plus » */
@@ -747,7 +747,7 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
   .reglages.droits :is(th, td):nth-child(3) { width: calc(94px * var(--elargi, 1)); }
   .reglages.droits :is(th, td):nth-child(4) { width: calc(56px * var(--elargi, 1)); }
   .reglages.avec-attribution { table-layout: auto; }
-  .reglages.avec-attribution :is(th, td):first-child { width: 65%; }
+  .reglages.avec-attribution :is(th, td):first-child { width: 53%; }
   .avec-attribution :is(th, td):nth-child(2) { display: none; } /* la valeur est sous le nom */
   .avec-attribution .nom-attribue small { display: block; }
 }

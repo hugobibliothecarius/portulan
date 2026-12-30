@@ -123,8 +123,11 @@ function creerCourriel(adresse) {
 
 // Sous le nom : le rôle, les renseignements sur une ligne, puis la présentation. Une ligne vide est masquée.
 // Le bouton est plein tant que la personne n'a rien écrit : son profil l'attend. Il redevient gris ensuite. Il reste le même élément : le formulaire lui redonne le focus.
-function afficherRenseignements({ profil }, estSoi) {
-  const valeurs = ["fonction", "unite", "organisation"].map((nom) => profil[nom]).filter(Boolean);
+function afficherRenseignements(membre, estSoi) {
+  const { profil } = membre;
+  const attribution = nommerAttribution(membre) ?? "";
+  const estRepetee = profil.fonction?.trim().localeCompare(attribution, "fr", { sensitivity: "accent" }) === 0; // l'attribution est déjà sur la ligne du rôle
+  const valeurs = [estRepetee ? "" : profil.fonction, profil.unite, profil.organisation].filter(Boolean);
   if (profil.courriel) valeurs.push(creerCourriel(profil.courriel));
   const ligne = trouver("renseignements");
   ligne.replaceChildren(...valeurs.flatMap((valeur, rang) => (rang === 0 ? [valeur] : [" · ", valeur])));
@@ -132,7 +135,7 @@ function afficherRenseignements({ profil }, estSoi) {
   const presentation = trouver("presentation");
   presentation.textContent = profil.presentation ?? "";
   presentation.hidden = !profil.presentation;
-  const estVide = valeurs.length === 0 && !profil.presentation;
+  const estVide = !Object.keys(LIBELLES).some((nom) => profil[nom]);
   const bouton = trouver("modifier");
   bouton.hidden = !estSoi;
   bouton.className = estVide ? "bouton principal" : "bouton";
