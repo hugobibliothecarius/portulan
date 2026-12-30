@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { estPresent, separerNom, separerNoms } from "../src/shared/contacts-liste.js";
-import { employerListes, listerChampsCreation } from "../src/shared/listes-equipe.js";
+import { employerListes, listerChampsCreation, listerCles } from "../src/shared/listes-equipe.js";
 import { composerNote, composerRessource } from "../src/shared/modification.js";
-import { estTypeRessource, lireOrigine, nommerEvaluation } from "../src/renderer/origine-ressource.js";
+import { estTypeRessource, lireOrigine } from "../src/renderer/origine-ressource.js";
 import { listerProprietes } from "../src/renderer/proprietes-exportees.js";
 import { JOURNAL, RESSOURCES } from "../src/shared/espace.js";
 import { lireSuivi, lireTextesProprietes } from "../src/shared/suivi.js";
@@ -12,7 +12,7 @@ import { lireSuivi, lireTextesProprietes } from "../src/shared/suivi.js";
 const EVENEMENT = "---\ntype: évènement\ncategorie: Atelier\nformateur:\n  - \"[[Jeanne Côté]]\"\norganisateur: Centre des mémoires\n---\n";
 
 test("un évènement a une catégorie et des formateurs", () => {
-  const suivi = lireSuivi(EVENEMENT);
+  const suivi = lireSuivi(EVENEMENT, listerCles());
   assert.deepEqual([suivi.categorie, suivi.formateurs, suivi.organisateurs], ["Atelier", ["Jeanne Côté"], ["Centre des mémoires"]]);
   assert.ok(estPresent(suivi, "jeanne côté"));
   assert.deepEqual(lireTextesProprietes(suivi).map(({ libelle }) => libelle), ["Formateur", "Organisateur"]);
@@ -30,8 +30,7 @@ test("l'origine d'une ressource de Portulan vient de son type", () => {
   assert.deepEqual(["référence", "ressource de travail", "ressource", "rencontre", undefined].map(estTypeRessource), [true, true, true, false, false]);
   assert.deepEqual([{ type: "référence" }, { type: "ressource de travail" }, { type: "ressource" }, { description: { provenance: ["Musée"] } }, { type: "référence", description: { origine: ["Autre source"] } }].map(lireOrigine),
     ["Production personnelle", "Autre source", undefined, "Autre source", "Autre source"]);
-  assert.deepEqual([nommerEvaluation("Écarté"), nommerEvaluation("Vérifié"), nommerEvaluation(undefined)], ["Non retenu", "Vérifié", undefined]);
-  const suivi = lireSuivi("---\ntype: ressource de travail\nprovenance: \"[[Musée]]\"\nevaluation: Écarté\n---\n");
+  const suivi = lireSuivi("---\ntype: ressource de travail\nprovenance: \"[[Musée]]\"\nevaluation: Écarté\n---\n", listerCles());
   assert.deepEqual(listerProprietes({ titre: "Guide", suivi, sorte: RESSOURCES }).map(({ libelle, texte }) => `${libelle} : ${texte}`), ["Origine : Autre source", "Provenance : Musée", "Évaluation : Non retenu"]);
 });
 

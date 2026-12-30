@@ -7,7 +7,7 @@ import { creer, creerAcces, creerArchive, creerFormat, creerPrecision, surligner
 import { decrireContact, lireProprietes } from "../shared/contacts-liste.js";
 import * as sortes from "../shared/espace.js";
 import { MARKDOWN } from "../shared/formats.js";
-import { decrireIdee, estIdeeClose, ETATS_IDEE, lireProprietesIdee } from "../shared/idees-liste.js";
+import { decrireIdee, estIdeeClose, lireProprietesIdee } from "../shared/idees-liste.js";
 import { ecrireInfobulle } from "./infobulle-raccourci.js";
 import { decrire } from "./journal-liste.js";
 import { estPresent, listerEtats } from "../shared/listes-equipe.js";
@@ -195,7 +195,7 @@ function actualiser() {
   let recherches;
   const nommerEtats = (cible) => (estPresent(cible, "etat") ? listerEtats(cible) : []).map(({ nom }) => nom);
   const estEtat = (noms) => recherche.etats.some((etat) => noms.some((nom) => contientTexte(nom, etat.texte)));
-  const [estEtatMandat, estEtatIdee] = [nommerEtats("mandats"), ETATS_IDEE].map(estEtat);
+  const [estEtatMandat, estEtatIdee] = ["mandats", "idees"].map(nommerEtats).map(estEtat);
   if (estEtatMandat || estEtatIdee) recherches = [ // « En attente » est un état des projets et des mandats
     estEtat(nommerEtats("projets")) && proposer(texte, "Rechercher dans tous les projets"),
     estEtatMandat && proposerSorte(MANDATS, sortes.MANDATS, texte),

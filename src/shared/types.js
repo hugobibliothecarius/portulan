@@ -2,6 +2,7 @@
 import { lireDossier } from "./renommage.js";
 import { estDate } from "./suivi.js";
 import { JOURNAL, lireSorte } from "./espace.js";
+import { estPresent } from "./listes-equipe.js";
 import { nommerDateEcrite } from "./tableau.js";
 
 export const NOTE = "Note simple";
@@ -26,8 +27,8 @@ export const NOMS = {
     { propriete: "organisateur", cle: "organisateurs", libelle: "Organisateur", autre: "Ajouter un autre organisateur", avecOrganisations: true },
   ],
 };
-// Catégories d'un évènement, avec la valeur que Portulan écrit. Une autre valeur, déjà écrite, est conservée.
-export const CATEGORIES = ["Formation", "Atelier", "Conférence", "Journée d'études", "Présentation", "Autre"];
+// Vrai si les champs d'un type s'offrent dans une note. type : celui de la note, affiché. Un groupe qui a supprimé le champ « Type » les offre dans toutes les notes de Journal.
+export const estDeType = (type, voulu) => !estPresent("journal", "type") || type === voulu;
 
 const reduire = (texte) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

@@ -2,7 +2,7 @@
 // lit les copies .md quand le serveur ne répond pas.
 import { couperApres, couperAvant, epurer } from "./mentions.js";
 import { contientMotsCles, epurerMotCle } from "./mots-cles.js";
-import { estAjoute, lireSorte } from "./espace.js";
+import { estAjoute, lireSorte, trouverType } from "./espace.js";
 import { lireSuivi, lireTextesProprietes, TOUTES } from "./suivi.js";
 
 // Retire les accents et les majuscules : « Écrit » et « ecrit » deviennent « ecrit ». « Œuvre » devient « oeuvre », et l'apostrophe
@@ -228,14 +228,14 @@ function trouverPassageNote(corps, proprietes, mots) {
 
 // Cherche dans les notes de plusieurs projets : { id, nom, notes }, où notes contient { id, nom, sorte }. sorte : facultative, si le nom ne la contient pas. lireTexte(id) : texte d'une note.
 // Retourne { projet, id, passage }. passage : absent si aucun mot n'est dans le texte ni dans les propriétés.
-// listerChamps(projet) : champs de l'équipe à chercher dans la note d'un projet, ou dans celles d'un espace que le groupe a ajouté, dont la sorte remplace alors le projet (voir listes-equipe.js).
+// listerChamps(projet) : champs de l'équipe à chercher dans la note d'un projet, ou dans celles d'un espace de notes personnelles, dont la clé remplace alors le projet (voir listes-equipe.js).
 export function chercherNotes(projets, texte, lireTexte, listerChamps = () => []) {
   const recherche = lireRecherche(texte);
   if (estVide(recherche)) return [];
   return projets.filter(({ nom }) => retenirProjet(nom, recherche)).flatMap(({ id: projet, nom: nomProjet, notes }) => notes.flatMap(({ id, nom, sorte = lireSorte(nom) }) => {
     try {
       const contenu = lireTexte(id);
-      const champs = nom === nomProjet ? listerChamps(projet) : estAjoute(sorte) ? listerChamps(sorte) : []; // les autres notes n'ont pas ces champs
+      const champs = nom === nomProjet ? listerChamps(projet) : trouverType(sorte) ? listerChamps(trouverType(sorte)) : []; // les autres notes n'ont pas ces champs
       const suivi = lireSuivi(contenu, champs.map(({ cle }) => cle));
       const corps = contenu.replace(ENTETE, "");
       const proprietes = lireTextesProprietes(suivi, champs);

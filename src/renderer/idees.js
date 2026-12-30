@@ -5,7 +5,8 @@ import { creer, creerArchive, creerCelluleResponsables, creerEtat, creerMotsCles
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ESPACE, estFermee, IDEES as SORTE, offreVisibles, reunirNotes } from "../shared/espace.js";
 import { compterAilleurs } from "./filtres.js";
-import { decrireIdee, estIdeeClose, ETATS_IDEE, lireEtatIdee, PORTEES_IDEES, retenirIdees, trierIdees } from "../shared/idees-liste.js";
+import { decrireIdee, estIdeeClose, lireEtatIdee, PORTEES_IDEES, retenirIdees, trierIdees } from "../shared/idees-liste.js";
+import { estPresent, listerDisposition, listerEtats, nommerChamp } from "../shared/listes-equipe.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { ouvrirNouvelleIdee } from "./nouvelle-idee.js";
 import { afficherAilleurs, estFiltree, installerOutils } from "./outils.js";
@@ -36,14 +37,19 @@ function conserverChoix() {
   sessionStorage.setItem("idees", JSON.stringify(choix));
 }
 
+// Une colonne et un filtre dont le groupe a supprimé le champ sont masqués.
+const COLONNES = { type: "categorie", etat: "etat" };
+const estAffichee = (colonne) => !COLONNES[colonne] || estPresent("idees", COLONNES[colonne]);
+const lireTri = () => (estAffichee(choix.colonne) ? choix : { ...choix, colonne: DEPART.colonne, croissant: DEPART.croissant });
+
 function creerRangee(idee) {
-  const { id, titre, categorie, etat, projets, modification, motsCles, responsables, projet = ESPACE } = idee;
+  const { id, titre, categorie, projets, modification, motsCles, responsables, projet = ESPACE } = idee;
   const espace = espaces.find((autre) => autre.id === projet);
   const rangee = creer("tr", "");
   const cellule = creer("th", "");
   cellule.scope = "row";
   const lien = creerTitreNote(idee, titre);
-  cellule.append(...creerNomNote(espace, lien, id), ...creerArchive(estIdeeClose({ etat })), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
+  cellule.append(...creerNomNote(espace, lien, id), ...creerArchive(estIdeeClose(idee)), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
     evenement.preventDefault();
     filtrer(`#${motCle}`);
   }));
@@ -53,8 +59,11 @@ function creerRangee(idee) {
     cellule.append(ligne);
   }
   const celluleEtat = creer("td", "etat");
-  celluleEtat.append(...creerEtat({ suivi: {} }, lireEtatIdee({ etat })));
-  rangee.append(cellule, creer("td", "", categorie), celluleEtat, creer("td", "", projets.join(", ")), creerCelluleResponsables(responsables), creer("td", "date", nommerJour(modification.date, new Date())));
+  celluleEtat.append(...creerEtat({ suivi: {} }, lireEtatIdee(idee)));
+  const celluleType = creer("td", "", categorie);
+  celluleType.hidden = !estAffichee("type");
+  celluleEtat.hidden = !estAffichee("etat");
+  rangee.append(cellule, celluleType, celluleEtat, creer("td", "", projets.join(", ")), creerCelluleResponsables(responsables), creer("td", "date", nommerJour(modification.date, new Date())));
   if (!estFermee(idee)) associerMenu(rangee, () => creerMenuNote({ ancre: lien, decrite: decrireNote(espace, id), surChangement: actualiser }));
   return rangee;
 }
@@ -75,8 +84,8 @@ const actualiserOutils = installerOutils({
   }],
   noms: ["idée", "idées"], // aucun total par type : les types sont écrits par la personne
   proprietes: [
-    { cle: "types", titre: "Type", vide: "Aucune idée n'a de type.", champ: "Filtrer les types", lire: ({ categorie }) => [categorie] },
-    { cle: "etats", titre: "État", vide: "Aucune idée", lire: (idee) => [lireEtatIdee(idee)], ordre: ETATS_IDEE },
+    { cle: "types", get titre() { return nommerChamp("idees", "categorie"); }, estUtile: () => estAffichee("type"), vide: "Aucune idée n'a de type.", champ: "Filtrer les types", lire: ({ categorie }) => [categorie] },
+    { cle: "etats", get titre() { return nommerChamp("idees", "etat"); }, estUtile: () => estAffichee("etat"), vide: "Aucune idée", lire: (idee) => [lireEtatIdee(idee)], get ordre() { return listerEtats("idees").map(({ nom }) => nom); } },
     { cle: "projets", titre: "Projet", vide: "Aucune idée n'est liée à un projet.", champ: "Filtrer les projets", lire: ({ projets }) => projets },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucune idée n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
@@ -94,9 +103,13 @@ function listerAilleurs(retenues) {
 function afficherIdees() {
   const retenues = retenir(choix.filtre);
   table.tBodies[0]?.remove();
-  table.createTBody().append(...trierIdees(retenues, choix).map(creerRangee));
+  table.createTBody().append(...trierIdees(retenues, lireTri()).map(creerRangee));
+  const { colonne: triee, croissant } = lireTri();
   for (const entete of entetes) {
-    entete.ariaSort = entete.dataset.colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
+    const { colonne } = entete.dataset;
+    entete.hidden = !estAffichee(colonne);
+    if (COLONNES[colonne]) entete.querySelector("button").textContent = nommerChamp("idees", COLONNES[colonne]);
+    entete.ariaSort = colonne !== triee ? "none" : croissant ? "ascending" : "descending";
   }
   actualiserOutils();
   trouver("contenu").hidden = idees.length === 0;
@@ -110,9 +123,9 @@ const VIDES = {
   liste: ["Vos idées apparaîtront ici", "Une idée retenue peut être transformée en projet."],
   filtre: [SANS_RESULTAT, "Modifiez la requête."],
   miennes: ["Aucune idée dans « Mes idées »", "Pour voir les autres idées, choisissez « Toutes » ou « Archivées »."],
-  seules: ["Aucune idée active", "Pour voir les idées retenues ou abandonnées, choisissez « Archivées »."],
-  toutes: ["Aucune idée active", "Pour voir les idées retenues ou abandonnées, choisissez « Archivées »."],
-  archives: ["Aucune idée archivée", "Une idée retenue ou abandonnée apparaît ici."],
+  seules: ["Aucune idée active", "Pour voir les idées archivées, choisissez « Archivées »."],
+  toutes: ["Aucune idée active", "Pour voir les idées archivées, choisissez « Archivées »."],
+  archives: ["Aucune idée archivée", "Une idée archivée apparaît ici."],
 };
 function trouverRaison() {
   if (idees.length === 0) return "liste";
@@ -158,7 +171,7 @@ async function actualiser() {
   espaces = [espace, ...(liste?.notesPartagees ?? []), ...(liste?.espacesVisibles ?? [])];
   offreToutes = offreVisibles(liste, "idees");
   const nouvelles = reunirNotes(SORTE, espace, liste).map(decrireIdee);
-  const empreinte = JSON.stringify([nouvelles, offreToutes, new Date().toDateString()]);
+  const empreinte = JSON.stringify([nouvelles, offreToutes, listerDisposition("idees"), listerEtats("idees"), new Date().toDateString()]);
   if (empreinte === affiches) return;
   affiches = empreinte;
   idees = nouvelles;
@@ -171,7 +184,7 @@ for (const entete of entetes) {
   // Un premier clic trie la colonne : les textes dans l'ordre alphabétique, la date à partir de la plus récente. Un deuxième inverse l'ordre.
   entete.querySelector("button").addEventListener("click", () => {
     const { colonne } = entete.dataset;
-    modifierChoix({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "modification" });
+    modifierChoix({ colonne, croissant: colonne === lireTri().colonne ? !lireTri().croissant : colonne !== "modification" });
   });
 }
 ecouterMenus(trouverMenu);

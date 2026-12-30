@@ -1,4 +1,4 @@
-// Page « Réglages » de l'équipe : son nom, ses membres, ses espaces (voir sections-espaces.js), la politique de partage, et les champs, les états et les priorités des projets et des mandats (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
+// Page « Réglages » de l'équipe : son nom, ses membres, ses espaces (voir sections-espaces.js), la politique de partage, et les champs des notes de chaque espace (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
 // Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit la politique de partage.
 import { adresserSection, EQUIPE, REGLAGES } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
@@ -9,7 +9,7 @@ import { creer, demanderListe, lireListe, retenirPlace, trouver } from "./commun
 import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { creerDroits } from "./droits.js";
 import { fort } from "./effets.js";
-import { listerAjoutes } from "../shared/espace.js";
+import { listerEspaces } from "../shared/espace.js";
 import { ouvrirAjout } from "./appareils.js";
 import { afficherAbsence, trierMembres, trouverAbsence } from "./etat-equipe.js";
 import { creerZoneDepart } from "./depart.js";
@@ -365,10 +365,10 @@ async function changerListes(reglages, niveaux) {
   return refus || verifierConservation(reglages, liste);
 }
 const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne });
-// Un tableau de champs par espace que le groupe a ajouté. Celui d'un espace déplacé ou supprimé l'est aussi.
+// Un tableau de champs par espace, dans l'ordre de la section « Espaces ». Celui d'un espace déplacé ou supprimé l'est aussi.
 function reserverListes() {
-  const zone = trouver("listes-ajoutes");
-  const voulues = listerAjoutes().map(({ cle }) => document.getElementById(`listes-${cle}`) ?? Object.assign(creer("div", ""), { id: `listes-${cle}` }));
+  const zone = trouver("listes-espaces");
+  const voulues = listerEspaces().map(({ cle }) => document.getElementById(`listes-${cle}`) ?? Object.assign(creer("div", ""), { id: `listes-${cle}` }));
   if (voulues.length !== zone.children.length || voulues.some((voulue, rang) => voulue !== zone.children[rang])) zone.replaceChildren(...voulues);
 }
 const creerSection = (cible) => creerListes(cible, lireContexte());
@@ -408,7 +408,7 @@ function afficher(liste) {
   trouver("ajouter-espace").hidden = equipe.role === "membre";
   trouver("section-profil").hidden = equipe.role === "membre";
   if (equipe.reglages) reserverListes();
-  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? [remplacer(trouver("espaces"), creerEspaces(lireContexte()).tableau), ...["projets", "mandats", ...listerAjoutes().map(({ cle }) => cle)].map((cible) => remplacer(trouver(`listes-${cible}`), creerSection(cible)))] : [])];
+  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? [remplacer(trouver("espaces"), creerEspaces(lireContexte()).tableau), ...listerEspaces().map(({ cle: cible }) => remplacer(trouver(`listes-${cible}`), creerSection(cible)))] : [])];
   retours.push(remplacer(trouver("depart"), creerZoneDepart(equipe, hote.local, Boolean(copie?.dossier))));
   signalerMessage("equipe", equipe.membres.some(({ role }) => role === "proprietaire") ? "" : SANS_PROPRIETAIRE, { durable: true });
   reglerBoutons();

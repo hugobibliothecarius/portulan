@@ -3,30 +3,33 @@
 import { adresserNote } from "../shared/adresses.js";
 import { preparerChampsJournal } from "./champs-journal.js";
 import { lireNoms } from "./champs-noms.js";
-import { lireDate } from "./commun.js";
+import { lireDate, lireListe } from "./commun.js";
 import { ESPACE } from "../shared/espace.js";
 import { ouvrirFormulaire } from "./formulaire.js";
+import { listerDisposition } from "../shared/listes-equipe.js";
 import { estParticipant } from "../shared/tableau.js";
 import { NOTE, TYPES } from "../shared/types.js";
 import { AJOUTER } from "../shared/verbes.js";
 
 // creer(saisie) : promesse de { projet, id }, ou de { erreur }.
 async function ouvrir(ancre, creer) {
-  const [noms, liste] = await Promise.all([lireNoms(), window.pont.liste()]);
+  const [noms, liste] = await Promise.all([lireNoms(), lireListe()]);
   const projets = (liste?.projets ?? []).filter(estParticipant).map(({ nom }) => nom).sort((a, b) => a.localeCompare(b, "fr"));
-  const { champs, ecrire } = preparerChampsJournal(noms, projets);
+  const { champs, verifier, ecrire } = preparerChampsJournal(noms, projets);
+  const presents = listerDisposition("journal").filter(({ cle }) => cle === "type" || cle === "date");
   ouvrirFormulaire({
     ancre,
     titre: "Ajouter une note",
     bouton: AJOUTER,
     champs: [
       { nom: "titre", libelle: "Titre", requis: true },
-      { nom: "type", libelle: "Type", type: "choix", valeur: NOTE, options: Object.keys(TYPES).map((type) => ({ valeur: type, titre: type })) },
-      { nom: "date", libelle: "Date", type: "date", valeur: lireDate(), requis: true },
+      ...presents.map(({ cle, nom }) => (cle === "type" ? { nom: "type", libelle: nom, type: "choix", valeur: NOTE, options: Object.keys(TYPES).map((type) => ({ valeur: type, titre: type })) } : { nom: "date", libelle: nom, type: "date", valeur: lireDate(), requis: true })),
       ...champs,
     ],
     async enregistrer(saisie) {
-      const { titre, type, date } = saisie;
+      const refus = verifier(saisie);
+      if (refus) return refus;
+      const { titre, type = NOTE, date } = saisie;
       const completer = await ecrire(saisie);
       const { erreur, ...note } = await creer({ titre, type, date, entete: completer("") });
       if (erreur !== undefined) return erreur;

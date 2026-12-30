@@ -2,15 +2,20 @@
 import { correspond, lireRecherche, normaliser, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { estMienne } from "./espace.js";
+import { estArchiveSuivi, estPresent, listerEtats, trouverEtat, trouverPremierEtat } from "./listes-equipe.js";
 import { proposerNom } from "./notes.js";
 
 const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
 
-// États de Portulan. Une idée dont l'état est absent ou inconnu est à explorer.
-export const RETENUE = "Retenue";
-export const ETATS_IDEE = ["À explorer", "En réflexion", RETENUE, "Abandonnée"];
-export const lireEtatIdee = ({ etat }) => (ETATS_IDEE.includes(etat) ? etat : ETATS_IDEE[0]);
-export const estIdeeClose = (idee) => ETATS_IDEE.indexOf(lireEtatIdee(idee)) >= 2;
+// État d'une idée, sous son nom actuel. Une idée dont l'état est absent ou inconnu a le premier. Vide si le groupe a supprimé ce champ.
+export const lireEtatIdee = ({ etat }) => (estPresent("idees", "etat") ? trouverEtat("idees", etat)?.nom ?? trouverPremierEtat("idees") : "");
+export const estIdeeClose = (idee) => estArchiveSuivi("idees", idee);
+// État d'une idée devenue un projet : « Retenue », sous son nom actuel. Si le groupe l'a supprimé, le premier qui archive.
+export const trouverRetenue = () => {
+  const offerts = listerEtats("idees");
+  const retenue = trouverEtat("idees", "Retenue");
+  return (offerts.find((etat) => etat === retenue) ?? offerts.find(({ effet }) => effet === "archive")).nom;
+};
 
 // titre et nom : voir PORTEES (tableau.js). « Toutes » contient aussi les idées que les autres membres ont rendues visibles.
 export const PORTEES_IDEES = {
@@ -26,7 +31,7 @@ export const decrireIdee = (note) => ({ ...note, titre: note.nom.slice(lireDossi
 export const listerTypes = (notes) => [...new Map(notes.filter(({ categorie }) => categorie).map(({ categorie }) => [normaliser(categorie), categorie])).values()].sort(comparer);
 
 // Propriétés d'une idée que la recherche filtre.
-export const lireProprietesIdee = (idee) => ({ types: [idee.categorie], etats: [lireEtatIdee(idee)], projets: idee.projets, responsables: idee.responsables ?? [] });
+export const lireProprietesIdee = (idee) => ({ types: [idee.categorie], etats: [lireEtatIdee(idee)].filter(Boolean), projets: idee.projets, responsables: idee.responsables ?? [] });
 
 // Idées d'une portée qui correspondent au filtre. Forme du filtre : voir chercher.js. passages : { identifiant: passage } des notes dont le texte contient les mots cherchés.
 export function retenirIdees(idees, { portee, filtre, passages = {} }) {

@@ -5,12 +5,14 @@
 import { estPermise } from "../shared/liens.js";
 import { adresserListe, adresserNote, RESSOURCES } from "../shared/adresses.js";
 import { signalerAjout } from "./banniere.js";
+import { preparerChampsAjout } from "./champs-equipe.js";
 import { lireNoms } from "./champs-noms.js";
 import { creerChampsOrigine, ecrireOrigine } from "./champs-origine.js";
 import { creer, creerPrecision, lireDate } from "./commun.js";
 import { ESPACE, estFermee, MANDATS, NOM_EQUIPE, nommerNature, reunirAccessibles, trouverSigne } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
+import { listerCrees } from "../shared/listes-equipe.js";
 import { listerNotesEquipe } from "./journal-liste.js";
 import { decrireAccesGroupe } from "../shared/niveaux.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -84,7 +86,9 @@ async function ouvrirNote(ancre, note, surChangement, pourEquipe, associationSeu
   const estAssociable = offreChoixNotes(liste) && (liste.notesPartagees ?? []).some(({ type, estResponsable, notes: siennes }) => type === "ressources" && estResponsable && siennes.some(({ id }) => id === note?.id));
   const offertes = listerAssociationsNote(accessibles, espace.notes, actuels).filter((offerte) => !estPlacee || offerte.projet === ESPACE || (estAssociable && !estEquipe(offerte)));
   const notes = indexer([...(estPlacee ? contenants.filter(({ projet }) => !offertes.some((offerte) => offerte.projet === projet)) : []), ...offertes]);
-  const { organisations } = await lireNoms();
+  const noms = await lireNoms();
+  const { organisations } = noms;
+  const groupe = preparerChampsAjout(note ? [] : listerCrees("ressources"), noms);
   const estDeProjet = (valeur) => notes.get(valeur).projet !== ESPACE;
   const trouverProjets = (association) => lireValeurs(association).map((valeur) => notes.get(valeur)).filter(({ projet, fixe }) => projet !== ESPACE && !fixe);
   ouvrirFormulaire({
@@ -105,15 +109,16 @@ async function ouvrirNote(ancre, note, surChangement, pourEquipe, associationSeu
             : (liste?.projets.find(({ id }) => id === choisi.projet)?.membres.length ?? 0) > 1 ? [{ texte: [fort(`Les participants du ${nommerContenant(choisi)}`), " y auront accès."] }] : []));
         },
       },
-      ...(note ? [] : creerChampsOrigine(organisations)), // ceux d'une note existante sont dans sa section « Description »
+      ...(note ? [] : creerChampsOrigine(organisations)), ...groupe.champs, // ceux d'une note existante sont dans sa section « Description »
     ],
     async enregistrer({ titre = note.titre, association, ...saisie }) {
       const projets = trouverProjets(association);
-      const exces = nommerExces(projets);
-      if (exces) return exces;
+      const refus = nommerExces(projets) || groupe.verifier(saisie);
+      if (refus) return refus;
       const choisies = lireValeurs(association).map((valeur) => notes.get(valeur)).filter(({ projet }) => projet === ESPACE).map((choisie) => choisie.note);
-      const { erreur, ...enregistree } = await window.pont.enregistrerNoteRessource({ id: note?.id, titre, seulsLiens: estPlacee, projet: projets[0]?.projet, notes: choisies, ...(!note && { entete: ecrireOrigine("", saisie, organisations, undefined, lireDate()) }) });
+      const { erreur, ...enregistree } = await window.pont.enregistrerNoteRessource({ id: note?.id, titre, seulsLiens: estPlacee, projet: projets[0]?.projet, notes: choisies, ...(!note && { entete: groupe.ecrire(ecrireOrigine("", saisie, organisations, undefined, lireDate()), saisie) }) });
       if (erreur !== undefined) return erreur;
+      await groupe.ajouter(saisie);
       if (note) await surChangement(enregistree);
       else window.location.href = adresserNote(enregistree);
       return undefined;

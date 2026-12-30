@@ -3,7 +3,7 @@ import { lireDossier } from "../shared/renommage.js";
 import { estLisible } from "../shared/visibilite.js";
 import { estHorsLigne, signalerCommande } from "./banniere.js";
 import { lireGenre, nomme, PERSONNE } from "../shared/contacts-liste.js";
-import { CONTACTS, estArchivable, estEspaceEquipe, estLocale, estMandatEquipe, estNoteArchivee, estNotePartagee, lireDroitNote, lireSorte, MANDATS, RESSOURCES, trouverType } from "../shared/espace.js";
+import { CONTACTS, estArchivable, estEspaceEquipe, estLocale, estMandatEquipe, estNoteArchivee, estNotePartagee, IDEES, lireDroitNote, lireSorte, MANDATS, RESSOURCES, trouverType } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { estArchiveSuivi, estFermeParEtat, estPresent } from "../shared/listes-equipe.js";
@@ -137,22 +137,23 @@ function ouvrirExportation(ancre, { projet, note, titre }) {
 }
 
 // Un contact ou une ressource archivé va dans « Archivés », et son dossier dans « Archives ». Son texte et ses liens ne changent pas, et la commande contraire le ramène : aucune confirmation.
-// estFerme : vrai si l'état écrit dans un projet ou un mandat l'archive aussi. Le désarchiver est alors écrit dans la note.
+// estFerme : vrai si l'état écrit dans un projet, un mandat ou une idée l'archive aussi. Le désarchiver est alors écrit dans la note.
 async function changerArchive({ projet, note }, archive, surChangement, estFerme = false) {
   const refus = await window.pont.archiver({ projet: projet.id, note, archive, estFerme });
   if (refus) signalerCommande(refus);
   else surChangement();
 }
-// « projets » pour la note d'un projet, « mandats » pour celle d'un mandat, sinon undefined.
+// « projets » pour la note d'un projet, « mandats » pour celle d'un mandat, « idees » pour une idée, sinon undefined.
 function trouverCible({ projet, nom, estProjet }) {
+  if ((estLocale(projet.id) || estNotePartagee(projet)) && lireSorte(nom) === IDEES) return "idees";
   if (estLocale(projet.id)) return lireSorte(nom) === MANDATS ? "mandats" : undefined;
   if (!estProjet || estNotePartagee(projet) || estEspaceEquipe(projet)) return undefined;
   return estMandatEquipe(projet) ? "mandats" : "projets";
 }
-// L'état d'un projet ou d'un mandat l'archive. La commande le remplace dans un groupe qui a supprimé ce champ, et désarchive toujours ce qu'elle a archivé.
+// L'état d'un projet, d'un mandat ou d'une idée l'archive. La commande le remplace dans un groupe qui a supprimé ce champ, et désarchive toujours ce qu'elle a archivé.
 function creerArchivageFiche(cible, decrite, horsLigne, surChangement) {
   const { projet, note } = decrite;
-  const suivi = estLocale(projet.id) ? projet.notes.find(({ id }) => id === note) : projet.suivi;
+  const suivi = estLocale(projet.id) || cible === "idees" ? projet.notes.find(({ id }) => id === note) : projet.suivi;
   if (!suivi || suivi.erreur || (estPresent(cible, "etat") && suivi.archive !== true)) return [];
   const estArchivee = estArchiveSuivi(cible, suivi);
   return [creerCommande(estArchivee ? "desarchiver" : "archiver", estArchivee ? DESARCHIVER : ARCHIVER, () => changerArchive(decrite, !estArchivee, surChangement, !estPresent(cible, "etat") && estFermeParEtat(cible, suivi)), horsLigne)];

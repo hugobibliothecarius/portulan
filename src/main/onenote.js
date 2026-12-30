@@ -31,7 +31,7 @@ const ACTIVITE = "importation";
 
 // deplacer(id, chemin, renommer) : voir fichiers.js. fermer(id) : ferme le fichier d'une page qui va disparaître. estOuverte(id) : la page est affichée. lire : voir lireCopies, remplacée dans les tests.
 // surChangement() : la liste des pages a changé. lireEspaces() : espaces du groupe (voir composerEspaces, espace.js).
-export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = () => {}, estOuverte = () => false, lire = lireCopies, surChangement = () => {}, lireEspaces = composerEspaces }) {
+export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = () => {}, estOuverte = () => false, lire = lireCopies, surChangement = () => {}, lireEspaces = composerEspaces, lireReglages = () => undefined }) {
   const chemin = situerRegistre(bases, "onenote");
   const { domaines = {}, pages = {} } = lireRegistre(chemin);
   const registre = { domaines, pages }; // une version antérieure conservait aussi un emplacement, lu chaque heure
@@ -63,7 +63,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
     // Une page déjà importée, puis modifiée dans OneNote, reprend le domaine et les propriétés de sa note.
     const importee = remplacee && locales.lireNom(remplacee.id);
     const { domaine, genre } = importee ? { domaine: lireSorte(importee) } : registre.domaines[section] ?? { domaine: SANS_DOMAINE };
-    const complet = importee ? remplacerCorps(locales.lireTexte(remplacee.id), contenu) : preparerTexte(contenu, domaine, { date: lireJour(creation), titre: nom, genre, nomEspace: nommerEspace(domaine) }) ?? contenu;
+    const complet = importee ? remplacerCorps(locales.lireTexte(remplacee.id), contenu) : preparerTexte(contenu, domaine, { date: lireJour(creation), titre: nom, genre, nomEspace: nommerEspace(domaine), reglages: lireReglages() }) ?? contenu;
     const id = locales.ajouterAttente(domaine, nom, complet);
     registre.pages[cle] = { etat: "attente", id, section, creation, modification, titre, empreinte, origine: calculerEmpreinte(texte), ...(remplacee && { remplacee }) };
   }
@@ -157,7 +157,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
       const note = page && locales.lireAttente(id);
       if (!note || estChoix(choix, decrirePage(note))) continue;
       const { titre } = decrirePage(note);
-      const refusee = locales.placerAttente(id, domaine, { calculer: (texte) => preparerTexte(texte, domaine, { date: lireJour(page.creation), titre, genre, nomEspace: nommerEspace(domaine) }) }, (nouveau, renommer) => deplacer(id, nouveau, renommer));
+      const refusee = locales.placerAttente(id, domaine, { calculer: (texte) => preparerTexte(texte, domaine, { date: lireJour(page.creation), titre, genre, nomEspace: nommerEspace(domaine), reglages: lireReglages() }) }, (nouveau, renommer) => deplacer(id, nouveau, renommer));
       if (refusee) refus ||= `« ${titre} » : ${refusee}`;
       else registre.domaines[page.section] = { domaine, genre };
     }

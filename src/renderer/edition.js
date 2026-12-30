@@ -13,8 +13,8 @@ import { creer, creerArchive, creerPrecision, dessinerPriorite } from "./commun.
 import { separerNoms, verifierContact } from "../shared/contacts-liste.js";
 import { ouvrirCalendrier, ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { comparerTextes } from "../shared/fusion.js";
-import { ETATS_IDEE, lireEtatIdee, RETENUE } from "../shared/idees-liste.js";
-import { listerEtats, trouverEtat, trouverPremierEtat } from "../shared/listes-equipe.js";
+import { lireEtatIdee, trouverRetenue } from "../shared/idees-liste.js";
+import { estPresent, listerEtats, nommerChamp, reunirChamps, trouverEtat, trouverPremierEtat } from "../shared/listes-equipe.js";
 import { lireEtat, partagerProjets } from "../shared/mandats-liste.js";
 import {
   DEJA_ASSOCIEE, estAssociee, ajouterElement, basculerTag, contient, deplacerAttentes, deplacerElement, deplacerObjectif, listerAdresses, modifierAdresses, modifierElement,
@@ -26,9 +26,9 @@ import { creerChampEquipe, creerChampMandat, CHAMP_MANDATS, CHAMP_PROJETS, ecrir
 import { preparerChampsJournal } from "./champs-journal.js";
 import { ajouterFiches, lireNoms } from "./champs-noms.js";
 import { creerChampsOrigine, ecrireOrigine } from "./champs-origine.js";
+import { trouverPremiereEvaluation } from "./origine-ressource.js";
 import { ajouterOrganisation, creerChampsContact } from "./nouveau-contact.js";
 import { creerChampType } from "./nouvelle-idee.js";
-import { A_EVALUER, nommerEvaluation } from "./origine-ressource.js";
 import { creerPictogramme } from "./pictogrammes.js";
 import { decrirePriorite, listerNumeros } from "./priorites.js";
 import { ADRESSE_REFUSEE, listerNotesReliables } from "../shared/ressources-liste.js";
@@ -359,12 +359,12 @@ export const ouvrirEtatMandat = (ancre) => ouvrirChoix(ancre, MODIFIER, listerEt
   return { contenu: [creerPictogramme(etat), etat], actif, choisir: actif ? () => {} : choisir("etat", etat === trouverPremierEtat("mandats") ? null : etat) };
 }));
 
-export const ouvrirEtatIdee = (ancre) => ouvrirChoix(ancre, MODIFIER, ETATS_IDEE.map((etat) => ({
+export const ouvrirEtatIdee = (ancre) => ouvrirChoix(ancre, MODIFIER, listerEtats("idees").map(({ nom: etat }) => ({
   contenu: [creerPictogramme(etat), etat], actif: lireEtatIdee(lireSuivi(lireTexte())) === etat, choisir: choisir("etat", etat),
 })));
-// Une idée devenue un projet est retenue, et nomme ce projet. Retourne un message si c'est impossible.
+// Une idée devenue un projet est retenue, et nomme ce projet. Si le groupe a supprimé le champ « État », elle est archivée. Retourne un message si c'est impossible.
 export const retenirIdee = (projet) => modifierValeur((texte) => {
-  const retenue = modifierPropriete(texte, "etat", RETENUE);
+  const retenue = estPresent("idees", "etat") ? modifierPropriete(texte, "etat", trouverRetenue()) : modifierPropriete(texte, "archive", true);
   return retenue === null ? null : modifierListe(retenue, "projet", [...lireSuivi(texte).projets ?? [], `[[${projet}]]`]);
 }, editeurAffiche);
 
@@ -451,8 +451,8 @@ function ouvrirListeValeur(ancre, { libelle, valeur, options, vide, unique = fal
   });
 }
 
-// Champs « Provenance », « Consultation » et « Commentaire » d'une note hors projet. Les deux premiers sont offerts seulement s'ils sont écrits dans la note.
-const listerTextes = (description) => [...SOURCE.filter((nom) => description[nom]), "commentaire"];
+// Champs « Provenance » et « Consultation » d'une note hors projet, offerts seulement s'ils sont écrits dans la note.
+const listerTextes = (description) => SOURCE.filter((nom) => description[nom]);
 const creerChampsTextes = (description) => listerTextes(description).map((nom) => {
   const textes = description[nom] ?? [];
   return { nom, libelle: LIBELLES[nom], type: textes.length > 1 ? "liste" : "text", valeur: textes.length > 1 ? textes : textes[0] };
@@ -462,7 +462,28 @@ const ecrireTextesDescription = (texte, description, saisie) => listerTextes(des
   return resultat === null || nouveau.join("\n") === (description[nom] ?? []).join("\n") ? resultat : modifierListe(resultat, nom, nouveau);
 }, texte);
 
-// Type, champs de ce type (voir champs-journal.js) et commentaire d'une note de Journal. titre : nom de la note, qui suffit à désigner une note du jour.
+// Champs du groupe dans la note affichée : ceux qu'il a créés, et ceux de Portulan qui se comportent comme eux. noms : voir champs-noms.js.
+// Retourne { champs, trouver(nom), enregistrer(saisie, nom) }.
+function preparerChampsGroupe(definis, noms) {
+  const { champs: remplis = {} } = lireSuivi(lireTexte(editeurAffiche), definis.map(({ cle }) => cle));
+  const lire = ({ cle }) => remplis[cle] ?? [];
+  // Une case jamais remplie n'est ni « Oui » ni « Non ».
+  const champs = definis.map((champ) => ({ ...creerChampEquipe(champ, lire(champ), noms), ...(champ.type === "Case à cocher" && { valeur: { true: true, false: false }[lire(champ)[0]] }) }));
+  const trouver = (nom) => definis.find(({ cle }) => cle === nom);
+  return {
+    champs, trouver,
+    async enregistrer(saisie, nom) {
+      const defini = trouver(nom);
+      const ecrire = (texte) => (defini.type === "Case à cocher" ? modifierPropriete(texte, nom, saisie[nom] === "Oui") : ecrireChamp(texte, defini, lire(defini), saisie[nom]));
+      const refus = verifierChamp(defini, enLignes(saisie[nom])) ?? modifierValeur(ecrire, editeurAffiche);
+      const champ = champs.find((autre) => autre.nom === nom);
+      if (!refus && champ.estOrganisation) await ajouterFiches(noms, champ, enLignes(saisie[nom]));
+      return refus;
+    },
+  };
+}
+
+// Type, champs de ce type (voir champs-journal.js) et champs du groupe d'une note de Journal. titre : nom de la note, qui suffit à désigner une note du jour.
 // projets : noms à offrir.
 export async function preparerDescriptionLocale(titre, projets) {
   const noms = await lireNoms();
@@ -471,13 +492,16 @@ export async function preparerDescriptionLocale(titre, projets) {
   const actuel = nommerType(titre, type);
   const types = [...new Set([nommerType(titre), ...Object.keys(TYPES).filter((nom) => TYPES[nom]), actuel])];
   const { champs, ecrire } = preparerChampsJournal(noms, projets, suivi);
+  const groupe = preparerChampsGroupe(reunirChamps("journal"), noms);
   return {
     champs: [
-      { nom: "type", libelle: "Type", type: "choix", valeur: actuel, options: types.map((nom) => ({ valeur: nom, titre: nom })) },
+      { nom: "type", libelle: nommerChamp("journal", "type"), type: "choix", valeur: actuel, options: types.map((nom) => ({ valeur: nom, titre: nom })) },
       ...champs,
       ...creerChampsTextes(description),
+      ...groupe.champs,
     ],
-    async enregistrer(saisie) {
+    async enregistrer(saisie, nom) {
+      if (groupe.trouver(nom)) return groupe.enregistrer(saisie, nom);
       const ecrireChamps = await ecrire(saisie);
       return modifierValeur((texte) => {
         const type = saisie.type === actuel ? texte : modifierPropriete(texte, "type", TYPES[saisie.type] ?? null);
@@ -487,26 +511,29 @@ export async function preparerDescriptionLocale(titre, projets) {
   };
 }
 
-// Origine, provenance, évaluation, consultation et commentaire d'une ressource.
+// Origine, provenance, évaluation, consultation et champs du groupe d'une ressource.
 export async function preparerDescriptionRessource() {
-  const { organisations } = await lireNoms();
+  const noms = await lireNoms();
+  const { organisations } = noms;
   const suivi = lireSuivi(lireTexte(editeurAffiche));
   const description = { ...suivi.description, provenance: undefined }; // la provenance a son propre champ
-  const evaluation = nommerEvaluation(suivi.description?.evaluation?.[0]) ?? "";
-  const origine = creerChampsOrigine(organisations, suivi).map((champ) => (champ.nom === "evaluation" ? { ...champ, valeur: evaluation } : champ));
+  const origine = creerChampsOrigine(organisations, suivi).map((champ) => (champ.nom === "evaluation" && !suivi.description?.evaluation ? { ...champ, valeur: "" } : champ));
+  const groupe = preparerChampsGroupe(reunirChamps("ressources").filter(({ cle }) => !origine.some((champ) => champ.nom === cle)), noms);
   return {
-    champs: [...origine, ...creerChampsTextes(description)],
+    champs: [...origine, ...creerChampsTextes(description), ...groupe.champs],
     enregistrer(saisie, nom) {
+      if (groupe.trouver(nom)) return groupe.enregistrer(saisie, nom);
       if (!origine.some((champ) => champ.nom === nom)) return modifierValeur((texte) => ecrireTextesDescription(texte, description, saisie), editeurAffiche);
-      const evaluee = saisie.evaluation || (nom === "origine" ? A_EVALUER : ""); // une ressource qui vient d'une autre source est à évaluer
+      const evaluee = saisie.evaluation || (nom === "origine" ? trouverPremiereEvaluation() : ""); // une ressource qui vient d'une autre source est à évaluer
       return modifierValeur((texte) => ecrireOrigine(texte, { ...saisie, evaluation: evaluee }, organisations, suivi), editeurAffiche);
     },
   };
 }
 
-// Type, mandat, projet et commentaire d'une idée. types, mandats et projets : noms à offrir. Un type absent de la liste peut être ajouté.
-export function preparerDescriptionIdee({ types, mandats, projets }) {
+// Type, mandat, projet et champs du groupe d'une idée. types, mandats et projets : noms à offrir. Un type absent de la liste peut être ajouté.
+export async function preparerDescriptionIdee({ types, mandats, projets }) {
   const { categorie, mandats: classes = [], projets: lies = [], description = {} } = lireSuivi(lireTexte(editeurAffiche));
+  const groupe = preparerChampsGroupe(reunirChamps("idees"), await lireNoms());
   const reunirNoms = (inscrits, offerts) => [...inscrits, ...offerts.filter((nom) => !inscrits.some((autre) => simplifier(autre) === simplifier(nom)))].map((nom) => ({ valeur: nom, titre: nom }));
   const relier = (texte, propriete, inscrits, choisis) => (texte === null || choisis.join("\n") === inscrits.join("\n") ? texte
     : modifierListe(texte, propriete, choisis.map((nom) => (inscrits.includes(nom) ? nom : `[[${nom}]]`))));
@@ -516,13 +543,14 @@ export function preparerDescriptionIdee({ types, mandats, projets }) {
       { nom: "mandat", libelle: "Mandat", type: "liens", valeur: classes, options: reunirNoms(classes, mandats), ...CHAMP_MANDATS },
       { nom: "projet", libelle: "Projet", type: "liens", valeur: lies, options: reunirNoms(lies, projets), ...CHAMP_PROJETS },
       ...creerChampsTextes(description),
+      ...groupe.champs,
     ],
-    enregistrer: (saisie) => modifierValeur((texte) => {
+    enregistrer: (saisie, nom) => (groupe.trouver(nom) ? groupe.enregistrer(saisie, nom) : modifierValeur((texte) => {
       let resultat = saisie.type === (categorie ?? "") ? texte : modifierPropriete(texte, "categorie", saisie.type || null);
       resultat = relier(resultat, "mandat", classes, enLignes(saisie.mandat));
       resultat = relier(resultat, "projet", lies, enLignes(saisie.projet));
       return ecrireTextesDescription(resultat, description, saisie);
-    }, editeurAffiche),
+    }, editeurAffiche)),
   };
 }
 
@@ -531,11 +559,13 @@ export async function preparerDescriptionContact(genre, surOrganisation) {
   const { contact = {} } = lireSuivi(lireTexte(editeurAffiche));
   const noms = await lireNoms();
   const champs = creerChampsContact(genre, noms, contact);
+  const groupe = preparerChampsGroupe(reunirChamps("contacts"), noms);
   const lire = (nom) => (nom === "responsables" ? separerNoms(contact[nom]).join("\n") : contact[nom] ?? "");
   const ecrire = (texte, nom, valeur) => (nom === "responsables" ? modifierListe(texte, nom, enLignes(valeur)) : modifierPropriete(texte, nom, valeur || null));
   return {
-    champs,
+    champs: [...champs, ...groupe.champs],
     async enregistrer(saisie, modifie) {
+      if (groupe.trouver(modifie)) return groupe.enregistrer(saisie, modifie);
       const refus = (modifie === "courriel" ? verifierContact(saisie) : undefined) ?? modifierValeur((texte) => champs.reduce((resultat, { nom }) =>
         (resultat === null || saisie[nom] === lire(nom) ? resultat : ecrire(resultat, nom, saisie[nom])), texte), editeurAffiche);
       if (refus) return refus;
@@ -550,22 +580,10 @@ export async function preparerDescriptionContact(genre, surOrganisation) {
 // champs : ceux que ce type de note emploie, dans l'ordre d'affichage : [{ cle, nom, type, valeurs }]. Vide si la personne ne peut pas les modifier.
 // mandats : voir creerChampMandat. Vide si la personne ne peut en modifier aucun. classer(choisis) : enregistre le projet dans ces mandats.
 export async function preparerDescription({ champs: definis, mandats, classer }) {
-  const { champs: remplis = {} } = lireSuivi(lireTexte(editeurAffiche), definis.map(({ cle }) => cle));
-  const lire = ({ cle }) => remplis[cle] ?? [];
-  const noms = await lireNoms();
-  // Une case jamais remplie n'est ni « Oui » ni « Non ».
-  const champs = definis.map((champ) => ({ ...creerChampEquipe(champ, lire(champ), noms), ...(champ.type === "Case à cocher" && { valeur: { true: true, false: false }[lire(champ)[0]] }) }));
+  const groupe = preparerChampsGroupe(definis, await lireNoms());
   return {
-    champs: [...(mandats.length > 0 ? [creerChampMandat(mandats)] : []), ...champs],
-    async enregistrer(saisie, nom) {
-      const defini = definis.find(({ cle }) => cle === nom);
-      if (!defini) return classer(enLignes(saisie.mandat));
-      const ecrire = (texte) => (defini.type === "Case à cocher" ? modifierPropriete(texte, nom, saisie[nom] === "Oui") : ecrireChamp(texte, defini, lire(defini), saisie[nom]));
-      const refus = verifierChamp(defini, enLignes(saisie[nom])) ?? modifierValeur(ecrire, editeurAffiche);
-      const champ = champs.find((autre) => autre.nom === nom);
-      if (!refus && champ.estOrganisation) await ajouterFiches(noms, champ, enLignes(saisie[nom]));
-      return refus;
-    },
+    champs: [...(mandats.length > 0 ? [creerChampMandat(mandats)] : []), ...groupe.champs],
+    enregistrer: (saisie, nom) => (groupe.trouver(nom) ? groupe.enregistrer(saisie, nom) : classer(enLignes(saisie.mandat))),
   };
 }
 

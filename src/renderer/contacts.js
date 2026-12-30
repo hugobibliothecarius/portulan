@@ -6,6 +6,7 @@ import { decrireContact, NOMS_GENRES, ORGANISATION, PERSONNE, PORTEES_CONTACTS, 
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { CONTACTS as SORTE, ESPACE, estNoteArchivee, offreVisibles, reunirNotes } from "../shared/espace.js";
 import { compterAilleurs } from "./filtres.js";
+import { estPresent, listerDisposition, nommerChamp } from "../shared/listes-equipe.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { choisirNouveauContact } from "./nouveau-contact.js";
 import { afficherAilleurs, estFiltree, installerOutils } from "./outils.js";
@@ -34,6 +35,11 @@ function conserverChoix() {
   sessionStorage.setItem("contacts", JSON.stringify(choix));
 }
 
+// Une colonne et un filtre dont le groupe a supprimé le champ sont masqués.
+const COLONNES = ["poste", "unite", "organisation"];
+const estAffichee = (colonne) => !COLONNES.includes(colonne) || estPresent("contacts", colonne);
+const lireTri = () => (estAffichee(choix.colonne) ? choix : { ...choix, colonne: DEPART.colonne, croissant: DEPART.croissant });
+
 function creerRangee(fiche) {
   const { id, affichage, genre, contact, actifs, motsCles, responsables, projet = ESPACE } = fiche;
   const espace = espaces.find((autre) => autre.id === projet);
@@ -52,7 +58,7 @@ function creerRangee(fiche) {
     ligne.append(...surligner(passages[id]));
     cellule.append(ligne);
   }
-  rangee.append(cellule, ...["poste", "unite", "organisation"].map((nom) => creer("td", "", contact[nom])), creer("td", "", String(actifs)), creerCelluleResponsables(responsables));
+  rangee.append(cellule, ...COLONNES.map((nom) => Object.assign(creer("td", "", contact[nom]), { hidden: !estAffichee(nom) })), creer("td", "", String(actifs)), creerCelluleResponsables(responsables));
   associerMenu(rangee, () => creerMenuNote({ ancre: lien, decrite: decrireNote(espace, id), surChangement: actualiser }));
   return rangee;
 }
@@ -74,8 +80,8 @@ const actualiserOutils = installerOutils({
   noms: ["contact", "contacts"],
   proprietes: [
     { cle: "types", titre: "Type", vide: "Aucun contact", lire: ({ genre }) => [genre], ordre: [PERSONNE, ORGANISATION], noms: NOMS_GENRES, signe: "contacts", signes: SIGNES_GENRES },
-    { cle: "unites", titre: "Unité", vide: "Aucun contact n'a d'unité.", champ: "Filtrer les unités", lire: ({ contact }) => [contact.unite] },
-    { cle: "organisations", titre: "Organisation", vide: "Aucun contact n'a d'organisation.", champ: "Filtrer les organisations", lire: ({ contact }) => [contact.organisation] },
+    { cle: "unites", get titre() { return nommerChamp("contacts", "unite"); }, estUtile: () => estAffichee("unite"), vide: "Aucun contact n'a d'unité.", champ: "Filtrer les unités", lire: ({ contact }) => [contact.unite] },
+    { cle: "organisations", get titre() { return nommerChamp("contacts", "organisation"); }, estUtile: () => estAffichee("organisation"), vide: "Aucun contact n'a d'organisation.", champ: "Filtrer les organisations", lire: ({ contact }) => [contact.organisation] },
     { cle: "motsCles", titre: "Mots-clés", vide: "Aucun contact n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
@@ -92,9 +98,13 @@ function listerAilleurs(retenus) {
 function afficherContacts() {
   const retenus = retenir(choix.filtre);
   table.tBodies[0]?.remove();
-  table.createTBody().append(...trierContacts(retenus, choix).map(creerRangee));
+  table.createTBody().append(...trierContacts(retenus, lireTri()).map(creerRangee));
+  const { colonne: triee, croissant } = lireTri();
   for (const entete of entetes) {
-    entete.ariaSort = entete.dataset.colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
+    const { colonne } = entete.dataset;
+    entete.hidden = !estAffichee(colonne);
+    if (COLONNES.includes(colonne)) entete.querySelector("button").textContent = nommerChamp("contacts", colonne);
+    entete.ariaSort = colonne !== triee ? "none" : croissant ? "ascending" : "descending";
   }
   actualiserOutils();
   trouver("contenu").hidden = contacts.length === 0;
@@ -156,7 +166,7 @@ async function actualiser() {
   espaces = [espace, ...(liste?.espacesVisibles ?? [])];
   offreTous = offreVisibles(liste, "contacts");
   const nouveaux = reunirNotes(SORTE, espace, liste).map((note) => decrireContact(note, liste?.projets ?? []));
-  const empreinte = JSON.stringify([nouveaux, offreTous]);
+  const empreinte = JSON.stringify([nouveaux, offreTous, listerDisposition("contacts")]);
   if (empreinte === affiches) return;
   affiches = empreinte;
   contacts = nouveaux;
@@ -169,7 +179,7 @@ for (const entete of entetes) {
   // Un premier clic trie la colonne : les textes dans l'ordre alphabétique, le nombre à partir du plus grand. Un deuxième inverse l'ordre.
   entete.querySelector("button").addEventListener("click", () => {
     const { colonne } = entete.dataset;
-    modifierChoix({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "projets" });
+    modifierChoix({ colonne, croissant: colonne === lireTri().colonne ? !lireTri().croissant : colonne !== "projets" });
   });
 }
 ecouterMenus(trouverMenu);

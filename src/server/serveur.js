@@ -32,8 +32,8 @@ import { ajouterNotePartagee, ajouterProjet, changerSupprime, creerEspaceEquipe,
 import { comparerTextes } from "../shared/fusion.js";
 import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
-import { estAjoute, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, RESSOURCES, trouverSorte } from "../shared/espace.js";
-import { completer, conserverEspaces, corrigerReglages, corrigerTexte, listerAttribuables, nommerAttribution, reunirChamps, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, RESSOURCES, trouverSorte } from "../shared/espace.js";
+import { completer, conserverEspaces, corrigerReglages, corrigerTexte, listerAttribuables, listerChampsCherches, nommerAttribution, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
 import { lireNomNote, trouverSection } from "../shared/note.js";
@@ -1865,8 +1865,8 @@ const listerNotesPersonne = (personne) => [...listerProjets(registre, personne),
   notes: listerIdentifiants(identifiants, projet).filter((note) => existe(note) && lireDroit(personne, `${projet}/${note}`) && !participeOriginal(personne, note)).map((note) => ({ id: note, nom: identifiants[note].nom })),
 }));
 
-// Champs de l'équipe que contient la note d'un projet ou d'un mandat.
-const listerChampsProjet = (projet) => reunirChamps(estAjoute(projet) ? projet : estMandatEquipe(registre.projets[projet]) ? "mandats" : "projets", completer(registre.equipe.reglages));
+// Champs de l'équipe que contient la note d'un projet ou d'un mandat, ou d'après sa clé, celles d'un espace.
+const listerChampsProjet = (projet) => listerChampsCherches(estCible(projet) ? projet : estMandatEquipe(registre.projets[projet]) ? "mandats" : "projets", completer(registre.equipe.reglages));
 
 // Recherche dans les notes de la personne. Forme de la recherche : voir chercher.js.
 function repondreRecherche(personne, { recherche }) {

@@ -1,15 +1,16 @@
 // Propriétés d'une note, en texte, pour son exportation en PDF : les mêmes, dans le même ordre, que dans la page de la note.
-import { LIBELLES, LIBELLES_CONTACT, SOURCE } from "../shared/suivi.js";
-import { lireGenre, PROPRIETES_CONTACT } from "../shared/contacts-liste.js";
+import { LIBELLES, SOURCE } from "../shared/suivi.js";
+import { lireGenre, listerProprietesContact } from "../shared/contacts-liste.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../shared/espace.js";
 import { lireEtatIdee } from "../shared/idees-liste.js";
-import { listerChampsNote, listerDisposition, nommerChamp, nommerValeurs } from "../shared/listes-equipe.js";
+import { estPresent, listerChampsNote, listerDisposition, nommerChamp, nommerValeurs, reunirChamps } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
-import { lireOrigine, nommerEvaluation } from "./origine-ressource.js";
+import { ranger } from "./ordre-description.js";
+import { lireOrigine } from "./origine-ressource.js";
 import { nommerPriorite } from "./priorites.js";
 import { PROJET } from "../shared/sections.js";
 import { evaluer, nommerDateEcrite } from "../shared/tableau.js";
-import { EVENEMENT, nommerType } from "../shared/types.js";
+import { estDeType, EVENEMENT, nommerType } from "../shared/types.js";
 
 const reunir = (textes) => textes?.join(", ");
 const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).filter(({ cle }) => champs[cle]).map((champ) => [champ.nom, reunir(nommerValeurs(champ, champs[champ.cle]))]);
@@ -22,18 +23,28 @@ export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable
   const creation = ["Création", suivi.creation && nommerDateEcrite(suivi.creation)];
   const nommer = (noms) => noms.map((nom) => [LIBELLES[nom], reunir(description[nom])]);
   const relies = [[mandats.length > 1 ? "Mandats" : "Mandat", reunir(mandats)], [projets.length > 1 ? "Projets" : "Projet", reunir(projets)]];
+  // Lignes de « Description » d'un espace fourni. fournis : [clé, texte] d'un champ que l'application emploie elle-même, ou [clé, libellé, texte] d'un lien. Un champ que le groupe a supprimé n'y est pas.
+  function decrire(cible, fournis) {
+    const champsGroupe = reunirChamps(cible).filter(({ cle }) => cle !== "categorie" || cible !== "journal" || estDeType(nommerType(fin, suivi.type), EVENEMENT));
+    const sources = SOURCE.filter((nom) => !(cible === "ressources" && nom === "provenance"));
+    return ranger(cible, [
+      ...fournis.filter(({ length, 0: cle }) => length === 3 || estPresent(cible, cle)).map((ligne) => ({ nom: ligne[0], ligne: ligne.length === 3 ? ligne.slice(1) : [nommerChamp(cible, ligne[0]), ligne[1]] })),
+      ...sources.map((nom) => ({ nom, ligne: [LIBELLES[nom], reunir(description[nom])] })),
+      ...champsGroupe.map((champ) => ({ nom: champ.cle, ligne: [champ.nom, reunir(nommerValeurs(champ, champs?.[champ.cle] ?? description[champ.cle] ?? []))] })),
+    ]).map(({ ligne }) => ligne);
+  }
   const propres = {
     [PROJET]: () => [
       ...listerDisposition("projets").map(({ cle, nom }) => [nom, { etat: () => evaluer({ suivi }, aujourdhui).etat, echeance: () => suivi.echeance && nommerDateEcrite(suivi.echeance), priorite: () => suivi.priorite && nommerPriorite(suivi.priorite) }[cle]?.()]),
       ...listerChamps("projets", champs),
     ],
     [MANDATS]: () => [[nommerChamp("mandats", "etat"), lireEtat(suivi)], creation, ...nommer(SOURCE), ...listerChamps("mandats", champs), relies[1]],
-    [IDEES]: () => [["État", lireEtatIdee(suivi)], creation, ["Type", suivi.categorie], ...relies, ...nommer([...SOURCE, "commentaire"])],
-    [CONTACTS]: () => [creation, ...PROPRIETES_CONTACT[lireGenre(suivi)].map((nom) => [LIBELLES_CONTACT[nom], contact[nom]])],
-    [RESSOURCES]: () => [creation, ["Origine", lireOrigine(suivi)], ["Provenance", reunir(description.provenance)], ["Évaluation", nommerEvaluation(reunir(description.evaluation))], ...nommer(["consulte", "commentaire"])],
+    [IDEES]: () => [[nommerChamp("idees", "etat"), lireEtatIdee(suivi)], creation, ...decrire("idees", [["categorie", suivi.categorie], ["mandat", ...relies[0]], ["projet", ...relies[1]]])],
+    [CONTACTS]: () => [creation, ...decrire("contacts", listerProprietesContact(lireGenre(suivi)).map(({ cle }) => [cle, contact[cle]]))],
+    [RESSOURCES]: () => [creation, ...decrire("ressources", [["origine", lireOrigine(suivi)]])],
     [JOURNAL]: () => [
-      ["Date", suivi.date && nommerDateEcrite(suivi.date)], ["Type", nommerType(fin, suivi.type)], relies[1], ["Catégorie", nommerType(fin, suivi.type) === EVENEMENT && suivi.categorie], ["Formateur", reunir(suivi.formateurs)], ["Organisateur", reunir(suivi.organisateurs)],
-      ...nommer([...SOURCE, "commentaire"]),
+      [nommerChamp("journal", "date"), suivi.date && nommerDateEcrite(suivi.date)],
+      ...decrire("journal", [["type", nommerType(fin, suivi.type)], ["projet", ...relies[1]], ["formateur", reunir(suivi.formateurs)], ["organisateur", reunir(suivi.organisateurs)]]),
     ],
   }[sorte] ?? (estAjoute(sorte) ? () => [creation, ...nommer(SOURCE), ...listerChamps(sorte, champs), ...(champs?.commentaire ? [] : nommer(["commentaire"]))] : () => [
     ["Date", suivi.date && nommerDateEcrite(suivi.date)], ["Type", suivi.type && suivi.type.charAt(0).toUpperCase() + suivi.type.slice(1)], ...nommer([...SOURCE, "commentaire"]),

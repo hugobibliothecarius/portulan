@@ -34,7 +34,7 @@ import { ouvrirDossiers } from "../server/dossiers.js";
 import { abregerChemin } from "./chemin-affiche.js";
 import { ouvrirEmplacements } from "./emplacements.js";
 import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
-import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estAjoute, estArchivable, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
+import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estArchivable, estCible, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
 import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
 import { creerRetenue } from "./fermeture.js";
@@ -45,7 +45,7 @@ import { decrireGroupes, ouvrirGroupesAppareil } from "./groupes-appareil.js";
 import { PLACES } from "../shared/libelles.js";
 import { lireAPropos } from "./logiciels.js";
 import { lireListe, ouvrirListe } from "./liste.js";
-import { completer as completerListes, reunirChamps } from "../shared/listes-equipe.js";
+import { completer as completerListes, listerChampsCherches } from "../shared/listes-equipe.js";
 import { ouvrirLocales } from "./locales.js";
 import { trouverMandat } from "../shared/mandats-liste.js";
 import { mesures } from "./disposition-onglets.js";
@@ -256,6 +256,7 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
     deplacer: (id, nom, renommer) => complete.fichiers.deplacer(id, nom, renommer),
     fermer: (id) => prevenirNote(complete.fichiers.retirer(id), id),
     estOuverte: (id) => complete.fichiers.estOuverte(id),
+    lireReglages: () => complete.liste.lireConservee()?.equipe?.reglages,
     lireEspaces: () => composerEspaces(complete.liste.lireConservee()?.equipe?.reglages),
     surChangement: () => prevenirPersonne(complete, "importation"),
   });
@@ -1105,12 +1106,12 @@ function classerNoteEquipe(personne, { id, estRessource }) {
   return "";
 }
 
-// Archive un contact, une ressource, un projet ou un mandat, ou les remet dans les listes. estFerme : voir changerArchive (menu-note.js). La date de modification ne change pas sur l'ordinateur : la personne n'a rien écrit. Retourne un message, ou une chaîne vide.
+// Archive un contact, une ressource, une idée, un projet ou un mandat, ou les remet dans les listes. estFerme : voir changerArchive (menu-note.js). La date de modification ne change pas sur l'ordinateur : la personne n'a rien écrit. Retourne un message, ou une chaîne vide.
 function archiverNote(personne, { projet, note, archive, estFerme }) {
   const espace = estLocale(projet) ? lireEspace(personne) : lireAccessibles(personne).find((autre) => autre.id === projet && !estEspaceEquipe(autre));
   const trouvee = espace?.notes.find(({ id }) => id === note);
   const estFiche = trouvee && (estLocale(projet) ? lireSorte(trouvee.nom) === MANDATS : !estNotePartagee(espace) && trouvee.nom === espace.nom); // note d'un projet ou d'un mandat
-  if (!trouvee || !(estFiche || (estLocale(projet) || estNotePartagee(espace)) && estArchivable(trouvee.nom))) return "Cette note n'existe plus";
+  if (!trouvee || !(estFiche || (estLocale(projet) || estNotePartagee(espace)) && (estArchivable(trouvee.nom) || lireSorte(trouvee.nom) === IDEES))) return "Cette note n'existe plus";
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet, note });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "archive", archive ? true : estFerme === true ? false : null);
@@ -1491,7 +1492,7 @@ async function rechercher(personne, recherche) {
   const { projetsCopies, lireTexte } = lireCopies(copies, lireAccessibles(personne));
   const reglages = completerListes(liste.lireConservee()?.equipe?.reglages);
   const mandats = new Set(projetsCopies.filter(estMandatEquipe).map(({ id }) => id));
-  const listerChampsProjet = (projet) => reunirChamps(estAjoute(projet) ? projet : mandats.has(projet) ? "mandats" : "projets", reglages);
+  const listerChampsProjet = (projet) => listerChampsCherches(estCible(projet) ? projet : mandats.has(projet) ? "mandats" : "projets", reglages);
   return { notes: chercherNotes(projetsCopies, recherche, lireTexte, listerChampsProjet), enCopies: true };
 }
 
@@ -1956,7 +1957,7 @@ ipcMain.handle("creer-contact", (evenement, demande) => {
   const connus = listerFiches(reunirLisibles(contextes.get(evenement.sender.id).personne.liste.lire())).map(({ nom }) => nom.slice(CONTACTS.length + 1)); // une personne n'a pas une deuxième fiche
   return creerLocale(evenement, (locales) => locales.creerContact({ ...demande, connus }));
 });
-ipcMain.handle("creer-idee", (evenement, demande) => creerLocale(evenement, (locales) => locales.creerIdee(demande)));
+ipcMain.handle("creer-idee", (evenement, demande) => creerLocale(evenement, (locales) => locales.creerIdee(demande, completerListes(contextes.get(evenement.sender.id).personne.liste.lireConservee()?.equipe?.reglages))));
 // Le nom de l'espace est celui que le serveur a envoyé : la note n'est pas créée dans un espace que le groupe n'offre plus.
 ipcMain.handle("creer-note-espace", (evenement, { cle, ...demande }) => {
   const espace = composerEspaces(contextes.get(evenement.sender.id).personne.liste.lireConservee().equipe?.reglages).find((autre) => autre.cle === cle && !autre.retire);
@@ -1981,7 +1982,7 @@ ipcMain.handle("recherche-locale", ({ sender }, recherche) => {
   // Le nom du sous-dossier ne fait pas partie de la recherche.
   const notes = espace.notes.map((note) => ({ id: note.id, nom: decrireTitre(note).cherche, sorte: lireSorte(note.nom) }));
   const reglages = completerListes(personne.liste.lireConservee()?.equipe?.reglages);
-  return chercherNotes([{ ...espace, notes }], recherche, personne.locales.lireTexte, (sorte) => reunirChamps(sorte, reglages));
+  return chercherNotes([{ ...espace, notes }], recherche, personne.locales.lireTexte, (cible) => listerChampsCherches(cible, reglages));
 });
 ipcMain.handle("raccourcis", () => lireRaccourcis());
 // { cle, raccourci } : null retire le raccourci, et une demande sans raccourci rétablit celui de départ. Retourne la raison d'un refus.

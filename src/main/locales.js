@@ -20,11 +20,11 @@ import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, sepa
 import { CONTACTS, ESPACE, estAjoute, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, trouverType } from "../shared/espace.js";
 import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
-import { ETATS_IDEE } from "../shared/idees-liste.js";
+import { trouverEtat } from "../shared/listes-equipe.js";
 import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
 import { ecrireNiveau } from "../shared/niveaux.js";
-import { composerMandat, composerNote, composerRessource, modifierListe, modifierPropriete, reporterRessource } from "../shared/modification.js";
+import { ajouterManquantes, composerMandat, composerNote, composerRessource, modifierListe, modifierPropriete, reporterRessource } from "../shared/modification.js";
 import { trouverSection } from "../shared/note.js";
 import { choisirTitre, estCheminValide, numeroter, simplifier, verifierNouveauNom } from "../shared/notes.js";
 import { aRessources } from "../shared/ressources-liste.js";
@@ -253,7 +253,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // renseignements de la fiche. Une propriété vide n'est pas écrite. Retourne { id }, ou { erreur }.
   // connus : noms qui ont déjà une fiche sur le serveur.
   // Pour une organisation, personnes : noms à y inscrire. Une personne sans fiche en reçoit une, et l'organisation est écrite dans la fiche de chaque personne.
-  function creerContact({ genre, date, personnes = [], connus = [], ...demande }) {
+  function creerContact({ genre, date, personnes = [], connus = [], entete = "", ...demande }) {
     if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
     if (!Object.hasOwn(TYPES_CONTACT, genre)) return { erreur: "Ce type de contact n'existe pas" };
     const noms = genre === PERSONNE ? ["prenom", "nom"] : ["nom"];
@@ -263,7 +263,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const proprietes = [["type", TYPES_CONTACT[genre]], ...(genre === PERSONNE ? noms : []).map((nom) => [nom, demande[nom]]),
       ...PROPRIETES_CONTACT[genre].map((nom) => [nom, demande[nom]]), ["creation", date]];
     const texte = proprietes.filter(([, valeur]) => valeur).reduce((resultat, [nom, valeur]) => (nom === "responsables" ? modifierListe(resultat, nom, valeur.split("\n")) : modifierPropriete(resultat, nom, valeur)), "");
-    const id = ajouter(`${CONTACTS}/${titre}`, texte);
+    const id = ajouter(`${CONTACTS}/${titre}`, ajouterManquantes(texte, entete));
     for (const personne of genre === ORGANISATION ? personnes.filter((nom) => !connus.some((connu) => simplifier(connu) === simplifier(nom))) : []) inscrireOrganisation(personne, titre, date);
     return { id };
   }
@@ -278,15 +278,15 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   }
 
   // Idée : son texte est la description de la demande. Deux idées ne peuvent pas avoir le même nom. Une propriété vide n'est pas écrite.
-  // demande : { titre, etat, categorie, description, date }. Retourne { id }, ou { erreur }.
-  function creerIdee({ titre, etat, categorie, description = "", date }) {
+  // demande : { titre, etat, categorie, description, date, entete }, où etat est absent si le groupe a supprimé ce champ. listes : celles du groupe (voir listes-equipe.js). Retourne { id }, ou { erreur }.
+  function creerIdee({ titre, etat, categorie, description = "", date, entete: autres = "" }, listes) {
     if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
-    if (!ETATS_IDEE.includes(etat)) return { erreur: "Cet état d'une idée n'existe pas" };
+    if (etat && !trouverEtat("idees", etat, listes)) return { erreur: "Cet état d'une idée n'existe pas" };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(IDEES).map(finDe));
     if (erreur) return { erreur };
-    const entete = [["type", "idée"], ["categorie", categorie], ["etat", etat], ["creation", date]].filter(([, valeur]) => valeur)
-      .reduce((texte, [nom, valeur]) => modifierPropriete(texte, nom, valeur), "");
+    const entete = ajouterManquantes([["type", "idée"], ["categorie", categorie], ["etat", etat], ["creation", date]].filter(([, valeur]) => valeur)
+      .reduce((texte, [nom, valeur]) => modifierPropriete(texte, nom, valeur), ""), autres);
     const texte = description.replaceAll("\r\n", "\n").trim();
     return { id: ajouter(`${IDEES}/${demande}`, texte ? `${entete}\n${texte}\n` : entete) };
   }

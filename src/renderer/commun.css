@@ -587,7 +587,7 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .sans-droit { color: var(--texte-discret); opacity: 0.6; }
 .reglages :is(.vide, .fixe) { color: var(--texte-discret); } /* fixe : valeur que la personne ne peut pas changer */
 .reglages td { overflow-wrap: anywhere; }
-#listes-mandats { margin-top: var(--espace-xl); }
+#listes-espaces > div + div { margin-top: var(--espace-xl); }
 .liste-equipe header { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); min-height: var(--hauteur-bouton); margin-bottom: var(--espace-s); }
 .liste-equipe h3 { margin: 0; font: var(--corps); font-weight: var(--gras); }
 

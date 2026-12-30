@@ -64,6 +64,8 @@ export const nommerCle = (cle) => actuels.find((espace) => espace.cle === cle)?.
 const trouverEspace = (sorte) => actuels.find((espace) => espace.sorte === sorte);
 // Icône d'une sorte de notes, qui a le nom de la clé de son espace (voir creerSigne, pictogrammes.js). undefined pour une autre valeur.
 export const trouverSigne = (sorte) => (estAjoute(sorte) ? sorte : FOURNIS.find((espace) => espace.sorte === sorte)?.cle);
+// Vrai pour la clé d'un espace de notes personnelles, fourni ou ajouté.
+export const estCible = (cle) => estAjoute(cle) || Object.hasOwn(PARTAGEABLES, cle);
 // Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle. Le nom d'un espace que cet appareil ne connaît pas encore arrive avec la prochaine liste.
 export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? "Espace inconnu" : sorte);
 // Fichier des adresses URL qu'aucune note ne contient, à côté du dossier « Ressources » : « Hors projets/Ressources.md ». Son nom tient lieu d'identifiant.

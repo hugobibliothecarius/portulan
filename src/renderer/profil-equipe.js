@@ -11,6 +11,7 @@ import { composerPriorite } from "./priorites.js";
 
 const VERSION = 1; // forme du fichier
 const PRECISIONS = { projets: "", mandats: " des mandats" };
+const RECENTS = ["journal", "ressources", "idees", "contacts"]; // absents du fichier d'une version précédente : rien n'y change alors
 
 // --- Exportation ---
 
@@ -53,7 +54,7 @@ export function lireProfil(texte) {
   const places = espaces?.map((espace) => (estTexte(espace) ? { cle: espace } : { cle: espace.cle, nom: corrigerTexte(espace.nom), retire: espace.retire === "true" }));
   if (places?.some(({ cle, nom }) => !estEspaceFourni(cle) && !(estAjoute(cle) && nom))) return { erreur: "Un espace n'a pas de clé valide, ou n'a pas de nom." };
   const profil = { visibilite: {}, ...(places && { espaces: places }) };
-  for (const cible of [...Object.keys(PRECISIONS), ...(places ?? []).map(({ cle }) => cle).filter(estAjoute)]) {
+  for (const cible of [...Object.keys(PRECISIONS), ...RECENTS.filter((cle) => contenu[cle] !== undefined), ...(places ?? []).map(({ cle }) => cle).filter(estAjoute)]) {
     const { champs = [], etats = [], priorites = [] } = estObjet(contenu[cible]) ? contenu[cible] : {};
     if (![champs, etats, priorites].every((liste) => Array.isArray(liste) && liste.every((element) => estObjet(element) && estTexte(element.nom)))) return { erreur: INVALIDE };
     const disposition = contenu[cible]?.disposition;
@@ -127,12 +128,13 @@ export function comparerProfil(profil, equipe, usages) {
 
   const cibles = [
     ...Object.entries(PRECISIONS).map(([cible, precision]) => [cible, cible, precision]),
+    ...RECENTS.filter((cible) => profil[cible]).map((cible) => [cible, cible, ` de l'espace « ${espaces.find(({ cle }) => cle === cible).nom} »`]),
     ...(profil.espaces ?? []).filter(({ cle }) => estAjoute(cle)).map(({ cle, nom }) => [cle, cles[cle], ` de l'espace « ${nom} »`]),
   ];
   for (const [ecrite, cible, precision] of cibles) {
     const { champs, etats, priorites, disposition } = profil[ecrite];
     const listes = actuels[cible] ??= { champs: [], disposition: [] };
-    const usage = usages?.[cible]; // absent pour un espace ajouté : le serveur compte les projets et les mandats
+    const usage = usages?.[cible]; // absent pour un autre espace : le serveur compte les projets et les mandats
     const presents = listerDisposition(cible, actuels);
     const estAffiche = (cle) => presents.some((champ) => champ.cle === cle);
     const decrireAjout = ({ type }, valeurs) => `champ${precision}, ${enMinuscule(type ?? "")}${valeurs ? `, ${compter(valeurs.length, "valeur")}` : ""}`;
@@ -148,7 +150,7 @@ export function comparerProfil(profil, equipe, usages) {
       if (!membres && cle !== undefined && estFourni(cible, { cle })) return { erreur: `Le champ « ${champ.nom} » n'a pas de métadonnée valide.` };
       const actuel = resultat.find((autre) => (membres ? autre.membres : autre.cle === cle)) ?? trouverNomme(cle === undefined ? resultat : resultat.filter(estAncienIntact), champ.nom);
       if (!actuel) {
-        const nouveau = { cle: cle ?? creerCle(champ.nom, resultat.map((autre) => autre.cle)), ...champ };
+        const nouveau = { cle: cle ?? creerCle(champ.nom, resultat.map((autre) => autre.cle), cible), ...champ };
         resultat = insererChamp(resultat, nouveau);
         ordre.push(nouveau.cle);
         ajouts.push({ nom: champ.nom, texte: decrireAjout(champ, champ.valeurs) });

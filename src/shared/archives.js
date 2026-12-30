@@ -1,12 +1,11 @@
 // Une note archivée est dans le dossier « Archives » de son espace, avec tout son dossier. Une note de Journal n'est jamais archivée : elle est déjà classée par année.
 import { CONTACTS, estAjoute, IDEES, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
-import { estIdeeClose } from "./idees-liste.js";
 import { estArchiveSuivi } from "./listes-equipe.js";
 
 const REGLES = {
   [PROJETS]: (suivi, listes) => estArchiveSuivi("projets", suivi, listes),
   [MANDATS]: (suivi, listes) => estArchiveSuivi("mandats", suivi, listes),
-  [IDEES]: estIdeeClose,
+  [IDEES]: (suivi, listes) => estArchiveSuivi("idees", suivi, listes),
   [CONTACTS]: ({ archive }) => archive === true,
   [RESSOURCES]: ({ archive }) => archive === true,
 };

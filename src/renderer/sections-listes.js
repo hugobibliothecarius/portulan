@@ -1,5 +1,5 @@
-// Section « Métadonnées » de la page « Réglages » de l'équipe : un tableau pour les projets, un autre pour les mandats, puis un par espace que le groupe a ajouté. Le propriétaire et les administrateurs les modifient.
-// Chaque champ se modifie, se déplace et se supprime, qu'il soit fourni par Portulan ou ajouté par le groupe. L'attribution, l'état, l'échéance et la priorité ont chacun leur formulaire : leurs valeurs ont en plus un effet, une description ou des destinataires.
+// Section « Métadonnées » de la page « Réglages » de l'équipe : un tableau par espace, dans leur ordre. Le propriétaire et les administrateurs les modifient.
+// Chaque champ se modifie, se déplace et se supprime, qu'il soit fourni par Portulan ou ajouté par le groupe. L'attribution, l'état et la priorité ont chacun leur formulaire : leurs valeurs ont en plus un effet, une description ou des destinataires. Un autre champ que l'application emploie elle-même se renomme, et ses valeurs ne changent pas.
 import { associerMenu } from "./contexte.js";
 import { creer, creerBoutonAction, dessinerPriorite } from "./commun.js";
 import { ajouterPoignee } from "./deplacement.js";
@@ -18,22 +18,21 @@ function enumerer(valeurs) {
   return liste;
 }
 const DESCRIPTION = { titre: "Description au survol", defaut: "" }; // facultative : vide, elle n'affiche aucune infobulle
-const NOMS = { projets: "Projets", mandats: "Mandats" };
-const SINGULIERS = { projets: "projet", mandats: "mandat" };
+const SINGULIERS = { projets: "un projet", mandats: "un mandat", idees: "une idée" };
 
 // equipe : { role, reglages }. changer(reglages) : enregistre tous les réglages, et retourne la promesse d'un message si le serveur refuse.
 // signaler(message) : affiche le refus d'une commande sans formulaire. estInactif() : vrai si l'équipe ne peut pas changer maintenant.
 export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
   const completes = completer(equipe.reglages);
   const listes = completes[cible] ?? { champs: [] }; // un espace ajouté n'a aucun champ au départ
-  const nomCible = NOMS[cible] ?? nommerCle(cible);
+  const nomCible = nommerCle(cible);
   const attribution = completes.projets.champs.find(({ membres }) => membres); // les mandats emploient celle des projets : elle se modifie des deux tableaux
   const autres = listerAutres(listes.champs);
   const presents = listerDisposition(cible, completes);
   const predefinis = listerPredefinis(cible, completes);
   const estModifiable = equipe.role !== "membre";
 
-  // Vérifie les listes changées avant de les envoyer. Le serveur les vérifie aussi. changees : { projets, mandats }, facultatifs, où une liste absente ne change pas.
+  // Vérifie les listes changées avant de les envoyer. Le serveur les vérifie aussi. changees : { clé d'un espace: listes }, où une liste absente ne change pas.
   async function enregistrer(changees) {
     const reglages = corrigerReglages({ ...equipe.reglages, ...Object.fromEntries(Object.entries(changees).map(([sorte, valeur]) => [sorte, { ...equipe.reglages[sorte], ...valeur }])) });
     return verifierReglages(reglages, equipe.reglages) || changer(reglages);
@@ -43,7 +42,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
   // Change le nom d'un champ fourni, et ses valeurs s'il en a. valeurs : { projets, mandats }. Le nom de l'attribution est le même dans les projets et les mandats.
   function renommerFourni(champ, nom, valeurs = {}) {
     const changees = { ...valeurs };
-    for (const sorte of Object.keys(NOMS)) {
+    for (const sorte of new Set([cible, "projets", "mandats"])) {
       if (sorte !== cible && !(champ.membres && completes[sorte].disposition)) continue;
       const places = listerDisposition(sorte, completes);
       if (nom === champ.nom || !places.some(({ cle }) => cle === champ.cle)) continue;
@@ -72,8 +71,8 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
         const saisies = estSelection({ type }) && { valeurs: composerValeurs(champ?.valeurs, JSON.parse(valeurs)) };
         if (champ) return enregistrer({ [cible]: ecrireChamps(autres.map((autre) => (autre.cle === champ.cle ? { ...champ, nom, ...saisies } : autre))) });
         // Un nouveau « Client » reprend la propriété du champ prédéfini, si le type est le même : les valeurs déjà écrites reviennent.
-        const prises = [...presents, attribution, ...predefinis.filter((autre) => autre.type !== type)].map(({ cle }) => cle);
-        return ajouterChamp({ cle: creerCle(nom, prises), nom, type, ...saisies });
+        const prises = [...presents, attribution, ...predefinis.filter((autre) => autre.type !== type || (estFourni(cible, autre) && estSelection(autre)))].map(({ cle }) => cle);
+        return ajouterChamp({ cle: creerCle(nom, prises, cible), nom, type, ...saisies });
       },
     });
   }
@@ -110,8 +109,12 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
 
   // Conséquence propre à un champ que l'application emploie elle-même.
   const PERTES = {
-    etat: { texte: ["La commande ", fort("Archiver"), ` remplacera les états qui archivent un ${SINGULIERS[cible]}.`] },
+    etat: { texte: ["La commande ", fort("Archiver"), ` remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
     echeance: { texte: ["Aucun projet ne sera affiché ", fort(EN_RETARD), "."] },
+    type: { texte: ["Les champs des rencontres et des évènements seront offerts dans toutes les notes."] },
+    origine: { texte: ["La provenance et l'évaluation seront offertes pour toutes les ressources."] },
+    courriel: { texte: ["Le lien vers Teams ne sera plus affiché."] },
+    organisation: { texte: ["Les personnes d'une organisation ne seront plus affichées dans sa fiche."] },
   };
   async function ouvrirSuppression(ancre, champ) {
     const nombre = (await window.pont.demanderUsages())?.[cible]?.champs[champ.cle];
@@ -119,7 +122,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
     ouvrirFormulaire({
       ancre, titre: nommerFenetre("Supprimer le champ", champ.nom), bouton: SUPPRIMER, danger: true, champs: [],
       effets: () => [
-        ...(nombre ? [{ texte: ["Ce champ est utilisé dans ", fort(`${nombre} ${nombre > 1 ? cible : SINGULIERS[cible]}`), "."] }] : []),
+        ...(nombre ? [{ texte: ["Ce champ est utilisé dans ", fort(`${nombre} ${nombre > 1 ? cible : cible.slice(0, -1)}`), "."] }] : []),
         ...(estFourni(cible, champ) && PERTES[champ.cle] ? [PERTES[champ.cle]] : []),
         { texte: ["Les valeurs ", fort("demeureront"), " inscrites."] },
       ],
@@ -145,10 +148,9 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
   const FOURNIS = {
     [attribution.cle]: { valeurs: attribution.valeurs.filter(({ projetsSeulement }) => cible === "projets" || !projetsSeulement), ouvrir: ouvrirAttributions },
     etat: { valeurs: etats, ouvrir: ouvrirEtats },
-    echeance: { ouvrir: ouvrirFourni },
     priorite: { valeurs: listes.priorites, dessiner: ({ nom }, rang) => dessinerPriorite(rang + 1, nom), ouvrir: ouvrirPriorites },
   };
-  const champs = presents.map((champ) => ({ champ, ...champ, ouvrir: ouvrirChamp, ...(estFourni(cible, champ) && FOURNIS[champ.cle]) }));
+  const champs = presents.map((champ) => ({ champ, ...champ, ouvrir: ouvrirChamp, ...(estFourni(cible, champ) && { ouvrir: ouvrirFourni, ...FOURNIS[champ.cle] }) }));
 
   const section = creer("section", "liste-equipe");
   const entete = creer("header", "");
@@ -164,8 +166,8 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
   const tableau = creerTableauReglages({
     titre: intitule.id, colonnes: ["Nom", "Type", "Valeurs"], classe: "trois-colonnes",
     vide: "Aucun",
-    rangees: champs.map(({ nom, type, valeurs = [], dessiner = ({ nom: valeur }) => valeur }) => ({
-      nom, contenu: [nom], cellules: [type, valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : creerAbsence("Aucune")],
+    rangees: champs.map(({ nom, type, estLibre, valeurs = [], dessiner = ({ nom: valeur }) => valeur }) => ({
+      nom, contenu: [nom], cellules: [type, valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : estLibre ? "Libres" : creerAbsence("Aucune")],
       ...(estModifiable && { commandes: () => [] }), // remplacées ci-dessous, avec les déplacements
     })),
   });
@@ -186,7 +188,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
       const creerCommande = (titre, agir) => ({ titre, inactif, executer: () => agir(ligne.querySelector(".actions"), champ) });
       const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
       const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === presents.length - 1), placer("Mettre en tête", 0, rang === 0)] }];
-      return { titre: nom, commandes: [creerCommande(MODIFIER, ouvrir), ...(estDeplacable ? deplacements : []), null, creerCommande(SUPPRIMER, ouvrirSuppression)] };
+      return { titre: nom, commandes: [creerCommande(MODIFIER, ouvrir), ...(estDeplacable ? deplacements : []), ...(champ.estRequis ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
     });
   });
   section.append(entete, tableau);

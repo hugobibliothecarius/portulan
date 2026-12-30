@@ -4,6 +4,7 @@ import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ESPACE, estFermee } from "../shared/espace.js";
 import { compterAilleurs } from "./filtres.js";
 import { choisirAnnee, listerAnnees, listerMois, nommerMois, partagerMois, retenirNotes } from "./journal-liste.js";
+import { estPresent, listerDisposition, nommerChamp } from "../shared/listes-equipe.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { afficherAilleurs, estFiltree, installerOutils } from "./outils.js";
 import { chercherPartout, listerPages } from "./partout.js";
@@ -13,10 +14,14 @@ import { NOMS_TYPES, NOTE_DU_JOUR, TYPES } from "../shared/types.js";
 
 // Propriétés que ces listes filtrent.
 const PROPRIETES = {
-  types: { cle: "types", titre: "Type", vide: "Aucune note dans cette période.", lire: ({ type }) => [type], ordre: [...Object.keys(TYPES), NOTE_DU_JOUR], noms: NOMS_TYPES },
+  types: { cle: "types", get titre() { return nommerChamp("journal", "type"); }, estUtile: () => estPresent("journal", "type"), vide: "Aucune note dans cette période.", lire: ({ type }) => [type], ordre: [...Object.keys(TYPES), NOTE_DU_JOUR], noms: NOMS_TYPES },
   projets: { cle: "projets", titre: "Projet", vide: "Aucune note n'est liée à un projet.", champ: "Filtrer les projets", lire: ({ projets }) => projets },
   motsCles: { cle: "motsCles", titre: "Mots-clés", vide: "Aucune note n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
 };
+
+// Une colonne et un filtre dont le groupe a supprimé le champ sont masqués.
+const CHAMPS = ["type", "date"];
+const estAffichee = (colonne) => !CHAMPS.includes(colonne) || estPresent("journal", colonne);
 
 // cle : nom sous lequel les choix de la personne sont conservés. adresse : celle de la page. signe : icône d'une liste vide.
 // lire() : promesse de { notes, espaces }, où notes suit la forme de decrire (journal-liste.js) avec, pour une note de l'équipe, l'identifiant de son espace dans « projet ».
@@ -48,6 +53,8 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
     sessionStorage.setItem(cle, JSON.stringify(choix));
   }
 
+  const lireTri = () => (estAffichee(choix.colonne) ? choix : { ...choix, colonne: DEPART.colonne, croissant: DEPART.croissant });
+
   function creerCellule(valeur) {
     const cellule = creer("td", "");
     cellule.append(...[valeur].flat());
@@ -69,7 +76,7 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
       ligne.append(...surligner(passages[id]));
       cellule.append(ligne);
     }
-    rangee.append(cellule, ...Object.values(colonnes).map((lireValeur) => creerCellule(lireValeur(note))), creer("td", "date", nommerDateEcrite(date)));
+    rangee.append(cellule, ...Object.entries(colonnes).map(([colonne, lireValeur]) => Object.assign(creerCellule(lireValeur(note)), { hidden: !estAffichee(colonne) })), creer("td", "date", nommerDateEcrite(date)));
     if (!estFermee(note)) associerMenu(rangee, () => creerMenuNote({ ancre: lien, decrite: decrireNote(espace, id), surChangement: actualiser }));
     return rangee;
   }
@@ -161,9 +168,13 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
     if (choix.annee !== "" && !listerAnnees(listerNotes(), lireDate()).includes(choix.annee)) Object.assign(choix, { annee: choisirAnnee(listerNotes(), lireDate()), mois: "" }); // au départ, ou après le retrait de sa dernière note
     const retenues = retenir(choix.filtre);
     for (const section of [...table.tBodies]) section.remove();
-    table.append(...partagerMois(retenues, choix, lireDate()).map(creerSection));
+    table.append(...partagerMois(retenues, lireTri(), lireDate()).map(creerSection));
+    const { colonne: triee, croissant } = lireTri();
     for (const entete of entetes) {
-      entete.ariaSort = entete.dataset.colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
+      const { colonne } = entete.dataset;
+      entete.hidden = !estAffichee(colonne);
+      if (CHAMPS.includes(colonne)) entete.querySelector("button").textContent = nommerChamp("journal", colonne);
+      entete.ariaSort = colonne !== triee ? "none" : croissant ? "ascending" : "descending";
     }
     actualiserOutils();
     trouver("contenu").hidden = notes.length === 0;
@@ -223,7 +234,7 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
   async function actualiser() {
     const { raison, ...lues } = await lire();
     ({ espaces, portees } = lues);
-    const empreinte = JSON.stringify([lues.notes, raison, portees !== undefined, lireDate(), VIDES.liste]); // le texte d'une liste vide peut dépendre d'un réglage
+    const empreinte = JSON.stringify([lues.notes, raison, portees !== undefined, lireDate(), VIDES.liste, listerDisposition("journal")]); // le texte d'une liste vide peut dépendre d'un réglage
     if (empreinte === affichees) return;
     affichees = empreinte;
     raisonPage = raison;
@@ -237,7 +248,7 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
     // Un premier clic trie la colonne, la date à partir de la plus récente. Un deuxième inverse l'ordre.
     entete.querySelector("button").addEventListener("click", () => {
       const { colonne } = entete.dataset;
-      modifierChoix({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "date" });
+      modifierChoix({ colonne, croissant: colonne === lireTri().colonne ? !lireTri().croissant : colonne !== "date" });
     });
   }
   ecouterMenus(trouverMenu);

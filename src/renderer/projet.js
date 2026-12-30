@@ -6,7 +6,7 @@
 // Une note de l'équipe a la page d'une note de Journal ou d'une ressource, avec les accès de l'équipe et un historique. Elle dépend du serveur comme une note de projet.
 import { EditorView } from "@codemirror/view";
 import { estPermise, nommerAdresse, nommerService } from "../shared/liens.js";
-import { LIBELLES, LIBELLES_CONTACT, SOURCE } from "../shared/suivi.js";
+import { LIBELLES, SOURCE } from "../shared/suivi.js";
 import { adresserEspace, adresserNote, adresserProjet, adresserReglages, adresserVersion, CONTACTS, EQUIPE, IDEES, IMPORTATION, JOURNAL, MANDATS, ouvrirNote, RESSOURCES } from "../shared/adresses.js";
 import { annulerDernier, suivreAnnulation } from "./annulation.js";
 import { A_RELIRE, PROJET_A_RELIRE } from "../shared/avis.js";
@@ -23,13 +23,13 @@ import {
   chargerGitHub, cocherObjectif, creerCommandesAdresse, creerCommandesRessource, creerDeplacements, creerMenuJalon, creerMenuModifier, creerMenuObjectif, creerNoteProjet, deplacer, EDITIONS, enregistrerAdresse, enregistrerJalon, enregistrerObjectif, estDeplacable, estModifiable, lireAbsenceGitHub, listerNuages,
   ouvrirDateJalon, ouvrirEtatIdee, ouvrirEtatMandat, ouvrirMotsCles, ouvrirNotesExistantes, ouvrirProjets, ouvrirRepertoireGitHub, ouvrirRessource, ouvrirValeur, preparerDescription, preparerDescriptionContact, preparerDescriptionIdee, preparerDescriptionLocale, preparerDescriptionRessource, relierAffichee, relierEdition, retenirIdee, retirerParticipant, terminerJalon,
 } from "./edition.js";
-import { adresserTeams, decrireContact, estTeams, lireGenre, listerJournal, listerPersonnes, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
+import { adresserTeams, decrireContact, estTeams, lireGenre, listerJournal, listerPersonnes, listerProprietesContact, ORGANISATION, PERSONNE, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { ajouterPoignee } from "./deplacement.js";
 import { CONTACTS as SORTE_CONTACTS, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles, trouverSigne, trouverType } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { lireFormat, MARKDOWN } from "../shared/formats.js";
-import { estIdeeClose, lireEtatIdee, listerTypes, RETENUE } from "../shared/idees-liste.js";
+import { estIdeeClose, lireEtatIdee, listerTypes, trouverRetenue } from "../shared/idees-liste.js";
 import { afficher as afficherInfobulle, nommer } from "./infobulle.js";
 import { insererLien, insertion } from "./insertion.js";
 import { listerNotesEquipe } from "./journal-liste.js";
@@ -39,12 +39,12 @@ import { lireTitres, partagerLiens, trouverChemin } from "../shared/lien.js";
 import { chargerICloud, creerCommandesICloud, estICloudPresent, lireDossierICloud, ouvrirLienICloud } from "./lien-icloud.js";
 import { ajouterProjetThings, aProjetThings, chargerThings, creerCommandesThings, estThingsPresent, ouvrirLienThings } from "./lien-things.js";
 import { chargerOneDrive, creerCommandesOneDrive, creerCommandeWeb, lireDossierOneDrive, ouvrirLienOneDrive } from "./lien-web.js";
-import { decrireValeur, estPresent, estSelection, listerChampsNote, listerDisposition, nommerChamp, nommerValeur } from "../shared/listes-equipe.js";
+import { decrireValeur, estPresent, estSelection, listerChampsNote, listerDisposition, nommerChamp, nommerValeur, reunirChamps } from "../shared/listes-equipe.js";
 import { estMandatClos, estMandatLocal, estMandatModifiable, lireEtat, partagerProjets, reunirMandats, trouverMandat } from "../shared/mandats-liste.js";
 import { actualiserMentions } from "./mentions.js";
 import { creerMenuNote, decrireNote, estDirigee, MODIFIER_NOTE, ouvrirModification } from "./menu-note.js";
 import { ouvrirAssociation } from "./nouvelle-ressource.js";
-import { AUTRE_SOURCE, estTypeRessource, lireOrigine, nommerEvaluation } from "./origine-ressource.js";
+import { estAutreSource, estTypeRessource, lireOrigine } from "./origine-ressource.js";
 import { reunirRessources } from "../shared/ressources-liste.js";
 import { inscrireNotes } from "../shared/modification.js";
 import { lireNiveauApplique } from "../shared/niveaux.js";
@@ -57,6 +57,7 @@ import { DOMAINE, expliquerImportation, importer, ouvrirDomaines } from "./oneno
 import { decrirePage, estPartage, SANS_DOMAINE, TITRE_IMPORTATION } from "../shared/onenote-pages.js";
 import { creerOuvertures, lirePlace, rendreOuvrable } from "./ouverture.js";
 import { creerPictogramme, creerPictogrammeDocument, creerSigne } from "./pictogrammes.js";
+import { ranger } from "./ordre-description.js";
 import { creerPresence } from "./presence.js";
 import { ouvrirRecherche } from "./barre-recherche.js";
 import { noterVisite, situerRecherche } from "./recherche-notes.js";
@@ -67,7 +68,7 @@ import { listerSections, listerTitres, ORDRE, PROJET } from "../shared/sections.
 import { creerCommandesTableau } from "./tableaux.js";
 import { estAccessible, estClos, estParticipant, evaluer, evaluerDate, listerResponsables, nommerDateEcrite, nommerJour, aAutresParticipants, reunirParticipants, reunirProjets } from "../shared/tableau.js";
 import { annulationDe, reglerTexte } from "./texte.js";
-import { decrireTitre, EVENEMENT, nommerType, RENCONTRE } from "../shared/types.js";
+import { decrireTitre, estDeType, EVENEMENT, nommerType, RENCONTRE } from "../shared/types.js";
 import { offreSuppressionProjet } from "../shared/suppressions-liste.js";
 import { creerHistorique, creerVersion, VERSIONS_VISIBLES } from "./versions.js";
 import { afficherVersion as afficherTexteVersion } from "./version-visuelle.js";
@@ -369,7 +370,7 @@ function creerValeurModifiable(titre, contenu, ouvrirEdition = EDITIONS[titre]) 
   }
   return creerValeur(titre, element);
 }
-const peutModifier = (titre) => (["Date", "Création", DOMAINE].includes(titre) ? droitNote : estModifiable());
+const peutModifier = (titre) => (["Date", nommerChamp("journal", "date"), "Création", DOMAINE].includes(titre) ? droitNote : estModifiable());
 
 // Bouton « + » de l'entête : propose les valeurs absentes. absentes : [{ titre, ouvrir }].
 function creerAjout(absentes) {
@@ -406,7 +407,7 @@ function afficherValeurs() {
   const { precision, fin } = decrireAffichee();
   const jour = precision && fin; // la date d'une note du jour est celle de son fichier : elle ne se modifie pas, sinon elle contredirait le titre
   const creerDomaine = () => creerValeurModifiable(DOMAINE, creer("span", "", nommerSorte(lireSorteNote())), (ancre) => ouvrirDomaines(ancre, decrirePage(page), attribuerDomaine));
-  remplacer(trouver("valeurs"), [suivi, evaluation, miseAJour, modifiable, nombre, jour, page && lireSorteNote(), listerDisposition(estMandat() ? "mandats" : "projets")], () => {
+  remplacer(trouver("valeurs"), [suivi, evaluation, miseAJour, modifiable, nombre, jour, page && lireSorteNote(), listerDisposition(nommerCible() ?? "projets")], () => {
     if (suivi.erreur) return [creerValeur("État", ...creerEtat({ suivi }))]; // à corriger en mode source
     const etatMandat = estMandat() && lireEtat(suivi);
     const creerValeurs = {
@@ -414,20 +415,21 @@ function afficherValeurs() {
       echeance: (titre) => suivi.echeance && creerValeurModifiable(titre, creerEcheance({ suivi }, evaluation), EDITIONS["Échéance"]),
       priorite: (titre) => suivi.priorite && creerValeurModifiable(titre, creerPriorite(suivi.priorite), EDITIONS["Priorité"]),
     };
+    const nomDate = estJournal() ? nommerChamp("journal", "date") : "Date";
     const fournis = listerDisposition("projets").filter(({ cle }) => Object.hasOwn(creerValeurs, cle));
     const valeurs = estMandat() ? {
       ...(etatMandat && { "État": creerEtatProjet(suivi, etatMandat, ouvrirEtatMandat, nommerChamp("mandats", "etat")) }),
       "Création": suivi.creation && creerValeurModifiable("Création", nommerDateEcrite(suivi.creation)),
     } : estIdee() ? {
-      "État": creerEtatProjet(suivi, lireEtatIdee(suivi), ouvrirEtatIdee),
+      ...(estPresent("idees", "etat") && { "État": creerEtatProjet(suivi, lireEtatIdee(suivi), ouvrirEtatIdee, nommerChamp("idees", "etat")) }),
       "Création": suivi.creation && creerValeurModifiable("Création", nommerDateEcrite(suivi.creation)),
     } : estContact() || estRessource() || estAjoutee() ? {
       "Création": suivi.creation && creerValeurModifiable("Création", nommerDateEcrite(suivi.creation)),
     } : idNote ? {
-      "Date": jour ? creerValeur("Date", nommerDateEcrite(jour)) : suivi.date && creerValeurModifiable("Date", nommerDateEcrite(suivi.date)),
+      "Date": jour ? creerValeur(nomDate, nommerDateEcrite(jour)) : suivi.date && creerValeurModifiable(nomDate, nommerDateEcrite(suivi.date), EDITIONS["Date"]),
     } : Object.fromEntries(fournis.map(({ cle, nom }) => [nom, creerValeurs[cle](nom)]));
     const lireEdition = (titre) => EDITIONS[estAutonome() || idNote || estMandat() ? titre : { etat: "État", echeance: "Échéance", priorite: "Priorité" }[fournis.find(({ nom }) => nom === titre).cle]];
-    const absentes = Object.keys(valeurs).filter((titre) => !valeurs[titre]).map((titre) => ({ titre, ouvrir: lireEdition(titre) }));
+    const absentes = Object.keys(valeurs).filter((titre) => !valeurs[titre]).map((titre) => ({ titre: titre === "Date" ? nomDate : titre, ouvrir: lireEdition(titre) }));
     if (page && (estSansDomaine() || aFormulaire())) return [creerDomaine()];
     return [
       ...(page ? [creerDomaine()] : []),
@@ -473,17 +475,18 @@ const presence = creerPresence({ lireMoi: () => equipe?.id });
 const listerMotsCles = () => projets.flatMap(({ nom, suivi, notes }) =>
   [suivi.motsCles ?? [], ...notes.filter((note) => note.nom !== nom).map(({ motsCles = [] }) => motsCles)]);
 
-// Champs de la note affichée : ceux de l'équipe pour un projet ou un mandat, et le commentaire pour une autre note. La source est rare : elle apparaît seulement si elle est écrite. Une ressource a aussi son origine et son évaluation.
+// Espace dont la note affichée a les champs, ou undefined pour une note d'un projet qui n'est pas une ressource.
+const nommerCible = () => (estMandat() ? "mandats" : estIdee() ? "idees" : estContact() ? "contacts" : decritRessource() ? "ressources" : estAjoutee() ? lireSorteNote() : estJournal() ? "journal" : idNote ? undefined : "projets");
+// Champs du groupe dans la note affichée. La source est rare : elle apparaît seulement si elle est écrite. Les champs que l'application emploie elle-même, comme le type, n'en font pas partie.
 function listerChampsAffiches() {
-  const sources = SOURCE.filter((nom) => suiviNote.description?.[nom]);
+  const cible = nommerCible();
+  if (cible === "projets") return listerChampsNote(cible, suiviNote.champs);
   const creerTextes = (noms) => noms.map((nom) => ({ cle: nom, nom: LIBELLES[nom], type: "Texte" }));
-  if (decritRessource()) return [{ cle: "provenance", nom: LIBELLES.provenance, type: "Personne" }, ...creerTextes(["evaluation", "consulte", "commentaire"])]; // une provenance qui a une fiche a un lien
-  if (estMandat()) return [...creerTextes(sources), ...listerChampsNote("mandats", suiviNote.champs)];
-  if (estAjoutee()) {
-    const champs = listerChampsNote(lireSorteNote(), suiviNote.champs);
-    return [...creerTextes(sources), ...champs, ...(champs.some(({ cle }) => cle === "commentaire") ? [] : creerTextes(["commentaire"]))];
-  }
-  return idNote ? creerTextes([...sources, "commentaire"]) : listerChampsNote("projets", suiviNote.champs);
+  const sources = creerTextes(SOURCE.filter((nom) => suiviNote.description?.[nom] && !(cible === "ressources" && nom === "provenance")));
+  if (!cible) return [...sources, ...creerTextes(["commentaire"])];
+  if (cible === "mandats") return [...sources, ...listerChampsNote(cible, suiviNote.champs)];
+  const champs = estAjoutee() ? listerChampsNote(cible, suiviNote.champs) : reunirChamps(cible);
+  return [...sources, ...champs, ...(estAjoutee() && !champs.some(({ cle }) => cle === "commentaire") ? creerTextes(["commentaire"]) : [])];
 }
 // Note qui contient la section « Ressources » affichée. Comme dans le texte, une note hors projet n'est pas proposée dans un projet : les autres personnes ne l'ont pas.
 const situerRessources = () => ({
@@ -603,11 +606,13 @@ async function ajouterProjet(ancre, titre, relier, options) {
 // Une idée devient un projet une seule fois : le bouton disparaît quand elle est retenue ou liée à un projet. Le serveur crée le projet.
 function afficherTransformation() {
   const bouton = trouver("transformer");
-  bouton.hidden = !estIdee() || trouverAttente() || !droitNote || lireEtatIdee(suiviNote) === RETENUE || Boolean(suiviNote.projets);
+  const estRetenue = () => estPresent("idees", "etat") && lireEtatIdee(suiviNote) === trouverRetenue();
+  bouton.hidden = !estIdee() || trouverAttente() || !droitNote || estRetenue() || Boolean(suiviNote.projets);
   bouton.disabled = estHorsLigne();
 }
 trouver("transformer").addEventListener("click", ({ target }) => ajouterProjet(target, lireTitre(), retenirIdee, {
-  intitule: `${nommerFenetre("Transformer la note", lireTitre())} en projet`, effets: () => [{ texte: [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état `, fort("Retenue"), "."] }],
+  intitule: `${nommerFenetre("Transformer la note", lireTitre())} en projet`,
+  effets: () => [{ texte: estPresent("idees", "etat") ? [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état `, fort(trouverRetenue()), "."] : [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, archivée.`] }],
 }));
 // Page de OneNote à préparer. Le texte encore en attente est écrit d'abord : la commande déplace le fichier.
 async function attribuerDomaine(choix) {
@@ -709,11 +714,12 @@ function trouverFiches(noms) {
 const creerNoms = (noms) => noms.flatMap(({ nom, fiche }, rang) => [rang > 0 ? ", " : "", ...(fiche ? [creerLienContact(fiche, nom)] : creerTexte(nom))]).filter(Boolean);
 // Valeur d'un champ à afficher, selon son type. textes : ceux de la note.
 function decrireChamp(champ, textes) {
-  if (champ.type === "Personne") return { noms: trouverFiches(textes) };
+  const noms = champ.type === "Personne" || champ.cle === "provenance" ? trouverFiches(textes.map((texte) => nommerValeur(champ, texte))) : [];
+  if (champ.type === "Personne" || noms.some(({ fiche }) => fiche)) return { noms }; // une provenance qui a une fiche a un lien
   if (champ.type === "Case à cocher") return { texte: { true: "Oui", false: "Non" }[textes[0]] ?? textes[0] };
   if (champ.type === "Adresse URL") return { adresses: textes };
   if (estSelection(champ)) return { valeurs: textes.map((texte) => ({ nom: nommerValeur(champ, texte), description: decrireValeur(champ, texte) })) };
-  return { texte: textes.map((texte) => (champ.cle === "evaluation" ? nommerEvaluation(texte) : texte)).join(", ") };
+  return { texte: textes.join(", ") };
 }
 function creerAdresses(adresses, lireSuite) {
   return adresses.flatMap((adresse, rang) => {
@@ -740,16 +746,20 @@ function listerModifiables() {
   const choisir = (nom, titre) => ({ nom, titre, estTexte: false });
   const mandat = listerMandatsOfferts().length > 0 ? [choisir("mandat", "Mandat")] : [];
   if (!peutDecrire()) return mandat;
-  if (estContact()) return PROPRIETES_CONTACT[lireGenre(suiviNote)].map((nom) => ({ nom, titre: LIBELLES_CONTACT[nom], estTexte: !["organisation", "responsables"].includes(nom) }));
+  const cible = nommerCible();
+  const nommer = (cle, nom = cle) => (estPresent(cible, cle) ? [choisir(nom, nommerChamp(cible, cle))] : []);
   const champs = listerChampsAffiches().map(({ cle, nom, type }) => ({ nom: cle, titre: nom, estTexte: type === "Texte" || type === "Adresse URL" }));
+  if (estContact()) return ranger(cible, [...listerProprietesContact(lireGenre(suiviNote)).map(({ cle, nom }) => ({ nom: cle, titre: nom, estTexte: !["organisation", "responsables"].includes(cle) })), ...champs]);
   if (decritRessource()) {
-    const estAutre = lireOrigine(suiviNote) === AUTRE_SOURCE;
-    return [choisir("origine", "Origine"), ...champs.filter(({ nom }) => (nom === "consulte" ? suiviNote.description?.consulte : estAutre || nom === "commentaire")).map((champ) => (["provenance", "evaluation"].includes(champ.nom) ? { ...champ, estTexte: false } : champ))];
+    const estAutre = estAutreSource(lireOrigine(suiviNote));
+    return ranger(cible, [...nommer("origine"), ...champs.filter(({ nom }) => estAutre || !["provenance", "evaluation"].includes(nom))]);
   }
-  if (estIdee()) return [choisir("type", "Type"), choisir("mandat", "Mandat"), choisir("projet", "Projet"), ...champs];
-  const estEvenement = estJournal() && nommerType(lireFin(), suiviNote.type) === EVENEMENT;
-  // Une note qui n'est plus un évènement peut encore nommer un formateur : la personne peut le retirer.
-  if (estJournal()) return [choisir("type", "Type"), choisir("projet", "Projet"), ...[["categorie", "Catégorie"], ["formateur", "Formateur"], ["organisateur", "Organisateur"]].filter(([nom]) => estEvenement || (nom !== "categorie" && suiviNote[`${nom}s`])).map(([nom, titre]) => choisir(nom, titre)), ...champs];
+  if (estIdee()) return ranger(cible, [...nommer("categorie", "type"), choisir("mandat", "Mandat"), choisir("projet", "Projet"), ...champs]);
+  if (estJournal()) {
+    // Une note qui n'est plus un évènement peut encore nommer un formateur : la personne peut le retirer.
+    const estEvenement = estDeType(nommerType(lireFin(), suiviNote.type), EVENEMENT);
+    return ranger(cible, [...nommer("type"), choisir("projet", "Projet"), ...["formateur", "organisateur"].filter((nom) => estEvenement || suiviNote[`${nom}s`]).flatMap((nom) => nommer(nom)), ...champs.filter(({ nom }) => estEvenement || nom !== "categorie")]);
+  }
   return [...mandat, ...champs];
 }
 function preparerValeurs() {
@@ -837,51 +847,53 @@ function afficherLignes(lignes, donnees) {
 }
 
 function afficherDescription() {
-  if (estContact()) return afficherDescriptionContact();
   const choisis = estNoteProjet() ? listerMandats().filter(({ estChoisi }) => estChoisi) : [];
-  const { description = {}, champs = {}, type, projets: lies = [], formateurs, organisateurs, categorie, mandats: classes = [] } = suiviNote;
-  const estEvenement = estJournal() && nommerType(lireFin(), type) === EVENEMENT;
+  const { description = {}, champs = {}, type, projets: lies = [], categorie, mandats: classes = [] } = suiviNote;
+  const cible = nommerCible();
+  const estEvenement = estJournal() && estDeType(nommerType(lireFin(), type), EVENEMENT);
   const decrire = (nom, titre, texte) => ({ nom, titre, donnees: texte, creerContenu: () => [texte] });
-  const nommerPersonnes = (nom, titre, noms) => ({ nom, titre, donnees: trouverFiches(noms), creerContenu: () => creerNoms(trouverFiches(noms)) });
+  // Ligne d'un champ que l'application emploie elle-même, si le groupe l'a conservé et si la note le contient. nom : celui de sa fenêtre (voir edition.js).
+  const decrireFourni = (cle, texte, nom = cle) => (texte && estPresent(cible, cle) ? [decrire(nom, nommerChamp(cible, cle), texte)] : []);
+  const nommerPersonnes = (cle, noms) => (noms && estPresent(cible, cle) ? [{ nom: cle, titre: nommerChamp(cible, cle), donnees: trouverFiches(noms), creerContenu: () => creerNoms(trouverFiches(noms)) }] : []);
   const lignes = [
     ...(choisis.length > 0 ? [{ nom: "mandat", titre: choisis.length > 1 ? "Mandats" : "Mandat", donnees: choisis.map(({ titre, adresse, source, precision }) => [titre, adresse, decrireResponsable(source), precision]), creerContenu: () => creerLiensMandats(choisis) }] : []),
-    ...(estJournal() ? [decrire("type", "Type", nommerType(lireFin(), type))] : !estAutonome() && idNote && type ? [decrire(undefined, "Type", type.charAt(0).toUpperCase() + type.slice(1))] : []),
-    ...(estIdee() && categorie ? [decrire("type", "Type", categorie)] : []),
+    ...(estJournal() ? decrireFourni("type", nommerType(lireFin(), type)) : !estAutonome() && idNote && type ? [decrire(undefined, "Type", type.charAt(0).toUpperCase() + type.slice(1))] : []),
+    ...(estIdee() ? decrireFourni("categorie", categorie, "type") : []),
     ...(estIdee() && classes.length > 0 ? [{ nom: "mandat", titre: classes.length > 1 ? "Mandats" : "Mandat", donnees: trouverMandats(classes), creerContenu: () => creerLiensMandats(trouverMandats(classes)) }] : []),
     ...((estJournal() || estIdee()) && lies.length > 0 ? [{ nom: "projet", titre: "Projet", donnees: lies, creerContenu: () => creerLiensProjets(lies) }] : []),
-    ...(estEvenement && categorie ? [decrire("categorie", "Catégorie", categorie)] : []),
-    ...(decritRessource() && lireOrigine(suiviNote) ? [decrire("origine", "Origine", lireOrigine(suiviNote))] : []),
-    ...(estJournal() && formateurs ? [nommerPersonnes("formateur", "Formateur", formateurs)] : []),
-    ...(estJournal() && organisateurs ? [nommerPersonnes("organisateur", "Organisateur", organisateurs)] : []), // les participants ont leur section
-    ...listerChampsAffiches().map((champ) => [champ, champs[champ.cle] ?? description[champ.cle]]).filter(([, textes]) => textes).map(([champ, textes]) => ({
+    ...(decritRessource() ? decrireFourni("origine", lireOrigine(suiviNote)) : []),
+    ...(estJournal() ? ["formateur", "organisateur"].flatMap((cle) => nommerPersonnes(cle, suiviNote[`${cle}s`])) : []), // les participants ont leur section
+    ...(estContact() ? decrireContactAffiche() : []),
+    ...listerChampsAffiches().filter(({ cle }) => cle !== "categorie" || !estJournal() || estEvenement).map((champ) => [champ, champs[champ.cle] ?? description[champ.cle]]).filter(([, textes]) => textes).map(([champ, textes]) => ({
       nom: champ.cle, titre: champ.nom, donnees: decrireChamp(champ, textes), creerContenu: (estBouton, lireSuite) => creerContenuChamp(decrireChamp(champ, textes), estBouton, lireSuite),
     })),
   ];
-  return afficherLignes(lignes, estAutonome() && [listerProjets().map(({ nom }) => nom), autres?.map((autre) => [autre.nom, decrireResponsable(autre)])]);
+  return afficherLignes(["journal", "ressources", "idees", "contacts"].includes(cible) ? ranger(cible, lignes) : lignes, estAutonome() && [listerProjets().map(({ nom }) => nom), autres?.map((autre) => [autre.nom, decrireResponsable(autre)])]);
 }
 const creerContenuChamp = ({ noms, adresses, valeurs, texte }, estBouton, lireSuite) => (noms ? creerNoms(noms) : adresses ? creerAdresses(adresses, lireSuite) : valeurs ? creerValeurs(valeurs, estBouton) : creerTexte(texte, lireSuite));
 
 // Adresse d'un renseignement : le courriel, ou l'adresse d'une page Web. undefined pour un texte.
 const lireAdresse = (nom, valeur) => (nom === "courriel" ? `mailto:${valeur}` : nom === "adresse" && estPermise(valeur) ? valeur : undefined);
-function afficherDescriptionContact() {
+// Renseignements d'un contact, sous le nom et dans l'ordre que le groupe a choisis.
+function decrireContactAffiche() {
   const { contact = {} } = suiviNote;
-  const lignes = PROPRIETES_CONTACT[lireGenre(suiviNote)].filter((nom) => contact[nom])
-    .map((nom) => ({ nom, valeur: contact[nom], noms: nom === "organisation" ? trouverFiches([contact[nom]]) : nom === "responsables" ? trouverFiches(separerNoms(contact[nom])) : undefined }));
-  afficherLignes(lignes.map(({ nom, valeur, noms }) => ({
-    nom, titre: LIBELLES_CONTACT[nom], donnees: noms ?? valeur,
+  const lignes = listerProprietesContact(lireGenre(suiviNote)).filter(({ cle }) => contact[cle])
+    .map(({ cle, nom }) => ({ cle, nom, valeur: contact[cle], noms: cle === "organisation" ? trouverFiches([contact[cle]]) : cle === "responsables" ? trouverFiches(separerNoms(contact[cle])) : undefined }));
+  return lignes.map(({ cle, nom, valeur, noms }) => ({
+    nom: cle, titre: nom, donnees: noms ?? valeur,
     creerContenu(estBouton, lireSuite) {
-      const adresse = lireAdresse(nom, valeur);
+      const adresse = lireAdresse(cle, valeur);
       if (!adresse) return noms ? creerNoms(noms) : [valeur];
       const lien = creerLien(valeur, adresse);
       associerMenu(lien, () => creerMenuLien(lien, valeur, adresse, "", lireSuite));
       return [lien];
     },
-  })));
+  }));
 }
 
 // Personnes d'une organisation : celles dont la fiche la nomme.
 function afficherPersonnesContact() {
-  const personnes = lireGenre(suiviNote) === ORGANISATION && !(estVisible() && !projet.contribue) ? listerPersonnes(listerContacts(), lireTitre()) : [];
+  const personnes = lireGenre(suiviNote) === ORGANISATION && estPresent("contacts", "organisation") && !(estVisible() && !projet.contribue) ? listerPersonnes(listerContacts(), lireTitre()) : [];
   afficherSection("personnes", {
     donnees: personnes.map(({ id: contact, titre }) => [contact, titre]),
     estVide: personnes.length === 0,
@@ -978,7 +990,7 @@ function creerServices(liens) {
 }
 function afficherEmplacementsContact() {
   const { liens = [], contact = {} } = suiviNote;
-  const { courriel } = contact;
+  const courriel = estPresent("contacts", "courriel") ? contact.courriel : undefined;
   // Portulan écrit cette adresse dans la fiche : elle n'est pas affichée une deuxième fois.
   const autres = liens.map(({ titre, adresses }) => ({ titre, adresses: adresses.filter((adresse) => !courriel || !estTeams(adresse)) })).filter(({ adresses }) => adresses.length > 0);
   afficherSection("emplacements", {
@@ -1069,7 +1081,7 @@ function afficherResponsable() {
   const responsables = createur && (!pourEquipe() || inscrits.length === 0) ? [createur] : inscrits;
   afficherSection("responsable", { donnees: responsables, estVide: responsables.length === 0, creerContenu: () => responsables.map((nom) => creerPastille(nom)) });
 }
-const estRencontre = () => estJournal() && nommerType(lireFin(), suiviNote.type) === RENCONTRE;
+const estRencontre = () => estJournal() && estDeType(nommerType(lireFin(), suiviNote.type), RENCONTRE);
 function afficherParticipants() {
   if (!projet) return;
   const decrit = decrirePersonnes();

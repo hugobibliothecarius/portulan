@@ -3,7 +3,7 @@ import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
-import { ETATS_IDEE } from "./idees-liste.js";
+import { completer, trouverPremierEtat, estPresent } from "./listes-equipe.js";
 import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 
@@ -22,12 +22,15 @@ export function partagerNom(titre) {
   return { prenom, nom: suite.join(" ") };
 }
 
-// Propriétés que Portulan inscrit dans une note de chaque domaine à sa création (voir locales.js). genre : pour un contact, une personne par défaut. date : création de la page dans OneNote, AAAA-MM-JJ. nomEspace : type d'une note, dans un espace que le groupe a ajouté.
+// Propriétés que Portulan inscrit dans une note de chaque domaine à sa création (voir locales.js). genre : pour un contact, une personne par défaut. date : création de la page dans OneNote, AAAA-MM-JJ. nomEspace : type d'une note, dans un espace que le groupe a ajouté. reglages : ceux du groupe, qui donnent l'état d'une nouvelle idée.
 const PROPRIETES = {
   [JOURNAL]: ({ date }) => ({ date }),
   [MANDATS]: ({ date }) => ({ type: "mandat", creation: date }),
   [RESSOURCES]: ({ date }) => ({ type: "ressource", creation: date }),
-  [IDEES]: ({ date }) => ({ type: "idée", etat: ETATS_IDEE[0], creation: date }),
+  [IDEES]({ date, reglages }) {
+    const listes = completer(reglages);
+    return { type: "idée", ...(estPresent("idees", "etat", listes) && { etat: trouverPremierEtat("idees", listes) }), creation: date };
+  },
   [CONTACTS]: ({ date, titre, genre = PERSONNE }) => ({ type: TYPES_CONTACT[genre], ...(genre === PERSONNE && partagerNom(titre)), creation: date }),
 };
 const RESERVEES = ["type", "date", "creation", "etat", "prenom", "nom"];

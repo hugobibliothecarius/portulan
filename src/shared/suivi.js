@@ -122,11 +122,13 @@ export function lireSuivi(texte, cles = []) {
 // sauf le responsable, que seule la liste des projets filtre.
 // champs : ceux de l'équipe, [{ cle, nom, type }]. Leur nom remplace le libellé livré.
 export function lireTextesProprietes({ objectif, description = {}, champs: remplis = {}, responsables, participants, formateurs, organisateurs, attentes, contact = {} }, champs = []) {
-  const estAutre = ([nom]) => !champs.some(({ cle }) => cle === nom);
+  // Un champ de l'équipe est écrit une seule fois, sous le nom qu'elle lui a donné.
+  const retenir = (textes, libelles) => Object.entries(textes).filter(([cle]) => !champs.some((champ) => champ.cle === cle)).map(([cle, valeur]) => [libelles[cle], [valeur].flat().join(", ")]);
+  const { prenom, nom: famille, ...renseignements } = contact; // le titre de la fiche contient le prénom et le nom
   return [
-    ["Objectif", objectif], ...Object.entries(description).filter(estAutre).map(([nom, textes]) => [LIBELLES[nom], textes.join(", ")]),
+    ["Objectif", objectif], ...retenir(description, LIBELLES),
     ...champs.filter(({ type }) => type !== "Case à cocher").map(({ cle, nom }) => [nom, remplis[cle]?.join(", ")]),
-    ["Responsable", responsables?.join(", ")], ["Participants", participants?.join(", ")], ["Formateur", formateurs?.join(", ")], ["Organisateur", organisateurs?.join(", ")], ["Attentes", attentes?.join(", ")],
-    ...Object.entries(contact).filter(([nom]) => !["prenom", "nom"].includes(nom)).map(([nom, valeur]) => [LIBELLES_CONTACT[nom], valeur]), // le titre de la fiche contient le prénom et le nom
+    ["Responsable", responsables?.join(", ")], ["Participants", participants?.join(", ")], ...retenir({ formateur: formateurs ?? [], organisateur: organisateurs ?? [] }, { formateur: "Formateur", organisateur: "Organisateur" }), ["Attentes", attentes?.join(", ")],
+    ...retenir(renseignements, LIBELLES_CONTACT),
   ].filter(([, texte]) => texte).map(([libelle, texte]) => ({ libelle, texte }));
 }

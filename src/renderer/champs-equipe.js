@@ -1,7 +1,7 @@
 // Champs communs aux formulaires d'ajout et de modification : mandats et projets reliés, puis champs que l'équipe a choisis.
 import { estPermise } from "../shared/liens.js";
 import { estDate } from "../shared/suivi.js";
-import { creerChampNoms } from "./champs-noms.js";
+import { ajouterFiches, creerChampNoms } from "./champs-noms.js";
 import { creerArchive, creerPrecision } from "./commun.js";
 import { estSelection, nommerValeur } from "../shared/listes-equipe.js";
 import { estMandatClos } from "../shared/mandats-liste.js";
@@ -57,4 +57,20 @@ export function ecrireChamp(texte, champ, textes, saisi) {
   if (nouveaux.join("\n") === avant.join("\n")) return texte;
   const ecrits = estSelection(champ) ? nouveaux.map((nouveau) => textes.find((ecrit) => nommerValeur(champ, ecrit) === nouveau && nouveaux.length > 1) ?? nouveau) : nouveaux;
   return modifierListe(texte, cle, ecrits, type !== "Personne" && type !== "Sélection multiple");
+}
+
+// Champs du groupe dans le formulaire d'une nouvelle note. definis : [{ cle, nom, type, valeurs, visible, depart }], où visible dit si le champ est affiché, selon la saisie, et depart est sa valeur de départ. noms : voir champs-noms.js.
+// Retourne { champs, verifier(saisie), ecrire(texte, saisie), ajouter(saisie) } : ecrire retourne le texte avec les champs remplis, et ajouter crée les fiches des noms ajoutés.
+export function preparerChampsAjout(definis, noms) {
+  const nommer = ({ cle }) => `champ-${cle}`; // « titre » est aussi la propriété possible d'un champ
+  const champs = definis.map(({ visible, depart, ...champ }) => ({ ...creerChampEquipe(champ, depart ? [depart] : [], noms), nom: nommer(champ), ...(visible && { visible }) }));
+  const retenir = (saisie) => definis.filter(({ visible }) => !visible || visible(saisie));
+  return {
+    champs,
+    verifier: (saisie) => retenir(saisie).map((champ) => verifierChamp(champ, enLignes(saisie[nommer(champ)] ?? ""))).find(Boolean),
+    ecrire: (texte, saisie) => retenir(saisie).reduce((resultat, champ) => ecrireChamp(resultat, champ, [], champ.type === "Case à cocher" ? saisie[nommer(champ)] : saisie[nommer(champ)] ?? ""), texte),
+    async ajouter(saisie) {
+      for (const champ of champs.filter(({ estOrganisation }) => estOrganisation)) await ajouterFiches(noms, champ, enLignes(saisie[champ.nom] ?? ""));
+    },
+  };
 }

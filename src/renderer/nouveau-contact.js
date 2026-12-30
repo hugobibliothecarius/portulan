@@ -1,11 +1,12 @@
 // Formulaires d'un contact : ajout d'une personne ou d'une organisation, et choix de l'organisation d'une personne.
 // La fiche est conservée sur l'ordinateur, avec ou sans serveur.
 import { LIBELLES_CONTACT } from "../shared/suivi.js";
+import { estPresent, listerCrees } from "../shared/listes-equipe.js";
 import { adresserNote } from "../shared/adresses.js";
-import { enLignes } from "./champs-equipe.js";
+import { enLignes, preparerChampsAjout } from "./champs-equipe.js";
 import { ajouterFiches, creerChampNoms, lireFiches, lireNoms } from "./champs-noms.js";
-import { creer, lireDate } from "./commun.js";
-import { lireGenre, ORGANISATION, PERSONNE, proposerContact, PROPRIETES_CONTACT, separerNoms, verifierContact } from "../shared/contacts-liste.js";
+import { creer, lireDate, lireListe } from "./commun.js";
+import { lireGenre, listerProprietesContact, ORGANISATION, PERSONNE, proposerContact, separerNoms, verifierContact } from "../shared/contacts-liste.js";
 import { CONTACTS, ESPACE, estLocale } from "../shared/espace.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { preparerIntegrations } from "./integrations-creation.js";
@@ -16,9 +17,9 @@ import { AJOUTER } from "../shared/verbes.js";
 const lireTitre = ({ nom }) => nom.slice(CONTACTS.length + 1);
 
 // Champs de « Description ». valeurs : { propriété: texte }. noms : voir lireNoms. Une autre organisation, ou une autre personne, peut être ajoutée.
-export const creerChampsContact = (genre, noms, valeurs = {}) => PROPRIETES_CONTACT[genre].map((nom) => {
-  const champ = { nom, libelle: LIBELLES_CONTACT[nom], valeur: valeurs[nom] };
-  if (nom === "responsables") return creerChampNoms(noms, separerNoms(valeurs[nom]), { nom, libelle: LIBELLES_CONTACT[nom], avecOrganisations: false, autre: "Ajouter un autre responsable" });
+export const creerChampsContact = (genre, noms, valeurs = {}) => listerProprietesContact(genre).map(({ cle: nom, nom: libelle }) => {
+  const champ = { nom, libelle, valeur: valeurs[nom] };
+  if (nom === "responsables") return creerChampNoms(noms, separerNoms(valeurs[nom]), { nom, libelle, avecOrganisations: false, autre: "Ajouter un autre responsable" });
   if (nom !== "organisation") return champ;
   const offertes = [...new Set([valeurs[nom], ...noms.organisations].filter(Boolean))];
   return { ...champ, type: "liens", valeur: valeurs[nom] ? [valeurs[nom]] : [], options: offertes.map((valeur) => ({ valeur, titre: valeur })), vide: "Aucune organisation trouvée", image: () => creerSigne("organisation"), libre: true, unique: true };
@@ -32,11 +33,12 @@ export async function ajouterOrganisation(nom, organisations) {
 
 // texte : facultatif, texte sélectionné. surCreation({ id, titre }) : facultatif, remplace l'ouverture de la fiche.
 export async function ouvrirNouveauContact(ancre, genre, { texte = "", surCreation } = {}) {
-  const [noms, fiches] = await Promise.all([lireNoms(), lireFiches()]);
+  const [noms, fiches] = await Promise.all([lireNoms(), lireFiches(), lireListe()]); // la page affichée n'a pas toujours reçu les réglages du groupe
+  const groupe = preparerChampsAjout(listerCrees("contacts"), noms);
   const champs = creerChampsContact(genre, noms);
   // « Personnes » a le nom de la section qui les montre dans la fiche. Une personne qui a déjà une autre organisation n'est pas offerte.
   const libres = fiches.filter((fiche) => estLocale(fiche.projet) && lireGenre(fiche) === PERSONNE && !fiche.contact?.organisation).map(lireTitre).sort((a, b) => a.localeCompare(b, "fr"));
-  if (genre === ORGANISATION) champs.push(creerChampNoms({ personnes: libres, organisations: [] }, [], { nom: "personnes", libelle: "Personnes", avecOrganisations: false, autre: "Ajouter une autre personne" }));
+  if (genre === ORGANISATION && estPresent("contacts", "organisation")) champs.push(creerChampNoms({ personnes: libres, organisations: [] }, [], { nom: "personnes", libelle: "Personnes", avecOrganisations: false, autre: "Ajouter une autre personne" }));
   const integrations = await preparerIntegrations();
   const propose = proposerContact(texte, genre);
   const reunir = ({ prenom, nom }) => (genre === PERSONNE ? `${prenom} ${nom}` : nom);
@@ -56,13 +58,15 @@ export async function ouvrirNouveauContact(ancre, genre, { texte = "", surCreati
       ...(genre === PERSONNE ? [{ nom: "prenom", libelle: LIBELLES_CONTACT.prenom, valeur: propose.prenom, requis: true }] : []),
       { nom: "nom", libelle: LIBELLES_CONTACT.nom, valeur: propose.nom, requis: true, preciser },
       ...champs,
+      ...groupe.champs,
       ...integrations.champs,
     ],
     async enregistrer(saisie) {
-      const refus = verifierContact(saisie) || await integrations.verifier(saisie);
+      const refus = verifierContact(saisie) || groupe.verifier(saisie) || await integrations.verifier(saisie);
       if (refus) return refus;
-      const { id, erreur } = await window.pont.creerContact({ ...saisie, personnes: enLignes(saisie.personnes ?? ""), genre, date: lireDate() });
+      const { id, erreur } = await window.pont.creerContact({ ...saisie, personnes: enLignes(saisie.personnes ?? ""), genre, date: lireDate(), entete: groupe.ecrire("", saisie) });
       if (erreur !== undefined) return erreur;
+      await groupe.ajouter(saisie);
       await ajouterOrganisation(saisie.organisation, noms.organisations);
       const responsables = champs.find(({ nom }) => nom === "responsables");
       if (responsables) await ajouterFiches(noms, responsables, enLignes(saisie.responsables));

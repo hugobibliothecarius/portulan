@@ -1,8 +1,8 @@
-// Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Pour un projet, un mandat ou une note d'un espace ajouté, ce sont les champs du groupe.
+// Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Ce sont les champs du groupe. Dans Journal, Ressources, Idées et Contacts, Portulan reconnaît déjà les siens : seuls ceux que le groupe a créés sont à associer.
 // Une correspondance est { propriété du coffre: clé du champ }. Une clé vide est le choix « Aucun » : la propriété demeure dans la note, sans être affichée.
 import { listerAssociations } from "./coffre.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
-import { completer, estSelection, listerDisposition, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
+import { completer, estFourni, estSelection, listerDisposition, LIVREES, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 import { estDate, LIBELLES, LIBELLES_CONTACT, lireNom, RESERVEES } from "./suivi.js";
@@ -22,12 +22,22 @@ const PROPRES = {
   [PROJETS]: { objectif: "Objectif" },
   [MANDATS]: { creation: "Création", projet: LIENS.projet },
 };
+const CIBLES = { [PROJETS]: "projets", [MANDATS]: "mandats", [JOURNAL]: "journal", [RESSOURCES]: "ressources", [IDEES]: "idees", [CONTACTS]: "contacts" };
+const estReconnu = (cible, { cle }) => ["journal", "ressources", "idees", "contacts"].includes(cible) && (estFourni(cible, { cle }) || LIVREES[cible].champs.some((champ) => champ.cle === cle));
 const PROPRES_AJOUTE = { creation: "Création" };
 // La date et l'autre personne d'une rencontre en duo ont un autre nom dans Portulan pour Obsidian (voir convertirNote).
-const nommerPropre = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : (PROPRES[domaine] ?? PROPRES_AJOUTE)[nom]);
+const nommerReconnue = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : (PROPRES[domaine] ?? PROPRES_AJOUTE)[nom]);
+// Un champ de Portulan a le nom que le groupe lui a donné. S'il l'a supprimé, la propriété n'est pas reconnue. listes : celles du groupe.
+function nommerPropre(note, nom, listes) {
+  const reconnue = nommerReconnue(note, nom);
+  const cible = CIBLES[note.domaine];
+  const cle = { seance: "date" }[nom] ?? nom;
+  if (!reconnue || !estReconnu(cible, { cle })) return reconnue;
+  return listerDisposition(cible, listes).find((champ) => champ.cle === cle)?.nom;
+}
 const BOOLEENS = { true: true, oui: true, false: false, non: false };
 const lireBooleen = (texte) => BOOLEENS[simplifier(texte)];
-const lireCible = ({ domaine }) => (estAjoute(domaine) ? domaine : { [PROJETS]: "projets", [MANDATS]: "mandats" }[domaine]);
+const lireCible = ({ domaine }) => (estAjoute(domaine) ? domaine : CIBLES[domaine]);
 
 // Champs que le groupe affiche dans une note du coffre. reglages : ceux du groupe (voir listes-equipe.js).
 // L'état et la priorité ont leurs propres listes de valeurs. Le rang d'une priorité est le numéro écrit dans la note.
@@ -36,7 +46,7 @@ function listerChamps(note, reglages) {
   if (!cible) return [];
   const listes = completer(reglages);
   const valeurs = { etat: listes[cible].etats, priorite: listes[cible].priorites };
-  return listerDisposition(cible, listes).map((champ) => (champ.membres ? trouverAttribution(listes, cible) : { ...champ, ...(valeurs[champ.cle] && { valeurs: valeurs[champ.cle] }) })).filter(Boolean);
+  return listerDisposition(cible, listes).filter((champ) => !estReconnu(cible, champ)).map((champ) => (champ.membres ? trouverAttribution(listes, cible) : { ...champ, ...(valeurs[champ.cle] && { valeurs: valeurs[champ.cle] }) })).filter(Boolean);
 }
 const estPriorite = ({ cle }) => cle === "priorite";
 const lireRang = ({ valeurs }, texte) => (/^\d+$/.test(texte) ? Number(texte) : valeurs.indexOf(trouverNomme(valeurs, texte)) + 1);
@@ -49,7 +59,7 @@ export const listerAcceptables = (champs, { valeurs, notes }) => champs.filter((
 const listerHorsListe = (champ, valeurs) => (champ && estSelection(champ) ? valeurs.filter((valeur) => !(estPriorite(champ) ? estRang(champ, valeur) : trouverNomme(champ.valeurs, valeur))) : []);
 
 // Vrai si aucune métadonnée du groupe n'est à associer à cette propriété.
-const estIgnoree = (note, nom) => IGNOREES.includes(nom) || nommerPropre(note, nom) !== undefined;
+const estIgnoree = (note, nom, listes) => IGNOREES.includes(nom) || nommerPropre(note, nom, listes) !== undefined;
 const reunirValeurs = (notes) => [...new Set(notes.flatMap(({ valeurs }) => valeurs))];
 
 // Champ proposé : même nom, puis début du nom, puis au moins la moitié des valeurs.
@@ -67,11 +77,13 @@ function proposer(lue, champs) {
 export function analyserMetadonnees(notes, reglages, choix = {}) {
   const champs = new Map();
   const proprietes = new Map();
+  const listes = completer(reglages);
   for (const note of notes) {
-    if (note.raison || !lireCible(note)) continue;
-    for (const champ of listerChamps(note, reglages)) champs.set(champ.cle, champ);
+    const offerts = note.raison ? [] : listerChamps(note, reglages);
+    if (note.raison || !lireCible(note) || (offerts.length === 0 && PROPRES[note.domaine] && ![PROJETS, MANDATS].includes(note.domaine))) continue; // aucun champ à offrir dans cet espace
+    for (const champ of offerts) champs.set(champ.cle, champ);
     for (const [nom, textes] of Object.entries(lireProprietes(note.texte))) {
-      if (estIgnoree(note, nom) || textes.length === 0) continue;
+      if (estIgnoree(note, nom, listes) || textes.length === 0) continue;
       proprietes.set(nom, [...proprietes.get(nom) ?? [], { chemin: note.chemin, titre: note.titre, valeurs: textes.map(lireNom) }]);
     }
   }
@@ -96,8 +108,9 @@ const nommerValeurLue = (valeur) => ({ true: "Oui", false: "Non" }[valeur] ?? va
 // Correspondance qui s'applique à une note : { champs, absentes }. champs : { propriété: clé }. absentes : propriétés qu'aucun champ de la note n'affiche.
 export function choisirChamps(note, reglages, proprietes) {
   const offerts = listerChamps(note, reglages).map(({ cle }) => cle);
+  const listes = completer(reglages);
   const [champs, absentes] = [{}, []];
-  const presentes = Object.entries(lireProprietes(note.texte)).filter(([nom, textes]) => textes.length > 0 && !estIgnoree(note, nom)).map(([nom]) => nom);
+  const presentes = Object.entries(lireProprietes(note.texte)).filter(([nom, textes]) => textes.length > 0 && !estIgnoree(note, nom, listes)).map(([nom]) => nom);
   for (const nom of presentes) {
     if (offerts.includes(nom)) continue;
     const choisi = proprietes.find((propriete) => propriete.nom === nom)?.choisi;
@@ -137,9 +150,10 @@ export function deplacerValeurs(texte, avant, apres, liste) {
 // proprietes : voir analyserMetadonnees. champs : voir choisirChamps. attribution : voir prevoirAttribution.
 export function decrireMetadonnees(note, reglages, proprietes, { champs = {}, attribution } = {}) {
   const offerts = listerChamps(note, reglages);
+  const listes = completer(reglages);
   const lignes = Object.entries(lireProprietes(note.texte)).filter(([, textes]) => textes.length > 0).flatMap(([propriete, textes]) => {
     const valeurs = textes.map(lireNom).map(nommerValeurLue);
-    const propre = nommerPropre(note, propriete);
+    const propre = nommerPropre(note, propriete, listes);
     if (propre) return [{ propriete, valeurs, metadonnee: propre, avis: [] }];
     if (IGNOREES.includes(propriete)) return [];
     const choisi = proprietes.find(({ nom }) => nom === propriete)?.choisi;

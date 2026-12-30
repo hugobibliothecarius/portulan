@@ -1,5 +1,5 @@
-// Champs, états et priorités des projets et des mandats : ceux qui sont livrés avec Portulan, et ceux que le propriétaire et les administrateurs de l'équipe ont choisis.
-// Le serveur conserve seulement les listes que l'équipe a modifiées, dans la clé « reglages » d'equipe.json : { projets: { champs, etats, priorites, disposition }, mandats: { champs, etats, disposition } }.
+// Champs, états et priorités des notes de chaque espace : ceux qui sont livrés avec Portulan, et ceux que le propriétaire et les administrateurs de l'équipe ont choisis.
+// Le serveur conserve seulement les listes que l'équipe a modifiées, dans la clé « reglages » d'equipe.json : { projets: { champs, etats, priorites, disposition }, mandats: { champs, etats, disposition } }. Les idées ont la forme des mandats. Le journal, les ressources et les contacts ont { champs, disposition }.
 // espaces : [{ cle, nom, retire }], tous les espaces du groupe, dans l'ordre (voir composerEspaces, espace.js). Les champs d'un espace que le groupe a ajouté sont dans { « espace-3f9a21bc »: { champs, disposition } }.
 // disposition : [{ cle, nom }], les champs présents, dans l'ordre. Absente, tous le sont. Un champ fourni qui n'y est pas est supprimé : il n'est ni affiché ni demandé, mais les notes et ses valeurs demeurent. nom : celui que l'équipe a donné à un champ fourni.
 // champs : [{ cle, nom, type, valeurs, membres }], où cle est la propriété des notes, qui ne change jamais, et valeurs une liste de { nom, description, anciens, projetsSeulement }.
@@ -7,7 +7,7 @@
 // etats : [{ nom, effet, anciens, retire }]. priorites : [{ nom, description }], où le rang est le numéro écrit dans les notes.
 // anciens : noms précédents, que des notes contiennent encore. Un nom changé ne réécrit aucune note.
 import { composerEspaces, employerEspaces, estAjoute, estFourni as estEspaceFourni, IMPORTATION, NOM_EQUIPE } from "./espace.js";
-import { RESERVEES } from "./suivi.js";
+import { LIBELLES_CONTACT, RESERVEES } from "./suivi.js";
 import { simplifier } from "./notes.js";
 
 export const TYPES_CHAMP = ["Texte", "Date", "Sélection unique", "Sélection multiple", "Personne", "Case à cocher", "Adresse URL"];
@@ -17,10 +17,12 @@ export const estSelection = ({ type }) => type === "Sélection unique" || type =
 export const EFFETS = {
   projets: { nouveau: "Par défaut, à la création", "en cours": "Devient « En retard » passé l'échéance", attente: "Ne devient jamais « En retard »", archive: "Archive le projet" },
   mandats: { nouveau: "Par défaut, à la création", attente: "Aucun effet", archive: "Archive le mandat" },
+  idees: { nouveau: "Par défaut, à la création", attente: "Aucun effet", archive: "Archive l'idée" },
 };
 export const EN_RETARD = "En retard"; // calculé : aucun état ne peut avoir ce nom
 
 const COMMENTAIRE = { cle: "commentaire", nom: "Commentaire", type: "Texte" };
+const creerValeurs = (noms) => noms.map((nom) => ({ nom }));
 const creerEtats = (effets) => Object.entries(effets).map(([nom, effet]) => ({ nom, effet }));
 export const LIVREES = {
   projets: {
@@ -36,12 +38,35 @@ export const LIVREES = {
     ],
   },
   mandats: { champs: [COMMENTAIRE], etats: creerEtats({ "Actif": "nouveau", "En attente": "attente", "Inactif": "archive" }) },
+  journal: { champs: [{ cle: "categorie", nom: "Catégorie", type: "Sélection unique", valeurs: creerValeurs(["Formation", "Atelier", "Conférence", "Journée d'études", "Présentation", "Autre"]) }, COMMENTAIRE] },
+  ressources: {
+    champs: [
+      // Outils d'intelligence artificielle générative, comme dans Portulan pour Obsidian. Un autre texte peut être ajouté : un organisme, un site ou une publication.
+      { cle: "provenance", nom: "Provenance", type: "Sélection multiple", valeurs: creerValeurs(["Claude (Anthropic)", "ChatGPT (OpenAI)", "Gemini (Google)", "Copilot (Microsoft)"]) },
+      // Portulan pour Obsidian nomme autrement une ressource non retenue.
+      { cle: "evaluation", nom: "Évaluation", type: "Sélection unique", valeurs: [...creerValeurs(["À évaluer", "Vérifié", "Retenu"]), { nom: "Non retenu", anciens: ["Écarté"] }] },
+      COMMENTAIRE,
+    ],
+  },
+  idees: { champs: [COMMENTAIRE], etats: creerEtats({ "À explorer": "nouveau", "En réflexion": "attente", "Retenue": "archive", "Abandonnée": "archive" }) },
+  contacts: { champs: [] },
 };
-// Champs fournis que l'application emploie elle-même, en plus d'« Attribution » : leurs valeurs ont leur propre liste, ou aucune.
+// Champs fournis que l'application emploie elle-même, en plus d'« Attribution » : leurs valeurs ont leur propre liste, ou aucune. valeurs : celles qui ne changent pas. estLibre : la personne écrit la valeur, et les précédentes lui sont proposées.
+// estRequis : l'application en a besoin pour classer les notes. Ce champ se renomme et se déplace, mais ne se supprime pas.
 const FOURNIS = {
   projets: [{ cle: "etat", nom: "État", type: "Sélection unique" }, { cle: "echeance", nom: "Échéance", type: "Date" }, { cle: "priorite", nom: "Priorité", type: "Sélection unique" }],
   mandats: [{ cle: "etat", nom: "État", type: "Sélection unique" }],
+  journal: [
+    { cle: "type", nom: "Type", type: "Sélection unique", valeurs: creerValeurs(["Note simple", "Rencontre", "Évènement"]) }, { cle: "date", nom: "Date", type: "Date", estRequis: true },
+    { cle: "formateur", nom: "Formateur", type: "Personne" }, { cle: "organisateur", nom: "Organisateur", type: "Personne" },
+  ],
+  ressources: [{ cle: "origine", nom: "Origine", type: "Sélection unique", valeurs: creerValeurs(["Production personnelle", "Autre source"]) }],
+  idees: [{ cle: "etat", nom: "État", type: "Sélection unique" }, { cle: "categorie", nom: "Type", type: "Sélection unique", estLibre: true }],
+  contacts: Object.entries(LIBELLES_CONTACT).filter(([cle]) => !["prenom", "nom"].includes(cle)).map(([cle, nom]) => ({ cle, nom, ...(cle === "organisation" ? { type: "Sélection unique", estLibre: true } : { type: cle === "responsables" ? "Personne" : "Texte" }) })),
 };
+const ORDRE_JOURNAL = ["type", "date", "categorie"]; // au départ, avant les autres champs
+// Propriétés d'un contact qui donnent son titre : un champ du groupe ne peut pas employer leur nom.
+const listerReservees = (cible) => [...RESERVEES, ...(cible === "contacts" ? ["prenom", "nom"] : [])];
 const listerFournis = (cible) => FOURNIS[cible] ?? []; // un espace ajouté n'en a aucun
 export const estFourni = (cible, { cle, membres }) => membres === true || listerFournis(cible).some((champ) => champ.cle === cle);
 // Champs d'une version précédente, présents dans les projets d'un groupe qui n'a pas encore choisi les siens. Ils se modifient et se suppriment comme les autres.
@@ -99,7 +124,7 @@ export const estModifiee = (cible, liste) => modifiees[cible]?.[liste] !== undef
 export const listerAutres = (champs) => champs.filter(({ membres }) => !membres);
 const lireAttribution = (listes) => listes.projets.champs.find(({ membres }) => membres);
 // Tous les champs que Portulan connaît pour cette sorte de note : les champs fournis, puis les autres.
-const listerConnus = (cible, listes) => [lireAttribution(listes), ...listerFournis(cible), ...listerAutres(trouverListes(cible, listes).champs)];
+const listerConnus = (cible, listes) => [...(["projets", "mandats"].includes(cible) ? [lireAttribution(listes)] : []), ...listerFournis(cible), ...listerAutres(trouverListes(cible, listes).champs)];
 // Place un champ à la fin, avant le commentaire.
 export function insererChamp(champs, champ) {
   const rang = champs.at(-1)?.cle === COMMENTAIRE.cle ? champs.length - 1 : champs.length;
@@ -116,7 +141,7 @@ export function composerChamps(cible, champs, listes = actuelles) {
 export function listerDisposition(cible, listes = actuelles) {
   const connus = listerConnus(cible, listes);
   const { disposition } = trouverListes(cible, listes);
-  if (!disposition) return connus;
+  if (!disposition) return cible === "journal" ? [...ORDRE_JOURNAL.map((cle) => connus.find((champ) => champ.cle === cle)), ...connus.filter(({ cle }) => !ORDRE_JOURNAL.includes(cle))].filter(Boolean) : connus;
   const autres = listerAutres(trouverListes(cible, listes).champs);
   const places = disposition.map(({ cle, nom }) => {
     const champ = autres.find((autre) => autre.cle === cle);
@@ -137,8 +162,8 @@ export const nommerLivre = (cible, { cle, membres }) => (membres ? ATTRIBUTION :
 // Forme conservée des champs présents : la clé, et le nom d'un champ fourni que l'équipe a renommé.
 export const composerDisposition = (cible, champs) => champs.map((champ) => ({ cle: champ.cle, ...(estFourni(cible, champ) && champ.nom !== nommerLivre(cible, champ) && { nom: champ.nom }) }));
 export const estPresent = (cible, cle, listes = actuelles) => listerDisposition(cible, listes).some((champ) => champ.cle === cle);
-// Nom d'un champ que l'application emploie elle-même : « État », ou celui que l'équipe lui a donné.
-export const nommerChamp = (cible, cle) => [...listerDisposition(cible), ...FOURNIS[cible]].find((champ) => champ.cle === cle)?.nom;
+// Nom d'un champ que Portulan fournit : « État », ou celui que l'équipe lui a donné.
+export const nommerChamp = (cible, cle) => [...listerDisposition(cible), ...FOURNIS[cible], ...LIVREES[cible].champs].find((champ) => champ.cle === cle)?.nom;
 
 // --- Recherche d'un nom ---
 
@@ -152,7 +177,7 @@ export const trouverNomme = (elements = [], nom = "") => elements.find(estNomme(
 export const trouverEtat = (cible, ecrit, listes = actuelles) => (ecrit ? trouverNomme(listes[cible].etats, ecrit) ?? LIVREES[cible].etats.find(estNomme(ecrit)) : undefined);
 export const ANCIEN_INACTIF = "Terminé"; // ancien nom d'« Inactif », l'état d'un mandat, encore lu dans les notes. La note est réécrite seulement quand son état change.
 const lireEffet = (cible, etat, listes) => trouverEtat(cible, etat, listes)?.effet ?? (cible === "mandats" && etat === ANCIEN_INACTIF ? "archive" : undefined);
-// Vrai si un projet ou un mandat est archivé, par son état ou par la commande « Archiver », qui remplace le champ « État » d'un groupe qui l'a supprimé. suivi : { etat, archive }.
+// Vrai si un projet, un mandat ou une idée est archivé, par son état ou par la commande « Archiver », qui remplace le champ « État » d'un groupe qui l'a supprimé. suivi : { etat, archive }.
 // Sans ce champ, un projet que son état archivait le demeure, sauf si la commande « Désarchiver » a écrit « archive: false » dans sa note.
 export function estArchiveSuivi(cible, { etat, archive }, listes = actuelles) {
   const estFerme = lireEffet(cible, etat, listes) === "archive";
@@ -160,14 +185,14 @@ export function estArchiveSuivi(cible, { etat, archive }, listes = actuelles) {
 }
 // Vrai si l'état écrit dans la note l'archive, sans la commande.
 export const estFermeParEtat = (cible, { etat }) => lireEffet(cible, etat, actuelles) === "archive";
-export const listerEtats = (cible) => actuelles[cible].etats.filter(({ retire }) => !retire);
+export const listerEtats = (cible, listes = actuelles) => listes[cible].etats.filter(({ retire }) => !retire);
 // Noms des états d'un projet, dans l'ordre du filtre : « En retard » précède les états qui archivent.
 export function ordonnerEtats() {
   const [archives, autres] = [true, false].map((voulu) => listerEtats("projets").filter(({ effet }) => (effet === "archive") === voulu).map(({ nom }) => nom));
   return [...autres, EN_RETARD, ...archives];
 }
 // État donné à un nouveau projet ou à un nouveau mandat, si le champ est présent.
-export const trouverPremierEtat = (cible) => listerEtats(cible).find(({ effet }) => effet === "nouveau").nom;
+export const trouverPremierEtat = (cible, listes = actuelles) => listerEtats(cible, listes).find(({ effet }) => effet === "nouveau").nom;
 // Champs d'un type de note, avec « Attribution » si l'équipe lui a donné des valeurs. L'état, l'échéance et la priorité ont leur place sous le titre : ils n'en font pas partie. listes : toutes celles de l'équipe.
 export const reunirChamps = (cible, listes = actuelles) => listerDisposition(cible, listes).filter((champ) => champ.membres || !estFourni(cible, champ))
   .map((champ) => (champ.membres ? trouverAttribution(listes, cible) : champ)).filter(Boolean);
@@ -185,6 +210,11 @@ export function listerChampsNote(cible, remplis = {}) {
 const A_LA_CREATION = ["demandeur", "secteur", "stats_rcs"];
 export const listerChampsCreation = () => listerChampsNote("projets").filter(({ cle, membres }) => !membres
   && (A_LA_CREATION.includes(cle) || ![...LIVREES.projets.champs, ...ANCIENS].some((champ) => champ.cle === cle)));
+// Champs que le groupe a ajoutés à un espace, que Portulan demande à la création d'une note. Ceux que Portulan fournit ont leur propre place dans chaque formulaire.
+export const listerCrees = (cible) => reunirChamps(cible).filter(({ cle }) => !LIVREES[cible].champs.some((champ) => champ.cle === cle));
+// Champs dont les mots se cherchent comme ceux du texte. Un état, un type, une origine et une date se filtrent.
+const FILTRES = { journal: ["type", "date"], ressources: ["origine"], idees: ["etat", "categorie"], contacts: [] };
+export const listerChampsCherches = (cible, listes = actuelles) => (FILTRES[cible] ? listerDisposition(cible, listes).filter(({ cle }) => !FILTRES[cible].includes(cle)) : reunirChamps(cible, listes));
 // Propriétés à lire dans une note pour connaître tous ses champs.
 export const listerCles = () => [...new Set([...Object.values(actuelles).flatMap(({ champs }) => champs), ...ANCIENS].map(({ cle }) => cle))];
 // Nom actuel d'une valeur écrite dans une note. Une valeur inconnue est affichée telle quelle.
@@ -290,15 +320,23 @@ function verifierNoms(elements, quoi) {
 }
 // Noms qui désignent déjà autre chose dans l'application, ou parmi les dossiers de l'ordinateur.
 const listerReserves = () => [NOM_EQUIPE, IMPORTATION, "Archives", "Sans accès"];
+// Espaces fournis dont les champs ne se choisissaient pas dans les versions précédentes.
+const RECENTS = ["journal", "ressources", "idees", "contacts"];
 // Conserve ce qu'une version précédente de Portulan n'envoie pas : les espaces du groupe et leurs champs. Un espace ajouté ne disparaît jamais de la liste : ses notes demeurent.
-export function conserverEspaces(reglages, precedents) {
+export function conserverEspaces(recus, precedents) {
   const { espaces: avant = [] } = precedents;
+  const reglages = { ...Object.fromEntries(RECENTS.filter((cible) => precedents[cible]).map((cible) => [cible, precedents[cible]])), ...recus };
   if (!reglages.espaces) return { ...Object.fromEntries(Object.entries(precedents).filter(([cle]) => cle === "espaces" || estAjoute(cle))), ...reglages };
   const absents = avant.filter(({ cle }) => estAjoute(cle) && !reglages.espaces.some((espace) => espace.cle === cle));
   return { ...reglages, espaces: [...reglages.espaces, ...absents.map((espace) => ({ ...espace, retire: true }))] };
 }
-// Un serveur plus ancien accepte la demande, mais ne conserve aucun espace. envoyes : les réglages de la demande. liste : celle que la page a demandée ensuite, sans « erreur » si le serveur a répondu. Retourne un message, ou une chaîne vide.
-export const verifierConservation = (envoyes, liste) => (envoyes.espaces && liste?.equipe && !liste.erreur && !liste.equipe.reglages?.espaces ? "Les espaces ne sont pas modifiés : le serveur est à mettre à jour." : "");
+// Un serveur plus ancien accepte la demande, mais ne conserve aucun espace, ou seulement les champs des projets et des mandats. envoyes : les réglages de la demande. liste : celle que la page a demandée ensuite, sans « erreur » si le serveur a répondu. Retourne un message, ou une chaîne vide.
+export function verifierConservation(envoyes, liste) {
+  if (!liste?.equipe || liste.erreur) return "";
+  const estPerdu = (cle) => envoyes[cle] && !liste.equipe.reglages?.[cle];
+  if (estPerdu("espaces")) return "Les espaces ne sont pas modifiés : le serveur est à mettre à jour.";
+  return RECENTS.some(estPerdu) ? "Les métadonnées ne sont pas modifiées : le serveur est à mettre à jour." : "";
+}
 function verifierEspaces(reglages) {
   const { espaces } = reglages;
   if (!espaces) return Object.keys(reglages).some(estAjoute) ? "Un champ désigne un espace inconnu." : "";
@@ -313,11 +351,12 @@ function verifierEspaces(reglages) {
   if (retire) return `« ${retire.nom} » est le nom d'un espace supprimé. Ajoutez cet espace de nouveau, ou choisissez un autre nom.`;
   return verifierNoms(complets, "de l'espace");
 }
+const estReservee = (cible, cle) => (listerReservees(cible).includes(cle) || listerFournis(cible).some((champ) => champ.cle === cle)) && !LIVREES[cible]?.champs.some((champ) => champ.cle === cle);
 const VERIFICATIONS = {
   champs(champs, cible, avant) {
     const erreur = verifierNoms(listerAutres(champs).filter(({ masque }) => !masque), "du champ");
     if (erreur) return erreur;
-    if (champs.some(({ cle }) => !estTexte(cle) || !/^[a-z0-9_]{1,60}$/.test(cle) || RESERVEES.includes(cle)) || trouverDouble(champs.map(({ cle }) => cle))) return "Un champ n'a pas de métadonnée valide.";
+    if (champs.some(({ cle }) => !estTexte(cle) || !/^[a-z0-9_]{1,60}$/.test(cle) || estReservee(cible, cle)) || trouverDouble(champs.map(({ cle }) => cle))) return "Un champ n'a pas de métadonnée valide.";
     for (const { cle, nom, type, valeurs, membres } of champs) {
       if (!TYPES_CHAMP.includes(type)) return `Le type du champ « ${nom} » est inconnu.`;
       const precedent = avant.find((champ) => champ.cle === cle) ?? LIVREES[cible]?.champs.find((champ) => champ.cle === cle);
@@ -342,8 +381,10 @@ const VERIFICATIONS = {
   },
   // Les notes contiennent le numéro d'une priorité : en retirer une au milieu changerait la priorité de projets existants.
   priorites: (priorites) => (priorites.length === 0 ? "La liste des priorités est vide." : verifierNoms(priorites, "de la priorité")),
-  disposition(places) {
+  disposition(places, cible) {
     if (places.length > NOMBRE || places.some(({ cle }) => !estTexte(cle)) || trouverDouble(places.map(({ cle }) => cle))) return "L'ordre des champs est invalide.";
+    const requis = listerFournis(cible).find(({ cle, estRequis }) => estRequis && !places.some((place) => place.cle === cle));
+    if (requis) return `Le champ « ${requis.nom} » ne peut pas être supprimé.`;
     return places.some(({ nom = "" }) => nom.length > LONGUEUR) ? `Le nom d'un champ dépasse ${LONGUEUR} caractères.` : "";
   },
 };
@@ -372,10 +413,10 @@ export function verifierReglages(reglages, precedents) {
   return `Les mandats ont déjà le champ « ${attribue.nom} », attribué aux membres. Supprimez leur champ « ${double.nom} ».`;
 }
 
-// Propriété d'un nouveau champ, tirée de son nom : « Personne-ressource » donne « personne_ressource ». prises : celles des autres champs.
-export function creerCle(nom, prises) {
+// Propriété d'un nouveau champ, tirée de son nom : « Personne-ressource » donne « personne_ressource ». prises : celles des autres champs. cible : espace de ses notes.
+export function creerCle(nom, prises, cible) {
   const base = nom.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "champ";
-  const libre = (cle) => !prises.includes(cle) && !RESERVEES.includes(cle);
+  const libre = (cle) => !prises.includes(cle) && !listerReservees(cible).includes(cle);
   if (libre(base)) return base;
   let numero = 2;
   while (!libre(`${base}_${numero}`)) numero += 1;

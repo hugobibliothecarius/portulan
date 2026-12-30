@@ -2,6 +2,7 @@
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { estMienne, estNoteArchivee } from "./espace.js";
+import { estPresent as aChamp, listerDisposition } from "./listes-equipe.js";
 import { proposerNom, simplifier } from "./notes.js";
 import { estClos, listerResponsables } from "./tableau.js";
 import { decrireTitre, nommerType } from "./types.js";
@@ -13,6 +14,8 @@ export const PERSONNE = "Personne";
 export const ORGANISATION = "Organisation";
 export const TYPES_CONTACT = { [PERSONNE]: "contact", [ORGANISATION]: "organisation" };
 export const PROPRIETES_CONTACT = { [PERSONNE]: ["poste", "unite", "organisation", "courriel"], [ORGANISATION]: ["adresse", "responsables"] };
+// Les mêmes, que le groupe a conservées, sous leur nom et dans son ordre : [{ cle, nom }].
+export const listerProprietesContact = (genre) => listerDisposition("contacts").filter(({ cle }) => PROPRIETES_CONTACT[genre].includes(cle));
 // Noms d'une propriété qui en contient plusieurs, tels que le suivi les réunit.
 export const separerNoms = (texte = "") => texte.split(", ").filter(Boolean);
 // Pour les totaux de la page « Contacts » : singulier et pluriel, puis icône.
@@ -48,7 +51,7 @@ export const listerJournal = (nom, notes) => notes.filter((note) => estPresent(n
   .sort((a, b) => comparer(b.date, a.date) || comparer(a.nom, b.nom))
   .map((note) => {
     const { titre, fin } = decrireTitre(note);
-    return { id: note.id, ...(note.projet && { projet: note.projet }), titre, precision: `${nommerType(fin, note.type)}, ${note.date}` };
+    return { id: note.id, ...(note.projet && { projet: note.projet }), titre, precision: `${aChamp("journal", "type") ? `${nommerType(fin, note.type)}, ` : ""}${note.date}` };
   });
 
 // Contact à afficher. titre : son nom, « Jeanne Côté ». affichage : « Côté, Jeanne », dans la liste. Un titre qui n'est plus
@@ -76,7 +79,7 @@ export const listerPersonnes = (contacts, organisation) => contacts
 
 // Propriétés d'un contact que la recherche filtre.
 export const lireProprietes = ({ genre, projets, contact, responsables = [] }) =>
-  ({ types: [genre], projets, responsables, unites: [contact.unite].filter(Boolean), organisations: [contact.organisation].filter(Boolean) });
+  ({ types: [genre], projets, responsables, unites: [aChamp("contacts", "unite") && contact.unite].filter(Boolean), organisations: [aChamp("contacts", "organisation") && contact.organisation].filter(Boolean) });
 
 // Contacts qui correspondent au filtre. Forme du filtre : voir chercher.js. passages : { identifiant: passage } des notes dont le texte contient les mots cherchés.
 export function retenirContacts(contacts, { portee = "tous", filtre, passages = {} }) {

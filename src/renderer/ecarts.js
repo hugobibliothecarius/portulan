@@ -10,7 +10,8 @@ const NOMS = {
   participants: "Participants", formateur: "Formateur", organisateur: "Organisateur", categorie: "Catégorie", attentes: "Attentes", tags: "Mots-clés", projet: "Projets", mandat: "Mandats",
 };
 
-const nommerPropriete = (nom) => Object.values(lireListes()).flatMap(({ champs }) => champs).find(({ cle }) => cle === nom)?.nom ?? nommerChamp("projets", nom) ?? NOMS[nom] ?? nom;
+const CIBLES = ["projets", "contacts", "journal", "ressources"];
+const nommerPropriete = (nom) => Object.values(lireListes()).flatMap(({ champs }) => champs).find(({ cle }) => cle === nom)?.nom ?? CIBLES.map((cible) => nommerChamp(cible, nom)).find(Boolean) ?? NOMS[nom] ?? nom;
 
 // Sépare l'entête du texte. Une entête illisible fait partie du texte.
 function separer(texte) {
