@@ -52,11 +52,12 @@ const REFUS = "Accès refusé";
 
 // Pour l'écran d'accueil. Retourne { nom, equipe, projets, autres, mandats, autresMandats }, où nom est celui de la personne, ou { erreur }. autres et autresMandats : ceux auxquels elle ne participe pas.
 // refus : le serveur ne reconnaît pas le jeton. retire : la personne n'est plus membre de l'équipe, « appareil » si elle a retiré seulement cet appareil, ou « groupe » si le propriétaire a supprimé le groupe.
+// expire : l'appareil n'a pas été utilisé depuis longtemps, et conserve ses copies.
 // appareil : nom de cet appareil, que le serveur affiche dans la liste de ceux de la personne.
 export async function demanderProjets(serveur, jeton, appareil) {
   const reponse = await demander(serveur, jeton, "/projets", undefined, appareil && { Appareil: encodeURIComponent(appareil) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  if (reponse.statut === 401) return { erreur: REFUS, refus: true, retire: reponse.contenu?.retire === true && (reponse.contenu.appareil ? "appareil" : true) };
+  if (reponse.statut === 401) return { erreur: REFUS, refus: true, retire: reponse.contenu?.retire === true && (reponse.contenu.appareil ? "appareil" : true), ...(reponse.contenu?.expire === true && { expire: true }) };
   if (estGroupeSupprime(reponse)) return { erreur: REFUS, refus: true, retire: "groupe" };
   if (reponse.statut === 429) return { erreur: REFUS, refus: true }; // jeton inconnu, refusé plusieurs fois
   return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Liste des projets non disponible" };

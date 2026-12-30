@@ -12,6 +12,7 @@ const decrire = (...etat) => decrireEtat(situer(...etat), "Archives orales");
 test("un membre retiré l'apprend, même sans liste", () => {
   assert.equal(decrire("membre", { refus: true, equipe: undefined }), "Vous n'êtes plus membre du groupe «\u00a0Archives orales\u00a0».");
   assert.match(decrire("membre", { refus: "appareil" }), /^Cet appareil n'est plus lié/);
+  assert.match(decrire("membre", { refus: "expire" }), /^L'accès de cet appareil au groupe .* est expiré\.$/);
   assert.match(decrire("membre", { refus: "groupe" }), /est supprimé\.$/);
   assert.equal(situer("membre", { equipe: undefined }), undefined);
 });

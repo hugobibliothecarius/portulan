@@ -1,4 +1,5 @@
 // Écran d'accueil : affiche les projets de la personne.
+import { ACCES_EXPIRE } from "../shared/libelles.js";
 import { adresserNote, adresserProjet, PROJETS } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne, estSignale, signalerMessage, surCoupure } from "./banniere.js";
 import "./barre.js"; // barre du haut
@@ -187,6 +188,7 @@ const VIDES = {
   appareil: ["Cet appareil n'est plus lié à votre profil", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
   groupe: ["Ce groupe est supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
   groupeSien: ["Ce groupe est supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil. La personne qui gère le serveur peut vous en donner un nouveau."],
 };
 // Sans le champ « État », un projet s'archive par une commande.
@@ -213,13 +215,13 @@ function afficherVide(raison) {
 let affichee;
 function afficherListe(liste) {
   if (!liste) return;
-  const empreinte = JSON.stringify([liste.nom, liste.projets, liste.autres, liste.refus, liste.retire, liste.equipe?.reglages, lireDate()]);
+  const empreinte = JSON.stringify([liste.nom, liste.projets, liste.autres, liste.refus, liste.retire, liste.expire, liste.equipe?.reglages, lireDate()]);
   if (empreinte === affichee) return;
   affichee = empreinte;
   projets = reunirProjets(liste);
   if (!choix.estChoisie) choix.portee = choisirPortee(projets, liste.nom);
   choix.nom = liste.nom;
-  afficherVide(liste.retire ? (liste.retire === "groupe" && liste.etaitProprietaire ? "groupeSien" : typeof liste.retire === "string" ? liste.retire : "retire") : liste.refus ? "refus" : projets.length === 0 && "liste");
+  afficherVide(liste.retire ? (liste.retire === "groupe" && liste.etaitProprietaire ? "groupeSien" : typeof liste.retire === "string" ? liste.retire : "retire") : liste.expire ? "expire" : liste.refus ? "refus" : projets.length === 0 && "liste");
   afficherTableau();
 }
 async function actualiser() {

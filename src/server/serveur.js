@@ -6,9 +6,9 @@ import { isDeepStrictEqual } from "node:util";
 import { isSea } from "node:sea";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
-import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, remplacerAppareils, retirerAppareil } from "./appareils.js";
+import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, remplacerAppareils, retirerAppareil } from "./appareils.js";
 import { accepterInvitation, ajouterInvitation, changerRoleInvite, decrireInvitations, lireCode, lireInvitation, renouvelerInvitation, retirerInvitation, ROLES_INVITES } from "./invitations.js";
-import { decrireEquipe, DROITS, estParticipant, estAppareilRetire, estProjetSupprime, estResponsable, estRetiree, lireProjets, lireRegistre, lireSupprimes, listerAutresProjets, listerEspacesOuverts, listerEspacesVisibles, listerProjets, lireNiveauProjet, nommerResponsable, peutDiriger, peutRegler, trouverDroit, trouverDroitGroupe, trouverNiveauAConfirmer, trouverPersonne, trouverPersonneEmpreinte, trouverRole } from "./acces.js";
+import { decrireEquipe, DROITS, estAppareilExpire, estParticipant, estAppareilRetire, estProjetSupprime, estResponsable, estRetiree, lireProjets, lireRegistre, lireSupprimes, listerAutresProjets, listerEspacesOuverts, listerEspacesVisibles, listerProjets, lireNiveauProjet, nommerResponsable, peutDiriger, peutRegler, trouverDroit, trouverDroitGroupe, trouverNiveauAConfirmer, trouverPersonne, trouverPersonneEmpreinte, trouverRole } from "./acces.js";
 import { conserverActivite, lireActivite, lireActiviteNote, lireEtat, lireEtatCommentaires, lireLecture, noterCommentaire, noterLecture, noterModification, oublierNote, remettreNote } from "./activite.js";
 import { appliquerDemande, conserverCommentaires, deplacerCommentaires, lireCommentaires, lireDateCommentaires, presenter, retirerCommentaires, transfererCommentaires } from "./commentaires.js";
 import { conserverNote, estConservee, lireDateConservation, lireNote, lireTexte, retirerNote } from "./conservation.js";
@@ -2081,6 +2081,7 @@ async function repondre(requete, reponse) {
   try {
     if (demande === "POST /invitation") reponse.setHeader("Access-Control-Allow-Origin", "*"); // la page Web de l'invitation, d'un autre site, lit cette réponse seulement
     if (!trouverPersonne(registre, jeton) && refus.estBloquee(estInvite ? "code" : "jeton", adresse)) return envoyerBlocage(reponse);
+    if (process.parentPort && !requete.headers["x-forwarded-for"]) prolongerAppareil(DONNEES, jeton);
     relireRegistre();
     // Le contenu envoyé par une personne inconnue n'est pas lu, sauf pour une invitation.
     const estConnue = estInvite || trouverPersonne(registre, jeton) !== null;
@@ -2096,7 +2097,7 @@ async function repondre(requete, reponse) {
     if (demande !== "GET /notifications") console.log(`${demande} : ${personne ?? "personne inconnue"}`); // chaque ordinateur la répète
     if (!personne) noterJeton(jeton, adresse);
     if (personne && requete.headers.appareil) noterAppareil(personne, jeton, requete.headers.appareil);
-    // retire : la personne n'est plus dans l'équipe. Son ordinateur retire alors ses copies, ce qu'il ne fait pas pour un jeton inconnu. appareil : seul cet appareil a été retiré.
+    // expire : cet appareil n'a pas été utilisé depuis longtemps. Il conserve ses copies. retire : la personne n'est plus dans l'équipe. Son ordinateur retire alors ses copies, ce qu'il ne fait pas pour un jeton inconnu. appareil : seul cet appareil a été retiré.
     resultat = personne ? await REPONSES[demande](personne, contenu, jeton) : { code: 401, contenu: { ...REFUS.contenu, ...decrireRefus(jeton) } };
   } catch (erreur) {
     // Une erreur non traitée ici arrêterait le serveur.
@@ -2109,15 +2110,18 @@ const refus = suivreRefus();
 function noterRefus(sorte, adresse) {
   if (refus.noter(sorte, adresse)) console.log(`${adresse} : demandes refusées à répétition, bloquées pendant ${DELAI / 60_000} minutes`);
 }
-// Un appareil retiré emploie un jeton que le serveur reconnaît : il ne cherche pas à deviner.
-const noterJeton = (jeton, adresse) => { if (!decrireRefus(jeton).retire) noterRefus("jeton", adresse); };
+// Un appareil retiré ou expiré emploie un jeton que le serveur reconnaît : il ne cherche pas à deviner.
+const noterJeton = (jeton, adresse) => {
+  const { retire, expire } = decrireRefus(jeton);
+  if (!retire && !expire) noterRefus("jeton", adresse);
+};
 function envoyerBlocage(reponse) {
   reponse.setHeader("Retry-After", DELAI / 1_000);
   envoyerReponse(reponse, { code: 429, contenu: { erreur: `Trop de demandes refusées. Réessayez dans ${DELAI / 60_000} minutes.` } });
 }
 function decrireRefus(jeton) {
   const appareil = estAppareilRetire(registre, jeton);
-  return { retire: appareil || estRetiree(registre, jeton), ...(appareil && { appareil }) };
+  return { retire: appareil || estRetiree(registre, jeton), ...(appareil && { appareil }), ...(estAppareilExpire(registre, calculerEmpreinte(jeton)) && { expire: true }) };
 }
 // nom : celui de l'appareil, codé pour un entête. Un nom illisible n'empêche pas la réponse.
 function noterAppareil(personne, jeton, nom) {

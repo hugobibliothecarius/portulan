@@ -4,7 +4,7 @@
 // Le premier appareil d'un membre a le jeton d'acces.json ou de membres.json. Il est inscrit ici à sa première connexion.
 // codes : partie secrète du lien qui ajoute un appareil. Un seul par personne, valide 15 minutes, à usage unique.
 import { randomBytes } from "node:crypto";
-import { calculerEmpreinte, lireAppareils, lireRegistre } from "./acces.js";
+import { calculerEmpreinte, estAppareilExpire, lireAppareils, lireRegistre } from "./acces.js";
 import { remplacerFichier } from "./conservation.js";
 import { corrigerNom } from "./equipe.js";
 import { situerRegistre } from "./fichiers-serveur.js";
@@ -69,11 +69,19 @@ export function noterConnexion(donnees, personne, jeton, nom, maintenant = Date.
   conserverAppareil(donnees, empreinte, { ...connu, personne, nom: nomActuel, connexion: new Date(maintenant).toISOString() });
 }
 
+// L'appareil qui contient le serveur n'expire pas : pendant que le serveur est arrêté, il ne peut pas s'y connecter.
+export function prolongerAppareil(donnees, jeton, maintenant = Date.now()) {
+  const { appareils } = lireAppareils(donnees);
+  const empreinte = calculerEmpreinte(jeton);
+  if (estAppareilExpire({ appareils }, empreinte, maintenant)) conserverAppareil(donnees, empreinte, { ...appareils[empreinte], connexion: new Date(maintenant).toISOString() });
+}
+
 // Appareils liés à la personne : [{ id, nom, connexion, estActuel }], dans l'ordre alphabétique après celui qui fait la demande.
 export function listerAppareils(donnees, personne, jeton) {
   const actuelle = calculerEmpreinte(jeton);
-  return Object.entries(lireAppareils(donnees).appareils)
-    .filter(([, appareil]) => appareil.personne === personne && !appareil.retire)
+  const { appareils } = lireAppareils(donnees);
+  return Object.entries(appareils)
+    .filter(([empreinte, appareil]) => appareil.personne === personne && !appareil.retire && !estAppareilExpire({ appareils }, empreinte))
     .map(([empreinte, { nom, connexion }]) => ({ id: nommer(empreinte), nom, connexion, estActuel: empreinte === actuelle }))
     .sort((a, b) => b.estActuel - a.estActuel || a.nom.localeCompare(b.nom, "fr", { numeric: true }));
 }

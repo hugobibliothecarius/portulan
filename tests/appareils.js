@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { calculerEmpreinte, estAppareilRetire, estRetiree, lireRegistre, trouverPersonne } from "../src/server/acces.js";
-import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, retirerAppareil } from "../src/server/appareils.js";
+import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, retirerAppareil } from "../src/server/appareils.js";
 import { retirerMembre } from "../src/server/equipe.js";
 import * as demandes from "../src/shared/projets.js";
 import { remplacerFichier } from "../src/server/conservation.js";
@@ -106,4 +106,26 @@ test("le serveur ajoute un appareil par le lien, le montre, puis le refuse aprè
   assert.deepEqual(await demandes.demanderProjets(adresse, DEUXIEME), { erreur: "Accès refusé", refus: true, retire: "appareil" });
   assert.equal((await demandes.demanderProjets(adresse, PREMIER)).nom, "Alice Martin");
   assert.ok(!journal.includes(code) && !journal.includes(DEUXIEME), "ni le code ni le jeton dans le journal");
+});
+
+test("un appareil inactif depuis 90 jours perd l'accès, sauf le dernier employé et celui du serveur", (t) => {
+  const donnees = creerDonnees(t);
+  const JOUR = 24 * 60 * MINUTE;
+  const maintenant = Date.now();
+  noterConnexion(donnees, "alice", PREMIER, "MacBook", maintenant - 91 * JOUR);
+  noterConnexion(donnees, "benoit", "jeton-benoit", "Portable", maintenant - 400 * JOUR);
+  assert.deepEqual([trouver(donnees, PREMIER), trouver(donnees, "jeton-benoit")], ["alice", "benoit"], "le seul appareil d'un membre n'expire pas");
+  ajouterAppareil(donnees, { code: creerCodeAppareil(donnees, "alice", maintenant).code, nom: "Surface", jeton: DEUXIEME }, maintenant);
+  assert.deepEqual([trouver(donnees, PREMIER), trouver(donnees, DEUXIEME)], [null, "alice"]);
+  assert.equal(estAppareilRetire(lireRegistre(donnees), PREMIER), false, "ses copies ne sont pas supprimées");
+  assert.deepEqual(listerAppareils(donnees, "alice", DEUXIEME).map(({ nom }) => nom), ["Surface"]);
+  prolongerAppareil(donnees, PREMIER, maintenant);
+  assert.equal(trouver(donnees, PREMIER), "alice");
+});
+
+test("un appareil inactif depuis moins de 90 jours conserve l'accès", (t) => {
+  const donnees = creerDonnees(t);
+  noterConnexion(donnees, "alice", PREMIER, "MacBook", Date.now() - 89 * 24 * 60 * MINUTE);
+  ajouterAppareil(donnees, { code: creerCodeAppareil(donnees, "alice").code, nom: "Surface", jeton: DEUXIEME });
+  assert.equal(trouver(donnees, PREMIER), "alice");
 });

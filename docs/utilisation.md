@@ -70,6 +70,8 @@ Vous pouvez lier plusieurs appareils à votre profil.
 
 Si vous perdez un appareil, retirez-le dans la même section. Il n'a alors plus accès au groupe.
 
+L'accès d'un appareil expire si vous ne l'utilisez pas pendant 90 jours. Votre dernier appareil utilisé et celui qui contient le serveur du groupe conservent leur accès.
+
 ### Déplacement du serveur
 
 Le propriétaire peut déplacer le serveur de son appareil à un serveur dédié, ou l'inverse. Les membres demeurent dans le groupe.

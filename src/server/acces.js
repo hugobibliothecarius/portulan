@@ -90,7 +90,7 @@ export function lireRegistre(donnees) {
 export const trouverPersonne = (registre, jeton) => trouverPersonneEmpreinte(registre, calculerEmpreinte(jeton));
 export function trouverPersonneEmpreinte({ personnes, appareils = {} }, empreinte) {
   const appareil = Object.hasOwn(appareils, empreinte) ? appareils[empreinte] : undefined;
-  if (appareil?.retire) return null;
+  if (appareil?.retire || estAppareilExpire({ appareils }, empreinte)) return null;
   const trouvee = Object.entries(personnes).find(([, p]) => p.empreinte === empreinte)?.[0] ?? appareil?.personne;
   return Object.hasOwn(personnes, trouvee ?? "") ? trouvee : null;
 }
@@ -99,6 +99,14 @@ export function trouverPersonneEmpreinte({ personnes, appareils = {} }, empreint
 export const estRetiree = (registre, jeton) => registre.retirees.includes(calculerEmpreinte(jeton));
 // Vrai si le jeton est celui d'un appareil que la personne a retiré.
 export const estAppareilRetire = ({ appareils = {} }, jeton) => appareils[calculerEmpreinte(jeton)]?.retire === true;
+
+// Vrai si l'appareil n'a pas été utilisé pendant le délai, alors qu'un autre de la même personne l'a été depuis. Le dernier appareil employé n'expire pas : la personne perdrait son accès au groupe.
+const INACTIVITE = 90 * 24 * 60 * 60_000;
+export function estAppareilExpire({ appareils = {} }, empreinte, maintenant = Date.now()) {
+  const appareil = Object.hasOwn(appareils, empreinte) ? appareils[empreinte] : undefined;
+  if (!appareil || appareil.retire || maintenant - Date.parse(appareil.connexion) < INACTIVITE) return false;
+  return Object.values(appareils).some((autre) => autre.personne === appareil.personne && !autre.retire && autre.connexion > appareil.connexion);
+}
 
 // Autorisation : retourne "lecture", "modification", ou null si l'accès est refusé.
 // note : chemin de la note, qui commence par le dossier du projet ("atelier/plan").

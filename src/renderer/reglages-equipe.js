@@ -378,7 +378,7 @@ function remplacer(zone, ...tableaux) {
 let affichee;
 function afficher(liste) {
   if (!liste) return;
-  const empreinte = JSON.stringify([liste.equipe, liste.refus, liste.retire, estCleConnue, copie]);
+  const empreinte = JSON.stringify([liste.equipe, liste.refus, liste.retire, liste.expire, estCleConnue, copie]);
   if (empreinte === affichee) return;
   affichee = empreinte;
   equipe = liste.equipe;

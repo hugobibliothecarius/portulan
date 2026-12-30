@@ -42,6 +42,10 @@ Le propriétaire ou un administrateur a retiré votre accès. Pour revenir dans 
 
 Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un appareil lié à votre profil.
 
+### « Accès expiré »
+
+Vous n'avez pas utilisé cet appareil depuis plus de 90 jours, mais vous en avez utilisé un autre. Vos notes sont conservées sur l'appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un autre appareil lié à votre profil.
+
 ### « Le groupe est supprimé. »
 
 Le propriétaire a supprimé le groupe. Cliquez sur **Retirer de cet appareil** pour fermer le groupe dans Portulan.

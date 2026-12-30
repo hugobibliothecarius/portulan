@@ -531,9 +531,11 @@ app.on("second-instance", (_, textes) => lireArguments(textes)); // Windows ouvr
 function ajouterGroupe(sender, { serveur: adresse, jeton, nom, local, cle }) {
   const { personne, estPremiere } = contextes.get(sender.id);
   if (estJoint(personne, adresse)) return; // une demande répétée
-  const ancienne = trouverJoint(personne, adresse); // son accès a été retiré : le nouveau la remplace
+  const ancienne = trouverJoint(personne, adresse); // son accès a été retiré ou est expiré : le nouveau la remplace
   const serveur = ancienne?.serveur ?? adresse;
+  const etaitAffichee = ancienne?.estAffichee;
   if (ancienne) oublierPersonne(ancienne);
+  if (etaitAffichee) ancienne.estAffichee = true; // ses fenêtres passent au nouvel accès (voir afficherGroupe)
   groupesAppareil.ajouter(personne.dossier, { serveur, jeton, local });
   if (cle) groupesAppareil.noterCle(personne.dossier, serveur, cle);
   const nouvelle = ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom });
@@ -1353,7 +1355,7 @@ async function actualiserProjets(personne) {
   const reponse = personne.estEnSuppression ? { erreur: HORS_LIGNE } : recue;
   if (reponse.erreur !== HORS_LIGNE) {
     personne.estRefusee = reponse.refus === true;
-    personne.retrait = reponse.retire || undefined; // voir trouverEtat (avis-groupe.js)
+    personne.retrait = reponse.retire || (reponse.expire && "expire") || undefined; // voir trouverEtat (avis-groupe.js)
     if (!personne.retrait) personne.annoncesFermees.groupe = false;
   }
   if (personne.veille.lire() !== (reponse.erreur !== HORS_LIGNE)) personne.veille.verifier(); // la bannière suit cette réponse sans attendre

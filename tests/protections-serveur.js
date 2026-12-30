@@ -36,7 +36,7 @@ async function preparer(t, reglages = {}) {
     rmSync(donnees, { recursive: true });
   });
   while (!journal.includes("Serveur prêt")) await attendre(20);
-  return { lireJournal: () => journal };
+  return { donnees, lireJournal: () => journal };
 }
 const demander = (chemin, { jeton, adresse = "203.0.113.5", contenu } = {}) => fetch(ADRESSE + chemin, {
   method: contenu === undefined ? "GET" : "POST", body: contenu, headers: { "X-Forwarded-For": adresse, ...(jeton && { Authorization: `Bearer ${jeton}` }) },
@@ -96,6 +96,14 @@ test("des codes devinés sont bloqués", { timeout: 20_000 }, async (t) => {
 test("un appareil retiré apprend toujours son retrait", { timeout: 20_000 }, async (t) => {
   await preparer(t);
   assert.deepEqual(new Set(await repeter(25, () => demander("/projets", { jeton: "jeton-benoit" }))), new Set([401]));
+});
+
+test("un appareil expiré l'apprend, sans que ses copies soient à supprimer", { timeout: 20_000 }, async (t) => {
+  const { donnees } = await preparer(t);
+  const decrire = (jours) => ({ personne: "alice", nom: "Portable", connexion: new Date(Date.now() - jours * 24 * 60 * 60_000).toISOString() });
+  remplacerFichier(situerRegistre(donnees, "appareils"), JSON.stringify({ appareils: { [calculerEmpreinte("jeton-alice")]: decrire(1), [calculerEmpreinte("ancien")]: decrire(91) }, codes: {} }));
+  assert.deepEqual(await demanderProjets(ADRESSE, "ancien", "Portable"), { erreur: "Accès refusé", refus: true, retire: false, expire: true });
+  assert.equal((await demander("/projets", { jeton: "jeton-alice" })).status, 200);
 });
 
 test("le contenu d'une personne inconnue n'est pas attendu, et un message trop long ferme la connexion", { timeout: 20_000 }, async (t) => {

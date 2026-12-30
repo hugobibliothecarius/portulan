@@ -5,7 +5,7 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerEtat, creerNomNote, creerPastilleMuette, creerSuite, demanderListe, lireDate, lireListe, retenirPlace, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
-import { ROLES_EQUIPE } from "../shared/libelles.js";
+import { ACCES_EXPIRE, ROLES_EQUIPE } from "../shared/libelles.js";
 import { nommerAttribution } from "../shared/listes-equipe.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { FORMATS, ouvrirCadrage } from "./photo.js";
@@ -22,6 +22,7 @@ const ILLISIBLE = "Cette image ne peut pas être lue. Les formats acceptés sont
 const VIDES = {
   absent: ["Profil non disponible", "Cette personne n'est plus membre du groupe."],
   ancien: ["Profil non disponible", "Le serveur est à mettre à jour."],
+  expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
   horsLigne: ["Profil non disponible hors ligne", "Le profil apparaîtra dès que le serveur sera disponible."],
 };
@@ -160,10 +161,10 @@ function afficher(liste) {
   const { equipe } = liste;
   const membre = equipe?.membres.find((candidat) => candidat.id === (id ?? equipe.id));
   const participations = membre && listerParticipations(liste, membre, lireDate());
-  const empreinte = JSON.stringify([equipe?.id, membre, nommerAttribution(membre), participations && Object.values(participations).flat().map(({ projet, role, etat }) => [projet.id, projet.nom, projet.droit, projet.suivi.erreur, role, etat]), liste.refus]);
+  const empreinte = JSON.stringify([equipe?.id, membre, nommerAttribution(membre), participations && Object.values(participations).flat().map(({ projet, role, etat }) => [projet.id, projet.nom, projet.droit, projet.suivi.erreur, role, etat]), liste.refus, liste.expire]);
   if (empreinte === affichee) return;
   affichee = empreinte;
-  if (!membre?.profil) return afficherVide(liste.refus ? "refus" : equipe?.id && !membre ? "absent" : "ancien");
+  if (!membre?.profil) return afficherVide(liste.expire ? "expire" : liste.refus ? "refus" : equipe?.id && !membre ? "absent" : "ancien");
   afficherVide();
   const estSoi = membre.id === equipe.id;
   const zone = trouver("contenu");
