@@ -21,6 +21,9 @@ import {
   conserverSupprimee, conserverSuppressions, dossierCommentaires, effacerPerimees, effacerSupprimees, estNomSupprime, estRestaurable, estSupprimee, lireSupprimee, lireSuppressions, oublierProjet, retirerSupprimee,
 } from "./suppressions.js";
 import { lancerCommande } from "./commandes.js";
+import { estDisqueChiffre } from "./chiffrement-disque.js";
+import { DELAI, lireAdresse, suivreRefus } from "./demandes-refusees.js";
+import { daterJournal, epurerNom, limiterJournal } from "./journal.js";
 import { changerAdresse, changerReglages, changerRole, changerVisibilite, corrigerNom, creerEquipe, modifierEquipe, retirerMembre, ROLES, verifierNom } from "./equipe.js";
 import { decrireDonnees, situerCommentaires, situerCorbeille, situerDossierSauvegarde, situerHistorique, situerRegistre, situerTextes } from "./fichiers-serveur.js";
 import { trouverDonnees } from "./installation.js";
@@ -68,6 +71,7 @@ const HISTORIQUE = situerHistorique(DONNEES); // versions antérieures des notes
 const commande = process.argv.slice(2);
 if (commande.length > 0) await lancerCommande(commande, DONNEES);
 
+if (process.env.JOURNAL) daterJournal();
 terminerReception(DONNEES);
 terminerSuppression(DONNEES);
 // Premier lancement : crée le dossier des données et un registre vide.
@@ -406,7 +410,7 @@ function repondreProjets(personne) {
     contenu: {
       version: paquet.version, // comparée à celle de l'application, qui signale un serveur plus ancien
       nom: registre.personnes[personne].nom,
-      equipe: { ...equipe, adresse: registre.equipe.adresse ?? "", estSurAppareil: Boolean(process.parentPort), membres: equipe.membres.map((membre) => ({ ...membre, profil: profils[membre.id] ?? {} })), ...(equipe.role !== "membre" && { invitations: decrireInvitations(DONNEES), sauvegarde: { ...sauvegarde.lire(), ...(equipe.role === "proprietaire" && { dossier: lireDossierSauvegarde() }) } }), ...(equipe.role === "proprietaire" && { recuperation: decrireRecuperation(personne), estSupprimable: true }) },
+      equipe: { ...equipe, adresse: registre.equipe.adresse ?? "", estSurAppareil: Boolean(process.parentPort), ...(equipe.role === "proprietaire" && { disque: { estChiffre: disqueChiffre, systeme: process.platform } }), membres: equipe.membres.map((membre) => ({ ...membre, profil: profils[membre.id] ?? {} })), ...(equipe.role !== "membre" && { invitations: decrireInvitations(DONNEES), sauvegarde: { ...sauvegarde.lire(), ...(equipe.role === "proprietaire" && { dossier: lireDossierSauvegarde() }) } }), ...(equipe.role === "proprietaire" && { recuperation: decrireRecuperation(personne), estSupprimable: true }) },
       projets: [...projets.map(decrire), ...projetsVisibles],
       autres: autres.map((projet) => decrireAutre(personne, projet)),
       mandats: [...mandats.map(decrire), ...mandatsVisibles],
@@ -2071,17 +2075,26 @@ const accepterASonTour = attendreSonTour((_, demande) => accepter(demande));
 async function repondre(requete, reponse) {
   const demande = `${requete.method} ${requete.url}`;
   let resultat;
+  const adresse = lireAdresse(requete.headers["x-forwarded-for"]);
+  const jeton = (requete.headers.authorization ?? "").replace("Bearer ", "");
+  const estInvite = Object.hasOwn(REPONSES_INVITES, demande);
   try {
-    const contenu = requete.method === "POST" ? await lireContenu(requete) : undefined;
+    if (demande === "POST /invitation") reponse.setHeader("Access-Control-Allow-Origin", "*"); // la page Web de l'invitation, d'un autre site, lit cette réponse seulement
+    if (!trouverPersonne(registre, jeton) && refus.estBloquee(estInvite ? "code" : "jeton", adresse)) return envoyerBlocage(reponse);
     relireRegistre();
+    // Le contenu envoyé par une personne inconnue n'est pas lu, sauf pour une invitation.
+    const estConnue = estInvite || trouverPersonne(registre, jeton) !== null;
+    const contenu = requete.method === "POST" && estConnue ? await lireContenu(requete) : undefined;
+    if (contenu) relireRegistre(); // il a pu changer pendant la réception
     if (estFerme() && !["POST /invitation", "POST /deplacements"].includes(demande)) return envoyerFermeture(reponse);
-    if (Object.hasOwn(REPONSES_INVITES, demande)) {
-      if (demande === "POST /invitation") reponse.setHeader("Access-Control-Allow-Origin", "*"); // la page Web de l'invitation, d'un autre site, lit cette réponse seulement
-      return envoyerReponse(reponse, await REPONSES_INVITES[demande](contenu, requete));
+    if (estInvite) {
+      const reponseInvite = await REPONSES_INVITES[demande](contenu, requete);
+      if (reponseInvite.code >= 400 && reponseInvite.code < 500) noterRefus("code", adresse);
+      return envoyerReponse(reponse, reponseInvite);
     }
-    const jeton = (requete.headers.authorization ?? "").replace("Bearer ", "");
     const personne = trouverPersonne(registre, jeton);
     if (demande !== "GET /notifications") console.log(`${demande} : ${personne ?? "personne inconnue"}`); // chaque ordinateur la répète
+    if (!personne) noterJeton(jeton, adresse);
     if (personne && requete.headers.appareil) noterAppareil(personne, jeton, requete.headers.appareil);
     // retire : la personne n'est plus dans l'équipe. Son ordinateur retire alors ses copies, ce qu'il ne fait pas pour un jeton inconnu. appareil : seul cet appareil a été retiré.
     resultat = personne ? await REPONSES[demande](personne, contenu, jeton) : { code: 401, contenu: { ...REFUS.contenu, ...decrireRefus(jeton) } };
@@ -2091,6 +2104,16 @@ async function repondre(requete, reponse) {
     resultat = { code: 500, contenu: { erreur: "Réponse non disponible" } };
   }
   envoyerReponse(reponse, resultat);
+}
+const refus = suivreRefus();
+function noterRefus(sorte, adresse) {
+  if (refus.noter(sorte, adresse)) console.log(`${adresse} : demandes refusées à répétition, bloquées pendant ${DELAI / 60_000} minutes`);
+}
+// Un appareil retiré emploie un jeton que le serveur reconnaît : il ne cherche pas à deviner.
+const noterJeton = (jeton, adresse) => { if (!decrireRefus(jeton).retire) noterRefus("jeton", adresse); };
+function envoyerBlocage(reponse) {
+  reponse.setHeader("Retry-After", DELAI / 1_000);
+  envoyerReponse(reponse, { code: 429, contenu: { erreur: `Trop de demandes refusées. Réessayez dans ${DELAI / 60_000} minutes.` } });
 }
 function decrireRefus(jeton) {
   const appareil = estAppareilRetire(registre, jeton);
@@ -2105,7 +2128,7 @@ function noterAppareil(personne, jeton, nom) {
   }
 }
 function envoyerReponse(reponse, resultat) {
-  reponse.writeHead(resultat.code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  reponse.writeHead(resultat.code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
   reponse.end(JSON.stringify(resultat.contenu));
 }
 
@@ -2113,17 +2136,21 @@ const serveur = new Server({
   address: "127.0.0.1", // accessible seulement depuis cet ordinateur
   port: PORT,
   quiet: true,
+  websocketOptions: { maxPayload: 16 * 1024 * 1024 }, // un message plus long ferme la connexion : la limite habituelle est de 100 Mo
 
   // Hocuspocus appelle cette fonction quand une fenêtre se connecte à une note.
   // Une connexion à l'adresse « ?copie » copie la note sur l'ordinateur sans l'afficher. Ses droits sont les mêmes.
-  async onAuthenticate({ token, documentName, connectionConfig, requestParameters }) {
+  async onAuthenticate({ token, documentName, connectionConfig, requestHeaders, requestParameters }) {
+    const adresse = lireAdresse(requestHeaders.get("x-forwarded-for"));
+    if (!trouverPersonne(registre, token) && refus.estBloquee("jeton", adresse)) throw new Error("Accès refusé");
     // Relu à chaque connexion : un droit modifié s'applique sans redémarrage.
     relireRegistre();
     const personne = trouverPersonne(registre, token);
     const droit = personne && lireDocument(identifiants, documentName) && lireDroit(personne, documentName);
     const copie = requestParameters.has("copie");
 
-    console.log(`${documentName} : ${personne ?? "personne inconnue"}, ${droit ?? "accès refusé"}${copie ? ", copie" : ""}`);
+    console.log(`${epurerNom(documentName)} : ${personne ?? "personne inconnue"}, ${droit ?? "accès refusé"}${copie ? ", copie" : ""}`);
+    if (!personne) noterJeton(token, adresse);
     if (!droit) throw new Error("Accès refusé"); // une erreur refuse la connexion
     connectionConfig.readOnly = droit === "lecture";
     return { personne, droit, copie, empreinte: calculerEmpreinte(token) }; // contexte de la connexion
@@ -2199,6 +2226,17 @@ for (const fichier of [REGISTRE, PROJETS, EQUIPE]) {
 console.log(`Serveur prêt : ws://127.0.0.1:${PORT}`);
 setTimeout(sauvegarder, 10_000).unref();
 setInterval(sauvegarder, 60 * 60_000).unref();
+
+// État du disque, donné au propriétaire dans les réglages du groupe : vrai, faux, ou null s'il est inconnu.
+let disqueChiffre = null;
+const verifierDisque = async () => { disqueChiffre = await estDisqueChiffre(DONNEES); };
+verifierDisque();
+setInterval(verifierDisque, 60 * 60_000).unref();
+
+if (process.env.JOURNAL) {
+  limiterJournal(process.env.JOURNAL);
+  setInterval(() => limiterJournal(process.env.JOURNAL), 60 * 60_000).unref();
+}
 
 // Lancé par l'application, le serveur s'arrête avec elle (voir src/main/serveurs-locaux.js). Un message remplace le signal, que Windows n'a pas : les dernières modifications sont écrites avant l'arrêt.
 process.parentPort?.on("message", async ({ data }) => {

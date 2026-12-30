@@ -58,6 +58,7 @@ export async function demanderProjets(serveur, jeton, appareil) {
   if (!reponse) return { erreur: HORS_LIGNE };
   if (reponse.statut === 401) return { erreur: REFUS, refus: true, retire: reponse.contenu?.retire === true && (reponse.contenu.appareil ? "appareil" : true) };
   if (estGroupeSupprime(reponse)) return { erreur: REFUS, refus: true, retire: "groupe" };
+  if (reponse.statut === 429) return { erreur: REFUS, refus: true }; // jeton inconnu, refusé plusieurs fois
   return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Liste des projets non disponible" };
 }
 

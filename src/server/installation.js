@@ -9,6 +9,7 @@ import { isSea } from "node:sea";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { setTimeout as attendre } from "node:timers/promises";
+import { estDisqueChiffre } from "./chiffrement-disque.js";
 import { analyserRegistre } from "./acces.js";
 import { remplacerFichier } from "./conservation.js";
 import { DOSSIERS_GROUPE, estPropre } from "./deplacement.js";
@@ -362,7 +363,8 @@ export async function installer(_, ...options) {
   writeFileSync(systeme.service, systeme.decrire({ compte, executable, donnees, journal: systeme.journal, sauvegarde, port: nomCourt === "" ? undefined : port }), { mode: 0o644 });
   systeme.demarrer();
   if (!await attendreReponse(adresse)) throw new Error(`Le serveur ne répond pas. Journal : ${systeme.journal}`);
-  return `Portulan est installé et se lance au démarrage de l'ordinateur.\nDonnées : ${donnees}\nSauvegarde automatique : ${sauvegarde || "aucune"}\nPour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande.\nJournal : ${systeme.journal}\n${nomCourt === "" ? "" : `Adresse locale : ${adresse}\n`}Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`;
+  const avertissement = await estDisqueChiffre(donnees) === false ? "Attention : le disque n'est pas chiffré. Les notes du groupe sont lisibles sur un disque volé.\n" : "";
+  return `${avertissement}Portulan est installé et se lance au démarrage de l'ordinateur.\nDonnées : ${donnees}\nSauvegarde automatique : ${sauvegarde || "aucune"}\nPour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande.\nJournal : ${systeme.journal}\n${nomCourt === "" ? "" : `Adresse locale : ${adresse}\n`}Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`;
 }
 
 // Retire le service et l'exécutable. Les données et le compte réservé restent en place.

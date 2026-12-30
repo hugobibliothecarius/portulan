@@ -41,7 +41,9 @@ export const decrireLaunchd = ({ etiquette, compte, executable, donnees, journal
   <key>EnvironmentVariables</key>
   <dict>
     <key>DONNEES</key>
-    <string>${donnees}</string>${port ? `\n    <key>PORT</key>\n    <string>${port}</string>` : ""}
+    <string>${donnees}</string>
+    <key>JOURNAL</key>
+    <string>${journal}</string>${port ? `\n    <key>PORT</key>\n    <string>${port}</string>` : ""}
   </dict>
   <key>UserName</key>
   <string>${compte}</string>
