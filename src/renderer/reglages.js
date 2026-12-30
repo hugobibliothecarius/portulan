@@ -161,12 +161,12 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
       id: membre.id,
       nom: membre.nom,
       attribution: lireAttribution(membre.id),
-      ...(estProprietaire(membre) && membre.droit && { etiquette: PROPRIETAIRE }),
+      ...(estProprietaire(membre) && { titre: PROPRIETAIRE }),
       role: estProprietaire(membre) && !membre.droit ? PROPRIETAIRE : nommerRole(membre, responsables),
       ...(estReglable(membre) ? { ...(membre.droit && { listerRoles: listerRoles(membre) }), retrait: creerRetrait(membre) } : // une personne sans droit est seulement nommée dans la note : elle ne peut qu'être retirée
         regleAcces && { motif: MOTIF_RESPONSABLE }),
     })),
-    ...(proprietaire && !membres.some(estProprietaire) ? [{ id: proprietaire.id, nom: proprietaire.nom, attribution: lireAttribution(proprietaire.id), role: PROPRIETAIRE, ...(regleAcces && { motif: MOTIF_PROPRIETAIRE }) }] : []),
+    ...(proprietaire && !membres.some(estProprietaire) ? [{ id: proprietaire.id, nom: proprietaire.nom, titre: PROPRIETAIRE, attribution: lireAttribution(proprietaire.id), role: PROPRIETAIRE, ...(regleAcces && { motif: MOTIF_PROPRIETAIRE }) }] : []),
     ...(aAutresMembres ? [{ signe: "equipe", nom: "Autres membres du groupe", role: nommerNiveau(niveauGroupe ?? projet.visibilite), ...(regleAcces && { motif: equipe.role === "proprietaire" ? MOTIF_REGLAGES : MOTIF_EQUIPE }) }] : []),
   ], trouverAttribution() && { attribution: trouverAttribution().nom }));
   return [section];

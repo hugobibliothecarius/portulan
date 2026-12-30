@@ -207,10 +207,10 @@ html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) 
 .format { flex: none; }
 :is(.proposition, #ressources a) .etiquette { margin-left: 0; } /* l'espace vient de la ligne */
 
-/* Note partagée, après son nom. */
-.acces { display: inline-block; flex: none; width: 16px; height: 16px; margin-left: var(--espace-s); vertical-align: -3px; }
+/* Note partagée, et propriétaire du groupe, après son nom. */
+:is(.acces, .titre-personne) { display: inline-block; flex: none; width: 16px; height: 16px; margin-left: var(--espace-s); vertical-align: -3px; }
 .proposition .acces { margin: 0; } /* l'espace vient de la ligne */
-.acces .pictogramme { display: block; margin: 0; }
+:is(.acces, .titre-personne) .pictogramme { display: block; margin: 0; }
 
 /* Nombre à côté d'un libellé. */
 .compteur { color: var(--texte-discret); font: var(--legende); }
