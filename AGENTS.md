@@ -62,3 +62,17 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - Conserver ce qui est propre à macOS, à Windows et à Linux, et les vérifications des droits d'administrateur.
 - Une installation interrompue peut être relancée. Un nettoyage ne supprime ni service, ni règle de pare-feu, ni données d'un programme externe.
 - Les commandes du système sont dans `src/server/installation.js`, et les fichiers de service, dans `src/server/service.js`. Sans `ESSAI_SERVICE=oui`, les tests ne modifient pas le système.
+
+## Documentation
+
+Ces règles s'appliquent à `README.md` et à `docs/`, non aux textes de l'interface.
+
+- Écrire pour un utilisateur ordinaire, et non seulement pour un développeur. Expliquer chaque notion sans supposer que le lecteur connaît les réseaux ou le terminal.
+- Employer un ton direct, serviable et naturel, avec le vouvoiement, la voix active et des phrases courtes.
+- N'employer ni formule de remplissage (« Dans ce guide complet... », « N'hésitez pas à... », « Il est important de noter que... »), ni ton publicitaire, ni surplus d'émojis.
+- Mettre une espace insécable avant « ; », « : », « ! » et « ? », et à l'intérieur des guillemets.
+- Employer toujours les mêmes termes français. Ajouter le libellé anglais entre parenthèses seulement s'il est utile, par exemple « clé d'authentification (`Auth key`) ».
+- Ne jamais inventer une fonction, une option de commande ni un libellé absents du code.
+- Mettre à jour `README.md` et `docs/` dans le même changement que l'installation, une option, un port, l'emploi de Tailscale ou un message d'erreur.
+- Suivre cet ordre dans `README.md` : résumé en deux phrases, avec le public visé; prérequis et installation; utilisation courante, sauvegarde et serveur; liens vers `docs/installation.md`, `docs/faq.md` et `docs/depannage.md`.
+- Dans `docs/faq.md`, poser la question d'un utilisateur, comme « Mes notes sont-elles accessibles sur internet ? ». Répondre dans la première phrase, puis donner deux ou trois étapes courtes si un dépannage est nécessaire.
