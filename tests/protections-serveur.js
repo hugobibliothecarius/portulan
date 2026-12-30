@@ -143,6 +143,19 @@ test("des demandes malformées ne donnent aucun accès, n'arrêtent pas le serve
   assert.match(lireJournal(), /^\d{4}-\d\d-\d\dT[\d:.]+Z essai\?Clé de récupération créée par alice : personne inconnue/m, "une seule ligne, datée");
 });
 
+test("un site Web n'ouvre aucune connexion", { timeout: 20_000 }, async (t) => {
+  await preparer(t);
+  const ouvrir = async (origine) => {
+    const demande = request(ADRESSE, { headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": 13, "Sec-WebSocket-Key": "AAAAAAAAAAAAAAAAAAAAAA==", ...(origine && { Origin: origine }) } });
+    demande.end();
+    return new Promise((resoudre) => {
+      demande.on("upgrade", (_, prise) => { prise.destroy(); resoudre("ouverte"); });
+      demande.on("error", () => resoudre("refusée"));
+    });
+  };
+  assert.deepEqual(await Promise.all([undefined, "file://", "https://exemple.org", "http://127.0.0.1:8000"].map(ouvrir)), ["ouverte", "ouverte", "refusée", "refusée"]);
+});
+
 test("un journal trop long est copié, puis vidé", (t) => {
   const dossier = mkdtempSync(join(tmpdir(), "portulan-"));
   t.after(() => rmSync(dossier, { recursive: true }));

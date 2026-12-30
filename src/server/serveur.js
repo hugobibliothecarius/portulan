@@ -2181,8 +2181,9 @@ const serveur = new Server({
   },
 
   // Avant toute connexion à une note. Un serveur fermé la refuse sans répondre : la fenêtre se comporte comme sans serveur.
-  async onUpgrade({ socket }) {
-    if (!estFerme()) return;
+  // Un navigateur inscrit l'adresse du site dans « Origin » : aucun site Web n'ouvre une note. Celle des pages de l'application est « file:// ».
+  async onUpgrade({ request, socket }) {
+    if (!estFerme() && !/^https?:/i.test(request.headers.origin ?? "")) return;
     socket.destroy();
     throw null;
   },
