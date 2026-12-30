@@ -1,11 +1,11 @@
 // Vérifie la lecture de l'adresse Web dans les réglages de OneDrive. Tous les dossiers sont temporaires, et les comptes sont fictifs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ouvrirOneDrive } from "../src/main/onedrive.js";
-import { lireAdresseOneDrive, situerReglages } from "../src/main/reglages-onedrive.js";
+import { lireAdresseChoisie, lireAdresseOneDrive, situerProtege, situerReglages } from "../src/main/reglages-onedrive.js";
 
 const adresser = (personne) => `https://exemple-my.sharepoint.com/personal/${personne}/Documents`;
 const ALICE = adresser("alice_exemple_org");
@@ -59,8 +59,44 @@ test("Entre deux comptes, le dossier synchronisé décide", async (t) => {
 test("Un test ne lit jamais les vrais réglages", () => {
   assert.deepEqual(situerReglages({ plateforme: "darwin", environnement: { ONEDRIVE_DOSSIER: "/essai" } }), []);
   assert.deepEqual(situerReglages({ plateforme: "linux", environnement: {} }), []);
-  assert.equal(situerReglages({ plateforme: "darwin", accueil: "/Users/alice", environnement: {} }).length, 2);
+  assert.equal(situerReglages({ plateforme: "darwin", accueil: "/Users/alice", environnement: {} }).length, 1);
   assert.equal(situerReglages({ plateforme: "win32", environnement: { LOCALAPPDATA: "C:\\Local" } }).length, 1);
+});
+
+test("Le dossier protégé est montré sur macOS, et jamais lu avant le choix de la personne", () => {
+  const protege = situerProtege({ plateforme: "darwin", accueil: "/Users/alice", environnement: {} });
+  assert.match(protege, /Containers.com\.microsoft\.OneDrive-mac.*settings$/);
+  assert.ok(!situerReglages({ plateforme: "darwin", accueil: "/Users/alice", environnement: {} }).includes(protege));
+  assert.equal(situerProtege({ plateforme: "win32", environnement: {} }), undefined);
+});
+
+test("L'adresse est lue dans le dossier que la personne autorise", async (t) => {
+  const data = mkdtempSync(join(tmpdir(), "portulan-"));
+  t.after(() => rmSync(data, { recursive: true }));
+  const compte = join(data, "OneDrive", "settings", "Business1");
+  mkdirSync(compte, { recursive: true });
+  writeFileSync(join(compte, "ClientPolicy.ini"), decrire(ALICE));
+  const choisir = (choisi) => lireAdresseChoisie({ choisi, chemin: NUAGE, estSeul: true });
+  for (const choisi of [compte, join(compte, ".."), join(data, "OneDrive"), data]) assert.deepEqual(await choisir(choisi), { adresse: ALICE }, choisi);
+  assert.deepEqual(await choisir(preparer(t, {})), { erreur: "Aucune adresse Web de OneDrive dans ce dossier" });
+
+  const [bases, nuage] = ["bases", "nuage"].map((nom) => join(data, nom));
+  for (const nom of [bases, nuage]) mkdirSync(nom);
+  const onedrive = ouvrirOneDrive({ bases, comptes: () => [{ nom: "Exemple", chemin: nuage }], lireAdresse: async () => undefined, protege: data });
+  await onedrive.activer({ dossier: join(nuage, "Portulan") });
+  assert.equal(onedrive.lire().protege, data);
+  assert.match(await onedrive.trouverAdresse(bases), /Aucune adresse/);
+  assert.equal(await onedrive.trouverAdresse(data), "");
+  const { adresse, estLue, protege } = onedrive.lire();
+  assert.deepEqual({ adresse, estLue, protege }, { adresse: ALICE, estLue: true, protege: undefined });
+});
+
+test("Un blocage de macOS est nommé", { skip: process.platform === "win32" || process.getuid?.() === 0 }, async (t) => {
+  const reglages = preparer(t, {});
+  chmodSync(reglages, 0);
+  const resultat = await lireAdresseChoisie({ choisi: reglages, chemin: NUAGE, estSeul: true });
+  chmodSync(reglages, 0o700); // pour le retrait du dossier
+  assert.deepEqual(resultat, { erreur: "macOS a bloqué la lecture de ce dossier" });
 });
 
 test("L'adresse est cherchée une seule fois, puis conservée", async (t) => {

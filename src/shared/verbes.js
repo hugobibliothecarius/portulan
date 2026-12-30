@@ -16,6 +16,7 @@ export const REESSAYER = "Réessayer"; // une action qui a échoué
 export const RESOUDRE = "Résoudre"; // une erreur, ou une conversation
 export const METTRE_A_JOUR = "Mettre à jour"; // télécharger une nouvelle version de l'application
 export const REDEMARRER = "Redémarrer"; // fermer l'application, puis l'ouvrir dans sa nouvelle version
+export const TROUVER = "Trouver"; // l'adresse Web de OneDrive, avec l'autorisation de la personne
 export const MODIFIER = "Modifier"; // changer un texte ou une valeur
 // Titre d'une fenêtre qui porte sur une seule note : « Supprimer la note « Compte rendu » ». La fenêtre ne répète pas ce titre dans « objet ».
 export const nommerFenetre = (action, titre) => `${action} «\u00a0${titre}\u00a0»`;

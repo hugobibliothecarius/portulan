@@ -23,7 +23,7 @@ import { creerLieu, creerValeurCommandee, creerValeurReglable } from "./tableau-
 import { lireTouche, reglerTouche, surTouche } from "./touche-recherche.js";
 import { nommerTitreComplet } from "../shared/types.js";
 import { INVISIBLE } from "../shared/visibilite.js";
-import { ACTIVE, ARRET, DESACTIVE, MODIFIER, nommerFenetre, OUVRIR, REPRISE, RETABLIR, RESOUDRE, SELECTION } from "../shared/verbes.js";
+import { ACTIVE, ARRET, DESACTIVE, MODIFIER, nommerFenetre, OUVRIR, REPRISE, RETABLIR, RESOUDRE, SELECTION, TROUVER } from "../shared/verbes.js";
 import { activerService, preparerService, SERVICES } from "./services.js";
 import { listerVisibilites, VISIBILITES } from "./visibilites-github.js";
 
@@ -259,7 +259,7 @@ function relierIntegration(service, listerReglages = () => []) {
     const etat = await lire();
     const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
     for (const ancienne of rangees) ancienne.remove();
-    rangees = (etat.dossier ? [["Dossier", creerDossier(etat, modifier)], ...listerReglages(etat, modifier)] : []).map(([nom, valeur]) => {
+    rangees = (etat.dossier ? [["Dossier", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : []).map(([nom, valeur]) => {
       const [ligne, intitule, cellule] = [creer("tr", "sous-reglage"), creer("th", "", nom), creer("td", "")];
       intitule.scope = "row";
       cellule.append(valeur);
@@ -302,8 +302,13 @@ function creerTexteReglable(service, nom, valeur, modifier) {
   bouton.lastElementChild.remove(); // le triangle annonce un menu
   return bouton;
 }
-// Portulan trouve l'adresse à l'activation (voir reglages-onedrive.js). La rangée est présente seulement si la personne doit l'inscrire.
-relierIntegration("onedrive", ({ adresse, estLue }, modifier) => (estLue ? [] : [["Adresse Web", creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }))]]));
+// Portulan trouve l'adresse à l'activation (voir reglages-onedrive.js). La rangée est présente seulement s'il ne l'a pas trouvée. Sur macOS, « Trouver » demande l'autorisation de lire le dossier qui la contient.
+relierIntegration("onedrive", ({ adresse, estLue, protege }, modifier, executer) => {
+  if (estLue) return [];
+  const texte = creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }));
+  const trouverAdresse = () => executer(async () => (await window.pont.trouverAdresseOneDrive()).erreur);
+  return [["Adresse Web", protege ? creerValeurCommandee(texte, "Adresse Web : OneDrive", [{ titre: TROUVER, executer: trouverAdresse }]) : texte]];
+});
 relierIntegration("icloud");
 relierIntegration("things");
 relierIntegration("github", ({ compte, visibilite }, modifier) => [

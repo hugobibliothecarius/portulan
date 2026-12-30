@@ -155,6 +155,7 @@ contextBridge.exposeInMainWorld("pont", {
   activerOneDrive: (demande) => ipcRenderer.invoke("activer-onedrive", demande),
   desactiverOneDrive: () => ipcRenderer.invoke("desactiver-onedrive"),
   choisirDossierOneDrive: () => ipcRenderer.invoke("choisir-dossier-onedrive"),
+  trouverAdresseOneDrive: () => ipcRenderer.invoke("trouver-adresse-onedrive"),
   adresserDossierOneDrive: (cle) => ipcRenderer.invoke("adresser-dossier-onedrive", cle),
   creerDossierOneDrive: (cle) => ipcRenderer.invoke("creer-dossier-onedrive", cle),
   // iCloud Drive (voir icloud.js). cle : celle de la note.

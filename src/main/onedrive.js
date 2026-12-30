@@ -7,7 +7,7 @@ import { mkdirSync, realpathSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { adresserDossier, lireRacine, remplacerAdresse, situerAdresse } from "../shared/adresses-onedrive.js";
 import { choisirChemin, deplacerDossier, estApplication, estDossier, listerNiveaux, nommerNiveaux, ouvrirIntegrations, prevoirSuite, renommerRacine, situer, suivreCles, suivreRacine } from "./dossiers-synchronises.js";
-import { lireAdresseOneDrive } from "./reglages-onedrive.js";
+import { lireAdresseChoisie, lireAdresseOneDrive, situerProtege } from "./reglages-onedrive.js";
 import { trouverDossiers } from "./sauvegarde.js";
 
 const INTROUVABLE = "Le dossier OneDrive est introuvable sur cet appareil";
@@ -25,12 +25,12 @@ export function trouverComptes({ environnement = process.env, trouver = trouverD
 // Noms que OneDrive refuse, en plus de ceux que nommerDossier corrige (voir noms-dossiers.js).
 const estRefuse = (nom) => /^desktop\.ini$|^~\$|_vti_/i.test(nom);
 
-// integrations : voir ouvrirIntegrations. lireAdresse : voir lireAdresseOneDrive. lireGroupe : nom du dossier du groupe sur cet ordinateur (voir emplacements.js).
-export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases), comptes = trouverComptes, lireAdresse = lireAdresseOneDrive, lireGroupe = () => undefined }) {
+// integrations : voir ouvrirIntegrations. lireAdresse : voir lireAdresseOneDrive. protege : voir situerProtege. lireGroupe : nom du dossier du groupe sur cet ordinateur (voir emplacements.js).
+export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases), comptes = trouverComptes, lireAdresse = lireAdresseOneDrive, protege = situerProtege(), lireGroupe = () => undefined }) {
   const trouverCompte = (dossier) => comptes().find(({ chemin }) => situer(chemin, dossier));
   const nommer = (dossier) => nommerNiveaux(trouverCompte(dossier)?.chemin, dossier);
 
-  // offerts : dossiers à choisir. dossier et adresse : absents si OneDrive n'est pas activé. estLue : l'adresse vient des réglages de OneDrive. liens : { [cle]: niveaux du dossier }, ceux que cet appareil seulement connaît. precedent : { dossier, adresse } d'avant la désactivation.
+  // offerts : dossiers à choisir. dossier et adresse : absents si OneDrive n'est pas activé. estLue : l'adresse vient des réglages de OneDrive. protege : dossier de ces réglages, si la personne peut en autoriser la lecture. liens : { [cle]: niveaux du dossier }, ceux que cet appareil seulement connaît. precedent : { dossier, adresse } d'avant la désactivation.
   function lire() {
     const { dossier, adresse, estLue = false } = integrations.lire().onedrive ?? {};
     const [presents, niveaux] = [comptes(), listerNiveaux(lireGroupe())];
@@ -38,12 +38,12 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
     if (dossier && !offerts.some((offert) => offert.dossier === dossier)) {
       offerts.push({ dossier, titre: nommer(dossier), ...(trouverCompte(dossier) ? { compte: trouverCompte(dossier).nom } : { absence: "Introuvable sur cet appareil" }) });
     }
-    return { offerts, dossier, adresse, estLue, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
+    return { offerts, dossier, adresse, estLue, protege: adresse ? undefined : protege, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
   }
 
   const listerLocaux = () => Object.fromEntries(Object.entries(integrations.lire().dossiers ?? {}).filter(([, { estLocal }]) => estLocal).map(([cle, { chemin }]) => [cle, nommer(chemin)]));
 
-  // adresse : celle que la personne inscrit, une chaîne vide si elle l'efface, ou undefined. Elle est alors cherchée sur l'appareil, sauf si elle est déjà connue pour ce compte : macOS ne demande l'autorisation qu'une fois.
+  // adresse : celle que la personne inscrit, une chaîne vide si elle l'efface, ou undefined. Elle est alors cherchée sur l'appareil, sauf si elle est déjà connue pour ce compte.
   async function activer({ dossier, adresse }) {
     const compte = trouverCompte(dossier);
     if (!compte) return "Ce dossier n'est pas dans OneDrive";
@@ -52,6 +52,14 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
     if (connue?.adresse && trouverCompte(connue.dossier)?.chemin === compte.chemin) return enregistrer(dossier, connue.adresse, connue.estLue);
     const lue = await lireAdresse({ chemin: compte.chemin, estSeul: comptes().length === 1 });
     return enregistrer(dossier, lue, Boolean(lue));
+  }
+  // choisi : dossier des réglages de OneDrive que la personne autorise dans la fenêtre du système. Il est lu une seule fois, puis l'adresse est conservée.
+  async function trouverAdresse(choisi) {
+    const { dossier } = integrations.lire().onedrive ?? {};
+    const compte = dossier && trouverCompte(dossier);
+    if (!compte) return INTROUVABLE;
+    const { adresse, erreur } = await lireAdresseChoisie({ choisi, chemin: compte.chemin, estSeul: comptes().length === 1 });
+    return erreur ?? enregistrer(dossier, adresse, true);
   }
   function enregistrer(dossier, adresse, estLue) {
     const racine = adresse ? lireRacine(adresse) : undefined;
@@ -228,5 +236,5 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
       return undefined; // absent de l'ordinateur
     }
   }
-  return { lire, nommer, activer, desactiver, adresser, creer, retirer, completer, suivreGroupe, suivreNotes, suivrePartages, trouverDossier, trouverLocal };
+  return { lire, nommer, activer, trouverAdresse, desactiver, adresser, creer, retirer, completer, suivreGroupe, suivreNotes, suivrePartages, trouverDossier, trouverLocal };
 }

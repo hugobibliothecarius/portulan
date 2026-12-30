@@ -2158,6 +2158,17 @@ async function choisirDossier(sender, service, titre) {
   return chemin && { dossier: chemin, titre: service.nommer(chemin) };
 }
 ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, "Dossier OneDrive"));
+// Fenêtre du système, déjà ouverte au dossier des réglages de OneDrive : la personne en autorise la lecture. Retourne { estAnnulee, erreur }.
+ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
+  const { onedrive } = contextes.get(sender.id).personne;
+  const { protege } = onedrive.lire();
+  if (!protege) return { erreur: "L'adresse Web est introuvable sur cet appareil" };
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), {
+    title: "Adresse Web de OneDrive", message: "Autorisez Portulan à lire ce dossier. Il contient l'adresse Web de votre OneDrive.", buttonLabel: "Autoriser",
+    defaultPath: protege, properties: ["openDirectory", "showHiddenFiles"],
+  });
+  return chemin ? { erreur: await onedrive.trouverAdresse(chemin) } : { estAnnulee: true };
+});
 // iCloud Drive (voir icloud.js). Le lien d'un dossier est propre à cet appareil : la page n'envoie que la clé de la note.
 ipcMain.handle("icloud", ({ sender }) => decrireService(contextes.get(sender.id).personne.icloud));
 ipcMain.handle("activer-icloud", ({ sender }, demande) => contextes.get(sender.id).personne.icloud.activer(demande));
