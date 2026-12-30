@@ -21,7 +21,7 @@ export function creerLieu(lieu, chemin) {
   return element;
 }
 
-// Valeur suivie de ses commandes, au bout de la rangée. Un menu contient des valeurs : une commande n'y est donc pas offerte.
+// Valeur suivie de ses commandes, au bout de la rangée. Un menu contient des valeurs : une commande n'y est donc pas offerte. valeur : texte ou élément, vide pour une commande seule.
 // commandes : [{ titre, inactif, executer(bouton) }]. nom : celui du réglage, lu après la commande.
 export function creerValeurCommandee(valeur, nom, commandes) {
   const [contenu, zone] = [creer("div", "valeur-commandee"), creer("div", "commandes")];
@@ -31,7 +31,7 @@ export function creerValeurCommandee(valeur, nom, commandes) {
     bouton.addEventListener("click", () => bouton.ariaDisabled !== "true" && executer(bouton));
     return bouton;
   }));
-  contenu.append(valeur, zone);
+  contenu.append(typeof valeur === "string" ? creer("span", "", valeur) : valeur, zone);
   return contenu;
 }
 
@@ -104,7 +104,7 @@ function creerRangee({ nom, estSous, contenu = [nom], cellules, lister, motif, c
       bouton.addEventListener("click", () => ouvrirChoix(bouton, menu, retrait ? ajouterRetrait(lister(bouton), menu, retrait(bouton)) : lister(bouton)));
     }
     autres.at(-1).replaceChildren(bouton);
-  }
+  } else if (menu) autres.at(-1).className = "fixe"; // une valeur que d'autres personnes changent
   rangee.append(premiere, ...autres);
   if (aActions) {
     const cellule = creer("td", "");

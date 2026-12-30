@@ -24,7 +24,7 @@ import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
 import { creerListes } from "./sections-listes.js";
 import { disposerSections } from "./sections-reglages.js";
-import { nommerHeure, nommerJour } from "../shared/tableau.js";
+import { nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerAbsence, creerLieu, creerTableauReglages, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
 import { ACTIVE, ARRET, DESACTIVE, MODIFIER, OUVRIR, REESSAYER, REPRISE } from "../shared/verbes.js";
 import { ECRITURE, estLisible, INVISIBLE, NIVEAUX, TITRE } from "../shared/visibilite.js";
@@ -113,7 +113,7 @@ function creerChampDirect({ valeur, libelle, enregistrer, facultatif = false, in
   const reglerMotifBouton = surveillerChamps(formulaire, [bouton]);
   return formulaire;
 }
-const creerNom = () => creerTableauReglages({ titre: "titre-nom", rangees: [{ nom: "Nom", cellules: [equipe.role === "membre" ? equipe.nom : creerChampDirect({ valeur: equipe.nom, libelle: "Nom du groupe", enregistrer: (nom) => window.pont.modifierEquipe({ nom }) })] }] });
+const creerNom = () => creerTableauReglages({ titre: "titre-nom", rangees: [{ nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", equipe.nom) : creerChampDirect({ valeur: equipe.nom, libelle: "Nom du groupe", enregistrer: (nom) => window.pont.modifierEquipe({ nom }) })] }] });
 // Une saisie en cours demeure quand la liste change pour une autre raison.
 const estSaisi = (zone) => trouver(zone).querySelector(".champ-direct button:not([hidden])") !== null;
 
@@ -130,10 +130,7 @@ function creerMenuEmplacement() {
   return bouton;
 }
 // Détails de la dernière sauvegarde du serveur (voir sauvegarde-serveur.js du serveur) : sa date, un échec, ou la façon de la régler. Le propriétaire et les administrateurs les voient.
-function nommerMoment(date) {
-  const jour = nommerJour(date, new Date());
-  return `${jour[0].toUpperCase()}${jour.slice(1)}, ${nommerHeure(date)}`;
-}
+const nommerMoment = (date) => nommerMomentDepuis(date, new Date());
 // Clé de récupération du propriétaire. Elle n'est pas toujours sur cet appareil : la personne l'a peut-être créée sur un autre.
 const creerSaCle = (ancre) => creerCle(ancre, equipe.nom, terminer);
 async function afficherCle(bouton) {
@@ -199,11 +196,9 @@ async function modifierCopie() {
   const choisi = await window.pont.choisirDossierSauvegarde("copie");
   if (choisi) reglerCopie(choisi.dossier);
 }
-// Deux rangées, comme une intégration : l'état, puis le dossier si la copie est activée.
+// Les mêmes rangées que « Sauvegarde » dans les réglages de la personne : l'état, puis l'emplacement et l'activité si la copie est activée.
 function creerCopie() {
   const { dossier, lieu, chemin, date, probleme } = copie;
-  const contenu = creer("div", "");
-  const detailler = (texte) => contenu.append(creer("div", "detail-erreur", texte));
   const etat = creerValeurReglable(dossier ? ACTIVE : DESACTIVE);
   etat.ariaLabel = `${dossier ? ACTIVE : DESACTIVE}, ${COPIE}`;
   etat.ariaHasPopup = "true";
@@ -211,19 +206,31 @@ function creerCopie() {
     { contenu: [DESACTIVE], actif: !dossier, choisir: () => dossier && reglerCopie(ARRET) },
     { contenu: [ACTIVE], actif: Boolean(dossier), choisir: () => dossier || reglerCopie(REPRISE) },
   ]));
-  contenu.append(etat);
+  const activite = creer("div", "", probleme ? "" : date ? nommerMoment(date) : "Aucune copie");
   if (probleme) {
-    contenu.append(creerEchec("Aucune copie créée", COPIE, [{ titre: REESSAYER, inactif: estHorsLigne(), executer: () => window.pont.reessayerCopieServeur() }]));
-    detailler(nommerProblemeCopie(copie));
-    if (date) detailler(`Dernière copie réussie : ${abaisser(nommerMoment(date))}`);
-  } else if (dossier) detailler(date ? nommerMoment(date) : "Aucune copie");
-  return [
-    { nom: "Copie", cellules: [contenu] },
-    ...(dossier ? [{ nom: "Dossier", estSous: true, cellules: [creerValeurCommandee(creerLieu(lieu, chemin), COPIE, [
-      { titre: MODIFIER, executer: modifierCopie },
-      ...(date ? [{ titre: OUVRIR, executer: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
-    ])] }] : []),
-  ];
+    activite.append(
+      creerEchec("Aucune copie créée", COPIE, [{ titre: REESSAYER, inactif: estHorsLigne(), executer: () => window.pont.reessayerCopieServeur() }]),
+      creer("div", "detail-erreur", nommerProblemeCopie(copie)),
+      ...(date ? [creer("div", "detail-erreur", `Dernière copie réussie : ${abaisser(nommerMoment(date))}`)] : []),
+    );
+  }
+  const partie = creer("div", "sous-section");
+  const titre = creer("h3", "", COPIE);
+  titre.id = "titre-copie";
+  partie.append(titre, creerTableauReglages({
+    titre: titre.id,
+    rangees: [
+      { nom: "État", cellules: [etat] },
+      ...(dossier ? [
+        { nom: "Emplacement", cellules: [creerValeurCommandee(creerLieu(lieu, chemin), COPIE, [
+          { titre: MODIFIER, executer: modifierCopie },
+          ...(date ? [{ titre: OUVRIR, executer: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
+        ])] },
+        { nom: "Activité", cellules: [activite] },
+      ] : []),
+    ],
+  }));
+  return partie;
 }
 // Celle qu'emploie l'appareil est affichée si le groupe n'en a pas choisi une autre : les liens d'invitation la contiennent.
 const lireAdressePublique = () => equipe.adresse || hote.adresse;
@@ -235,20 +242,19 @@ const creerChampAdresse = () => creerChampDirect({
 const creerServeur = () => creerTableauReglages({
   titre: "titre-serveur",
   rangees: [
-    { nom: "Emplacement", cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : nommerEmplacement()] },
-    { nom: "Adresse publique", cellules: [equipe.role === "membre" ? afficherAdresse(lireAdressePublique()) || creerAbsence("Aucune") : creerChampAdresse()] },
+    { nom: "Emplacement", cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
+    { nom: "Adresse publique", cellules: [equipe.role === "membre" ? (lireAdressePublique() ? creer("span", "fixe", afficherAdresse(lireAdressePublique())) : creerAbsence("Aucune")) : creerChampAdresse()] },
   ],
 });
 // La rangée « Activité » a le même nom dans les réglages de la personne.
 const aSauvegarde = () => Boolean(equipe.sauvegarde || equipe.recuperation); // absentes pour un membre, et d'un serveur plus ancien
-const creerSauvegardes = () => creerTableauReglages({
+const creerSauvegardes = () => [creerTableauReglages({
   titre: "titre-sauvegarde",
   rangees: [
     ...(equipe.sauvegarde ? [{ nom: "Activité", cellules: [creerSauvegarde(equipe.sauvegarde)] }] : []),
     ...(equipe.recuperation ? [decrireCle()] : []), // présente pour le propriétaire seulement
-    ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? creerCopie() : []), // le dossier est donné au propriétaire seulement
   ],
-});
+}), ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? [creerCopie()] : [])]; // le dossier est donné au propriétaire seulement
 
 const MOTIF_PROPRIETAIRE = "Pour ne plus être propriétaire, choisir ce rôle pour un autre membre"; // le propriétaire ne règle pas ses propres droits
 // La valeur attribuée à un membre est celle de ses nouveaux projets.
@@ -372,7 +378,7 @@ function afficher(liste) {
   trouver("section-partage").hidden = !equipe.visibilite;
   trouver("listes").hidden = !equipe.reglages;
   trouver("section-profil").hidden = equipe.role === "membre";
-  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? ["projets", "mandats"].map((cible) => remplacer(trouver(`listes-${cible}`), creerSection(cible))) : [])];
+  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? ["projets", "mandats"].map((cible) => remplacer(trouver(`listes-${cible}`), creerSection(cible))) : [])];
   retours.push(remplacer(trouver("depart"), creerZoneDepart(equipe, hote.local, Boolean(copie?.dossier))));
   signalerMessage("equipe", equipe.membres.some(({ role }) => role === "proprietaire") ? "" : SANS_PROPRIETAIRE, { durable: true });
   reglerBoutons();
@@ -391,21 +397,13 @@ async function actualiser() {
 }
 
 // Profil du groupe : une rangée par action. Les boutons demeurent les mêmes quand la liste change.
-function creerProfil() {
-  const creerBouton = (id, texte, libelle, executer) => {
-    const bouton = creer("button", "bouton", texte);
-    Object.assign(bouton, { type: "button", id, ariaLabel: libelle });
-    bouton.addEventListener("click", () => executer(bouton));
-    return bouton;
-  };
-  return creerTableauReglages({
-    titre: "titre-profil",
-    rangees: [
-      { nom: "Importation", cellules: [creerBouton("importer", "Importer", "Importer un profil", (bouton) => ouvrirImportation(bouton, { lireEquipe: () => equipe, changer: importer }))] },
-      { nom: "Exportation", cellules: [creerBouton("exporter", "Exporter", "Exporter le profil", () => exporterProfil(equipe))] },
-    ],
-  });
-}
+const creerProfil = () => creerTableauReglages({
+  titre: "titre-profil",
+  rangees: [
+    { nom: "Importation", cellules: [creerValeurCommandee("", "profil", [{ titre: "Importer", executer: (bouton) => ouvrirImportation(bouton, { lireEquipe: () => equipe, changer: importer }) }])] },
+    { nom: "Exportation", cellules: [creerValeurCommandee("", "profil", [{ titre: "Exporter", executer: () => exporterProfil(equipe) }])] },
+  ],
+});
 trouver("profil").append(creerProfil());
 informerTitres();
 const sections = disposerSections([...trouver("contenu").children].slice(1)); // sous le titre de la page

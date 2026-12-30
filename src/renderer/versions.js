@@ -1,5 +1,5 @@
 // Historique d'une note, dans la page « Réglages » : la liste de ses versions, et la page de l'une d'elles.
-import { creer, creerPastille } from "./commun.js";
+import { creer, creerPastilleMuette } from "./commun.js";
 import { comparerVersions } from "./ecarts.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
@@ -17,12 +17,7 @@ function creerAuteurs({ personnes, depart }) {
   auteurs.append(...personnes.map((nom) => {
     const auteur = creer("span", nom ? "" : "vide");
     if (!nom) auteur.append("Personne retirée du groupe");
-    else {
-      const pastille = creerPastille(nom);
-      pastille.ariaHidden = "true"; // le nom est écrit à côté
-      delete pastille.dataset.infobulle;
-      auteur.append(pastille, nom);
-    }
+    else auteur.append(creerPastilleMuette(nom), nom);
     return auteur;
   }));
   return auteurs;
@@ -39,7 +34,7 @@ export function creerHistorique({ versions, erreur, visibles, adresser, suite })
   entete.append(informer(titre, "Versions de la note conservées sur le serveur."));
   section.append(entete);
   if (!versions?.length) {
-    const message = erreur ?? (versions && "Aucune");
+    const message = erreur ?? (versions && "Aucune version");
     if (message) section.append(creer("p", "vide", message));
     return section;
   }

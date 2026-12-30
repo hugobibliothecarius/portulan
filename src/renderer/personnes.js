@@ -19,5 +19,5 @@ export const creerTableauPersonnes = (titre, personnes, { attribution } = {}) =>
   menu: DROITS,
   colonnes: ["Nom", ...(attribution ? [attribution] : []), "Rôle"],
   classe: attribution ? "personnes avec-attribution" : "personnes",
-  rangees: personnes.map(({ id, nom, role, listerRoles, motif, commandes, retrait, signe, etiquette, precision, attribution: valeur = "" }) => ({ nom, contenu: signe ? [creerSigne(signe), nom] : [creerPastilleMuette(nom), precision ? creerNomPrecis(nom, precision) : creerIdentite(id, nom), ...(etiquette ? [creer("span", "etiquette", etiquette)] : [])], cellules: [...(attribution ? [valeur] : []), role], lister: listerRoles, motif, commandes, retrait })),
+  rangees: personnes.map(({ id, nom, role, listerRoles, motif, commandes, retrait, signe, etiquette, precision, attribution: valeur = "" }) => ({ nom, contenu: signe ? [creerSigne(signe), nom] : [creerPastilleMuette(nom), precision ? creerNomPrecis(nom, precision) : creerIdentite(id, nom), ...(etiquette ? [" ", creer("span", "etiquette", etiquette)] : [])], cellules: [...(attribution ? [valeur] : []), role], lister: listerRoles, motif, commandes, retrait })),
 });

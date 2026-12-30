@@ -147,9 +147,10 @@ export function creerPastille(nom, role = "") {
   return pastille;
 }
 
-// Pastille à côté d'un nom écrit : elle ne le répète ni au survol ni au lecteur d'écran.
+// Pastille à côté d'un nom écrit : elle ne le répète ni au survol ni au lecteur d'écran. Deux initiales suffisent, car le nom distingue la personne.
 export function creerPastilleMuette(nom) {
   const pastille = creerPastille(nom);
+  if (!photos.has(nom)) pastille.textContent = abregerNoms([nom]).get(nom);
   pastille.ariaHidden = "true";
   delete pastille.dataset.infobulle;
   return pastille;

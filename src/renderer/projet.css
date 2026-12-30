@@ -214,6 +214,7 @@ html:has(.entete-fixe) { scroll-padding-top: var(--haut-note); }
 #contenu:not(:has(#colonne)) .sections { grid-column: 1 / -1; } /* sans colonne, la même largeur que les réglages du groupe */
 .sections section:not([hidden], .sans-correspondance, .autre-section) ~ section { margin-top: var(--espace-xl); }
 .sections :is(h2, .titre-informe) { margin-bottom: var(--espace-s); }
+.sections section > header > :is(h2, .titre-informe) { margin: 0; } /* la marge est celle de la ligne, qui a aussi un bouton */
 .sections h3 { margin: 0 0 var(--espace-xs); font: var(--corps); font-weight: var(--gras); }
 main > #vide { margin: var(--espace-xl) var(--marge-droite) var(--espace-xl) var(--marge-gauche); }
 .identite { display: flex; flex: 1; align-items: center; gap: var(--espace-m); min-width: 0; }

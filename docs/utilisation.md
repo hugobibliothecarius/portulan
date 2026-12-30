@@ -145,7 +145,7 @@ Portulan crée une sauvegarde par jour quand des notes ont changé. Les 30 derni
 
 Quand le serveur est sur un appareil, la sauvegarde du serveur est activée avec celle de l'appareil.
 
-Le propriétaire d'un groupe qui a un serveur dédié peut copier la sauvegarde du serveur sur son appareil. Le réglage **Copie** est dans la section « Sauvegarde » des réglages du groupe.
+Le propriétaire d'un groupe qui a un serveur dédié peut copier la sauvegarde du serveur sur son appareil. La partie « Copie de la sauvegarde » est dans la section « Sauvegarde » des réglages du groupe.
 
 ## Récupération d'un groupe
 

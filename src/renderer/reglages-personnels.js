@@ -18,7 +18,7 @@ import { creerSigne } from "./pictogrammes.js";
 import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
 import { ouvrirSelecteur } from "./selecteur.js";
 import { disposerSections } from "./sections-reglages.js";
-import { nommerJour } from "../shared/tableau.js";
+import { nommerJour, nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerLieu, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
 import { lireTouche, reglerTouche, surTouche } from "./touche-recherche.js";
 import { nommerTitreComplet } from "../shared/types.js";
@@ -243,23 +243,31 @@ function relierIntegration(service, listerReglages = () => []) {
   // Un compte est nommé seulement si l'appareil en a plusieurs. Un dossier de GitHub n'est pas en ligne : il est situé à partir du dossier d'utilisateur.
   function creerDossier({ offerts, dossier, estCree }, modifier) {
     const comptes = new Set(offerts.map(({ compte }) => compte).filter(Boolean));
-    const nommer = ({ titre: nom, compte, absence }) => [absence ?? (service === "github" ? undefined : comptes.size > 1 ? `${titre}, ${compte}` : titre), nom].filter(Boolean).join(" / ");
+    const nommer = ({ titre: nom, compte, absence }) => [absence || service === "github" ? undefined : comptes.size > 1 ? `${titre}, ${compte}` : titre, nom].filter(Boolean).join(" / ");
     const actuel = offerts.find((offert) => offert.dossier === dossier);
-    return creerEmplacement({
-      lieu: nommer(actuel), chemin: actuel.chemin, nom: `Dossier : ${titre}`,
+    const emplacement = creerEmplacement({
+      lieu: nommer(actuel), chemin: actuel.chemin, nom: `Emplacement : ${titre}`,
       async modifier() {
         const choisi = await choisirDossier();
         if (choisi) modifier({ dossier: choisi.dossier });
       },
-      ouvrir: estCree && (() => window.pont.ouvrirDossierService(service)),
+      ouvrir: estCree && !actuel.absence && (() => window.pont.ouvrirDossierService(service)),
     });
+    if (actuel.absence) { // sous le chemin, comme le détail d'un échec
+      const detail = creer("div", "detail-erreur", actuel.absence);
+      detail.append(creerSigne("avertissement"));
+      const valeur = creer("div", "");
+      emplacement.prepend(valeur);
+      valeur.append(valeur.nextElementSibling, detail);
+    }
+    return emplacement;
   }
   async function afficher() {
     await afficherEtat();
     const etat = await lire();
     const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
     for (const ancienne of rangees) ancienne.remove();
-    rangees = (etat.dossier ? [["Dossier", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : []).map(([nom, valeur]) => {
+    rangees = (etat.dossier ? [["Emplacement", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : []).map(([nom, valeur]) => {
       const [ligne, intitule, cellule] = [creer("tr", "sous-reglage"), creer("th", "", nom), creer("td", "")];
       intitule.scope = "row";
       cellule.append(valeur);
@@ -329,12 +337,8 @@ async function afficherSauvegarde() {
   trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : "Aucune sauvegarde";
 }
 
-// Date et heure de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui, 14 h 10 ».
-function nommerHeure(date) {
-  const moment = new Date(date);
-  return `${moment.getHours()} h ${String(moment.getMinutes()).padStart(2, "0")}`;
-}
-const nommerMoment = (date) => `${nommerDate(date)}, ${nommerHeure(date)}`;
+// Date et heure de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui à 14 h 10 ».
+const nommerMoment = (date) => nommerMomentDepuis(date, new Date());
 function nommerDate(date) {
   const jour = nommerJour(date, new Date());
   return `${jour[0].toUpperCase()}${jour.slice(1)}`;
