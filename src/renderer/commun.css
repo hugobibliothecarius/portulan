@@ -417,6 +417,10 @@ a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; co
 .liste-choix li:is(.separe, .danger, li:has(.choix-precis small) + li):not(:first-child) { position: relative; margin-top: 17px; }
 .liste-choix li:is(.separe, .danger, li:has(.choix-precis small) + li):not(:first-child)::before { content: ""; position: absolute; top: -9px; right: calc(-1 * var(--espace-s)); left: calc(-1 * var(--espace-s)); border-top: 1px solid var(--bordure-discrete); }
 
+/* Sous-menu : la ligne qui l'ouvre conserve son fond, et son chevron est au bord droit. */
+.sous-menu { min-width: 144px; }
+.liste-choix button[aria-haspopup] .pictogramme:last-child { margin-left: auto; stroke: var(--texte-discret); }
+
 /* Menu de la pastille : la personne, puis ses liens. */
 .menu-compte { min-width: 208px; }
 .vignette-groupe { display: grid; flex: none; place-items: center; box-sizing: border-box; min-width: 28px; height: 20px; margin: -2px 0; padding: 0 var(--espace-xs); border-radius: var(--arrondi); background: var(--fond-pastille); font: var(--legende); font-weight: var(--moyen); letter-spacing: -0.3px; }

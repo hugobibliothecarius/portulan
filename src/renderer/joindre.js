@@ -2,7 +2,7 @@
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-export const JOINDRE = "Joindre un groupe";
+const JOINDRE = "Joindre un groupe";
 
 // recu : lien que la page Web de l'invitation a transmis. Il est alors dans le champ, et la personne confirme.
 export function ouvrirJoindre(ancre, recu) {

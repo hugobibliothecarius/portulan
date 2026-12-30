@@ -4,7 +4,7 @@ import { creer } from "./commun.js";
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-export const RECUPERER_GROUPE = "Récupérer un groupe";
+const RECUPERER_GROUPE = "Récupérer un groupe";
 const DEDIE = "dedie";
 
 export function ouvrirRecuperer(ancre) {

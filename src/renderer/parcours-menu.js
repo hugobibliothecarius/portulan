@@ -15,3 +15,10 @@ export function trouverLigne({ key: touche, ctrlKey, metaKey, altKey }, rang, te
   const suivantes = textes.map((_, ecart) => (rang + 1 + ecart) % nombre);
   return suivantes.find((suivante) => normaliser(textes[suivante].trim()).startsWith(debut));
 }
+
+// Bord gauche d'un sous-menu : à droite de son menu, à gauche si la place manque, et sur le menu dans une fenêtre trop étroite.
+export function situerSousMenu({ left: gauche, right: droite }, largeur, { ecart, marge, largeurPage }) {
+  if (droite + ecart + largeur <= largeurPage - marge) return droite + ecart;
+  const aGauche = gauche - ecart - largeur;
+  return aGauche >= marge ? aGauche : largeurPage - largeur - marge;
+}

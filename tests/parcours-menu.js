@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trouverLigne } from "../src/renderer/parcours-menu.js";
+import { situerSousMenu, trouverLigne } from "../src/renderer/parcours-menu.js";
 
 const LIGNES = ["Page", "Réglages", "Archives orales", "Patrimoine bâti", "Joindre un groupe", "État"];
 const presser = (key, rang, autres = {}) => trouverLigne({ key, ...autres }, rang, LIGNES);
@@ -30,4 +30,11 @@ test("les autres touches et les raccourcis ne changent pas la ligne", () => {
   for (const touche of [" ", "Enter", "Escape", "Tab"]) assert.equal(presser(touche, 0), undefined);
   assert.equal(presser("p", 0, { metaKey: true }), undefined);
   assert.equal(trouverLigne({ key: "Home" }, -1, []), undefined);
+});
+
+test("un sous-menu s'ouvre à droite, à gauche si la place manque, et reste dans la fenêtre", () => {
+  const situer = (left, right, largeurPage) => situerSousMenu({ left, right }, 144, { ecart: 4, marge: 8, largeurPage });
+  assert.equal(situer(100, 308, 1200), 312);
+  assert.equal(situer(500, 708, 800), 352);
+  assert.equal(situer(60, 268, 400), 248);
 });

@@ -47,7 +47,7 @@ Récupérer un serveur dédié
 
 Récupérer le groupe sur un appareil
 1. Ouvrir Portulan.
-2. Choisir « Récupérer un groupe », à la première ouverture ou dans le menu du nom du groupe.
+2. À la première ouverture, choisir « Récupérer un groupe ». Sinon, dans le menu du nom du groupe, choisir « Ajouter un groupe », puis « Récupérer ».
 3. Choisir cette archive.
 `;
 
@@ -57,7 +57,7 @@ sauvegarde-chiffree : notes, réglages et accès du groupe. La clé de récupér
 
 Récupérer le groupe sur un appareil
 1. Ouvrir Portulan.
-2. Choisir « Récupérer un groupe », à la première ouverture ou dans le menu du nom du groupe.
+2. À la première ouverture, choisir « Récupérer un groupe ». Sinon, dans le menu du nom du groupe, choisir « Ajouter un groupe », puis « Récupérer ».
 3. Choisir cette archive et inscrire la clé de récupération.
 
 Récupérer un serveur dédié

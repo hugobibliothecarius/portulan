@@ -8,7 +8,7 @@ import { ajouterPoignee } from "./deplacement.js";
 import { rendreDeroulant } from "./deroulement.js";
 import { estDeplacee, limiter, MARGE, rendreDeplacable } from "./fenetres.js";
 import { rendreOuvrable } from "./ouverture.js";
-import { trouverLigne } from "./parcours-menu.js";
+import { situerSousMenu, trouverLigne } from "./parcours-menu.js";
 import { creerSigne } from "./pictogrammes.js";
 import { lireFrappe } from "../shared/raccourcis.js";
 import { AJOUTER, SUPPRIMER } from "../shared/verbes.js";
@@ -747,9 +747,83 @@ export function ouvrirPanneau({ ancre, titre, contenu, classe }) {
   ouvert = { fermer };
 }
 
+// Flèches, Début, Fin et première lettre, dans un menu ou un sous-menu. Tab quitte tout le menu.
+function suivreClavier(evenement, menu, boutons) {
+  if (evenement.key === "Tab") return menu.hidePopover(); // le focus revient au bouton, d'où Tab continue
+  const rang = trouverLigne(evenement, boutons.indexOf(document.activeElement), boutons.map(({ textContent }) => textContent));
+  if (rang === undefined) return;
+  evenement.preventDefault();
+  boutons[rang].focus();
+}
+
+// Sous-menu d'une ligne : il s'ouvre au survol, au clic ou avec la flèche droite, et se ferme quand une autre ligne est survolée ou choisie. Échap et la flèche gauche reviennent à la ligne.
+// Il est placé dans la ligne : le navigateur garde alors le menu ouvert avec lui.
+function relierSousMenu(bouton, element, menu, titre, sousChoix) {
+  const sousMenu = creer("div", "liste-ouverte liste-choix sous-menu");
+  sousMenu.popover = "auto";
+  const lignes = creer("ul", "");
+  lignes.role = "menu";
+  lignes.ariaLabel = titre;
+  const boutons = sousChoix.map(({ contenu, choisir }) => {
+    const ligne = creerBouton("button", "", "");
+    ligne.role = "menuitem";
+    ligne.tabIndex = -1;
+    ligne.append(...contenu);
+    ligne.addEventListener("click", () => {
+      menu.hidePopover();
+      choisir();
+    });
+    const place = creer("li", "");
+    place.role = "none";
+    place.append(ligne);
+    lignes.append(place);
+    return ligne;
+  });
+  sousMenu.append(lignes);
+  bouton.append(creerSigne("suite"));
+  bouton.ariaHasPopup = "menu";
+  bouton.ariaExpanded = "false";
+  element.append(sousMenu);
+  function ouvrir() {
+    if (sousMenu.matches(":popover-open")) return;
+    bouton.focus();
+    sousMenu.showPopover();
+    const { offsetWidth: largeur, offsetHeight: hauteur } = sousMenu;
+    const haut = bouton.getBoundingClientRect().top - parseFloat(getComputedStyle(sousMenu).paddingTop); // la première ligne est à la hauteur de celle qui l'ouvre
+    sousMenu.style.left = `${situerSousMenu(menu.getBoundingClientRect(), largeur, { ecart: ECART, marge: MARGE, largeurPage: document.documentElement.clientWidth })}px`;
+    sousMenu.style.top = `${limiter(haut, hauteur, window.innerHeight)}px`;
+  }
+  function entrer() {
+    ouvrir();
+    boutons[0].focus();
+  }
+  function fermer() {
+    if (!sousMenu.matches(":popover-open")) return;
+    sousMenu.hidePopover();
+    bouton.focus();
+  }
+  sousMenu.addEventListener("beforetoggle", ({ newState }) => { bouton.ariaExpanded = String(newState === "open"); });
+  bouton.addEventListener("click", entrer);
+  bouton.addEventListener("pointerenter", ({ pointerType }) => pointerType === "mouse" && ouvrir());
+  bouton.addEventListener("keydown", (evenement) => {
+    if (evenement.key !== "ArrowRight") return;
+    evenement.preventDefault();
+    entrer();
+  });
+  sousMenu.addEventListener("keydown", (evenement) => {
+    evenement.stopPropagation(); // le menu ne parcourt pas ses propres lignes
+    if (!["ArrowLeft", "Escape"].includes(evenement.key)) return suivreClavier(evenement, menu, boutons);
+    evenement.preventDefault(); // avec Échap, le navigateur fermerait le sous-menu sans redonner le focus à la ligne
+    fermer();
+  });
+  const estAutreLigne = ({ target }) => target.closest("button") && !element.contains(target);
+  menu.addEventListener("pointerover", (evenement) => estAutreLigne(evenement) && fermer());
+  menu.addEventListener("focusin", (evenement) => estAutreLigne(evenement) && sousMenu.hidePopover());
+}
+
 // Menu d'un seul choix : un clic le ferme. Il n'a donc ni titre ni « × ». titre : son nom, pour un lecteur d'écran. Pour plusieurs choix, voir selecteur.js.
 // choix : liste de { contenu, actif, inactif, danger, infobulle, precision, choisir }, où adresse remplace choisir pour une ligne qui mène à une page. Une ligne n'a pas d'icône, sauf la coche et le signe d'un état, dont la couleur a un sens.
-// Un choix inactif est en gris. Une coche précède la valeur actuelle. precision : texte discret, sous le choix. separe : un filet précède le choix. groupe : nom du groupe que ce choix commence, affiché en gris; avec sansTitre, seul un lecteur d'écran le dit. entete : facultatif, élément en tête. classe : facultative.
+// Un choix inactif est en gris. Une coche précède la valeur actuelle. precision : texte discret, sous le choix. separe : un filet précède le choix. sousChoix : liste de { contenu, choisir }, dans un sous-menu, au lieu de choisir. groupe : nom du groupe que ce choix commence, affiché en gris; avec sansTitre, seul un lecteur d'écran le dit. entete : facultatif, élément en tête. classe : facultative.
 export function ouvrirChoix(ancre, titre, choix, { entete, classe = "" } = {}) {
   ouvert?.fermer();
   const liste = creer("div", `liste-ouverte liste-choix ${classe}`.trim());
@@ -765,7 +839,7 @@ export function ouvrirChoix(ancre, titre, choix, { entete, classe = "" } = {}) {
     return marque;
   };
   let sousGroupe; // lignes placées sous un titre, jusqu'au prochain filet
-  for (const { contenu, actif, inactif = false, danger = false, separe = false, infobulle, precision, choisir, adresse, groupe, sansTitre = false } of choix) {
+  for (const { contenu, actif, inactif = false, danger = false, separe = false, infobulle, precision, choisir, sousChoix, adresse, groupe, sansTitre = false } of choix) {
     const bouton = creerBouton("button", "", "");
     bouton.role = actif === undefined ? "menuitem" : "menuitemradio"; // une ligne avec actif est une valeur, les autres sont des actions
     bouton.tabIndex = -1; // les flèches parcourent le menu, Tab le quitte
@@ -776,13 +850,14 @@ export function ouvrirChoix(ancre, titre, choix, { entete, classe = "" } = {}) {
     if (infobulle) bouton.dataset.infobulle = bouton.ariaDescription = infobulle;
     if (inactif) bouton.ariaDisabled = "true"; // il reste accessible au clavier
     else if (adresse) rendreOuvrable(bouton, { titre: contenu.join(""), lireAdresse: () => adresse, avant: () => liste.hidePopover() });
-    else bouton.addEventListener("click", () => {
+    else if (!sousChoix) bouton.addEventListener("click", () => {
       liste.hidePopover();
       choisir();
     });
     const element = creer("li", danger ? "danger" : separe && !groupe ? "separe" : "");
     element.role = "none";
     element.append(bouton);
+    if (sousChoix) relierSousMenu(bouton, element, liste, contenu.join(""), sousChoix);
     if (groupe) {
       const section = creer("li", "separe");
       section.role = "none";
@@ -800,14 +875,7 @@ export function ouvrirChoix(ancre, titre, choix, { entete, classe = "" } = {}) {
     (sousGroupe ?? lignes).append(element);
   }
   liste.addEventListener("toggle", ({ newState }) => newState === "closed" && liste.remove());
-  liste.addEventListener("keydown", (evenement) => {
-    if (evenement.key === "Tab") return liste.hidePopover(); // le focus revient au bouton, d'où Tab continue
-    const boutons = [...lignes.querySelectorAll("button")];
-    const rang = trouverLigne(evenement, boutons.indexOf(document.activeElement), boutons.map(({ textContent }) => textContent));
-    if (rang === undefined) return;
-    evenement.preventDefault();
-    boutons[rang].focus();
-  });
+  liste.addEventListener("keydown", (evenement) => suivreClavier(evenement, liste, [...lignes.querySelectorAll("button")].filter((bouton) => !bouton.closest(".sous-menu"))));
   document.body.append(liste);
   ancre.focus(); // à la fermeture, le navigateur redonne le focus à cet élément
   placer(liste, ancre);

@@ -25,7 +25,7 @@ Votre photo ou vos initiales, en haut de la fenêtre, ouvrent le menu de vos ré
 
 ## Groupe
 
-À la première ouverture, Portulan vous propose **Créer un groupe**, **Joindre un groupe** et **Récupérer un groupe**. Vous retrouvez ensuite ces commandes dans le menu du nom du groupe.
+À la première ouverture, Portulan vous propose **Créer un groupe**, **Joindre un groupe** et **Récupérer un groupe**. Ensuite, cliquez sur le nom du groupe, en haut, puis sur **Ajouter un groupe** : **Joindre**, **Créer** et **Récupérer** ouvrent les mêmes fenêtres.
 
 ### Création d'un groupe
 
@@ -44,7 +44,7 @@ Votre photo ou vos initiales, en haut de la fenêtre, ouvrent le menu de vos ré
 
 Le propriétaire et les administrateurs peuvent inviter un membre. Portulan n'envoie aucun courriel : vous transmettez le lien vous-même.
 
-1. Dans le menu du nom du groupe, cliquez sur **Réglages du groupe**.
+1. Dans le menu du nom du groupe, cliquez sur **Réglages**.
 2. Dans la section « Membres », cliquez sur **Inviter**.
 3. Inscrivez le nom et le courriel de la personne, puis cliquez sur **Inviter**. Portulan copie le lien dans le presse-papiers.
 4. Transmettez le lien à la personne.

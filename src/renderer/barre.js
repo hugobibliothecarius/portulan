@@ -8,9 +8,9 @@ import { ORGANISATION, PERSONNE } from "../shared/contacts-liste.js";
 import { associerMenu } from "./contexte.js";
 import * as sortes from "../shared/espace.js";
 import { remettreCle } from "./cle-recuperation.js";
-import { CREER_GROUPE, ouvrirCreerGroupe } from "./creer-groupe.js";
+import { ouvrirCreerGroupe } from "./creer-groupe.js";
 import { ouvrirChoix } from "./formulaire.js";
-import { JOINDRE, ouvrirJoindre, suivreLienRecu } from "./joindre.js";
+import { ouvrirJoindre, suivreLienRecu } from "./joindre.js";
 import { ROLES_EQUIPE } from "../shared/libelles.js";
 import { listerNouveauxContacts, ouvrirNouveauContact } from "./nouveau-contact.js";
 import { ouvrirNouveauMandat } from "./nouveau-mandat.js";
@@ -20,7 +20,7 @@ import { ouvrirNouvelleNoteEspace } from "./nouvelle-note-espace.js";
 import { ouvrirNouvelleNoteJournal } from "./nouvelle-note.js";
 import { ouvrirNouvelleRessource } from "./nouvelle-ressource.js";
 import { compterNonLues } from "../shared/notifications-liste.js";
-import { ouvrirRecuperer, RECUPERER_GROUPE } from "./recuperer.js";
+import { ouvrirRecuperer } from "./recuperer.js";
 import { TITRE_COFFRE } from "../shared/coffre.js";
 import { TITRE_IMPORTATION } from "../shared/onenote-pages.js";
 import { rendreOuvrable } from "./ouverture.js";
@@ -258,10 +258,12 @@ document.querySelector(".barre").addEventListener("click", async ({ target }) =>
   ouvrirChoix(ancre, "Groupe", [
     ...(plusieurs ? groupes.map(creerLigneGroupe) : []),
     ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ separe: plusieurs, contenu: ["Retirer de cet appareil"], choisir: () => window.pont.retirerGroupe() }]
-      : [{ separe: plusieurs, contenu: ["Page du groupe"], adresse: EQUIPE }, { contenu: ["Réglages du groupe"], adresse: REGLAGES_EQUIPE }]),
-    { separe: true, contenu: [JOINDRE], choisir: () => ouvrirJoindre(ancre) },
-    { contenu: [CREER_GROUPE], choisir: () => ouvrirCreerGroupe(ancre) },
-    { contenu: [RECUPERER_GROUPE], choisir: () => ouvrirRecuperer(ancre) },
+      : [{ separe: plusieurs, contenu: ["Page"], adresse: EQUIPE }, { contenu: ["Réglages"], adresse: REGLAGES_EQUIPE }]),
+    { separe: true, contenu: ["Ajouter un groupe"], sousChoix: [
+      { contenu: ["Joindre"], choisir: () => ouvrirJoindre(ancre) },
+      { contenu: ["Créer"], choisir: () => ouvrirCreerGroupe(ancre) },
+      { contenu: ["Récupérer"], choisir: () => ouvrirRecuperer(ancre) },
+    ] },
   ], { classe: "menu-compte" });
 });
 

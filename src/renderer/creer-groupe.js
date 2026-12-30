@@ -2,7 +2,7 @@
 import { lireListe } from "./commun.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-export const CREER_GROUPE = "Créer un groupe";
+const CREER_GROUPE = "Créer un groupe";
 const DEDIE = "dedie";
 
 // estPremier : vrai si aucun groupe n'est encore sur l'appareil. Rien n'est alors connu de la personne.
