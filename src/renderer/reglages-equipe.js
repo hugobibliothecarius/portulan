@@ -239,10 +239,23 @@ const creerChampAdresse = () => creerChampDirect({
   valeur: afficherAdresse(lireAdressePublique()), libelle: "Adresse publique du serveur", facultatif: Boolean(equipe.adresse) || !hote.adresse, indication: "https://",
   enregistrer: (adresse) => window.pont.modifierEquipe({ adresse }),
 });
+// Le serveur ne chiffre pas les notes : le chiffrement du disque les protège en cas de vol.
+const OUTILS_CHIFFREMENT = { darwin: "FileVault", win32: "BitLocker", linux: "LUKS" };
+function creerChiffrement({ estChiffre, systeme }) {
+  if (estChiffre) return creer("span", "fixe", ACTIVE);
+  const contenu = creer("div", "");
+  const outil = OUTILS_CHIFFREMENT[systeme] ?? "le chiffrement du système";
+  const ordinateur = equipe.estSurAppareil && hote.local ? "cet appareil" : "l'ordinateur du serveur";
+  contenu.append(estChiffre === false ? creerEchec(DESACTIVE, "Chiffrement du disque", []) : creer("div", "", "Non vérifié"), creer("div", "detail-erreur", estChiffre === false
+    ? `Les notes du groupe sont lisibles si ${ordinateur} est volé. Activez ${outil} sur ${ordinateur}.`
+    : `Vérifiez que ${outil} est activé sur ${ordinateur}.`));
+  return contenu;
+}
 const creerServeur = () => creerTableauReglages({
   titre: "titre-serveur",
   rangees: [
     { nom: "Emplacement", cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
+    ...(equipe.disque ? [{ nom: "Chiffrement du disque", cellules: [creerChiffrement(equipe.disque)] }] : []), // donné au propriétaire seulement
     { nom: "Adresse publique", cellules: [equipe.role === "membre" ? (lireAdressePublique() ? creer("span", "fixe", afficherAdresse(lireAdressePublique())) : creerAbsence("Aucune")) : creerChampAdresse()] },
   ],
 });

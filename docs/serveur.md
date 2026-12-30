@@ -119,6 +119,22 @@ Le serveur redémarre pendant l'installation. Si un groupe a un nom court, ajout
 | Sauvegardes | `/usr/local/var/backups/portulan` | `/var/backups/portulan` |
 | Journal | `/usr/local/var/log/portulan/portulan.log` | `journalctl -u portulan` |
 
+Sur macOS, un journal de plus de 5 Mo est copié dans `portulan.log.ancien`, puis vidé. Sous Linux, le système limite la taille du journal.
+
+## Protection
+
+Le serveur contient les protections suivantes :
+
+- après 20 demandes d'accès ou 20 codes d'invitation refusés en 10 minutes, le serveur bloque l'adresse de l'appareil pendant 10 minutes au plus ;
+- un membre dont l'accès est valide n'est pas bloqué, même s'il utilise la même adresse ;
+- le contenu envoyé par une personne inconnue n'est pas lu, sauf pour une invitation ou la création d'un groupe ;
+- un message de plus de 16 Mo ferme la connexion.
+
+Le serveur ne chiffre pas les notes conservées. Le chiffrement du disque les protège en cas de vol : FileVault sur macOS, LUKS sous Linux, BitLocker sous Windows. L'installation affiche un avertissement si le disque n'est pas chiffré. Le propriétaire voit aussi l'état du disque dans la section « Serveur » des réglages du groupe.
+
+> [!NOTE]
+> Aucune personne externe au projet n'a vérifié la sécurité de Portulan.
+
 ## Sauvegarde
 
 Le serveur crée une sauvegarde chaque jour où les données ont changé et conserve les 30 dernières. Il les chiffre avec la clé de récupération du groupe.
