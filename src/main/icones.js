@@ -40,7 +40,7 @@ const SIGNES = {
   Modifier: "modifier", Fusionner: "fusion", Exporter: "exportation", Importer: "importation", "Appliquer le domaine": "domaine", "Mots-clés": "mot-cle", Retirer: "retrait", Supprimer: "suppression", Restaurer: "restauration", Rétablir: "restauration",
   "Renouveler l'invitation": "restauration", "Retirer l'invitation": "retrait", "Retirer du groupe": "retrait", Remplacer: "restauration",
   [ARCHIVER]: "archive", [DESARCHIVER]: "restauration",
-  "Ajouter un élément attendu": "ajout", Masquer: "masque", Afficher: "visible",
+  "Ajouter un élément attendu": "ajout", "Ajouter un appareil": "ajout", Masquer: "masque", Afficher: "visible",
   Déplacer: "deplacer", Monter: "monter", Descendre: "descendre", "Mettre en tête": "tete",
   Ligne: "ligne", Colonne: "colonne", "Supprimer le tableau": "suppression",
   "Marquer comme lu": "coche", "Marquer comme non lu": "non-lue",

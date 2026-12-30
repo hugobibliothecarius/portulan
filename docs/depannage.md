@@ -44,7 +44,7 @@ Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre 
 
 ### « Accès expiré »
 
-Vous n'avez pas utilisé cet appareil depuis plus de 90 jours, mais vous en avez utilisé un autre. Vos notes sont conservées sur l'appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un autre appareil lié à votre profil.
+Vous n'avez pas utilisé cet appareil depuis plus de 90 jours, mais vous en avez utilisé un autre. Vos notes sont conservées sur l'appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un autre appareil lié à votre profil, ou demandez un lien au propriétaire du groupe.
 
 ### « Le groupe est supprimé. »
 

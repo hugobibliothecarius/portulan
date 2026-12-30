@@ -72,6 +72,15 @@ Si vous perdez un appareil, retirez-le dans la même section. Il n'a alors plus 
 
 L'accès d'un appareil expire si vous ne l'utilisez pas pendant 90 jours. Votre dernier appareil utilisé et celui qui contient le serveur du groupe conservent leur accès.
 
+Si vous n'avez plus d'appareil lié à votre profil, demandez un lien au propriétaire du groupe :
+
+1. Dans les réglages du groupe, section « Membres », le propriétaire clique sur **···** au bout de votre rangée, puis sur **Ajouter un appareil**.
+2. Il clique sur **Copier le lien** et vous transmet ce lien, valide pendant 24 heures.
+3. Sur votre appareil, cliquez sur **Joindre un groupe**, puis collez le lien.
+
+> [!WARNING]
+> Ce lien donne accès à toutes vos notes sur le serveur. Dans vos réglages, la section « Appareils » indique les appareils ajoutés par le propriétaire.
+
 ### Déplacement du serveur
 
 Le propriétaire peut déplacer le serveur de son appareil à un serveur dédié, ou l'inverse. Les membres demeurent dans le groupe.

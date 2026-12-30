@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isSea } from "node:sea";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
-import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, remplacerAppareils, retirerAppareil } from "./appareils.js";
+import { ajouterAppareil, creerCodeAppareil, creerCodeMembre, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, remplacerAppareils, retirerAppareil } from "./appareils.js";
 import { accepterInvitation, ajouterInvitation, changerRoleInvite, decrireInvitations, lireCode, lireInvitation, renouvelerInvitation, retirerInvitation, ROLES_INVITES } from "./invitations.js";
 import { decrireEquipe, DROITS, estAppareilExpire, estParticipant, estAppareilRetire, estProjetSupprime, estResponsable, estRetiree, lireProjets, lireRegistre, lireSupprimes, listerAutresProjets, listerEspacesOuverts, listerEspacesVisibles, listerProjets, lireNiveauProjet, nommerResponsable, peutDiriger, peutRegler, trouverDroit, trouverDroitGroupe, trouverNiveauAConfirmer, trouverPersonne, trouverPersonneEmpreinte, trouverRole } from "./acces.js";
 import { conserverActivite, lireActivite, lireActiviteNote, lireEtat, lireEtatCommentaires, lireLecture, noterCommentaire, noterLecture, noterModification, oublierNote, remettreNote } from "./activite.js";
@@ -551,15 +551,19 @@ function changerInvitations(personne, { action, id, nom, courriel, role }) {
   return tenter(() => Object.hasOwn(actions, action) && actions[action]());
 }
 
-// Appareils de la personne. demande : { action, id, nom }. « ajouter » retourne { code, expire }, et « lister », { appareils }.
+// Appareils de la personne. demande : { action, id, nom }. « ajouter » retourne { code, expire }, et « lister », { appareils }, où par est le nom de la personne qui a ajouté l'appareil.
+// « ajouter-membre » : le propriétaire crée le lien d'un membre qui n'a plus d'appareil, désigné par id. Ce lien ouvre les notes du membre : un administrateur n'en crée pas.
 function changerAppareils(personne, { action, id, nom }, jeton) {
   const actions = {
-    lister: () => ({ appareils: listerAppareils(DONNEES, personne, jeton) }),
+    lister: () => ({ appareils: listerAppareils(DONNEES, personne, jeton).map(({ par, ...appareil }) => ({ ...appareil, ...(par && { par: registre.personnes[par]?.nom ?? par }) })) }),
     ajouter: () => creerCodeAppareil(DONNEES, personne),
+    "ajouter-membre": () => typeof id === "string" && id !== personne && Object.hasOwn(registre.personnes, id) && creerCodeMembre(DONNEES, id, personne),
     nommer: () => typeof id === "string" && typeof nom === "string" && (nommerAppareil(DONNEES, personne, { id, nom }) ?? {}),
     retirer: () => typeof id === "string" && (retirerAppareil(DONNEES, personne, { id }, jeton) ?? {}),
   };
+  if (action === "ajouter-membre" && trouverRole(registre, personne) !== "proprietaire") return { code: 403, contenu: { erreur: "Seul le propriétaire ajoute un appareil à un membre." } };
   const resultat = tenter(() => Object.hasOwn(actions, action) && actions[action]());
+  if (action === "ajouter-membre" && resultat.code === 200) console.log(`${id} : lien d'appareil créé par ${personne}`);
   if (action === "retirer") {
     relireRegistre();
     fermerConnexionsPerimees();

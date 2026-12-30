@@ -5,7 +5,7 @@ export const PLACES = { onglet: "Ouvrir dans un nouvel onglet", droite: "Ouvrir 
 export const GERE = "Géré par le propriétaire du groupe";
 export const GERE_REGLAGES = "Géré dans les réglages du groupe"; // le même motif, pour le propriétaire
 // Titre et texte d'une page dont l'appareil n'a plus accès au groupe, faute d'usage.
-export const ACCES_EXPIRE = ["Accès expiré", "Cet appareil n'a pas été utilisé depuis plus de 90 jours. Ses notes y sont conservées. Pour rétablir l'accès, ajoutez de nouveau l'appareil à partir d'un autre appareil lié à votre profil."];
+export const ACCES_EXPIRE = ["Accès expiré", "Cet appareil n'a pas été utilisé depuis plus de 90 jours. Ses notes y sont conservées. Pour rétablir l'accès, ajoutez de nouveau l'appareil à partir d'un autre appareil lié à votre profil, ou demandez un lien au propriétaire du groupe."];
 // Dossier d'une note dans OneDrive, dans iCloud Drive, ou adresse d'un autre site.
 export const INFONUAGIQUE = "Infonuagique";
 export const AUCUN_NUAGE = "Aucun service infonuagique n'est choisi";

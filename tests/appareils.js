@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { calculerEmpreinte, estAppareilRetire, estRetiree, lireRegistre, trouverPersonne } from "../src/server/acces.js";
-import { ajouterAppareil, creerCodeAppareil, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, retirerAppareil } from "../src/server/appareils.js";
+import { ajouterAppareil, creerCodeAppareil, creerCodeMembre, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, retirerAppareil } from "../src/server/appareils.js";
 import { retirerMembre } from "../src/server/equipe.js";
 import * as demandes from "../src/shared/projets.js";
 import { remplacerFichier } from "../src/server/conservation.js";
@@ -43,6 +43,14 @@ test("un lien ajoute un appareil au même membre, une seule fois et pendant 15 m
   assert.deepEqual(listerAppareils(donnees, "alice", DEUXIEME).map(({ nom, estActuel }) => [nom, estActuel]), [["Surface", true], ["MacBook-Alice", false]]);
   assert.deepEqual(listerAppareils(donnees, "benoit", "jeton-benoit"), []);
   assert.ok(!readFileSync(situerRegistre(donnees, "appareils"), "utf8").includes(DEUXIEME), "le jeton n'est pas conservé");
+});
+
+test("le lien que le propriétaire crée pour un membre est valide 24 heures", (t) => {
+  const donnees = creerDonnees(t);
+  const { code } = creerCodeMembre(donnees, "alice", "benoit", DEPART);
+  assert.throws(() => ajouterAppareil(donnees, { code, nom: "Surface", jeton: DEUXIEME }, DEPART + 24 * 60 * MINUTE), /n'est plus valide/);
+  assert.equal(ajouterAppareil(donnees, { code, nom: "Surface", jeton: DEUXIEME }, DEPART + 23 * 60 * MINUTE), "alice");
+  assert.equal(listerAppareils(donnees, "alice", DEUXIEME)[0].par, "benoit");
 });
 
 test("un appareil retiré perd l'accès, le premier compris, et les autres le conservent", (t) => {
@@ -105,6 +113,13 @@ test("le serveur ajoute un appareil par le lien, le montre, puis le refuse aprè
   assert.deepEqual(await changer(PREMIER, { action: "retirer", id: appareils[0].id }), {});
   assert.deepEqual(await demandes.demanderProjets(adresse, DEUXIEME), { erreur: "Accès refusé", refus: true, retire: "appareil" });
   assert.equal((await demandes.demanderProjets(adresse, PREMIER)).nom, "Alice Martin");
+  const { code: lien } = await changer("jeton-benoit", { action: "ajouter-membre", id: "alice" });
+  assert.equal(await demandes.accepterInvitation(adresse, { code: lien, nom: "Portable", jeton: "c".repeat(64) }), undefined);
+  assert.equal((await demandes.demanderProjets(adresse, "c".repeat(64))).nom, "Alice Martin");
+  assert.deepEqual((await changer(PREMIER, { action: "lister" })).appareils.map(({ nom, par }) => [nom, par]), [["Écran d'Alice", undefined], ["Portable", "Benoît Roy"]], "le membre voit qui a ajouté l'appareil");
+  assert.match((await changer(PREMIER, { action: "ajouter-membre", id: "benoit" })).erreur, /Seul le propriétaire/);
+  for (const id of ["benoit", "inconnu", "constructor", undefined]) assert.equal((await changer("jeton-benoit", { action: "ajouter-membre", id })).erreur, "Demande incomplète");
+  assert.ok(!journal.includes(lien), "le journal nomme le membre, sans le code");
   assert.ok(!journal.includes(code) && !journal.includes(DEUXIEME), "ni le code ni le jeton dans le journal");
 });
 

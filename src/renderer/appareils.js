@@ -6,17 +6,19 @@ import { ouvrirFormulaire } from "./formulaire.js";
 import { creerTableauReglages } from "./tableau-reglages.js";
 import { MODIFIER, nommerFenetre } from "../shared/verbes.js";
 
-// Le lien est créé à l'ouverture de la fenêtre : il expire 15 minutes plus tard, même si la personne ne le copie pas.
-async function ouvrirAjout(ancre) {
-  const { lien, erreur, estLocal } = await window.pont.changerAppareils({ action: "ajouter" });
+// Le lien est créé à l'ouverture de la fenêtre : son délai commence aussitôt, même si la personne ne le copie pas.
+// membre : { id, nom }, si le propriétaire ajoute l'appareil d'un membre.
+export async function ouvrirAjout(ancre, membre) {
+  const { lien, erreur, estLocal } = await window.pont.changerAppareils(membre ? { action: "ajouter-membre", id: membre.id } : { action: "ajouter" });
   if (erreur) return signalerCommande(erreur);
   ouvrirFormulaire({
     ancre,
     titre: "Ajouter un appareil",
     bouton: "Copier le lien",
-    champs: [{ nom: "lien", libelle: "Lien à coller dans « Joindre un groupe », sur l'autre appareil", valeur: lien, lecture: true }],
+    champs: [{ nom: "lien", libelle: membre ? `Lien à transmettre à ${membre.nom}` : "Lien à coller dans « Joindre un groupe », sur l'autre appareil", valeur: lien, lecture: true }],
     effets: () => [
-      { texte: ["Ce lien à usage unique ", fort("expire dans 15 minutes"), "."] },
+      ...(membre ? [{ texte: ["Ce lien donne accès à ", fort(`toutes les notes de ${membre.nom}`), " sur le serveur."] }] : []),
+      { texte: ["Ce lien à usage unique ", fort(membre ? "expire dans 24 heures" : "expire dans 15 minutes"), "."] },
       ...(estLocal ? [{ signe: "avertissement", texte: ["Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil."] }] : []),
     ],
     enregistrer: () => void window.pont.copier(lien),
@@ -56,7 +58,7 @@ export function relierAppareils(nommerMoment) {
   });
   const decrire = (appareil) => ({
     nom: appareil.nom,
-    contenu: [appareil.nom, ...(appareil.estActuel ? [creer("span", "etiquette", "Cet appareil")] : [])],
+    contenu: [appareil.nom, ...(appareil.estActuel ? [creer("span", "etiquette", "Cet appareil")] : []), ...(appareil.par ? [creer("span", "etiquette", `Ajouté par ${appareil.par}`)] : [])],
     cellules: [nommerMoment(appareil.connexion)],
     commandes: (ancre) => [
       { titre: MODIFIER, inactif: estHorsLigne(), executer: () => ouvrirNom(appareil, ancre) },

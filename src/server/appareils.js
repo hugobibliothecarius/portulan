@@ -1,8 +1,9 @@
 // Appareils d'un membre : chacun a son jeton. Un appareil perdu est retiré seul, et les autres demeurent liés.
-// appareils.json contient { appareils: { empreinte: { personne, nom, connexion, estNomme, retire } }, codes: { personne: { code, expire, remplace } } }.
+// appareils.json contient { appareils: { empreinte: { personne, nom, connexion, estNomme, retire, par } }, codes: { personne: { code, expire, remplace, par } } }.
 // empreinte : celle du jeton de l'appareil. connexion : date de la dernière. estNomme : la personne a choisi le nom, que l'appareil ne remplace plus. retire : son jeton est refusé.
 // Le premier appareil d'un membre a le jeton d'acces.json ou de membres.json. Il est inscrit ici à sa première connexion.
 // codes : partie secrète du lien qui ajoute un appareil. Un seul par personne, valide 15 minutes, à usage unique.
+// par : propriétaire qui a créé le lien pour un membre sans appareil. Ce lien est valide 24 heures, le temps de le transmettre. Le membre voit qui a ajouté l'appareil.
 import { randomBytes } from "node:crypto";
 import { calculerEmpreinte, estAppareilExpire, lireAppareils, lireRegistre } from "./acces.js";
 import { remplacerFichier } from "./conservation.js";
@@ -10,6 +11,7 @@ import { corrigerNom } from "./equipe.js";
 import { situerRegistre } from "./fichiers-serveur.js";
 
 const DUREE = 15 * 60_000;
+const DUREE_MEMBRE = 24 * 60 * 60_000;
 const DELAI = 10 * 60_000; // la date de la dernière connexion est exacte à 10 minutes près : le fichier n'est pas écrit à chaque demande
 const LONGUEUR = 100; // nombre maximal de caractères d'un nom
 const PERIME = "Ce lien n'est plus valide. Ajoutez de nouveau l'appareil.";
@@ -25,17 +27,19 @@ const corriger = (nom) => corrigerNom(nom).slice(0, LONGUEUR);
 
 // Retourne { code, expire }. Un nouveau lien remplace le précédent.
 // remplace : vrai pour un appareil qui remplace tous ceux de la personne.
-export function creerCodeAppareil(donnees, personne, maintenant = Date.now(), remplace = false) {
+export const creerCodeAppareil = (donnees, personne, maintenant = Date.now(), remplace = false) => creerCode(donnees, personne, maintenant + DUREE, remplace && { remplace });
+export const creerCodeMembre = (donnees, membre, par, maintenant = Date.now()) => creerCode(donnees, membre, maintenant + DUREE_MEMBRE, { par });
+function creerCode(donnees, personne, fin, details) {
   const contenu = lireAppareils(donnees);
-  const code = { code: randomBytes(16).toString("base64url"), expire: new Date(maintenant + DUREE).toISOString() };
-  conserver(donnees, { ...contenu, codes: { ...contenu.codes, [personne]: { ...code, ...(remplace && { remplace }) } } });
+  const code = { code: randomBytes(16).toString("base64url"), expire: new Date(fin).toISOString() };
+  conserver(donnees, { ...contenu, codes: { ...contenu.codes, [personne]: { ...code, ...details } } });
   return code;
 }
 
 // Retourne { personne, expire, estExpire }, ou undefined si le code est inconnu.
 export function lireCodeAppareil(donnees, code, maintenant = Date.now()) {
   const [personne, lien] = Object.entries(lireAppareils(donnees).codes).find(([, autre]) => autre.code === code) ?? [];
-  return lien && { personne, expire: lien.expire, estExpire: estExpire(lien, maintenant), ...(lien.remplace && { remplace: true }) };
+  return lien && { personne, expire: lien.expire, estExpire: estExpire(lien, maintenant), ...(lien.remplace && { remplace: true }), ...(lien.par && { par: lien.par }) };
 }
 
 // Inscrit un appareil, avec le jeton qu'il a créé. Retourne l'identifiant de la personne.
@@ -47,7 +51,7 @@ export function ajouterAppareil(donnees, { code, nom, jeton }, maintenant = Date
     return lien.personne;
   }
   const { appareils, codes: { [lien.personne]: _, ...codes } } = lireAppareils(donnees);
-  conserver(donnees, { appareils: { ...appareils, [calculerEmpreinte(jeton)]: { personne: lien.personne, nom: corriger(nom), connexion: new Date(maintenant).toISOString() } }, codes });
+  conserver(donnees, { appareils: { ...appareils, [calculerEmpreinte(jeton)]: { personne: lien.personne, nom: corriger(nom), connexion: new Date(maintenant).toISOString(), ...(lien.par && { par: lien.par }) } }, codes });
   return lien.personne;
 }
 
@@ -76,13 +80,13 @@ export function prolongerAppareil(donnees, jeton, maintenant = Date.now()) {
   if (estAppareilExpire({ appareils }, empreinte, maintenant)) conserverAppareil(donnees, empreinte, { ...appareils[empreinte], connexion: new Date(maintenant).toISOString() });
 }
 
-// Appareils liés à la personne : [{ id, nom, connexion, estActuel }], dans l'ordre alphabétique après celui qui fait la demande.
+// Appareils liés à la personne : [{ id, nom, connexion, estActuel, par }], dans l'ordre alphabétique après celui qui fait la demande.
 export function listerAppareils(donnees, personne, jeton) {
   const actuelle = calculerEmpreinte(jeton);
   const { appareils } = lireAppareils(donnees);
   return Object.entries(appareils)
     .filter(([empreinte, appareil]) => appareil.personne === personne && !appareil.retire && !estAppareilExpire({ appareils }, empreinte))
-    .map(([empreinte, { nom, connexion }]) => ({ id: nommer(empreinte), nom, connexion, estActuel: empreinte === actuelle }))
+    .map(([empreinte, { nom, connexion, par }]) => ({ id: nommer(empreinte), nom, connexion, estActuel: empreinte === actuelle, ...(par && { par }) }))
     .sort((a, b) => b.estActuel - a.estActuel || a.nom.localeCompare(b.nom, "fr", { numeric: true }));
 }
 

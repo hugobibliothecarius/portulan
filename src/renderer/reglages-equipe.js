@@ -9,6 +9,7 @@ import { creer, demanderListe, lireListe, retenirPlace, trouver } from "./commun
 import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { creerDroits } from "./droits.js";
 import { fort } from "./effets.js";
+import { ouvrirAjout } from "./appareils.js";
 import { afficherAbsence, trierMembres, trouverAbsence } from "./etat-equipe.js";
 import { creerZoneDepart } from "./depart.js";
 import { ouvrirDeplacer } from "./deplacer-serveur.js";
@@ -292,6 +293,10 @@ const listerMembres = () => trierMembres(equipe.membres).map((membre) => ({
   nom: membre.nom,
   role: ROLES[membre.role],
   ...(equipe.role === "proprietaire" && estReglable(membre) ? { listerRoles: listerRoles(membre) } : equipe.role !== "membre" && { motif: equipe.role === "proprietaire" ? MOTIF_PROPRIETAIRE : GERE }),
+  // Un membre qui a perdu ses appareils demande un lien au propriétaire.
+  ...(equipe.role === "proprietaire" && estReglable(membre) && {
+    commandes: (ancre) => [{ titre: "Ajouter un appareil", inactif: estHorsLigne(), executer: () => ouvrirAjout(ancre, membre) }],
+  }),
   ...(equipe.role !== "membre" && estReglable(membre) && {
     retrait: (ancre) => ({ titre: "Retirer du groupe", inactif: estHorsLigne(), executer: () => ouvrirRetrait(membre, ancre) }),
   }),
