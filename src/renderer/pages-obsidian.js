@@ -8,7 +8,7 @@ import { compter, creer, creerMotsCles, occuper, SANS_RESULTAT, suivreServeur, t
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { listerEspaces, nommerSorte } from "../shared/espace.js";
 import { informerTitres } from "./information.js";
-import { CHOIX, estChoix } from "../shared/onenote-pages.js";
+import { estChoix, listerChoix } from "../shared/onenote-pages.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { APPLIQUER_DOMAINE, DOMAINE, IMPORTER, ouvrirDomaines } from "./onenote-actions.js";
 import { rendreDeroulant } from "./deroulement.js";
@@ -127,7 +127,7 @@ function creerRangees(element) {
   };
   rangee.append(
     portee === A_IMPORTER ? selection.creerCase(element, titre) : creer("td", ""), cellule, remplir(dossier),
-    remplir(domaine === AUCUN ? "" : estReglable(element) ? creerMenu(CHOIX.find((offert) => estChoix(offert, { domaine, type }))?.texte ?? domaine, `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : nommerSorte(domaine)),
+    remplir(domaine === AUCUN ? "" : estReglable(element) ? creerMenu(listerChoix(listerEspaces()).find((offert) => estChoix(offert, { domaine, type }))?.texte ?? nommerSorte(domaine), `${DOMAINE} : ${titre}`, (ancre) => ouvrirDomaines(ancre, { domaine, type }, attribuer([element]))) : nommerSorte(domaine)),
     remplir(creerNombre(element)), remplir(manque.join(", ")),
   );
   const rangees = !deroulees.has(element.id) || element.metadonnees.length === 0 ? [rangee] : [rangee, creerDetails(element)];

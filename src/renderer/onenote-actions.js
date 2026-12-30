@@ -1,11 +1,11 @@
 // Actions sur les pages de OneNote à préparer, les mêmes dans la page « Importation OneNote » et dans la page qui affiche le texte.
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { signalerCommande } from "./banniere.js";
-import { ESPACE, MANDATS } from "../shared/espace.js";
+import { ESPACE, listerEspaces, MANDATS } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { ouvrirNouveauMandat } from "./nouveau-mandat.js";
 import { ouvrirNouveauProjet } from "./nouveau-projet.js";
-import { CHOIX, estChoix, estPartage } from "../shared/onenote-pages.js";
+import { estChoix, estPartage, listerChoix } from "../shared/onenote-pages.js";
 import { nommerFenetre } from "../shared/verbes.js";
 
 export const DOMAINE = "Espace";
@@ -14,7 +14,7 @@ export const IMPORTER = "Importer";
 export const RETIRER = "Retirer";
 
 // Menu d'un domaine. page : facultative, sa valeur actuelle a une coche. attribuer(choix) : { domaine, genre }.
-export const ouvrirDomaines = (ancre, page, attribuer) => ouvrirChoix(ancre, DOMAINE, CHOIX.map(({ domaine, genre, texte }) => ({
+export const ouvrirDomaines = (ancre, page, attribuer) => ouvrirChoix(ancre, DOMAINE, listerChoix(listerEspaces()).map(({ domaine, genre, texte }) => ({
   contenu: [texte], actif: Boolean(page) && estChoix({ domaine, genre }, page), choisir: () => attribuer({ domaine, genre }),
 })));
 

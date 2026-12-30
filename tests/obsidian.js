@@ -369,6 +369,22 @@ test("la personne change le domaine d'une note avant son importation, et son cho
   assert.equal(lireDomaines(suivante).Citation, CONTACTS, "une note importée conserve son domaine");
 });
 
+test("un dossier qui a le nom d'un espace ajouté donne cet espace, avec les champs du groupe", async (t) => {
+  const cle = "espace-0a1b2c3d";
+  const groupe = { espaces: [{ cle, nom: "Procédures" }, { cle: "espace-11111111", nom: "Balises", retire: true }], [cle]: { champs: [{ cle: "date_de_revision", nom: "Date de révision", type: "Date" }] } };
+  const { coffre: autre, ouvrir, trouver, locales } = preparer(t, { groupe });
+  rmSync(autre, { recursive: true });
+  ecrireCoffre(autre, { "04 procédures/Entrevue.md": "---\ndate de révision: 2027-03-15\n---\nTexte.\n", "Balises/Libre.md": "Texte", "Projets/Procédures/Plan.md": "Texte", "Citation.md": "Texte" });
+  const obsidian = ouvrir();
+  assert.equal(await obsidian.choisir(autre), "");
+  assert.deepEqual(lireDomaines(obsidian), { "04 procédures/Entrevue": cle, "Balises/Libre": RESSOURCES, "Projets/Procédures/Procédures": PROJETS, "Projets/Procédures/Plan": RESSOURCES, Citation: RESSOURCES });
+  obsidian.attribuerDomaine(["Citation"], { domaine: cle });
+  assert.deepEqual(await obsidian.importer(["04 procédures/Entrevue", "Citation"]), { nombre: 2, erreur: "" });
+  assert.match(trouver("Entrevue"), /type: Procédures\n[\s\S]*date_de_revision: "?2027-03-15"?\n/);
+  assert.match(trouver("Citation"), /type: Procédures/);
+  assert.deepEqual(locales.lister().map(({ nom }) => nom).sort(), [`${cle}/Citation`, `${cle}/Entrevue`]);
+});
+
 test("deux coffres peuvent avoir une note du même nom", async (t) => {
   const { autre, ouvrir, trouver } = preparerAutre(t);
   const deuxieme = join(dirname(autre), "deuxieme");

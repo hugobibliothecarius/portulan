@@ -256,6 +256,7 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
     deplacer: (id, nom, renommer) => complete.fichiers.deplacer(id, nom, renommer),
     fermer: (id) => prevenirNote(complete.fichiers.retirer(id), id),
     estOuverte: (id) => complete.fichiers.estOuverte(id),
+    lireEspaces: () => composerEspaces(complete.liste.lireConservee()?.equipe?.reglages),
     surChangement: () => prevenirPersonne(complete, "importation"),
   });
   complete.obsidian = ouvrirObsidian({

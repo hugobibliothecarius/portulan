@@ -13,8 +13,8 @@ import { lireRegistre } from "./registres.js";
 import { basculerTag, modifierPropriete } from "../shared/modification.js";
 import { estDate, lireSuivi } from "../shared/suivi.js";
 import { listerCopies, lireCopies } from "./onenote-copies.js";
-import { CHOIX, decrirePage, estChoix, preparerTexte, retirerEntete, SANS_DOMAINE, SANS_TITRE } from "../shared/onenote-pages.js";
-import { estLocale, JOURNAL, lireSorte } from "../shared/espace.js";
+import { decrirePage, estChoix, listerChoix, preparerTexte, retirerEntete, SANS_DOMAINE, SANS_TITRE } from "../shared/onenote-pages.js";
+import { composerEspaces, estLocale, JOURNAL, lireSorte } from "../shared/espace.js";
 import { choisirTitre, proposerNom } from "../shared/notes.js";
 
 const finDe = (nom) => nom.slice(lireDossier(nom).length);
@@ -30,8 +30,8 @@ REFUS.EACCES = REFUS.EPERM;
 const ACTIVITE = "importation";
 
 // deplacer(id, chemin, renommer) : voir fichiers.js. fermer(id) : ferme le fichier d'une page qui va disparaître. estOuverte(id) : la page est affichée. lire : voir lireCopies, remplacée dans les tests.
-// surChangement() : la liste des pages a changé.
-export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = () => {}, estOuverte = () => false, lire = lireCopies, surChangement = () => {} }) {
+// surChangement() : la liste des pages a changé. lireEspaces() : espaces du groupe (voir composerEspaces, espace.js).
+export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = () => {}, estOuverte = () => false, lire = lireCopies, surChangement = () => {}, lireEspaces = composerEspaces }) {
   const chemin = situerRegistre(bases, "onenote");
   const { domaines = {}, pages = {} } = lireRegistre(chemin);
   const registre = { domaines, pages }; // une version antérieure conservait aussi un emplacement, lu chaque heure
@@ -39,6 +39,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
   let enCours = Promise.resolve();
 
   const conserver = () => remplacerFichier(chemin, JSON.stringify(registre, null, 2));
+  const nommerEspace = (domaine) => lireEspaces().find(({ sorte }) => sorte === domaine)?.nom;
   const trouver = (id) => Object.values(registre.pages).find((page) => page.id === id && page.etat !== "importee");
   const lireCorps = (id) => retirerEntete(locales.lireTexte(id));
   const estIntacte = ({ id, origine }) => calculerEmpreinte(lireCorps(id)) === origine;
@@ -62,7 +63,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
     // Une page déjà importée, puis modifiée dans OneNote, reprend le domaine et les propriétés de sa note.
     const importee = remplacee && locales.lireNom(remplacee.id);
     const { domaine, genre } = importee ? { domaine: lireSorte(importee) } : registre.domaines[section] ?? { domaine: SANS_DOMAINE };
-    const complet = importee ? remplacerCorps(locales.lireTexte(remplacee.id), contenu) : preparerTexte(contenu, domaine, { date: lireJour(creation), titre: nom, genre }) ?? contenu;
+    const complet = importee ? remplacerCorps(locales.lireTexte(remplacee.id), contenu) : preparerTexte(contenu, domaine, { date: lireJour(creation), titre: nom, genre, nomEspace: nommerEspace(domaine) }) ?? contenu;
     const id = locales.ajouterAttente(domaine, nom, complet);
     registre.pages[cle] = { etat: "attente", id, section, creation, modification, titre, empreinte, origine: calculerEmpreinte(texte), ...(remplacee && { remplacee }) };
   }
@@ -148,15 +149,15 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
 
   // Attribue un domaine à des pages. Les prochaines pages de leur section y seront placées aussi. Retourne un message, ou une chaîne vide.
   function attribuer(ids, { domaine, genre }) {
-    const choix = CHOIX.find((offert) => offert.domaine === domaine && offert.genre === genre);
-    if (!choix) return "Ce domaine n'existe pas";
+    const choix = listerChoix(lireEspaces()).find((offert) => offert.domaine === domaine && offert.genre === genre);
+    if (!choix) return "Cet espace n'existe pas";
     let refus = "";
     for (const id of ids) {
       const page = trouver(id);
       const note = page && locales.lireAttente(id);
       if (!note || estChoix(choix, decrirePage(note))) continue;
       const { titre } = decrirePage(note);
-      const refusee = locales.placerAttente(id, domaine, { calculer: (texte) => preparerTexte(texte, domaine, { date: lireJour(page.creation), titre, genre }) }, (nouveau, renommer) => deplacer(id, nouveau, renommer));
+      const refusee = locales.placerAttente(id, domaine, { calculer: (texte) => preparerTexte(texte, domaine, { date: lireJour(page.creation), titre, genre, nomEspace: nommerEspace(domaine) }) }, (nouveau, renommer) => deplacer(id, nouveau, renommer));
       if (refusee) refus ||= `« ${titre} » : ${refusee}`;
       else registre.domaines[page.section] = { domaine, genre };
     }

@@ -2,13 +2,13 @@
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, FOURNIS, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
 import { ETATS_IDEE } from "./idees-liste.js";
 import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 
-// Choix offerts pour une page. Un contact est une personne ou une organisation : ses propriétés en dépendent.
-export const CHOIX = FOURNIS.flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: `${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
+// Choix offerts pour une page. espaces : ceux du groupe (voir composerEspaces, espace.js). Un contact est une personne ou une organisation : ses propriétés en dépendent.
+export const listerChoix = (espaces) => espaces.filter(({ retire }) => !retire).flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: `${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
 export const estChoix = (choix, { domaine, type }) => choix.domaine === domaine && (!choix.genre || choix.genre === lireGenre({ type }));
 export const SANS_DOMAINE = "Aucun"; // sous-dossier et valeur affichée d'une page dont le domaine est à choisir
 export const SANS_TITRE = "Page sans titre";
@@ -22,7 +22,7 @@ export function partagerNom(titre) {
   return { prenom, nom: suite.join(" ") };
 }
 
-// Propriétés que Portulan inscrit dans une note de chaque domaine à sa création (voir locales.js). genre : pour un contact, une personne par défaut. date : création de la page dans OneNote, AAAA-MM-JJ.
+// Propriétés que Portulan inscrit dans une note de chaque domaine à sa création (voir locales.js). genre : pour un contact, une personne par défaut. date : création de la page dans OneNote, AAAA-MM-JJ. nomEspace : type d'une note, dans un espace que le groupe a ajouté.
 const PROPRIETES = {
   [JOURNAL]: ({ date }) => ({ date }),
   [MANDATS]: ({ date }) => ({ type: "mandat", creation: date }),
@@ -33,7 +33,7 @@ const PROPRIETES = {
 const RESERVEES = ["type", "date", "creation", "etat", "prenom", "nom"];
 // Donne à une page les propriétés d'un domaine. Les autres propriétés, comme les mots-clés, ne changent pas. Retourne null si elles sont illisibles.
 export function preparerTexte(texte, domaine, page) {
-  const voulues = PROPRIETES[domaine]?.(page) ?? {};
+  const voulues = estAjoute(domaine) ? { type: page.nomEspace, creation: page.date } : PROPRIETES[domaine]?.(page) ?? {};
   const modifier = (resultat, [nom, valeur]) => (resultat === null ? null : modifierPropriete(resultat, nom, valeur));
   const epure = RESERVEES.map((nom) => [nom, null]).reduce(modifier, texte)?.replace(/^---\n---\n+/, "");
   return epure === undefined ? null : Object.entries(voulues).filter(([, valeur]) => valeur).reduce(modifier, epure);

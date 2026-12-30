@@ -3,7 +3,7 @@
 // Le coffre est seulement lu. Les mêmes règles donnent l'aperçu et le texte des notes : l'aperçu annonce exactement ce que l'importation écrit.
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
 import { ecrireAdresse, ecrireTitre } from "./lien.js";
 import { lireTextes, modifierListe, modifierPropriete } from "./modification.js";
 import { simplifier, verifierNouveauNom } from "./notes.js";
@@ -97,13 +97,17 @@ function indexer(chemins) {
 }
 
 const trouverPlace = ({ type = "" }) => Object.entries(PLACES).find(([nom]) => simplifier(nom) === simplifier(type))?.[1];
-const placerDans = ({ domaine, genre }, type) => ({ domaine, type: domaine === CONTACTS ? TYPES_CONTACT[genre ?? PERSONNE] : domaine === JOURNAL ? type : TYPES_DOMAINES[domaine], estDeduite: true });
+// ajoutes : espaces que le groupe a ajoutés, [{ cle, nom }]. Une note y a le nom de son espace pour type (voir creerNote, locales.js).
+const placerDans = ({ domaine, genre }, type, ajoutes) => ({ domaine, type: estAjoute(domaine) ? ajoutes.find(({ cle }) => cle === domaine)?.nom : domaine === CONTACTS ? TYPES_CONTACT[genre ?? PERSONNE] : domaine === JOURNAL ? type : TYPES_DOMAINES[domaine], estDeduite: true });
 
 // Place d'après les dossiers : une note datée va dans le Journal, une autre dans le domaine du dossier le plus proche. Une note placée dans le dossier d'un projet ou d'un mandat est une ressource, sauf celle qui a le nom de ce dossier.
-function deviner(chemin) {
+// Un dossier qui a le nom d'un espace ajouté donne cet espace, sauf dans le dossier d'un projet ou d'un mandat.
+function deviner(chemin, ajoutes) {
   const { dossier, fin: titre } = decouper(chemin);
   const parties = dossier.split("/").slice(0, -1);
   const { rang, place: trouvee = { domaine: RESSOURCES } } = situerDossier(parties);
+  const rangAjoute = parties.findLastIndex((partie) => ajoutes.some(({ nom }) => simplifier(nom) === reduireDossier(partie)));
+  if (rangAjoute >= rang && rangAjoute !== -1 && !(rangAjoute > rang && aDossiers(trouvee))) return placerDans({ domaine: ajoutes.find(({ nom }) => simplifier(nom) === reduireDossier(parties[rangAjoute])).cle }, undefined, ajoutes);
   const place = commenceParDate(titre) ? { domaine: JOURNAL } : trouvee;
   const estContenue = aDossiers(place) && rang < parties.length - 1 && !(rang === parties.length - 2 && parties.at(-1) === titre);
   return placerDans(estContenue ? { domaine: RESSOURCES } : place);
@@ -124,11 +128,11 @@ function listerDossiersSeuls(chemins) {
 }
 
 // choix : { domaine, genre } que la personne a donné à la note. estAutre : le coffre n'est pas celui de Portulan pour Obsidian.
-function placer({ chemin, suivi }, choix, estAutre) {
+function placer({ chemin, suivi }, choix, estAutre, ajoutes) {
   const connue = trouverPlace(suivi);
-  if (choix && !(connue?.domaine === choix.domaine && (!choix.genre || choix.genre === lireGenre(suivi)))) return { ...placerDans(choix, connue && null), ...(connue?.estDuo && { estDuo: true }) };
+  if (choix && !(connue?.domaine === choix.domaine && (!choix.genre || choix.genre === lireGenre(suivi)))) return { ...placerDans(choix, connue && null, ajoutes), ...(connue?.estDuo && { estDuo: true }) };
   if (connue) return connue;
-  if (estAutre) return deviner(chemin);
+  if (estAutre) return deviner(chemin, ajoutes);
   const domaine = DOSSIERS.find(([dossier]) => chemin.startsWith(dossier))?.[1] ?? RESSOURCES;
   return domaine === RESSOURCES ? { domaine, type: "ressource" } : { domaine };
 }
@@ -144,9 +148,9 @@ function expliquer({ titre, domaine, suivi, corps }, personne) {
 export const estPiece = (chemin) => !/\.base$/i.test(chemin);
 
 // notes : [{ chemin, texte, modification }], où chemin se termine par « .md ». fichiers : chemins des autres fichiers. personne : son nom, qui distingue les notes reçues d'un collègue.
-// domaines : { chemin: { domaine, genre } }, ceux que la personne a choisis. estAutre : le coffre n'est pas celui de Portulan pour Obsidian.
+// domaines : { chemin: { domaine, genre } }, ceux que la personne a choisis. estAutre : le coffre n'est pas celui de Portulan pour Obsidian. ajoutes : espaces que le groupe a ajoutés, [{ cle, nom }].
 // Retourne { notes, trouver, trouverPiece }. Une note : { chemin, titre, dossier, domaine, archive, raison, projets, liens, ... }, où raison dit pourquoi elle n'est pas importée. trouver(ecrit, dossier) : note que désigne un lien. trouverPiece : comme trouver, pour une pièce jointe.
-export function analyserCoffre({ notes: lues, fichiers = [], personne = "", domaines = {}, estAutre = false }) {
+export function analyserCoffre({ notes: lues, fichiers = [], personne = "", domaines = {}, estAutre = false, ajoutes = [] }) {
   const retirerExtension = (chemin) => chemin.replace(/\.md$/i, "");
   const seuls = estAutre ? listerDossiersSeuls(lues.map(({ chemin }) => retirerExtension(chemin))) : new Set();
   const notes = [...lues, ...[...seuls].map((chemin) => ({ chemin, texte: "", modification: lues.filter((note) => note.chemin.startsWith(decouper(chemin).dossier)).map(({ modification }) => modification).sort().at(-1) }))];
@@ -162,7 +166,7 @@ export function analyserCoffre({ notes: lues, fichiers = [], personne = "", doma
     const suivi = { ...lu, ...(proprietaire && { proprietaire }), ...(estDate(seance) && { seance }), ...(avec && { avec }) };
     const corps = texte.replace(ENTETE, "");
     const cle = dossier + fin;
-    const place = placer({ chemin: estAutre ? cle : chemin, suivi }, domaines[cle], estAutre);
+    const place = placer({ chemin: estAutre ? cle : chemin, suivi }, domaines[cle], estAutre, ajoutes);
     const archive = estAutre ? dossier.split("/").some((partie) => NOMS_ARCHIVES.includes(reduireDossier(partie))) : chemin.startsWith(`${ARCHIVES}/`);
     const note = { chemin: cle, titre: fin.normalize("NFC"), dossier, modification, texte, corps, suivi, ...place, archive, estAutre, estDossier: seuls.has(cle) };
     analysees.set(note.chemin, { ...note, raison: expliquer(note, personne) });

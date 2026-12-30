@@ -11,7 +11,7 @@ import { setImmediate as ceder, setTimeout as attendre } from "node:timers/promi
 import { A_IMPORTER, AUCUN, analyserCoffre, convertirLiens, convertirNote, DOSSIER_PORTULAN, estPiece, IMPORTEES, listerAssociations, listerManque, listerProjetsDe, NON_IMPORTEES } from "../shared/coffre.js";
 import { analyserMetadonnees, choisirChamps, decrireMetadonnees, deplacerValeurs, listerAcceptables, prevoirAttribution } from "../shared/coffre-champs.js";
 import { adresserDossier } from "../shared/adresses-onedrive.js";
-import { ESPACE, MANDATS, PROJETS, RESSOURCES } from "../shared/espace.js";
+import { composerEspaces, ESPACE, estAjoute, MANDATS, PROJETS, RESSOURCES } from "../shared/espace.js";
 import { ajouterManquantes } from "../shared/modification.js";
 import { simplifier } from "../shared/notes.js";
 import { lireDossier } from "../shared/renommage.js";
@@ -151,10 +151,10 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // --- Lecture ---
 
-  const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines });
+  const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines, ajoutes: composerEspaces(lireReglages()).filter(({ cle, retire }) => estAjoute(cle) && !retire) });
   // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }. Retourne un message, ou une chaîne vide.
   function attribuerDomaine(ids, { domaine, genre }) {
-    if (enCours) return "Le domaine ne peut pas être changé pendant une importation.";
+    if (enCours) return "L'espace ne peut pas être changé pendant une importation.";
     if (!coffre) return "";
     const libres = evaluer().filter(({ note, raison, place }) => ids.includes(note.chemin) && !raison && !place);
     registre.domaines = { ...registre.domaines, ...Object.fromEntries(libres.map(({ note }) => [note.chemin, { domaine, genre }])) };

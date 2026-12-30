@@ -10,6 +10,7 @@ import { ouvrirLocales } from "../src/main/locales.js";
 import { listerCopies, listerDossiers, lireCopies, nommerSection } from "../src/main/onenote-copies.js";
 import { ecrireMarkdown } from "../src/main/onenote-markdown.js";
 import { situerRegistre } from "../src/server/fichiers-internes.js";
+import { composerEspaces } from "../src/shared/espace.js";
 import { decrirePage, preparerTexte, retenirPages } from "../src/shared/onenote-pages.js";
 import { ouvrirOnenote } from "../src/main/onenote.js";
 
@@ -33,10 +34,10 @@ function preparer(t) {
   const lues = [];
   const lire = async (chemins, surSection) => { for (const chemin of chemins) { lues.push(chemin); surSection({ chemin, pages: JSON.parse(readFileSync(chemin, "utf8")) }); } };
   const ouvertes = new Set();
-  function ouvrir() {
+  function ouvrir(options) {
     const locales = ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter: async (chemin) => renameSync(chemin, join(corbeille, "note.md")) });
     const activites = ouvrirActivites({ bases });
-    return { locales, activites, onenote: ouvrirOnenote({ bases, locales, activites, deplacer: DIRECT, lire, estOuverte: (id) => ouvertes.has(id) }) };
+    return { locales, activites, onenote: ouvrirOnenote({ bases, locales, activites, deplacer: DIRECT, lire, estOuverte: (id) => ouvertes.has(id), ...options }) };
   }
   return { textes, bases, dossier, ecrire, ouvrir, lues, ouvertes, lireFichier: (nom) => readFileSync(join(textes, "Hors projets", `${nom}.md`), "utf8") };
 }
@@ -127,6 +128,20 @@ test("les prochaines pages d'une section ont le dernier domaine choisi pour elle
   ecrire("Archives/Pistes", [PISTE, { cle: "b", titre: "Carte du marché", texte: "x" }]);
   await onenote.ajouter([dossier]);
   assert.deepEqual(titres(onenote), ["Idées/Carte du marché", "Idées/Parcours sonore"]);
+});
+
+test("une page va dans un espace que le groupe a ajouté, avec son nom pour type", async (t) => {
+  const { dossier, ecrire, ouvrir } = preparer(t);
+  const cle = "espace-0a1b2c3d";
+  ecrire("Archives/Pistes", [PISTE]);
+  const { locales, onenote } = ouvrir({ lireEspaces: () => composerEspaces({ espaces: [{ cle, nom: "Procédures" }, { cle: "idees", retire: true }] }) });
+  await onenote.ajouter([dossier]);
+  const [{ id }] = onenote.lister();
+  assert.match(onenote.attribuer([id], { domaine: "Idées" }), /n'existe pas/, "un espace supprimé");
+  assert.equal(onenote.attribuer([id], { domaine: cle }), "");
+  assert.deepEqual(onenote.importer([id]).importees, [{ id, titre: "Parcours sonore" }]);
+  assert.equal(locales.lireNom(id), `${cle}/Parcours sonore`);
+  assert.match(locales.lireTexte(id), /^type: Procédures\ncreation: "?2026-12-03"?$/m);
 });
 
 test("une page retirée ou déjà importée revient dans la liste si la personne choisit de nouveau son fichier", async (t) => {

@@ -1,7 +1,7 @@
-// Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Pour un projet ou un mandat, ce sont les champs du groupe.
+// Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Pour un projet, un mandat ou une note d'un espace ajouté, ce sont les champs du groupe.
 // Une correspondance est { propriété du coffre: clé du champ }. Une clé vide est le choix « Aucun » : la propriété demeure dans la note, sans être affichée.
 import { listerAssociations } from "./coffre.js";
-import { CONTACTS, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
 import { completer, estSelection, listerDisposition, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
@@ -22,11 +22,12 @@ const PROPRES = {
   [PROJETS]: { objectif: "Objectif" },
   [MANDATS]: { creation: "Création", projet: LIENS.projet },
 };
+const PROPRES_AJOUTE = { creation: "Création" };
 // La date et l'autre personne d'une rencontre en duo ont un autre nom dans Portulan pour Obsidian (voir convertirNote).
-const nommerPropre = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : PROPRES[domaine]?.[nom]);
+const nommerPropre = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : (PROPRES[domaine] ?? PROPRES_AJOUTE)[nom]);
 const BOOLEENS = { true: true, oui: true, false: false, non: false };
 const lireBooleen = (texte) => BOOLEENS[simplifier(texte)];
-const lireCible = ({ domaine }) => ({ [PROJETS]: "projets", [MANDATS]: "mandats" }[domaine]);
+const lireCible = ({ domaine }) => (estAjoute(domaine) ? domaine : { [PROJETS]: "projets", [MANDATS]: "mandats" }[domaine]);
 
 // Champs que le groupe affiche dans une note du coffre. reglages : ceux du groupe (voir listes-equipe.js).
 // L'état et la priorité ont leurs propres listes de valeurs. Le rang d'une priorité est le numéro écrit dans la note.
