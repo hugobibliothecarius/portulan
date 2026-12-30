@@ -1,5 +1,5 @@
 // Importation d'un coffre d'Obsidian. Le coffre est seulement lu, et ses notes entrent dans Portulan à la demande de la personne.
-// Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, estAssociee, ancienne, pieces, champs } }, choix }, où chemin est celui de la note dans le coffre. estAssociee : la ressource est dans son projet ou son mandat. ancienne : sa place d'avant, absente quand les liens qui mènent à elle sont corrigés (voir listerDeplacees). projet : absent pour une note personnelle.
+// Forme d'obsidian.json : { notes: { chemin: { id, projet, titre, source, copie, estCommencee, estAssociee, ancienne, estRecue, pieces, champs } }, choix }, où chemin est celui de la note dans le coffre. estAssociee : la ressource est dans son projet ou son mandat. ancienne : sa place d'avant, absente quand les liens qui mènent à elle sont corrigés (voir listerDeplacees). estRecue : l'appareil a déjà reçu du serveur la note partagée. projet : absent pour une note personnelle.
 // source : empreinte de la note du coffre à son importation. copie : empreinte du texte importé, qui dit si la personne l'a modifié ensuite. Absente tant que le texte d'une note du serveur n'est pas revenu sur l'appareil.
 // estCommencee : la demande est partie, sans réponse encore. La même demande, reprise avec le même identifiant, ne crée pas une deuxième note.
 // pieces : { chemin dans le coffre: { nom, adresse } }, pièces jointes copiées dans le dossier OneDrive de la note. adresse : absente si la personne ne l'a pas inscrite.
@@ -76,12 +76,14 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   // --- Notes déjà importées ---
 
   // Place d'une note importée : { projet, note, chemin }, ou undefined si elle n'est plus dans Portulan. fiches : celles du groupe.
-  function situer({ id, projet, estCommencee }, fiches) {
+  // Une ressource que le serveur vient de recevoir n'a pas encore de nom sur l'appareil. Si l'appareil l'a déjà reçue (estRecue), l'absence de nom veut dire qu'elle est supprimée.
+  function situer({ id, projet, estCommencee, estRecue }, fiches) {
     if (estCommencee) return undefined;
     const partage = projet ? { projet, note: id } : locales.trouverPartage(id);
     if (partage) {
       const fiche = fiches.find((autre) => autre.id === partage.projet);
       const note = partage.note ?? id;
+      if (estRecue && !nommer(note)) return undefined;
       return fiche && { projet: fiche.id, note, chemin: nommer(note) ?? `${fiche.id}/${fiche.nom}` };
     }
     const actuelle = locales.suivreFusions(id);
@@ -305,6 +307,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
         continue;
       }
       const connue = registre.notes[note.chemin];
+      if (place.projet !== ESPACE) connue.estRecue = true;
       const converti = convertirLiens(texte, { dossier: note.dossier, arrivee: lireDossier(place.chemin), situer: (cible) => places.get(cible)?.chemin, trouver: coffre.trouver, trouverPiece: coffre.trouverPiece, adresser: (piece) => connue.pieces?.[piece]?.adresse });
       const corrige = nouvelles.size === 0 ? converti : deplacerLiens(converti, { depart: lireDossier(place.chemin), noms: [], suivre: (cible) => nouvelles.get(simplifier(cible)) ?? cible });
       if (corrige !== texte) ecrire(corrige, { conserverDate: true });

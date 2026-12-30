@@ -455,6 +455,21 @@ test("une fermeture pendant le retrait de l'ancien fichier d'une ressource ne cr
   verifierLiens(essai);
 });
 
+test("une ressource supprimée de son projet peut être importée de nouveau", async (t) => {
+  const essai = preparerLiees(t, { associe: () => {} });
+  const obsidian = essai.ouvrir();
+  await toutImporter(obsidian, essai.liees);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
+  const [supprimee] = [...essai.associees].find(([, { titre }]) => titre === "Plan");
+  essai.associees.delete(supprimee);
+  const offertes = retenir(obsidian, A_IMPORTER);
+  assert.equal(offertes.length, 1);
+  assert.match(offertes[0], /Plan/);
+  assert.equal((await obsidian.importer(offertes)).nombre, 1);
+  assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
+  verifierLiens(essai);
+});
+
 test("un autre coffre n'est pas choisi pendant une importation", async (t) => {
   const attente = Promise.withResolvers();
   const { autre, ouvrir } = preparerAutre(t, { attente: attente.promise });
