@@ -20,7 +20,7 @@ import { informer, informerTitres } from "./information.js";
 import { attribuerRoleInvite, creerCommandes, decrireInvitation, ouvrirInviter } from "./inviter.js";
 import { afficherAdresse } from "../shared/lien-invitation.js";
 import { DROITS_EQUIPE, GERE, ROLES_EQUIPE as ROLES } from "../shared/libelles.js";
-import { listerAttribuables, nommerAttribution, trouverAttribution } from "../shared/listes-equipe.js";
+import { listerAttribuables, nommerAttribution, trouverAttribution, verifierConservation } from "../shared/listes-equipe.js";
 import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, listerTypes, nommerNiveau } from "../shared/niveaux.js";
 import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -361,8 +361,8 @@ const creerPartage = () => creerTableauReglages({
 // Remplace tous les réglages. Après un refus aussi, la page demande la liste : une autre personne a pu la modifier.
 async function changerListes(reglages, niveaux) {
   const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux });
-  await actualiser();
-  return refus;
+  const liste = await actualiser();
+  return refus || verifierConservation(reglages, liste);
 }
 const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne });
 // Un tableau de champs par espace que le groupe a ajouté. Celui d'un espace déplacé ou supprimé l'est aussi.
@@ -376,6 +376,7 @@ const creerSection = (cible) => creerListes(cible, lireContexte());
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
 async function importer({ reglages, niveaux, nouveaux }) {
   let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux: nouveaux });
+  refus ||= verifierConservation(reglages, await actualiser());
   for (const niveau of niveaux) refus ||= await window.pont.modifierVisibilite(niveau);
   await actualiser();
   return refus;
@@ -423,6 +424,7 @@ async function actualiser() {
     affichee = undefined;
   }
   afficher(liste);
+  return liste;
 }
 
 // Profil du groupe : une rangée par action. Les boutons demeurent les mêmes quand la liste change.

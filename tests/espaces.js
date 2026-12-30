@@ -15,7 +15,7 @@ import { situerRegistre } from "../src/server/fichiers-serveur.js";
 import { ouvrirLocales } from "../src/main/locales.js";
 import { chercherNotes, employerChamps, lireRecherche } from "../src/shared/chercher.js";
 import { composerEspaces, estAjoute, listerAjoutes, listerEspaces, lireSortePage, nommerSorte, reunirNotes, trouverPage } from "../src/shared/espace.js";
-import { completer, conserverEspaces, corrigerReglages, employerListes, reunirChamps, verifierReglages } from "../src/shared/listes-equipe.js";
+import { completer, conserverEspaces, corrigerReglages, employerListes, reunirChamps, verifierConservation, verifierReglages } from "../src/shared/listes-equipe.js";
 import { decrireNoteEspace, listerChampsEspace, retenirNotesEspace, trierNotesEspace } from "../src/shared/notes-espace.js";
 import { demanderProjets, demanderRecherche, envoyerVisible, modifierReglages, modifierVisibilite } from "../src/shared/projets.js";
 
@@ -60,6 +60,16 @@ function preparerDossiers(t) {
   const composer = (reglages) => ({ projets: [{ id: "guide", nom: "Guide", notes: [] }], equipe: { reglages } });
   return { textes, bases, composer, ouvrir: (reglages) => ouvrirDossiers({ textes, bases, liste: composer(reglages) }), existe: (chemin) => existsSync(join(textes, chemin)), lire: (chemin) => readFileSync(join(textes, chemin), "utf8") };
 }
+
+test("un serveur plus ancien, qui ne conserve pas les espaces, est annoncé", () => {
+  const avec = { equipe: { reglages: { espaces: PROCEDURES.espaces } } };
+  const sans = { equipe: { reglages: {} } };
+  assert.match(verifierConservation(PROCEDURES, sans), /serveur est à mettre à jour/);
+  assert.equal(verifierConservation(PROCEDURES, avec), "");
+  assert.equal(verifierConservation({ projets: {} }, sans), "", "la demande ne change aucun espace");
+  assert.equal(verifierConservation(PROCEDURES, { ...sans, erreur: "Hors ligne" }), "", "la liste conservée sur l'ordinateur précède la demande");
+  assert.equal(verifierConservation(PROCEDURES, null), "");
+});
 
 test("les notes d'un espace ajouté sont dans son dossier, qui suit son nom avec les liens", (t) => {
   const { textes, bases, composer, ouvrir, existe, lire } = preparerDossiers(t);

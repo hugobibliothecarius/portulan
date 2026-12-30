@@ -297,6 +297,8 @@ export function conserverEspaces(reglages, precedents) {
   const absents = avant.filter(({ cle }) => estAjoute(cle) && !reglages.espaces.some((espace) => espace.cle === cle));
   return { ...reglages, espaces: [...reglages.espaces, ...absents.map((espace) => ({ ...espace, retire: true }))] };
 }
+// Un serveur plus ancien accepte la demande, mais ne conserve aucun espace. envoyes : les réglages de la demande. liste : celle que la page a demandée ensuite, sans « erreur » si le serveur a répondu. Retourne un message, ou une chaîne vide.
+export const verifierConservation = (envoyes, liste) => (envoyes.espaces && liste?.equipe && !liste.erreur && !liste.equipe.reglages?.espaces ? "Les espaces ne sont pas modifiés : le serveur est à mettre à jour." : "");
 function verifierEspaces(reglages) {
   const { espaces } = reglages;
   if (!espaces) return Object.keys(reglages).some(estAjoute) ? "Un champ désigne un espace inconnu." : "";

@@ -78,6 +78,10 @@ Si vous avez aussi perdu vos appareils, rétablissez votre accès à partir du [
 
 La version du serveur est antérieure à celle de l'application. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur.
 
+### « Les espaces ne sont pas modifiés : le serveur est à mettre à jour. »
+
+Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur, puis recommencez.
+
 ### Le serveur ne répond pas
 
 Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'appareil qui sert de serveur. Suivez ensuite ces étapes sur cet ordinateur :
