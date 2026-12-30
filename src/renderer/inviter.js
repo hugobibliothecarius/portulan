@@ -2,7 +2,7 @@
 import { signalerCommande } from "./banniere.js";
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
-import { abregerDate } from "../shared/tableau.js";
+import { ecrireDate } from "../shared/tableau.js";
 
 // demande : voir changerInvitations (serveur.js). Le lien reçu est copié. Retourne un message si le serveur refuse.
 async function demander(demande) {
@@ -37,7 +37,7 @@ const ouvrirRetrait = ({ id, nom }, ancre, terminer) => ouvrirFormulaire({
 
 export const attribuerRoleInvite = (id, role) => demander({ action: "attribuer", id, role });
 
-export const decrireInvitation = ({ courriel, expire, estExpiree }) => `${courriel}, ${estExpiree ? "invitation expirée" : `invitation valide jusqu'au ${abregerDate(new Date(expire))}`}`;
+export const decrireInvitation = ({ courriel, expire, estExpiree }) => `${courriel}, ${estExpiree ? "invitation expirée" : `invitation valide jusqu'au ${ecrireDate(new Date(expire))}`}`;
 
 // Retourne { commandes, retrait } : voir creerTableauReglages.
 export const creerCommandes = (invitation, { terminer, estInactif }) => ({

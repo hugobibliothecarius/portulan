@@ -223,7 +223,9 @@ Pour ouvrir vos réglages, cliquez sur votre photo ou vos initiales, puis sur **
 
 ### Apparence
 
-La section « Apparence » contient le thème, la police et la taille du texte.
+La section « Apparence » contient le thème, la police, la taille du texte et le format des dates.
+
+Le format des dates vaut pour toutes les dates affichées. Les fichiers de vos notes conservent la forme `AAAA-MM-JJ`.
 
 ### Applications connectées
 

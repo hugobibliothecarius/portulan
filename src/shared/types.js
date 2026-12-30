@@ -3,7 +3,7 @@ import { lireDossier } from "./renommage.js";
 import { estDate } from "./suivi.js";
 import { JOURNAL, lireSorte } from "./espace.js";
 import { estPresent } from "./listes-equipe.js";
-import { nommerDateEcrite } from "./tableau.js";
+import { ecrireDate } from "./tableau.js";
 
 export const NOTE = "Note simple";
 export const NOTE_DU_JOUR = "Journal";
@@ -39,6 +39,7 @@ export function nommerType(nom, type) {
   return Object.keys(TYPES).find((titre) => reduire(titre) === reduire(type)) ?? type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+const JOUR = { langue: "fr-CA", options: { day: "numeric", month: "short" } }; // le titre est le même pour toutes les personnes, quel que soit leur format de date
 // Titre affiché d'une note : la fin de son nom, ou « Carnet de bord — 27 déc. » pour une note du jour. Le fichier, les liens et les identifiants conservent la date.
 // note : { nom, type }, où nom contient le dossier. type : absent si l'appelant ne le connaît pas.
 // Retourne { titre, fin, precision, cherche }. fin : nom sans son dossier. precision : année d'une note du jour, à montrer où aucune date n'accompagne le titre. cherche : texte où la recherche trouve le titre et la date écrite.
@@ -46,7 +47,7 @@ export function decrireTitre({ nom, type }) {
   const fin = nom.slice(lireDossier(nom).length);
   if (lireSorte(nom) !== JOURNAL || !estDate(fin) || nommerType(fin, type) !== NOTE_DU_JOUR) return { titre: fin, fin, cherche: fin };
   const [annee] = fin.split("-");
-  const titre = `Carnet de bord — ${nommerDateEcrite(fin).replace(` ${annee}`, "")}`;
+  const titre = `Carnet de bord — ${ecrireDate(new Date(`${fin}T12:00`), JOUR)}`;
   return { titre, fin, precision: annee, cherche: `${titre}\n${fin}` };
 }
 export const nommerTitre = (note) => decrireTitre(note).titre;

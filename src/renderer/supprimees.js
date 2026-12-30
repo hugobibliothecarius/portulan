@@ -11,7 +11,7 @@ import { estFiltree, installerOutils } from "./outils.js";
 import { creerSigne } from "./pictogrammes.js";
 import { installerSelection } from "./selection.js";
 import { calculerFin, contientTitre, DELAI_RESTAURATION, listerContenues, nommerContenu, retenirSupprimees, reunirSupprimees, trierSupprimees } from "../shared/suppressions-liste.js";
-import { abregerDate, nommerJour } from "../shared/tableau.js";
+import { ecrireDate, nommerJour } from "../shared/tableau.js";
 import { NOTE_DU_JOUR, TYPES } from "../shared/types.js";
 import { RESTAURER, SUPPRIMER } from "../shared/verbes.js";
 
@@ -66,7 +66,7 @@ function creerRangee(note) {
   }));
   cellule.append(ligne, ...creerContenu(note));
   rangee.append(selection.creerCase(note, titre), cellule, creer("td", "", origine), creer("td", "", personne), creer("td", "date", nommerJour(date, new Date())),
-    creer("td", "", abregerDate(calculerFin(date))));
+    creer("td", "", ecrireDate(calculerFin(date))));
   associerMenu(rangee, () => {
     const horsLigne = estHorsLigne(note.projet);
     return { titre, commandes: [

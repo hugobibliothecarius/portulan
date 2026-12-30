@@ -80,7 +80,7 @@ import { nommerOrdinateur, ouvrirSauvegarde } from "./sauvegarde.js";
 import { PROJET as SORTE_PROJET } from "../shared/sections.js";
 import { ouvrirSynchronisation } from "./synchronisation.js";
 import { ouvrirRaccourcis } from "./raccourcis-choisis.js";
-import { estAccessible, estParticipant } from "../shared/tableau.js";
+import { estAccessible, estParticipant, reglerFormatDate } from "../shared/tableau.js";
 import { ouvrirTheme } from "./theme.js";
 import { suivreEntetes } from "./suivre-entetes.js";
 import { decrireProjets, ouvrirThings } from "./things.js";
@@ -135,6 +135,7 @@ const theme = ouvrirTheme({
   chemin: situerRegistre(DONNEES, "reglages"),
   appliquer(apparence) {
     nativeTheme.themeSource = apparence.theme;
+    reglerFormatDate(apparence.dates);
     reglerApparence(apparence);
     for (const page of webContents.getAllWebContents()) page.send("couleurs", apparence);
   },
@@ -1513,7 +1514,7 @@ function lireNoteExportee(personne, { projet, note, proprietes }) {
   const sorte = estPrincipale ? (estMandatEquipe(espace) ? MANDATS : SORTE_PROJET)
     : estEspaceEquipe(espace) ? (trouvee.type === RESSOURCE ? RESSOURCES : JOURNAL) : lireSorte(trouvee.nom);
   return {
-    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lireConservee()?.equipe?.reglages, aujourdhui: new Date().toLocaleDateString("sv-SE"),
+    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lireConservee()?.equipe?.reglages, aujourdhui: new Date().toLocaleDateString("sv-SE"), dates: theme.lire().dates,
     responsable: estPrincipale ? espace.responsable : trouvee.responsable, ...(estPrincipale && { participants: espace.membres.map(({ nom }) => nom) }),
   };
 }

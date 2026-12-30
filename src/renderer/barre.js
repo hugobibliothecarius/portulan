@@ -26,7 +26,7 @@ import { TITRE_IMPORTATION } from "../shared/onenote-pages.js";
 import { rendreOuvrable } from "./ouverture.js";
 import { creerSigne } from "./pictogrammes.js";
 import { creerBoutonRecherche } from "./recherche-notes.js";
-import { abregerDate, abregerGroupe } from "../shared/tableau.js";
+import { ecrireDate, abregerGroupe } from "../shared/tableau.js";
 import { AJOUTER } from "../shared/verbes.js";
 
 // Onglets affichés : les espaces du groupe, puis ceux qu'il a supprimés et où la personne a encore des notes. sorte : celle des notes de la page. Un projet n'en a pas.
@@ -145,7 +145,7 @@ function creerBoutonJour() {
   const texte = creer("span", "");
   bouton.append(creerSigne("calendrier"), texte);
   const actualiser = () => {
-    const date = abregerDate(new Date());
+    const date = ecrireDate(new Date());
     if (texte.textContent === date) return;
     texte.textContent = date;
     bouton.ariaLabel = `Note du jour (${date})`;

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONTACTS, IDEES, JOURNAL, MANDATS } from "../src/shared/espace.js";
-import { listerCles } from "../src/shared/listes-equipe.js";
+import { employerListes, listerCles } from "../src/shared/listes-equipe.js";
 import { listerProprietes } from "../src/renderer/proprietes-exportees.js";
 import { PROJET } from "../src/shared/sections.js";
 import { lireSuivi } from "../src/shared/suivi.js";
@@ -28,3 +28,10 @@ test("un mandat, une idée et un contact ont leurs propres propriétés", () => 
 });
 
 test("une note sans propriété n'en a aucune", () => assert.deepEqual(listerProprietes({ titre: "Note", suivi: {} }), []));
+
+test("un champ de type Date et une consultation sont écrits comme les autres dates", (t) => {
+  t.after(() => employerListes());
+  employerListes({ projets: { champs: [{ cle: "date_de_revision", nom: "Date de révision", type: "Date" }] } });
+  assert.deepEqual(lister("etat: En cours\ndate_de_revision: 2026-12-31", { sorte: PROJET }), ["État : En cours", "Date de révision : 31 déc. 2026"]);
+  assert.deepEqual(lister("type: rencontre\nconsulte: 2026-12-30", { sorte: JOURNAL }), ["Type : Rencontre", "Consultation : 30 déc. 2026"]);
+});

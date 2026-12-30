@@ -719,6 +719,7 @@ function decrireChamp(champ, textes) {
   if (champ.type === "Case à cocher") return { texte: { true: "Oui", false: "Non" }[textes[0]] ?? textes[0] };
   if (champ.type === "Adresse URL") return { adresses: textes };
   if (estSelection(champ)) return { valeurs: textes.map((texte) => ({ nom: nommerValeur(champ, texte), description: decrireValeur(champ, texte) })) };
+  if (champ.type === "Date" || champ.cle === "consulte") return { texte: textes.map(nommerDateEcrite).join(", ") };
   return { texte: textes.join(", ") };
 }
 function creerAdresses(adresses, lireSuite) {

@@ -39,3 +39,11 @@ export const trouverPolice = (cle) => POLICES.find((police) => police.cle === cl
 export const TAILLES = [13, 14, 15, 16, 17, 18, 20];
 export const TAILLE_DEPART = 15;
 export const trouverTaille = (taille) => (TAILLES.includes(taille) ? taille : TAILLE_DEPART);
+
+// Formats des dates affichées. Le premier est celui du départ. langue et options : ceux de toLocaleDateString. La Suède écrit AAAA-MM-JJ.
+export const FORMATS_DATE = [
+  { cle: "abrege", langue: "fr-CA", options: { day: "numeric", month: "short", year: "numeric" } },
+  { cle: "long", langue: "fr-CA", options: { day: "numeric", month: "long", year: "numeric" } },
+  { cle: "chiffres", langue: "sv-SE" },
+];
+export const trouverFormatDate = (cle) => FORMATS_DATE.find((format) => format.cle === cle) ?? FORMATS_DATE[0];

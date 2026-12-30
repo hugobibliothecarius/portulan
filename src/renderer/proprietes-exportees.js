@@ -13,7 +13,9 @@ import { evaluer, nommerDateEcrite } from "../shared/tableau.js";
 import { estDeType, EVENEMENT, nommerType } from "../shared/types.js";
 
 const reunir = (textes) => textes?.join(", ");
-const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).filter(({ cle }) => champs[cle]).map((champ) => [champ.nom, reunir(nommerValeurs(champ, champs[champ.cle]))]);
+// Texte d'un champ, une date selon le format choisi. textes : ceux de la note.
+const ecrire = (champ, textes = []) => reunir(champ.type === "Date" || champ.cle === "consulte" ? textes.map(nommerDateEcrite) : nommerValeurs(champ, textes));
+const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).filter(({ cle }) => champs[cle]).map((champ) => [champ.nom, ecrire(champ, champs[champ.cle])]);
 
 // suivi : voir lireSuivi. sorte : celle d'une note autonome, PROJET pour la note d'un projet, ou undefined pour une autre note d'un projet.
 // responsable et participants : noms que le serveur donne. Sans eux, ceux que la note contient.
@@ -21,7 +23,7 @@ const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).fil
 export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable, participants, aujourdhui }) {
   const { description = {}, champs, contact = {}, projets = [], mandats = [] } = suivi;
   const creation = ["Création", suivi.creation && nommerDateEcrite(suivi.creation)];
-  const nommer = (noms) => noms.map((nom) => [LIBELLES[nom], reunir(description[nom])]);
+  const nommer = (noms) => noms.map((nom) => [LIBELLES[nom], ecrire({ cle: nom }, description[nom])]);
   const relies = [[mandats.length > 1 ? "Mandats" : "Mandat", reunir(mandats)], [projets.length > 1 ? "Projets" : "Projet", reunir(projets)]];
   // Lignes de « Description » d'un espace fourni. fournis : [clé, texte] d'un champ que l'application emploie elle-même, ou [clé, libellé, texte] d'un lien. Un champ que le groupe a supprimé n'y est pas.
   function decrire(cible, fournis) {
@@ -29,8 +31,8 @@ export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable
     const sources = SOURCE.filter((nom) => !(cible === "ressources" && nom === "provenance"));
     return ranger(cible, [
       ...fournis.filter(({ length, 0: cle }) => length === 3 || estPresent(cible, cle)).map((ligne) => ({ nom: ligne[0], ligne: ligne.length === 3 ? ligne.slice(1) : [nommerChamp(cible, ligne[0]), ligne[1]] })),
-      ...sources.map((nom) => ({ nom, ligne: [LIBELLES[nom], reunir(description[nom])] })),
-      ...champsGroupe.map((champ) => ({ nom: champ.cle, ligne: [champ.nom, reunir(nommerValeurs(champ, champs?.[champ.cle] ?? description[champ.cle] ?? []))] })),
+      ...sources.map((nom) => ({ nom, ligne: [LIBELLES[nom], ecrire({ cle: nom }, description[nom])] })),
+      ...champsGroupe.map((champ) => ({ nom: champ.cle, ligne: [champ.nom, ecrire(champ, champs?.[champ.cle] ?? description[champ.cle])] })),
     ]).map(({ ligne }) => ligne);
   }
   const propres = {

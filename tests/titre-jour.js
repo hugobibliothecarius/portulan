@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { decrire, partagerMois } from "../src/renderer/journal-liste.js";
 import { classerNotes } from "../src/shared/note.js";
 import { retenirSupprimees, reunirSupprimees } from "../src/shared/suppressions-liste.js";
+import { reglerFormatDate } from "../src/shared/tableau.js";
 import { decrireTitre, nommerTitre, nommerTitreComplet, nommerType } from "../src/shared/types.js";
 
 const JOUR = { nom: "Journal/2026-12-27", type: "" };
@@ -42,4 +43,12 @@ test("la corbeille nomme la note avec son année, et la trouve par sa date", () 
   const notes = reunirSupprimees({ nom: "Alice Martin" }, [{ id: "1", ...JOUR, date: "2026-12-27T15:00:00.000Z" }]);
   assert.deepEqual(notes.map(({ titre, type }) => [titre, type]), [["Carnet de bord — 27 déc. (2026)", "Journal"]]);
   for (const filtre of ["2026-12-27", "carnet de bord"]) assert.equal(retenirSupprimees(notes, filtre).length, 1, filtre);
+});
+
+test("le titre d'une note du jour est le même, quel que soit le format des dates", (t) => {
+  t.after(() => reglerFormatDate());
+  for (const cle of ["long", "chiffres"]) {
+    reglerFormatDate(cle);
+    assert.equal(nommerTitreComplet(JOUR), "Carnet de bord — 27 déc. (2026)");
+  }
 });

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  aAutresParticipants, abregerDate, abregerGroupe, abregerNoms, decrireModification, estMien, estPartage, evaluer, nommerMoment, nommerRole, preparerProjets, resumerNotes, choisirPortee, reunirProjets, retenirProjets, reunirParticipants, trierPersonnes, trouverNotes,
+  aAutresParticipants, abregerGroupe, abregerNoms, decrireModification, ecrireDate, estMien, estPartage, evaluer, nommerDateEcrite, nommerMoment, nommerRole, preparerProjets, reglerFormatDate, resumerNotes, choisirPortee, reunirProjets, retenirProjets, reunirParticipants, trierPersonnes, trouverNotes,
 } from "../src/shared/tableau.js";
 
 const projets = [
@@ -139,9 +139,23 @@ test("le résumé d'un projet vient de ses notes", () => {
 });
 
 test("la date abrégée suit l'usage du français", () => {
-  assert.equal(abregerDate(new Date(2026, 11, 24)), "24 déc. 2026");
-  assert.equal(abregerDate(new Date(2027, 0, 1)), "1er janv. 2027");
-  assert.equal(abregerDate(new Date(2027, 4, 11)), "11 mai 2027");
+  assert.equal(ecrireDate(new Date(2026, 11, 24)), "24 déc. 2026");
+  assert.equal(ecrireDate(new Date(2027, 0, 1)), "1er janv. 2027");
+  assert.equal(ecrireDate(new Date(2027, 4, 11)), "11 mai 2027");
+});
+
+test("toutes les dates suivent le format choisi, et le départ remplace une valeur inconnue", (t) => {
+  t.after(() => reglerFormatDate());
+  const maintenant = new Date(2026, 11, 30, 15);
+  const lister = (cle) => {
+    reglerFormatDate(cle);
+    return [ecrireDate(new Date(2027, 0, 1)), nommerDateEcrite("2026-12-31"), nommerMoment(new Date(2026, 11, 18, 11, 2), maintenant), decrireModification({ nom: "Alice", date: new Date(2026, 11, 18) }, maintenant)];
+  };
+  assert.deepEqual(lister("long"), ["1er janvier 2027", "31 décembre 2026", "18 décembre 2026 à 11 h 02", "Modifié par Alice, le 18 décembre 2026"]);
+  assert.deepEqual(lister("chiffres"), ["2027-01-01", "2026-12-31", "2026-12-18 à 11 h 02", "Modifié par Alice, le 2026-12-18"]);
+  assert.equal(nommerMoment(new Date(2026, 11, 29, 9), maintenant), "Hier à 9 h");
+  assert.equal(nommerDateEcrite("À venir"), "À venir");
+  assert.deepEqual(lister("rouge").slice(0, 2), ["1er janv. 2027", "31 déc. 2026"]);
 });
 
 test("une note est partagée si plusieurs personnes y ont accès, lecteurs compris", () => {

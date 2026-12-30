@@ -9,6 +9,7 @@ import { MARQUES, NOEUDS } from "./noeuds-visuels.js";
 import { partagerNote } from "../shared/note.js";
 import { listerProprietes } from "./proprietes-exportees.js";
 import { listerTitres } from "../shared/sections.js";
+import { reglerFormatDate } from "../shared/tableau.js";
 
 // commun.js n'est pas employé : il relie sa page au reste de l'application.
 function ajouter(parent, balise, classe, texte = "") {
@@ -42,10 +43,11 @@ function lireCorps(texte, sorte) {
   return libres.map(({ from, to }) => texte.slice(from, to).trim()).filter(Boolean).join("\n\n");
 }
 
-// note : { titre, fin, texte, sorte, responsable, participants, avecProprietes, reglages, aujourdhui } (voir listerProprietes). reglages : listes de l'équipe.
+// note : { titre, fin, texte, sorte, responsable, participants, avecProprietes, reglages, aujourdhui, dates } (voir listerProprietes). reglages : listes de l'équipe.
 // Retourne la promesse d'un message si la note ne peut pas être exportée.
-window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, ...details }) => {
+window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, dates, ...details }) => {
   employerListes(reglages);
+  reglerFormatDate(dates);
   const suivi = lireSuivi(texte, listerCles());
   if (suivi.erreur) return "Les métadonnées de cette note sont à corriger en mode source";
   document.title = titre; // aussi le titre du fichier PDF

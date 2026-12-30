@@ -12,7 +12,14 @@ import { creerPictogramme, creerSigne } from "./pictogrammes.js";
 import { decrirePriorite, lireIntitule } from "./priorites.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 import { DELAI_REPRISE } from "./reprise.js";
-import { abregerGroupe, abregerNoms, decrireModification, estAccessible, listerResponsables, nommerDateEcrite, nommerRole, resumerNotes, trierPersonnes } from "../shared/tableau.js";
+import { abregerGroupe, abregerNoms, decrireModification, estAccessible, listerResponsables, nommerDateEcrite, nommerRole, reglerFormatDate, resumerNotes, trierPersonnes } from "../shared/tableau.js";
+
+// Un autre format des dates, choisi dans « Réglages », ouvre de nouveau la page : toutes ses dates changent. Un formulaire ouvert conserve ce qui y est écrit, et les dates changent à la prochaine ouverture.
+const { dates } = window.pont.lireCouleurs();
+reglerFormatDate(dates);
+window.pont.surCouleurs((apparence) => {
+  if (apparence.dates !== dates && !document.querySelector("dialog[open]")) window.location.reload();
+});
 
 const PASTILLES = 3; // nombre de pastilles visibles. La liste complète s'ouvre par un clic.
 

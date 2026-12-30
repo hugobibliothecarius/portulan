@@ -1,5 +1,6 @@
 // Portée, suivi affiché, filtre et tri du tableau des projets.
 
+import { trouverFormatDate } from "./apparence.js";
 import { correspond, lireRecherche, retenirProjet, retenirProprietes } from "./chercher.js";
 import { estDate } from "./suivi.js";
 import { ROLES_NOTES } from "./libelles.js";
@@ -120,13 +121,16 @@ export function nommerJour(date, maintenant) {
   const jour = (d) => d.toLocaleDateString("sv-SE");
   const hier = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - 1);
   const quand = jour(new Date(date));
-  return quand === jour(maintenant) ? "aujourd'hui" : quand === jour(hier) ? "hier" : abregerDate(new Date(date));
+  return quand === jour(maintenant) ? "aujourd'hui" : quand === jour(hier) ? "hier" : ecrireDate(new Date(date));
 }
 
-// « 24 déc. 2026 », à l'heure locale. Le premier jour du mois s'écrit « 1er ».
-export const abregerDate = (date) => date.toLocaleDateString("fr-CA", { day: "numeric", month: "short", year: "numeric" }).replace(/^1 /, "1er ");
+// Format choisi par la personne dans « Réglages » (voir FORMATS_DATE, dans apparence.js). Une seule valeur pour toute la page, et pour le processus principal.
+let formatDate = trouverFormatDate();
+export const reglerFormatDate = (cle) => { formatDate = trouverFormatDate(cle); };
+// « 24 déc. 2026 », « 24 décembre 2026 » ou « 2026-12-24 », à l'heure locale. Le premier jour du mois s'écrit « 1er ». format : absent, sauf là où le choix de la personne ne vaut pas.
+export const ecrireDate = (date, { langue, options } = formatDate) => date.toLocaleDateString(langue, options).replace(/^1 /, "1er ");
 // Date écrite dans une note (AAAA-MM-JJ), affichée de la même façon. À midi, elle ne change pas de jour selon le fuseau horaire. Un texte qui n'est pas une date reste tel quel.
-export const nommerDateEcrite = (texte) => (estDate(texte) ? abregerDate(new Date(`${texte}T12:00`)) : texte);
+export const nommerDateEcrite = (texte) => (estDate(texte) ? ecrireDate(new Date(`${texte}T12:00`)) : texte);
 
 // Vrai si plusieurs personnes ont accès à la note, lecteurs compris, d'après le registre. Une liste absente ne dit rien.
 export const estPartage = (membres = []) => membres.length > 1;

@@ -2,7 +2,7 @@
 // Les trois premiers sont conservés sur l'ordinateur, et changent aussi hors ligne. Le serveur conserve le dernier, qui vaut pour tous les ordinateurs de la personne.
 import { contientTexte } from "../shared/chercher.js";
 import { relierAppareils } from "./appareils.js";
-import { APPARENCES, POLICES, TAILLE_DEPART, TAILLES, trouverPolice, trouverTheme } from "../shared/apparence.js";
+import { APPARENCES, FORMATS_DATE, POLICES, TAILLE_DEPART, TAILLES, trouverFormatDate, trouverPolice, trouverTheme } from "../shared/apparence.js";
 import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
 import { estChoisie, estSynchronisable, trouverCle } from "../shared/choix-synchronisation.js";
@@ -19,7 +19,7 @@ import { creerSigne } from "./pictogrammes.js";
 import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
 import { ouvrirSelecteur } from "./selecteur.js";
 import { disposerSections } from "./sections-reglages.js";
-import { nommerJour, nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
+import { ecrireDate, nommerJour, nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerLieu, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
 import { lireTouche, reglerTouche, surTouche } from "./touche-recherche.js";
 import { nommerTitreComplet } from "../shared/types.js";
@@ -29,7 +29,7 @@ import { activerService, preparerService, SERVICES } from "./services.js";
 import { listerVisibilites, VISIBILITES } from "./visibilites-github.js";
 
 // Apparence : texte et triangle, comme toute valeur de « Réglages ». Un choix s'applique aussitôt, dans toutes les fenêtres.
-let choisis = {}; // clé du thème et de la police, et taille du texte
+let choisis = {}; // clé du thème, de la police et du format des dates, et taille du texte
 // lister() : les choix du menu, selon ouvrirChoix. Retourne la fonction qui affiche la valeur.
 function creerChoixApparence(place, titre, lister) {
   const nom = creer("span", "");
@@ -52,14 +52,19 @@ const nommerPolice = creerChoixApparence("police", "Police", () => POLICES.map((
 const nommerTailleChoisie = creerChoixApparence("taille", "Taille du texte", () => TAILLES.map((taille) => ({
   contenu: [nommerTaille(taille)], actif: taille === choisis.taille, choisir: () => window.pont.choisirApparence({ taille }),
 })));
+// Chaque format est montré par la date du jour.
+const nommerFormatDate = creerChoixApparence("dates", "Format des dates", () => FORMATS_DATE.map((format) => ({
+  contenu: [ecrireDate(new Date(), format)], actif: format.cle === choisis.dates, choisir: () => window.pont.choisirApparence({ dates: format.cle }),
+})));
 // Les deux modes offrent les mêmes thèmes : la valeur nomme les deux, par exemple « Clair : monochrome ». « Système » est seul.
-function afficherApparence({ police, taille, ...apparence }) {
-  choisis = { theme: trouverTheme(apparence), police, taille };
+function afficherApparence({ police, taille, dates, ...apparence }) {
+  choisis = { theme: trouverTheme(apparence), police, taille, dates };
   const { mode, themes } = APPARENCES.find(({ themes }) => themes.some(({ cle }) => cle === choisis.theme));
   const { nom } = themes.find(({ cle }) => cle === choisis.theme);
   nommerTheme(mode ? `${mode}\u00a0: ${nom.toLowerCase()}` : nom);
   nommerPolice(trouverPolice(police).nom);
   nommerTailleChoisie(nommerTaille(taille));
+  nommerFormatDate(ecrireDate(new Date(), trouverFormatDate(dates)));
 }
 window.pont.surCouleurs(afficherApparence);
 

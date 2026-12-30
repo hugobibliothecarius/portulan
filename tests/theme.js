@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { POLICES, trouverApparence, trouverTheme } from "../src/shared/apparence.js";
 import { COULEURS, ouvrirTheme } from "../src/main/theme.js";
 
-const DEPART = { theme: "system", clair: "blanc", sombre: "noir", police: "systeme", taille: 15 };
+const DEPART = { theme: "system", clair: "blanc", sombre: "noir", police: "systeme", taille: 15, dates: "abrege" };
 
 test("le thème suit le choix de la personne", (t) => {
   const dossier = mkdtempSync(join(tmpdir(), "portulan-"));
@@ -18,12 +18,12 @@ test("le thème suit le choix de la personne", (t) => {
   const theme = ouvrir();
   assert.deepEqual(theme.lire(), DEPART);
   theme.choisir({ theme: "sombre-papier" });
-  theme.choisir({ theme: "rouge", police: "rouge", taille: 99 });
+  theme.choisir({ theme: "rouge", police: "rouge", taille: 99, dates: "rouge" });
   const choisie = { ...DEPART, theme: "dark", clair: "papier", sombre: "papier" };
   assert.deepEqual(theme.lire(), choisie);
   assert.deepEqual(ouvrir().lire(), choisie);
   assert.deepEqual(appliques, [DEPART, choisie, choisie]);
-  for (const abime of ["", "null", '{ "theme": "rouge", "clair": 3, "police": 4, "taille": "15" }']) {
+  for (const abime of ["", "null", '{ "theme": "rouge", "clair": 3, "police": 4, "taille": "15", "dates": 5 }']) {
     writeFileSync(chemin, abime);
     assert.deepEqual(ouvrir().lire(), DEPART);
   }
@@ -56,7 +56,7 @@ test("les couleurs du processus principal sont celles des pages", () => {
   }
 });
 
-test("la police et la taille du texte sont conservées, sans changer le thème", (t) => {
+test("la police, la taille du texte et le format des dates sont conservés, sans changer le thème", (t) => {
   const dossier = mkdtempSync(join(tmpdir(), "portulan-"));
   t.after(() => rmSync(dossier, { recursive: true }));
   const chemin = join(dossier, "reglages.json");
@@ -65,7 +65,8 @@ test("la police et la taille du texte sont conservées, sans changer le thème",
   theme.choisir({ theme: "clair-papier" });
   theme.choisir({ police: "georgia" });
   theme.choisir({ taille: 18 });
-  assert.deepEqual(ouvrir().lire(), { theme: "light", clair: "papier", sombre: "papier", police: "georgia", taille: 18 });
+  theme.choisir({ dates: "chiffres" });
+  assert.deepEqual(ouvrir().lire(), { theme: "light", clair: "papier", sombre: "papier", police: "georgia", taille: 18, dates: "chiffres" });
 });
 
 test("chaque police offerte a son style", () => {
