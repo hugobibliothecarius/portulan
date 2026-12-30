@@ -1,5 +1,5 @@
-// Page « Réglages » de l'équipe : son nom, ses membres, ses espaces (voir sections-espaces.js), la politique de partage, et les champs des notes de chaque espace (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
-// Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit la politique de partage.
+// Page « Réglages » de l'équipe : son nom, ses membres et ses espaces (voir sections-espaces.js), avec les champs de leurs notes (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
+// Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit le niveau d'accès de chaque espace.
 import { adresserSection, EQUIPE, REGLAGES } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
 import { afficherFil, situerOnglet } from "./barre.js"; // barre du haut
@@ -21,11 +21,12 @@ import { attribuerRoleInvite, creerCommandes, decrireInvitation, ouvrirInviter }
 import { afficherAdresse } from "../shared/lien-invitation.js";
 import { DROITS_EQUIPE, GERE, ROLES_EQUIPE as ROLES } from "../shared/libelles.js";
 import { listerAttribuables, nommerAttribution, trouverAttribution, verifierConservation } from "../shared/listes-equipe.js";
-import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, listerTypes, nommerNiveau } from "../shared/niveaux.js";
+import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, nommerNiveau } from "../shared/niveaux.js";
 import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
 import { creerEspaces } from "./sections-espaces.js";
 import { creerListes } from "./sections-listes.js";
+import { adresserEspaceRegle, lireEspace } from "./section-affichee.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerAbsence, creerLieu, creerTableauReglages, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
@@ -344,19 +345,16 @@ function choisirNiveauGroupe(ancre, niveau, choisi) {
     enregistrer: async () => terminer(await window.pont.modifierVisibilite({ type: GROUPE, niveau: choisi })),
   });
 }
-const creerPartage = () => creerTableauReglages({
-  titre: "titre-partage",
-  menu: ACCES_MEMBRES,
-  colonnes: ["Espace", ACCES_MEMBRES],
-  rangees: listerTypes().map(([type, nom]) => {
-    const niveau = equipe.visibilite[type] ?? ECRITURE; // un serveur plus ancien ne donne pas celui du groupe, et ne le change pas
-    return {
-      nom,
-      cellules: [nommerNiveau(niveau)],
-      ...(equipe.role === "proprietaire" && equipe.visibilite[type] && { lister: (ancre) => listerChoixNiveaux(type, niveau, (choisi) => (type === GROUPE ? choisirNiveauGroupe(ancre, niveau, choisi) : choisirNiveau(type, choisi))) }),
-    };
-  }),
-});
+// Niveau d'accès par défaut d'un type de note : un menu pour le propriétaire, un texte pour les autres. nom : celui de l'espace.
+function creerNiveau(type, nom) {
+  const niveau = equipe.visibilite?.[type] ?? ECRITURE; // un serveur plus ancien ne donne pas celui du groupe, et ne le change pas
+  if (equipe.role !== "proprietaire" || !equipe.visibilite?.[type]) return creer("span", "fixe", nommerNiveau(niveau));
+  const bouton = creerValeurReglable(nommerNiveau(niveau));
+  bouton.ariaLabel = `${nommerNiveau(niveau)}, ${ACCES_MEMBRES} : ${nom}`;
+  bouton.ariaHasPopup = "true";
+  bouton.addEventListener("click", () => ouvrirChoix(bouton, ACCES_MEMBRES, listerChoixNiveaux(type, niveau, (choisi) => (type === GROUPE ? choisirNiveauGroupe(bouton, niveau, choisi) : choisirNiveau(type, choisi)))));
+  return bouton;
+}
 
 // Remplace tous les réglages. Après un refus aussi, la page demande la liste : une autre personne a pu la modifier.
 async function changerListes(reglages, niveaux) {
@@ -364,15 +362,7 @@ async function changerListes(reglages, niveaux) {
   const liste = await actualiser();
   return refus || verifierConservation(reglages, liste);
 }
-const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne });
-// Un tableau de champs par espace, dans l'ordre de la section « Espaces ». Celui d'un espace déplacé ou supprimé l'est aussi.
-function reserverListes() {
-  const zone = trouver("listes-espaces");
-  const voulues = listerEspaces().map(({ cle }) => document.getElementById(`listes-${cle}`) ?? Object.assign(creer("div", ""), { id: `listes-${cle}` }));
-  if (voulues.length !== zone.children.length || voulues.some((voulue, rang) => voulue !== zone.children[rang])) zone.replaceChildren(...voulues);
-}
-const creerSection = (cible) => creerListes(cible, lireContexte());
-
+const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne, creerNiveau, ouvrir: ouvrirEspace });
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
 async function importer({ reglages, niveaux, nouveaux }) {
   let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux: nouveaux });
@@ -389,6 +379,40 @@ function remplacer(zone, ...tableaux) {
   return retrouverPlace;
 }
 
+// Page d'un espace, dans la section « Espaces » : l'adresse contient sa clé. Un espace absent, supprimé par exemple, laisse la place à la liste.
+let espaceAffiche; // clé
+function afficherEspace() {
+  const espace = equipe?.reglages && listerEspaces().find(({ cle }) => cle === lireEspace(location.search));
+  trouver("liste-reglee").hidden = Boolean(espace);
+  trouver("espace-regle").hidden = !espace;
+  const estAutre = espace?.cle !== espaceAffiche;
+  espaceAffiche = espace?.cle;
+  if (!espace) return [];
+  const { cle, nom } = espace;
+  trouver("titre-espace").textContent = nom;
+  const contexte = lireContexte();
+  const rangees = [
+    { nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", nom) : creerChampDirect({ valeur: nom, libelle: "Nom de l'espace", enregistrer: (nouveau) => creerEspaces(contexte).renommer(cle, nouveau) })] },
+    { nom: ACCES_MEMBRES, cellules: [creerNiveau(cle, nom)] },
+  ];
+  return [
+    ...(!estAutre && estSaisi("reglages-espace") ? [] : [remplacer(trouver("reglages-espace"), creerTableauReglages({ titre: "titre-espace", rangees }))]),
+    remplacer(trouver("champs-espace"), creerListes(cle, contexte)),
+  ];
+}
+function ouvrirEspace(cle) {
+  history.pushState(null, "", adresserEspaceRegle(cle));
+  afficherEspace();
+  reglerBoutons();
+  window.scrollTo(0, 0);
+  trouver("retour-espaces").focus();
+}
+function fermerEspace() {
+  const quitte = espaceAffiche;
+  sections.choisir("espaces");
+  trouver("espaces").querySelector(`a[href="${adresserEspaceRegle(quitte)}"]`)?.focus();
+}
+
 // Affiche une liste reçue du serveur ou conservée sur l'ordinateur. Si rien n'a changé, la page ne change pas : le focus du clavier est conservé.
 let affichee;
 function afficher(liste) {
@@ -403,12 +427,10 @@ function afficher(liste) {
   trouver("inviter").hidden = !equipe.invitations; // un serveur plus ancien n'en a pas
   trouver("section-serveur").hidden = equipe.adresse === undefined; // un serveur plus ancien
   trouver("section-sauvegarde").hidden = !aSauvegarde();
-  trouver("section-partage").hidden = !equipe.visibilite;
-  trouver("listes").hidden = trouver("section-espaces").hidden = !equipe.reglages;
+  trouver("section-espaces").hidden = !equipe.reglages;
   trouver("ajouter-espace").hidden = equipe.role === "membre";
   trouver("section-profil").hidden = equipe.role === "membre";
-  if (equipe.reglages) reserverListes();
-  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.visibilite ? [remplacer(trouver("partage"), creerPartage())] : []), ...(equipe.reglages ? [remplacer(trouver("espaces"), creerEspaces(lireContexte()).tableau), ...listerEspaces().map(({ cle: cible }) => remplacer(trouver(`listes-${cible}`), creerSection(cible)))] : [])];
+  const retours = [...(estSaisi("nom") ? [] : [remplacer(trouver("nom"), creerNom())]), ...(equipe.adresse === undefined || estSaisi("serveur") ? [] : [remplacer(trouver("serveur"), creerServeur())]), ...(aSauvegarde() ? [remplacer(trouver("sauvegarde"), ...creerSauvegardes())] : []), remplacer(trouver("membres"), creerMembres()), ...(equipe.reglages ? [remplacer(trouver("espaces"), creerEspaces(lireContexte()).tableau)] : []), ...afficherEspace()];
   retours.push(remplacer(trouver("depart"), creerZoneDepart(equipe, hote.local, Boolean(copie?.dossier))));
   signalerMessage("equipe", equipe.membres.some(({ role }) => role === "proprietaire") ? "" : SANS_PROPRIETAIRE, { durable: true });
   reglerBoutons();
@@ -437,8 +459,17 @@ const creerProfil = () => creerTableauReglages({
 });
 trouver("profil").append(creerProfil());
 informerTitres();
-const sections = disposerSections([...trouver("contenu").children].slice(1)); // sous le titre de la page
+const sections = disposerSections([...trouver("contenu").children].slice(1), { surChoix: afficherEspace }); // sous le titre de la page
 trouver("contenu").append(sections.element);
+window.addEventListener("popstate", () => {
+  afficherEspace();
+  reglerBoutons();
+});
+trouver("retour-espaces").addEventListener("click", (evenement) => {
+  if (evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return; // l'ouvrir ailleurs
+  evenement.preventDefault();
+  fermerEspace();
+});
 trouver("ajouter-espace").prepend(creerSigne("plus"));
 trouver("ajouter-espace").addEventListener("click", ({ currentTarget }) => creerEspaces(lireContexte()).ouvrirAjout(currentTarget));
 trouver("inviter").prepend(creerSigne("plus"));

@@ -92,12 +92,12 @@ Le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et 
 
 1. Dans les réglages du groupe, section « Espaces », cliquez sur **Ajouter**.
 2. Inscrivez le nom de l'espace dans **Nom**.
-3. Choisissez ce que les autres membres voient dans **Niveau d'accès par défaut**, puis cliquez sur **Ajouter**. Pour changer ce niveau ensuite, ouvrez la section « Politique de partage ».
-4. Pour ajouter des champs, comme un état ou une date, ouvrez la section « Métadonnées ». La liste de l'espace affiche les quatre premiers champs.
+3. Choisissez ce que les autres membres voient dans **Niveau d'accès par défaut**, puis cliquez sur **Ajouter**. Ce niveau se change ensuite dans la même section.
+4. Pour ajouter des champs, comme un état ou une date, cliquez sur le nom de l'espace, puis sur **Ajouter**, à droite de « Métadonnées ». La liste de l'espace affiche les quatre premiers champs.
 
 Le menu **···** de chaque espace contient les autres commandes :
 
-- **Modifier** : change le nom de l'espace. L'onglet et le dossier des notes prennent ce nom. Les dossiers de documents déjà créés dans OneDrive ou iCloud Drive conservent l'ancien.
+- **Modifier** : ouvre la page de l'espace, qui contient son nom, son niveau d'accès et ses champs. Si vous changez le nom, l'onglet et le dossier des notes prennent ce nom. Les dossiers de documents déjà créés dans OneDrive ou iCloud Drive conservent l'ancien.
 - **Déplacer** : change l'ordre des onglets.
 - **Supprimer** : retire l'espace, sans supprimer ses notes. L'onglet demeure chez les membres qui y ont encore des notes. Le Journal ne peut pas être supprimé.
 
@@ -105,9 +105,9 @@ Pour reprendre un espace supprimé, cliquez sur **Ajouter**, puis choisissez l'e
 
 ### Profil du groupe
 
-Le profil est un fichier qui contient les espaces, les champs, les états, les priorités et la politique de partage. Il ne contient aucune note et aucun membre. Il sert à donner les mêmes réglages à un autre groupe.
+Le profil est un fichier qui contient les espaces, les champs, les états, les priorités et les niveaux d'accès. Il ne contient aucune note et aucun membre. Il sert à donner les mêmes réglages à un autre groupe.
 
-1. Dans les réglages du premier groupe, section « Profil », cliquez sur **Exporter**.
+1. Dans les réglages du premier groupe, section « Espaces », cliquez sur **Exporter**.
 2. Dans la même section de l'autre groupe, cliquez sur **Importer**, puis choisissez le fichier.
 3. Vérifiez les changements affichés, dont les espaces à supprimer, puis cliquez sur **Importer**.
 
@@ -201,7 +201,7 @@ Le niveau d'accès détermine ce que les autres membres voient dans un espace :
 | Lecture | Les membres peuvent consulter la note. |
 | Écriture | Les membres peuvent consulter la note et modifier son contenu. |
 
-Le propriétaire choisit le niveau de chaque espace dans les réglages du groupe, section « Politique de partage ». Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Un niveau plus fermé s'applique immédiatement.
+Le propriétaire choisit le niveau de chaque espace dans les réglages du groupe, section « Espaces ». Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Un niveau plus fermé s'applique immédiatement.
 
 ### Accès à une note
 

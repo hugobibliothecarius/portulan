@@ -203,7 +203,7 @@ export async function demanderUsages(serveur, jeton) {
 // Donne un rôle à un membre : { id, role }, où role est « proprietaire », « administrateur » ou « membre ». Retourne un message si le serveur refuse.
 export const modifierRole = (serveur, jeton, demande) => modifier(serveur, jeton, "/roles", demande, "Le rôle n'est pas modifié");
 // Choisit la politique de partage des nouvelles notes d'un type : { type, niveau } (voir visibilite.js). Retourne un message si le serveur refuse.
-export const modifierVisibilite = (serveur, jeton, demande) => modifier(serveur, jeton, "/visibilites", demande, "La politique de partage n'est pas modifiée");
+export const modifierVisibilite = (serveur, jeton, demande) => modifier(serveur, jeton, "/visibilites", demande, "Le niveau d'accès par défaut n'est pas modifié");
 // Choisit celle d'un projet ou d'un mandat : { projet, niveau }.
 export const modifierVisibiliteProjet = (serveur, jeton, demande) => modifier(serveur, jeton, "/visibilites-projets", demande, "Le partage n'est pas modifié");
 // Envoie la copie d'une note personnelle visible : { source, type, niveau, nom, texte }, ou sa seule source avec le niveau « invisible » pour la retirer. Retourne un message en cas d'échec.

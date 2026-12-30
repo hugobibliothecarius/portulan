@@ -469,7 +469,8 @@ a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; co
 :is(.renseignements tr + tr, .renseignements thead + tbody tr) > * { border-top: 1px solid var(--bordure-discrete); }
 /* Partie d'une section, avec son propre titre. */
 .sous-section { margin-top: var(--espace-xl); }
-.sous-section > h3 { margin: 0 0 var(--espace-s); font: var(--corps); font-weight: var(--gras); }
+.sous-section > h3, .sous-section > .titre-informe { margin: 0 0 var(--espace-s); }
+.sous-section h3 { font: var(--corps); font-weight: var(--gras); }
 .sous-section:not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* comme un tableau sans rangée trouvée, plus bas */
 .renseignements.apres-tableau { margin-top: var(--espace-l); } /* une rangée qui n'est pas de la même sorte que celles du tableau */
 table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* aucune rangée trouvée : ses intitulés sont masqués aussi */
@@ -507,8 +508,8 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
   .choix-section.choix-section { display: inline-block; }
 }
 /* Section d'une page « Réglages » : son titre, et un bouton au bout de la ligne. */
-:is(.page-reglages section, #section-appareils) > header { display: flex; align-items: center; gap: var(--espace-s); margin-bottom: var(--espace-s); }
-:is(.page-reglages section, #section-appareils) > header > :is(h2, .titre-informe) { flex: 1; }
+:is(.page-reglages section, #liste-reglee, #section-appareils) > header { display: flex; align-items: center; gap: var(--espace-s); margin-bottom: var(--espace-s); }
+:is(.page-reglages section, #liste-reglee, #section-appareils) > header > :is(h2, .titre-informe) { flex: 1; }
 /* Valeur, puis ses commandes au bout de la rangée. Dans une fenêtre étroite, elles vont dessous si la place manque. */
 .valeur-commandee { display: flex; align-items: baseline; gap: var(--espace-xs) var(--espace-l); }
 .valeur-commandee > :first-child { flex: 1; min-width: 0; }
@@ -569,9 +570,17 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .reglages.trois-colonnes { table-layout: fixed; }
 .reglages.trois-colonnes :is(th, td):first-child { width: 28%; }
 .reglages.trois-colonnes :is(th, td):nth-child(2) { width: 20%; }
+/* Espaces du groupe : le nom ouvre la page de l'espace. */
+.reglages.espaces { table-layout: fixed; }
+.reglages.espaces :is(th, td):first-child { width: 24%; }
+.reglages.espaces :is(th, td):nth-child(2) { width: 31%; }
+.reglages.espaces thead th { white-space: normal; } /* dans une fenêtre étroite, un intitulé change de ligne au lieu de couvrir le suivant */
+.reglages.espaces td:nth-child(3) { color: var(--texte-discret); }
+:is(.reglages.espaces tbody th, .chemin-espace) a { color: inherit; text-decoration: none; }
+:is(.reglages.espaces tbody th, .chemin-espace) a:hover { text-decoration: underline; }
+.chemin-espace a { font-weight: var(--normal); }
+.chemin-espace span::before { content: "/"; margin: 0 var(--espace-s); color: var(--texte-discret); font-weight: var(--normal); }
 /* Droits de chaque rôle : une coche par rôle, au centre de sa colonne. */
-#droits h3 { margin: var(--espace-l) 0 var(--espace-s); font: var(--corps); font-weight: var(--gras); }
-#droits h3:first-child { margin-top: 0; }
 .reglages.droits { table-layout: fixed; }
 .reglages.droits :is(th, td):first-child { width: 46%; }
 .reglages.droits :is(th, td):not(:first-child) { width: auto; padding-inline: var(--espace-xs); text-align: center; }
@@ -587,7 +596,6 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .sans-droit { color: var(--texte-discret); opacity: 0.6; }
 .reglages :is(.vide, .fixe) { color: var(--texte-discret); } /* fixe : valeur que la personne ne peut pas changer */
 .reglages td { overflow-wrap: anywhere; }
-#listes-espaces > div + div { margin-top: var(--espace-xl); }
 .liste-equipe header { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); min-height: var(--hauteur-bouton); margin-bottom: var(--espace-s); }
 .liste-equipe h3 { margin: 0; font: var(--corps); font-weight: var(--gras); }
 

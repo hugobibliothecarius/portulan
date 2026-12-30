@@ -68,7 +68,7 @@ export function lireProfil(texte) {
     };
   }
   for (const [type, niveau] of Object.entries(estObjet(contenu.visibilite) ? contenu.visibilite : {})) {
-    if (!estNiveau(type, niveau)) return { erreur: `La politique de partage de « ${type} » est inconnue.` };
+    if (!estNiveau(type, niveau)) return { erreur: `Le niveau d'accès par défaut de « ${type} » est inconnu.` };
     profil.visibilite[type] = niveau;
   }
   return { profil };

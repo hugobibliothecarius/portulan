@@ -42,32 +42,26 @@
               <button id="inviter" class="bouton avec-signe" type="button" hidden>Inviter</button>
             </header>
             <div id="membres"></div>
-          </section>
-          <section data-section="roles">
-            <h2 data-information="Droits associés aux rôles, pour le groupe et pour les notes.">Rôles</h2>
             <div id="droits"></div>
           </section>
           <section id="section-espaces" data-section="espaces">
-            <header>
-              <h2 id="titre-espaces" data-information="Sortes de notes du groupe, dans l'ordre des onglets.">Espaces</h2>
-              <button id="ajouter-espace" class="bouton avec-signe" type="button" aria-label="Ajouter un espace">Ajouter</button>
-            </header>
-            <div id="espaces"></div>
+            <div id="liste-reglee">
+              <header>
+                <h2 id="titre-espaces" data-information="Sortes de notes du groupe, dans l'ordre des onglets.">Espaces</h2>
+                <button id="ajouter-espace" class="bouton avec-signe" type="button" aria-label="Ajouter un espace">Ajouter</button>
+              </header>
+              <div id="espaces"></div>
+              <div id="section-profil" class="sous-section">
+                <h3 id="titre-profil" data-information="Contient les espaces, leurs métadonnées et leurs niveaux d'accès.">Profil</h3>
+                <div id="profil"></div>
+              </div>
+            </div>
+            <div id="espace-regle" hidden>
+              <h2 class="chemin-espace"><a id="retour-espaces" href="?section=espaces">Espaces</a><span id="titre-espace"></span></h2>
+              <div id="reglages-espace"></div>
+              <div id="champs-espace" class="sous-section"></div>
+            </div>
           </section>
-          <section id="section-partage" data-section="partage">
-            <h2 id="titre-partage" data-information="Accès accordé par défaut aux membres du groupe.">Politique de partage</h2>
-            <div id="partage"></div>
-          </section>
-          <div id="listes">
-            <section data-section="metadonnees">
-              <h2 data-information="Champs des notes de chaque espace, avec leurs valeurs.">Métadonnées</h2>
-              <div id="listes-espaces"></div>
-            </section>
-            <section id="section-profil" data-section="profil">
-              <h2 id="titre-profil" data-information="Contient les espaces, les métadonnées et la politique de partage.">Profil</h2>
-              <div id="profil"></div>
-            </section>
-          </div>
           <section id="section-serveur" data-section="serveur">
             <h2 id="titre-serveur" data-information="Conserve les notes partagées et les transmet aux membres.">Serveur</h2>
             <div id="serveur"></div>

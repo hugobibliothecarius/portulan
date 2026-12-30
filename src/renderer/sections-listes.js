@@ -1,4 +1,4 @@
-// Section « Métadonnées » de la page « Réglages » de l'équipe : un tableau par espace, dans leur ordre. Le propriétaire et les administrateurs les modifient.
+// Métadonnées d'un espace, dans la page « Réglages » de l'équipe : le tableau de ses champs. Le propriétaire et les administrateurs les modifient.
 // Chaque champ se modifie, se déplace et se supprime, qu'il soit fourni par Portulan ou ajouté par le groupe. L'attribution, l'état et la priorité ont chacun leur formulaire : leurs valeurs ont en plus un effet, une description ou des destinataires. Un autre champ que l'application emploie elle-même se renomme, et ses valeurs ne changent pas.
 import { associerMenu } from "./contexte.js";
 import { creer, creerBoutonAction, dessinerPriorite } from "./commun.js";
@@ -154,7 +154,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
 
   const section = creer("section", "liste-equipe");
   const entete = creer("header", "");
-  const intitule = creer("h3", "", nomCible);
+  const intitule = creer("h3", "", "Métadonnées");
   intitule.id = `titre-champs-${cible}`;
   entete.append(intitule);
   if (estModifiable) {

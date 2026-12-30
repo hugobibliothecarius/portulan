@@ -190,7 +190,7 @@ button.contenu-supprime:is(:hover, :focus-visible) { color: var(--texte); }
 
 /* Pages « Réglages » de l'équipe et « Groupe ». Trois tailles de titre : 20 px pour la page, 16 px pour une section, 14 px dans une section. */
 .page-reglages > .reglages-sections { margin-top: var(--espace-xl); }
-.page-reglages section > :is(h2, .titre-informe) { margin-bottom: var(--espace-s); }
+.page-reglages :is(section, #espace-regle) > :is(h2, .titre-informe) { margin-bottom: var(--espace-s); }
 .titre-onglet { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-s); margin-bottom: var(--espace-xl); }
 .titre-onglet h1 { min-width: 0; overflow-wrap: anywhere; }
 .deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) var(--colonne); align-items: start; gap: var(--espace-xl) var(--ecart-colonne); }

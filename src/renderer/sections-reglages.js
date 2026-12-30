@@ -17,7 +17,7 @@ const observateur = new ResizeObserver(() => document.documentElement.style.setP
 for (const element of document.querySelectorAll(".haut, #coupure")) observateur.observe(element);
 
 // elements : les sections, ou un élément qui en contient. Chaque section a sa clé dans data-section et son nom dans son titre h2. Elles sont déplacées dans l'élément retourné.
-// estRecherche() : vrai pendant une recherche dans la page. Toutes les sections trouvées sont alors affichées. surChoix() : avant l'affichage de la section choisie dans le menu, pour effacer la recherche.
+// estRecherche() : vrai pendant une recherche dans la page. Toutes les sections trouvées sont alors affichées. surChoix() : avant l'affichage de la section choisie dans le menu, pour effacer la recherche ou revenir à la liste.
 // Retourne { element, actualiser(), choisir(cle) }.
 export function disposerSections(elements, { estRecherche = () => false, surChoix = () => {} } = {}) {
   const element = creer("div", "reglages-sections");
@@ -39,7 +39,8 @@ export function disposerSections(elements, { estRecherche = () => false, surChoi
   const lireChoisie = (offertes) => (estRecherche() ? undefined : choisirSection(offertes.map(({ dataset }) => dataset.section), lireSection(location.search)));
 
   function choisir(cle) {
-    if (lireSection(location.search) !== cle) history.pushState(null, "", adresserAutreSection(location.search, cle));
+    const adresse = adresserAutreSection(location.search, cle);
+    if (adresse !== location.search) history.pushState(null, "", adresse); // la même section peut afficher l'un de ses éléments
     surChoix();
     actualiser();
     window.scrollTo(0, 0);

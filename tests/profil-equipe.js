@@ -141,7 +141,7 @@ test("un administrateur n'applique pas la visibilité", () => {
 
 test("un fichier qui n'est pas un profil valide est refusé", () => {
   const cas = [["", /n'est pas un profil/], ["bonjour", /n'est pas un profil/], ["titre: Un", /n'est pas un profil/], ["profil: 2", /plus récente/], ["profil: 1\nprojets: { champs: volet }", /n'est pas un profil/],
-    ["profil: 1\nprojets: [\n", /illisible, ligne \d/], ["profil: 1\nvisibilite: { idees: partout }", /inconnue/]];
+    ["profil: 1\nprojets: [\n", /illisible, ligne \d/], ["profil: 1\nvisibilite: { idees: partout }", /niveau d.accès par défaut de « idees » est inconnu/]];
   for (const [texte, attendu] of cas) assert.match(lireProfil(texte).erreur, attendu);
   assert.match(comparer(composer("  champs: [{ cle: volet, nom: Volet, type: Texte }]")).erreur, /a le type « Sélection unique » dans le groupe, et « Texte » dans le fichier/);
   assert.match(comparer(composer("  champs: [{ cle: etat, nom: Phase, type: Texte }]")).erreur, /métadonnée valide/);
