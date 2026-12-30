@@ -104,11 +104,13 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   }
   // « Aucune » n'est conservé que si la personne a retiré un champ proposé : un champ que le groupe ajoute ensuite peut ainsi être proposé.
   function associerMetadonnees(choix) {
+    if (enCours) return "Les métadonnées ne peuvent pas être changées pendant une importation.";
     const { proprietes } = analyserChamps();
     const estProposee = ([nom, cle]) => cle === "" && registre.choix?.[nom] === undefined && proprietes.some((propriete) => propriete.nom === nom && propriete.choisi === "");
     registre.choix = { ...registre.choix, ...Object.fromEntries(Object.entries(choix).filter((entree) => !estProposee(entree))) };
     conserver();
     surChangement();
+    return "";
   }
 
   // État de chaque note du coffre : { note, portee, raison, place }.
@@ -136,14 +138,16 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   // --- Lecture ---
 
   const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines });
-  // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }.
+  // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }. Retourne un message, ou une chaîne vide.
   function attribuerDomaine(ids, { domaine, genre }) {
-    if (!coffre || enCours) return;
+    if (enCours) return "Le domaine ne peut pas être changé pendant une importation.";
+    if (!coffre) return "";
     const libres = evaluer().filter(({ note, raison, place }) => ids.includes(note.chemin) && !raison && !place);
     registre.domaines = { ...registre.domaines, ...Object.fromEntries(libres.map(({ note }) => [note.chemin, { domaine, genre }])) };
     conserver();
     Object.assign(coffre, analyser(coffre.lu));
     surChangement();
+    return "";
   }
 
   // Lit un coffre. Retourne un message, ou une chaîne vide.

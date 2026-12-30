@@ -37,7 +37,7 @@ async function importer(choisies) {
   if (nombre > 0 && importees.length > 0) signalerImportation(importees);
 }
 
-const attribuer = (choisies) => (domaine) => window.pont.attribuerDomaineCoffre(choisies.map(({ id }) => id), domaine);
+const attribuer = (choisies) => async (domaine) => signalerCommande(await window.pont.attribuerDomaineCoffre(choisies.map(({ id }) => id), domaine));
 const estReglable = ({ portee, place }) => portee === A_IMPORTER && !place; // le domaine d'une note déjà importée ne change plus ici
 
 // Bouton du menu d'une valeur. nom : ce qui est réglé, pour un lecteur d'écran.
@@ -53,7 +53,7 @@ function creerMetadonnee({ propriete, metadonnee, estReglable: aMenu }) {
   const lue = proprietes.find(({ nom }) => nom === propriete);
   if (!aMenu || !lue) return metadonnee ?? "";
   return creerMenu(metadonnee ?? AUCUNE, propriete, (ancre) => ouvrirChoix(ancre, propriete, [{ cle: "", nom: AUCUNE }, ...lue.options].map(({ cle, nom }) => ({
-    contenu: [nom], actif: cle === lue.choisi, choisir: () => window.pont.associerMetadonnees({ [propriete]: cle }),
+    contenu: [nom], actif: cle === lue.choisi, choisir: async () => signalerCommande(await window.pont.associerMetadonnees({ [propriete]: cle })),
   }))));
 }
 function creerDetails({ titre, metadonnees }) {

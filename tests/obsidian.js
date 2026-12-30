@@ -384,6 +384,8 @@ test("un autre coffre n'est pas choisi pendant une importation", async (t) => {
   await obsidian.choisir(autre);
   const importation = obsidian.importer(["Projets/Balado"]);
   assert.equal(await obsidian.choisir(deuxieme), "Une importation est déjà en cours.");
+  assert.notEqual(obsidian.attribuerDomaine(["Libre"], { domaine: IDEES }), "");
+  assert.notEqual(obsidian.associerMetadonnees({ budget: "" }), "");
   attente.resolve();
   assert.equal((await importation).nombre, 1);
   assert.equal(await obsidian.choisir(deuxieme), "");
