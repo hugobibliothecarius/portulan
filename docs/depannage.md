@@ -81,4 +81,8 @@ Si le propriétaire a aussi perdu ses appareils, l'accès est rétabli à partir
 
 ## Autre problème
 
-La section « Erreurs » de vos réglages donne accès au fichier des erreurs, qui peut contenir le titre d'une note. Un bogue est signalé selon la page [« Contribution »](../CONTRIBUTING.md).
+Les erreurs de l'application sont écrites sur l'appareil, dans un fichier par jour. Les 14 derniers fichiers sont conservés. Un fichier peut contenir le titre d'une note.
+
+Pour les consulter, ouvrir le menu **Aide**, puis cliquer sur **Ouvrir le dossier des erreurs**.
+
+Un bogue est signalé selon la page [« Contribution »](../CONTRIBUTING.md).

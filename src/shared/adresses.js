@@ -19,7 +19,8 @@ export const REGLAGES_EQUIPE = "reglages-equipe.html";
 export const PROFIL = "profil.html";
 export const REGLAGES = "reglages.html"; // ceux de la personne. Ceux d'une note : voir adresserReglages. Ceux de l'équipe : REGLAGES_EQUIPE
 export const adresserSection = (page, section) => `${page}?section=${section}`; // une section de REGLAGES ou de REGLAGES_EQUIPE
-export const adresserActivite = (type) => `${REGLAGES}?activite=${type}`; // « Réglages », avec l'activité déroulée. type : « synchronisation » ou « sauvegarde »
+const SECTIONS_ACTIVITE = { synchronisation: "appareils", sauvegarde: "sauvegarde" };
+export const adresserActivite = (type) => `${adresserSection(REGLAGES, SECTIONS_ACTIVITE[type])}&activite=${type}`; // la section, avec l'activité déroulée. type : une clé de SECTIONS_ACTIVITE
 export const SUPPRIMEES = "supprimees.html"; // page « Corbeille »
 export const IMPORTATION = "importation.html"; // pages de OneNote à préparer
 export const COFFRE = "coffre.html"; // notes d'un coffre de Portulan pour Obsidian

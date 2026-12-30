@@ -319,7 +319,12 @@ function parcourir(page, sens) {
   if (sens === "precedent") page.navigationHistory.goBack();
   else page.navigationHistory.goForward();
 }
-const COMMANDES = { basculerSource, parcourir, ouvrirVide: (fenetre) => ouvrirVide(fenetre) };
+// Menu « Aide ». Le dossier s'ouvre sans la page, qui est peut-être celle qui a un problème.
+async function ouvrirDossierErreurs() {
+  const refus = await ouvrirDossier(erreurs.preparer());
+  if (refus) dialog.showErrorBox("Dossier des erreurs", refus);
+}
+const COMMANDES = { basculerSource, parcourir, ouvrirVide: (fenetre) => ouvrirVide(fenetre), ouvrirErreurs: ouvrirDossierErreurs };
 
 // Vrai si une page affiche la note. Une page qui se charge n'a pas encore ouvert sa note : son adresse la nomme.
 function preparerAffichees({ fichiers }) {
@@ -600,7 +605,7 @@ function oublierPersonne(personne) {
 
 // Première ouverture : aucun groupe n'est encore sur l'appareil. La fenêtre n'a ni onglet ni commande de note, et contextes y donne le profil, sans groupe.
 function ouvrirPremiere(profil) {
-  installerMenuPremiere();
+  installerMenuPremiere(ouvrirDossierErreurs);
   const fenetre = new BrowserWindow({ width: 860, height: 720, title: "Portulan", show: false, autoHideMenuBar: true, webPreferences: { preload: PONT, zoomFactor: mesures.agrandissement } });
   const page = fenetre.webContents;
   const { id } = page;
@@ -1994,9 +1999,7 @@ ipcMain.handle("synchronisation", ({ sender }) => {
     partagees: notesPartagees.filter(({ responsable }) => responsable === nom).flatMap(({ notes }) => notes.map((note) => ({ id: note.id, nom: note.nom }))),
   };
 });
-ipcMain.handle("erreurs", () => ({ dossier: abregerChemin(erreurs.dossier), derniere: erreurs.lireDerniere() }));
 const ouvrirDossier = async (chemin) => (await shell.openPath(chemin) ? "Le dossier n'a pas pu être ouvert." : ""); // openPath retourne un message en cas d'échec
-ipcMain.handle("ouvrir-erreurs", () => ouvrirDossier(erreurs.preparer()));
 ipcMain.handle("activites", ({ sender }) => contextes.get(sender.id).personne.activites.lire());
 ipcMain.handle("reessayer-synchronisation", ({ sender }) => contextes.get(sender.id).personne.synchronisation.reessayer());
 ipcMain.handle("regler-synchronisation", async ({ sender }, demande) => {

@@ -9,13 +9,13 @@ const listerCles = (page) => [...readFileSync(new URL(`../src/renderer/${page}`,
 
 test("L'adresse donne la section, et un avis d'erreur mène à celle de l'activité", () => {
   assert.equal(lireSection(""), undefined);
-  assert.equal(lireSection(lireRecherche(adresserSection(REGLAGES, "erreurs"))), "erreurs");
+  assert.equal(lireSection(lireRecherche(adresserSection(REGLAGES, "raccourcis"))), "raccourcis");
   for (const type of ["synchronisation", "sauvegarde"]) assert.ok(listerCles(REGLAGES).includes(lireSection(lireRecherche(adresserActivite(type)))), type);
   assert.equal(lireSection(lireRecherche(adresserReglages(adresserProjet("budget"), "historique"))), "historique");
 });
 test("Une autre section conserve la note affichée, mais non l'activité demandée", () => {
   assert.equal(adresserAutreSection("?id=budget&note=n1&reglages=oui", "acces"), "?id=budget&note=n1&reglages=oui&section=acces");
-  assert.equal(adresserAutreSection("?activite=sauvegarde", "apparence"), "?section=apparence");
+  assert.equal(adresserAutreSection("?section=sauvegarde&activite=sauvegarde", "apparence"), "?section=apparence");
 });
 test("Une section absente est remplacée par la première", () => {
   assert.equal(choisirSection(["acces", "historique"], "historique"), "historique");

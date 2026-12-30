@@ -1,4 +1,4 @@
-// Section « Intégrations » d'une fenêtre d'ajout : une case par service, décochée au départ. Elle est repliée à l'ouverture, et absente si aucun de ses services n'est activé. Dès qu'un service l'est, les autres peuvent l'être ici. Le processus principal crée ce qui est coché, une fois la note créée.
+// Section « Applications connectées » d'une fenêtre d'ajout : une case par service, décochée au départ. Elle est repliée à l'ouverture, et absente si aucun de ses services n'est activé. Dès qu'un service l'est, les autres peuvent l'être ici. Le processus principal crée ce qui est coché, une fois la note créée.
 import { annoncerRefus, signalerCommande } from "./banniere.js";
 import { AUCUN_NUAGE, INFONUAGIQUE } from "../shared/libelles.js";
 import { activerServices, choisirPremier, preparerService } from "./services.js";
@@ -20,7 +20,7 @@ export async function preparerIntegrations(avecProjet = false) {
   const estUtile = services.some(({ estActif, absence }) => estActif && !absence);
   const retenir = (saisie) => services.filter(({ service }) => saisie[service] && (saisie[NUAGE] || !NUAGES.includes(service)));
   return {
-    champs: estUtile ? [{ type: "cases", libelle: "Intégrations", options, replie: true }] : [],
+    champs: estUtile ? [{ type: "cases", libelle: "Applications connectées", options, replie: true }] : [],
     async verifier(saisie) {
       const retenus = retenir(saisie);
       if (saisie[NUAGE] && !retenus.some((service) => nuages.includes(service))) return AUCUN_NUAGE;

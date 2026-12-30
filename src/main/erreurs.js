@@ -1,12 +1,11 @@
 // Erreurs de l'application, conservées sur l'ordinateur : un fichier par jour, pendant 14 jours. Rien n'est envoyé.
 // Chaque erreur commence par sa date et son heure. Les lignes en retrait disent où elle s'est produite dans le code.
 // Le texte des notes et les jetons ne sont pas écrits. Le titre d'une note peut l'être.
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const JOURS = 14;
 const FICHIER = /^\d{4}-\d{2}-\d{2}\.log$/;
-const ERREUR = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) (.*)$/;
 const REPETITION = 60_000; // la même erreur, répétée sans arrêt, est écrite une fois par minute
 
 // Heure de l'ordinateur : { jour: "2026-12-25", heure: "13:28:05" }.
@@ -46,25 +45,12 @@ export function ouvrirErreurs({ dossier, secrets = [], lireDate = () => new Date
     } catch {}
   }
 
-  // Dernière erreur conservée : { date, texte }, ou undefined.
-  function lireDerniere() {
-    try {
-      for (const nom of lister().reverse()) {
-        const trouvee = readFileSync(join(dossier, nom), "utf8").split("\n").findLast((ligne) => ERREUR.test(ligne));
-        if (!trouvee) continue;
-        const [, jour, heure, texte] = trouvee.match(ERREUR);
-        return { date: new Date(`${jour}T${heure}`).toISOString(), texte };
-      }
-    } catch {} // aucun dossier : aucune erreur
-    return undefined;
-  }
-
   // Le dossier est créé au besoin : la personne peut l'ouvrir avant la première erreur.
   function preparer() {
     mkdirSync(dossier, { recursive: true });
     return dossier;
   }
-  return { noter, lireDerniere, preparer, dossier };
+  return { noter, preparer };
 }
 
 // Conserve aussi tout ce que l'application écrit avec console.error, et les erreurs que le code n'a pas prévues.

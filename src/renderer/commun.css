@@ -461,6 +461,10 @@ a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; co
 :is(.renseignements, .reglages) :is(th, td):last-child { padding-right: 0; }
 .renseignements :is(td, thead th:last-child) { padding-left: var(--espace-m); } /* la même marge que dans .reglages : les valeurs sont alignées d'une section à l'autre */
 :is(.renseignements tr + tr, .renseignements thead + tbody tr) > * { border-top: 1px solid var(--bordure-discrete); }
+/* Partie d'une section, avec son propre titre. */
+.sous-section { margin-top: var(--espace-xl); }
+.sous-section > h3 { margin: 0 0 var(--espace-s); font: var(--corps); font-weight: var(--gras); }
+.sous-section:not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* comme un tableau sans rangée trouvée, plus bas */
 .renseignements.apres-tableau { margin-top: var(--espace-l); } /* une rangée qui n'est pas de la même sorte que celles du tableau */
 table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { display: none; } /* aucune rangée trouvée : ses intitulés sont masqués aussi */
 /* Réglages d'un service activé, sous sa rangée : sans filet, et en retrait. */

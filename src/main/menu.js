@@ -172,9 +172,12 @@ const MENU_MAC = [
   { label: "Quitter Portulan", role: "quit" },
 ];
 
+// Sur macOS, le rôle « help » ajoute au menu le champ de recherche du système.
+const creerAide = (ouvrirErreurs) => ({ label: "Aide", role: "help", submenu: [{ label: "Ouvrir le dossier des erreurs", click: () => ouvrirErreurs() }] });
+
 // parcourir(page, sens) : affiche la page précédente ou suivante de la fenêtre. raccourcis : ceux que la personne a changés.
-// ouvrirVide(fenetre) : ajoute un onglet sans note.
-export function installerMenu({ basculerSource, parcourir, ouvrirVide }, raccourcis) {
+// ouvrirVide(fenetre) : ajoute un onglet sans note. ouvrirErreurs() : ouvre le dossier des erreurs.
+export function installerMenu({ basculerSource, parcourir, ouvrirVide, ouvrirErreurs }, raccourcis) {
   choisis = raccourcis;
   const creerParcours = (label, sens, fleche) => ({
     cle: sens, label, accelerator: `${mac ? "Ctrl+Cmd" : "Alt"}+${fleche}`, click: (_, fenetre) => parcourir(lirePage(fenetre), sens),
@@ -211,15 +214,17 @@ export function installerMenu({ basculerSource, parcourir, ouvrirVide }, raccour
       submenu: [creerParcours("Précédent", "precedent", "Left"), creerParcours("Suivant", "suivant", "Right"), SEPARATEUR, creerVoisin("Onglet suivant", 1, "Ctrl+Tab"), creerVoisin("Onglet précédent", -1, "Ctrl+Shift+Tab")],
     },
     { label: "Fenêtre", role: "windowMenu", submenu: [{ label: mac ? "Placer dans le Dock" : "Réduire la fenêtre", role: "minimize" }] },
+    creerAide(ouvrirErreurs),
   ];
   if (mac) menus.unshift({ label: app.name, submenu: [A_PROPOS, SEPARATEUR, REGLAGES, SEPARATEUR, ...MENU_MAC] });
   Menu.setApplicationMenu(Menu.buildFromTemplate(appliquer(menus)));
 }
 // Sans groupe, seulement ce qui sert à remplir une fenêtre et à quitter : sur macOS, « Coller » exige ce menu.
-export function installerMenuPremiere() {
+export function installerMenuPremiere(ouvrirErreurs) {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ label: app.name, submenu: MENU_MAC }] : [{ label: "Fichier", submenu: [{ label: "Quitter", role: "quit" }] }]),
     { label: "Édition", submenu: [COUPER, COPIER, COLLER, SELECTIONNER] },
+    creerAide(ouvrirErreurs),
   ]));
 }
 

@@ -25,20 +25,9 @@ test("une erreur est écrite avec sa date, son heure et sa place dans le code", 
 
 test("aucun dossier n'est créé avant la première erreur, sauf si la personne l'ouvre", (t) => {
   const { erreurs, dossier } = preparer(t);
-  assert.equal(erreurs.lireDerniere(), undefined);
   assert.equal(existsSync(dossier), false);
   assert.equal(erreurs.preparer(), dossier);
   assert.equal(existsSync(dossier), true);
-  assert.equal(erreurs.lireDerniere(), undefined);
-});
-
-test("la dernière erreur est lue, même si les fichiers les plus récents sont vides", (t) => {
-  const { erreurs, dossier, etat } = preparer(t);
-  erreurs.noter("Première");
-  etat.date = new Date(2026, 11, 25, 14, 0, 0);
-  erreurs.noter("Seconde :", new Error("détail"));
-  writeFileSync(join(dossier, "2026-12-26.log"), "");
-  assert.deepEqual(erreurs.lireDerniere(), { date: etat.date.toISOString(), texte: "Seconde : détail" });
 });
 
 test("les 14 derniers fichiers sont conservés, et un autre fichier du dossier n'est pas touché", (t) => {

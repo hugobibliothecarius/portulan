@@ -130,8 +130,6 @@ contextBridge.exposeInMainWorld("pont", {
   reessayerSynchronisation: () => ipcRenderer.invoke("reessayer-synchronisation"),
   lireActivites: () => ipcRenderer.invoke("activites"),
   surActivites: (action) => ipcRenderer.on("activites", () => action()),
-  lireErreurs: () => ipcRenderer.invoke("erreurs"),
-  ouvrirErreurs: () => ipcRenderer.invoke("ouvrir-erreurs"),
   lireSauvegarde: () => ipcRenderer.invoke("sauvegarde"),
   ouvrirArchives: () => ipcRenderer.invoke("ouvrir-archives"),
   choisirDossierSauvegarde: (cible) => ipcRenderer.invoke("choisir-dossier-sauvegarde", cible),

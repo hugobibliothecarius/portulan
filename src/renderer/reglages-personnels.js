@@ -83,7 +83,7 @@ const modifierRaccourci = (ancre, { cle, commande }) => ouvrirFormulaire({
   champs: [{ nom: "touches", type: "touches", libelle: cle === CLE_TOUCHE ? "Touche" : "Touches", requis: true, seule: cle === CLE_TOUCHE, decrire: ecrireTouches }],
   enregistrer: ({ touches }) => changerRaccourci(cle, touches),
 });
-const AUCUNE = "Aucune"; // aucune touche, note ou erreur
+const AUCUNE = "Aucune"; // aucune touche ou note
 const FIXE = "Raccourci fixe"; // il appartient au système ou à une page
 function creerBoutonRaccourci(ligne) {
   const { cle, commande, estModifie } = ligne;
@@ -329,14 +329,7 @@ async function afficherSauvegarde() {
   trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : "Aucune sauvegarde";
 }
 
-// Dernière erreur de l'application sur cet ordinateur. Le détail est dans les fichiers du dossier.
-async function afficherErreurs() {
-  const { dossier, derniere } = await window.pont.lireErreurs();
-  trouver("dossier-erreurs").replaceChildren(creerEmplacement({ lieu: dossier, nom: "Emplacement des erreurs", ouvrir: () => window.pont.ouvrirErreurs() }));
-  trouver("derniere-erreur").replaceChildren(...(derniere ? [creer("div", "", nommerMoment(derniere.date)), creer("div", "detail-erreur", derniere.texte)] : [AUCUNE]));
-}
-
-// Date et heure d'une erreur, ou de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui, 14 h 10 ».
+// Date et heure de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui, 14 h 10 ».
 function nommerHeure(date) {
   const moment = new Date(date);
   return `${moment.getHours()} h ${String(moment.getMinutes()).padStart(2, "0")}`;
@@ -466,6 +459,7 @@ async function afficherSynchronisation() {
   const { etat, date } = synchronisation;
   trouver("synchronisation").hidden = !etat;
   if (!etat) return;
+  trouver("section-appareils").hidden = false; // hors ligne, la liste des appareils peut manquer
   trouver("derniere-synchronisation").firstElementChild.textContent = date ? nommerMoment(date) : "Aucune synchronisation";
   afficherDomaines();
 }
@@ -600,17 +594,15 @@ async function afficherActivites() {
 surCoupure(afficherActivites); // un nouvel essai demande le serveur
 
 afficherFil([{ titre: "Réglages" }]);
-await Promise.all([lireListe().then(afficherSynchronisation), window.pont.lireTheme().then(afficherApparence), afficherRaccourcis(), afficherSauvegarde(), afficherErreurs(), afficherActivites(), afficherAppareils()]); // la liste donne la pastille de la personne, le nom de l'équipe et l'état de la synchronisation
+await Promise.all([lireListe().then(afficherSynchronisation), window.pont.lireTheme().then(afficherApparence), afficherRaccourcis(), afficherSauvegarde(), afficherActivites(), afficherAppareils()]); // la liste donne la pastille de la personne, le nom de l'équipe et l'état de la synchronisation
 chercher();
 trouver("contenu").hidden = false;
 ACTIVITES[new URLSearchParams(location.search).get("activite")]?.derouler(); // lien d'un avis d'erreur
 suivreServeur(() => lireListe().then(afficherSynchronisation)); // un autre ordinateur a pu changer le choix
 window.addEventListener("focus", afficherSauvegarde); // une autre fenêtre a pu la changer
-window.addEventListener("focus", afficherErreurs);
 window.addEventListener("focus", afficherAppareils); // un autre appareil vient peut-être d'être ajouté
 surCoupure(afficherAppareils);
 window.pont.surActivites(afficherActivites);
-window.pont.surSynchronisation(afficherErreurs); // un échec vient peut-être d'être noté
 window.pont.surCopies(lireListe);
 window.pont.surSynchronisation(afficherSynchronisation);
 surCoupure(afficherDomaines); // le serveur conserve le choix

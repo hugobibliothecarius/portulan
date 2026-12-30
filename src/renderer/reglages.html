@@ -67,35 +67,35 @@
               <tbody id="liste-raccourcis"></tbody>
             </table>
           </section>
-          <section id="synchronisation" data-section="synchronisation" hidden>
-            <h2 id="titre-synchronisation" data-information="Notes accessibles à partir de vos autres appareils.">Synchronisation</h2>
-            <table class="reglages domaines" aria-labelledby="titre-synchronisation">
-              <thead>
-                <tr>
-                  <th scope="col">Domaine</th>
-                  <th scope="col">Notes synchronisées</th>
-                </tr>
-              </thead>
-              <tbody id="domaines"></tbody>
-            </table>
-            <table class="renseignements apres-tableau" aria-labelledby="titre-synchronisation">
-              <tbody>
-                <tr>
-                  <th scope="row">Activité</th>
-                  <td><button id="derniere-synchronisation" class="valeur-reglable deroulant" type="button" aria-description="Activité"><span></span></button><div id="echec-synchronisation"></div></td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
           <section id="section-appareils" data-section="appareils" hidden>
             <header>
               <h2 id="titre-appareils" data-information="Appareils liés à votre profil.">Appareils</h2>
               <button id="ajouter-appareil" class="bouton" type="button">Ajouter</button>
             </header>
             <div id="appareils"></div>
+            <div id="synchronisation" class="sous-section" hidden>
+              <h3 id="titre-synchronisation">Notes accessibles sur vos appareils</h3>
+              <table class="reglages domaines" aria-labelledby="titre-synchronisation">
+                <thead>
+                  <tr>
+                    <th scope="col">Domaine</th>
+                    <th scope="col">Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="domaines"></tbody>
+              </table>
+              <table class="renseignements apres-tableau" aria-labelledby="titre-synchronisation">
+                <tbody>
+                  <tr>
+                    <th scope="row">Activité</th>
+                    <td><button id="derniere-synchronisation" class="valeur-reglable deroulant" type="button" aria-description="Activité"><span></span></button><div id="echec-synchronisation"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
           <section data-section="sauvegarde">
-            <h2 id="titre-sauvegarde" data-information="Les 30 dernières sauvegardes sont conservées.">Sauvegarde</h2>
+            <h2 id="titre-sauvegarde" data-information="Copie de vos notes, pour les récupérer en cas de perte.">Sauvegarde</h2>
             <table class="renseignements" aria-labelledby="titre-sauvegarde">
               <tbody>
                 <tr>
@@ -114,7 +114,7 @@
             </table>
           </section>
           <section id="integrations" data-section="integrations">
-            <h2 id="titre-integrations">Intégrations</h2>
+            <h2 id="titre-integrations">Applications connectées</h2>
             <table class="renseignements" aria-labelledby="titre-integrations">
               <thead>
                 <tr>
@@ -138,21 +138,6 @@
                 <tr>
                   <th scope="row">GitHub</th>
                   <td id="github"></td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-          <section id="erreurs" data-section="erreurs">
-            <h2 id="titre-erreurs">Erreurs</h2>
-            <table class="renseignements" aria-labelledby="titre-erreurs">
-              <tbody>
-                <tr>
-                  <th scope="row">Emplacement</th>
-                  <td id="dossier-erreurs"></td>
-                </tr>
-                <tr>
-                  <th scope="row">Dernière erreur</th>
-                  <td id="derniere-erreur"></td>
                 </tr>
               </tbody>
             </table>
