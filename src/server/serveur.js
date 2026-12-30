@@ -33,7 +33,7 @@ import { comparerTextes } from "../shared/fusion.js";
 import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
 import { estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, RESSOURCES, trouverSorte } from "../shared/espace.js";
-import { completer, conserverEspaces, corrigerReglages, corrigerTexte, listerAttribuables, listerChampsCherches, nommerAttribution, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { completer, conserverEspaces, corrigerReglages, corrigerTexte, effacerEspaces, listerAttribuables, listerChampsCherches, nommerAttribution, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
 import { lireNomNote, trouverSection } from "../shared/note.js";
@@ -488,13 +488,16 @@ function changerEquipe(personne, { nom, adresse }) {
 // Le propriétaire et les administrateurs modifient les espaces, les champs, les états et les priorités.
 // avant : les réglages que la page affichait. S'ils ont changé depuis, la demande est refusée : elle effacerait le changement d'une autre personne.
 // niveaux : facultatif, accès des membres aux notes de chaque espace que la demande ajoute. Ensuite, seul le propriétaire le change (voir nommerVisibilite).
-function changerListes(personne, { avant, reglages, niveaux = {} }) {
+// occupes : clés des espaces ajoutés dont l'appareil a des notes, que le serveur ne connaît pas toutes. Une version précédente de Portulan ne l'envoie pas : aucun espace n'est alors effacé.
+function changerListes(personne, { avant, reglages, niveaux = {}, occupes }) {
   if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs modifient les réglages du groupe." } };
   const recus = corrigerReglages(reglages);
   if (!recus || typeof niveaux !== "object" || niveaux === null) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   const actuels = registre.equipe.reglages ?? {};
   if (!isDeepStrictEqual(avant, actuels)) return { code: 409, contenu: { erreur: "Une autre personne vient de modifier les réglages. Fermez cette fenêtre, puis recommencez." } };
-  const corriges = conserverEspaces(recus, actuels);
+  const conserves = conserverEspaces(recus, actuels);
+  const utilises = Array.isArray(occupes) && conserves.espaces?.some(({ cle, retire, efface }) => estAjoute(cle) && retire && !efface) ? compterNotesEspaces() : undefined;
+  const corriges = effacerEspaces(conserves, (cle) => utilises !== undefined && !utilises[cle] && !occupes.includes(cle));
   const estNouveau = (cle) => estAjoute(cle) && corriges.espaces?.some((espace) => espace.cle === cle) && !actuels.espaces?.some((espace) => espace.cle === cle);
   if (Object.entries(niveaux).some(([cle, niveau]) => !estNouveau(cle) || !estNiveau(cle, niveau))) return { code: 400, contenu: { erreur: "Demande incomplète" } };
   const erreur = verifierReglages(corriges, actuels);
@@ -505,7 +508,32 @@ function changerListes(personne, { avant, reglages, niveaux = {} }) {
   return FAIT;
 }
 
-// Nombre de projets et de mandats qui emploient chaque champ, valeur, état et priorité, d'après leurs notes : l'aperçu d'une importation l'affiche.
+// Nombre de notes de chaque espace ajouté que le serveur connaît, pour tous les membres : { clé: nombre }. Ce sont les notes partagées et leurs copies visibles, celles qui peuvent encore être restaurées, puis les notes synchronisées.
+// Une note personnelle qui n'est ni partagée ni synchronisée est seulement sur l'appareil de son auteur : le serveur ne la connaît pas.
+// Retourne undefined si les notes synchronisées d'une personne sont illisibles : aucun espace n'est alors effacé.
+function compterNotesEspaces() {
+  let synchronisees;
+  try {
+    synchronisees = Object.keys(registre.personnes).flatMap((personne) => Object.values(lirePersonnelles(DONNEES, personne).notes));
+  } catch (erreur) {
+    console.error("Notes synchronisées illisibles :", erreur.message);
+    return undefined;
+  }
+  const notes = [
+    ...Object.values(identifiants),
+    ...Object.entries(suppressions).filter(([id]) => estRestaurable(CORBEILLE, suppressions, id)).map(([, suppression]) => suppression),
+    ...Object.values(registre.supprimes).filter(({ supprime }) => estDansDelai(supprime)),
+    ...synchronisees,
+  ];
+  const nombres = {};
+  for (const { nom } of notes) {
+    const sorte = nom && lireSorte(nom);
+    if (estAjoute(sorte)) nombres[sorte] = (nombres[sorte] ?? 0) + 1;
+  }
+  return nombres;
+}
+
+// Nombre de projets et de mandats qui emploient chaque champ, valeur, état et priorité, d'après leurs notes : l'aperçu d'une importation l'affiche. espaces : nombre de notes de chaque espace ajouté, affiché avant sa suppression.
 function compterUsages(personne) {
   if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs modifient les réglages du groupe." } };
   const creerComptes = () => ({ champs: {}, valeurs: {}, etats: {}, priorites: {} });
@@ -523,7 +551,7 @@ function compterUsages(personne) {
       for (const texte of new Set(textes)) compter(comptes.valeurs[cle] ??= {}, texte);
     }
   }
-  return { code: 200, contenu: usages };
+  return { code: 200, contenu: { ...usages, espaces: compterNotesEspaces() } };
 }
 
 // Le propriétaire donne un rôle à un membre. Un autre propriétaire le remplace : les fenêtres des deux personnes se reconnectent avec leur nouveau droit.

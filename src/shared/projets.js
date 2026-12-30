@@ -193,9 +193,9 @@ export async function restaurerNote(serveur, jeton, note) {
 
 // Modifie l'équipe : { nom }. Retourne un message si le serveur refuse.
 export const modifierEquipe = (serveur, jeton, equipe) => modifier(serveur, jeton, "/equipe", equipe, "Le groupe n'est pas modifié");
-// Modifie les champs, les états et les priorités de l'équipe : { avant, reglages } (voir listes-equipe.js). Retourne un message si le serveur refuse.
+// Modifie les champs, les états et les priorités de l'équipe : { avant, reglages, niveaux, occupes } (voir changerListes, serveur.js). Retourne un message si le serveur refuse.
 export const modifierReglages = (serveur, jeton, demande) => modifier(serveur, jeton, "/reglages-equipe", demande, "Les réglages ne sont pas modifiés");
-// Nombre de projets et de mandats qui emploient chaque champ, état et priorité (voir compterUsages, serveur.js), ou undefined si le serveur ne répond pas : l'aperçu d'une importation est alors sans nombre.
+// Nombre de projets et de mandats qui emploient chaque champ, état et priorité, et nombre de notes de chaque espace ajouté (voir compterUsages, serveur.js), ou undefined si le serveur ne répond pas : l'aperçu d'une importation est alors sans nombre.
 export async function demanderUsages(serveur, jeton) {
   const reponse = await demander(serveur, jeton, "/usages");
   return reponse?.statut === 200 ? reponse.contenu ?? undefined : undefined;

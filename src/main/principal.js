@@ -34,7 +34,7 @@ import { ouvrirDossiers } from "../server/dossiers.js";
 import { abregerChemin } from "./chemin-affiche.js";
 import { ouvrirEmplacements } from "./emplacements.js";
 import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
-import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estArchivable, estCible, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
+import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estAjoute, estArchivable, estCible, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
 import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
 import { creerRetenue } from "./fermeture.js";
@@ -2248,8 +2248,16 @@ ipcMain.handle("creer", ({ sender }, demande) => ajouterNote(contextes.get(sende
 ipcMain.handle("projet", ({ sender }, demande) => creerProjet(...lireConnexion(sender), demande));
 ipcMain.handle("modifier-equipe", ({ sender }, demande) => changerEquipe(sender, demande));
 ipcMain.handle("modifier-role", ({ sender }, demande) => modifierRole(...lireConnexion(sender), demande));
-ipcMain.handle("modifier-reglages", ({ sender }, demande) => modifierReglages(...lireConnexion(sender), demande));
-ipcMain.handle("usages", ({ sender }) => demanderUsages(...lireConnexion(sender)));
+// Espaces ajoutés dont cet appareil a des notes, corbeille comprise : une note qui n'est ni partagée ni synchronisée est inconnue du serveur.
+const listerOccupes = ({ sender }) => {
+  const { locales } = contextes.get(sender.id).personne;
+  return [...new Set([...locales.lister(), ...locales.listerSupprimees()].map(({ nom }) => lireSorte(nom)).filter(estAjoute))];
+};
+ipcMain.handle("modifier-reglages", (evenement, demande) => modifierReglages(...lireConnexion(evenement.sender), { ...demande, occupes: listerOccupes(evenement) }));
+ipcMain.handle("usages", async (evenement) => {
+  const usages = await demanderUsages(...lireConnexion(evenement.sender));
+  return usages?.espaces ? { ...usages, espaces: { ...Object.fromEntries(listerOccupes(evenement).map((cle) => [cle, 1])), ...usages.espaces } } : usages;
+});
 // Profil d'équipe (voir profil-equipe.js) : la personne choisit elle-même le fichier à écrire ou à lire.
 const PROFIL = { filters: [{ name: "Profil de groupe", extensions: ["yaml", "yml"] }] };
 ipcMain.handle("exporter-profil", async ({ sender }, { nom, texte }) => {

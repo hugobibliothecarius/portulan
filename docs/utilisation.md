@@ -93,15 +93,23 @@ Le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et 
 1. Dans les réglages du groupe, section « Espaces », cliquez sur **Ajouter**.
 2. Inscrivez le nom de l'espace dans **Nom**.
 3. Choisissez ce que les autres membres voient dans **Niveau d'accès par défaut**, puis cliquez sur **Ajouter**. Ce niveau se change ensuite dans la même section.
-4. Pour ajouter des champs, comme un état ou une date, cliquez sur le nom de l'espace, puis sur **Ajouter**, à droite de « Métadonnées ». La liste de l'espace affiche les quatre premiers champs.
+4. Pour ajouter des champs, comme un état ou une date, cliquez sur le nom de l'espace, puis sur **Ajouter**, à droite de « Métadonnées ».
 
 Le menu **···** de chaque espace contient les autres commandes :
 
 - **Modifier** : ouvre la page de l'espace, qui contient son nom, son niveau d'accès et ses champs. Si vous changez le nom, l'onglet et le dossier des notes prennent ce nom. Les dossiers de documents déjà créés dans OneDrive ou iCloud Drive conservent l'ancien.
 - **Déplacer** : change l'ordre des onglets.
-- **Supprimer** : retire l'espace, sans supprimer ses notes. L'onglet demeure chez les membres qui y ont encore des notes. Le Journal ne peut pas être supprimé.
+- **Supprimer** : retire l'espace, sans supprimer ses notes. L'onglet demeure chez les membres qui y ont encore des notes. Un espace ajouté qui ne contient aucune note est supprimé définitivement, avec ses champs. Le Journal ne peut pas être supprimé.
 
-Pour reprendre un espace supprimé, cliquez sur **Ajouter**, puis choisissez l'espace.
+Pour reprendre un espace supprimé qui contient des notes, ou un espace fourni avec Portulan, cliquez sur **Ajouter**, puis choisissez l'espace.
+
+### Métadonnées d'un espace
+
+Dans la page d'un espace, le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et supprimer les champs, y compris ceux que Portulan fournit. Avant de modifier les champs du Journal, des Ressources, des Idées ou des Contacts, mettez à jour le serveur et tous les appareils du groupe.
+
+L'ordre des champs est celui de la section « Métadonnées » de vos notes. La liste d'un espace que vous avez ajouté affiche ses quatre premiers champs.
+
+La suppression d'un champ ne change aucune note : les valeurs demeurent dans les fichiers. Pour afficher de nouveau un champ fourni, cliquez sur **Ajouter**, puis choisissez le champ. La « Date » du Journal ne peut pas être supprimée.
 
 ### Profil du groupe
 

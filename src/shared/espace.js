@@ -37,19 +37,31 @@ export function estAjoute(cle) {
 // Sorte d'une note hors projet, d'un espace fourni ou ajouté. Un projet n'en est pas une.
 export const estSorte = (sorte) => SORTES.includes(sorte) || estAjoute(sorte);
 
-// Tous les espaces du groupe, dans l'ordre choisi. reglages : ceux du groupe, où « espaces » est [{ cle, nom, retire }]. Absente, le groupe a les espaces fournis.
+// Tous les espaces du groupe, dans l'ordre choisi. reglages : ceux du groupe, où « espaces » est [{ cle, nom, retire, efface }]. Absente, le groupe a les espaces fournis.
 // nom : absent pour un espace fourni qui a son nom de départ. retire : l'espace n'est plus offert, et ses notes demeurent.
+// efface : le serveur ne connaissait aucune note de cet espace ajouté quand le groupe l'a supprimé. Aucune page ne l'offre plus, et son nom est libre. Sa clé et son nom demeurent : un appareil qui était hors ligne peut encore en avoir une note, qui conserve ainsi son onglet et son dossier.
 export function composerEspaces(reglages) {
   const places = (reglages?.espaces ?? FOURNIS).filter(({ cle }) => estFourni(cle) || estAjoute(cle));
-  return [...places, ...FOURNIS.filter(({ cle }) => !places.some((place) => place.cle === cle))].map(({ cle, nom, retire = false }) => {
+  const tous = [...places, ...FOURNIS.filter(({ cle }) => !places.some((place) => place.cle === cle))];
+  const nommer = ({ cle, nom }) => nom ?? FOURNIS.find((fourni) => fourni.cle === cle).nom;
+  // Deux dossiers ne peuvent pas avoir le même nom : celui d'un espace effacé, si un autre espace l'a repris, est suivi de sa clé.
+  const distinguer = (efface) => (tous.some((autre) => autre !== efface && simplifier(nommer(autre)) === simplifier(efface.nom)) ? `${efface.nom} (${efface.cle.split("-")[1]})` : efface.nom);
+  return tous.map((place) => {
+    const { cle, retire = false } = place;
     const fourni = FOURNIS.find((espace) => espace.cle === cle);
-    if (!fourni) return { cle, sorte: cle, nom, nature: nom, dossier: nom, page: pages.adresserEspace(cle), estPersonnel: true, retire };
+    const nom = place.efface ? distinguer(place) : place.nom;
+    if (!fourni) return { cle, sorte: cle, nom, nature: nom, dossier: nom, page: pages.adresserEspace(cle), estPersonnel: true, retire, ...(place.efface && { efface: true }) };
     return { ...fourni, ...(nom && nom !== fourni.nom && { nom, dossier: nom }), retire };
   });
 }
 
 // Forme conservée d'un espace dans les réglages du groupe : un espace fourni qui a son nom de départ n'en contient pas.
-export const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== nom && { nom }), ...(retire && { retire }) });
+const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== nom && { nom }), ...(retire && { retire }) });
+
+// Espaces que les réglages du groupe affichent : tous, sauf ceux qui sont effacés.
+export const listerReglables = (reglages) => composerEspaces(reglages).filter(({ efface }) => !efface);
+// Forme conservée de la liste que les réglages affichent. Un espace effacé y demeure, avec son nom inscrit.
+export const abregerEspaces = (espaces, reglages) => [...espaces.map(abregerEspace), ...(reglages?.espaces ?? []).filter(({ cle, efface }) => efface && !espaces.some((espace) => espace.cle === cle))];
 
 // Espaces que la page emploie : ceux de la dernière équipe reçue du serveur. Le processus principal, qui sert plusieurs groupes, et le serveur emploient composerEspaces.
 let actuels = composerEspaces();

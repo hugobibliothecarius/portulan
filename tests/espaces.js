@@ -14,10 +14,10 @@ import { ouvrirDossiers } from "../src/server/dossiers.js";
 import { situerRegistre } from "../src/server/fichiers-serveur.js";
 import { ouvrirLocales } from "../src/main/locales.js";
 import { chercherNotes, employerChamps, lireRecherche } from "../src/shared/chercher.js";
-import { composerEspaces, estAjoute, listerAjoutes, listerEspaces, lireSortePage, nommerSorte, reunirNotes, trouverPage } from "../src/shared/espace.js";
-import { completer, conserverEspaces, corrigerReglages, employerListes, reunirChamps, verifierConservation, verifierReglages } from "../src/shared/listes-equipe.js";
+import { abregerEspaces, composerEspaces, estAjoute, listerAjoutes, listerEspaces, listerReglables, lireSortePage, nommerSorte, reunirNotes, trouverPage } from "../src/shared/espace.js";
+import { completer, conserverEspaces, corrigerReglages, effacerEspaces, employerListes, reunirChamps, verifierConservation, verifierReglages } from "../src/shared/listes-equipe.js";
 import { decrireNoteEspace, listerChampsEspace, retenirNotesEspace, trierNotesEspace } from "../src/shared/notes-espace.js";
-import { demanderProjets, demanderRecherche, envoyerVisible, modifierReglages, modifierVisibilite } from "../src/shared/projets.js";
+import { demanderProjets, demanderRecherche, demanderSynchronisation, demanderUsages, envoyerVisible, modifierReglages, modifierVisibilite, reglerSynchronisation } from "../src/shared/projets.js";
 
 const CLE = "espace-0a1b2c3d";
 const ETAT = { cle: "etat_2", nom: "État", type: "Sélection unique", valeurs: [{ nom: "En vigueur" }, { nom: "En révision" }] };
@@ -50,6 +50,27 @@ test("un nom vide, réservé ou déjà pris est refusé, et le Journal ne se sup
 test("une version précédente de Portulan n'efface aucun espace", () => {
   assert.deepEqual(conserverEspaces({ projets: { champs: [] } }, PROCEDURES), { ...PROCEDURES, projets: { champs: [] } });
   assert.deepEqual(conserverEspaces({ espaces: [{ cle: "journal" }] }, PROCEDURES).espaces, [{ cle: "journal" }, { cle: CLE, nom: "Procédures", retire: true }]);
+});
+
+test("un espace ajouté puis supprimé sans aucune note est effacé, et son nom est libre", () => {
+  const supprime = { ...PROCEDURES, espaces: [{ cle: "journal" }, { cle: "contacts", retire: true }, { cle: CLE, nom: "Procédures", retire: true }] };
+  assert.deepEqual(effacerEspaces(supprime, () => false), supprime, "il a des notes");
+  const efface = effacerEspaces(supprime, () => true);
+  assert.deepEqual(efface.espaces, [{ cle: "journal" }, { cle: "contacts", retire: true }, { cle: CLE, nom: "Procédures", retire: true, efface: true }], "un espace fourni n'est jamais effacé");
+  assert.equal(efface[CLE], undefined, "ses champs sont effacés");
+  assert.ok(!listerReglables(efface).some(({ cle }) => cle === CLE));
+
+  const AUTRE = "espace-ffffffff";
+  const nouveau = corrigerReglages({ espaces: abregerEspaces([...listerReglables(efface), { cle: AUTRE, nom: "Procédures" }], efface) });
+  assert.equal(verifierReglages(nouveau, efface), "");
+  assert.deepEqual(conserverEspaces(nouveau, efface).espaces.find(({ cle }) => cle === CLE), efface.espaces[2]);
+  const noms = Object.fromEntries(composerEspaces(nouveau).map(({ cle, dossier }) => [cle, dossier]));
+  assert.deepEqual([noms[AUTRE], noms[CLE]], ["Procédures", "Procédures (0a1b2c3d)"], "une note demeurée sur un appareil conserve son dossier");
+
+  const ancienne = conserverEspaces({ espaces: [{ cle: CLE, nom: "Procédures", retire: true }] }, efface);
+  assert.equal(ancienne.espaces[0].efface, true, "une version précédente n'envoie pas la marque");
+  assert.equal(conserverEspaces({ espaces: [{ cle: CLE, nom: "Procédures", retire: true, efface: true }] }, PROCEDURES).espaces[0].efface, undefined, "seul le serveur efface");
+  assert.deepEqual(conserverEspaces({ espaces: [{ cle: CLE, nom: "Procédures" }] }, efface).espaces, [{ cle: CLE, nom: "Procédures" }], "un profil peut le ramener");
 });
 
 function preparerDossiers(t) {
@@ -160,4 +181,24 @@ test("le serveur conserve un espace, son niveau d'accès de départ et les champ
   assert.equal(await modifierVisibilite(ADRESSE, "jeton-alice", { type: CLE, niveau: "titre" }), undefined);
   const [reduite] = (await lire("alice")).espacesVisibles[0].notes;
   assert.deepEqual([reduite.nom, reduite.niveau, reduite.champs], [`${CLE}/Entrevue`, "titre", undefined], "un niveau plus fermé vaut aussitôt");
+
+  const VIDE = "espace-11111111";
+  const SYNCHRONISE = "espace-22222222";
+  const LOCAL = "espace-33333333";
+  const changer = async (changement, occupes) => {
+    const { reglages } = (await lire("chloe")).equipe;
+    assert.equal(await regler("chloe", { avant: reglages, reglages: { ...reglages, espaces: changement(reglages.espaces) }, ...(occupes && { occupes }) }), undefined);
+    return Object.fromEntries((await lire("chloe")).equipe.reglages.espaces.map((espace) => [espace.cle, espace.efface]));
+  };
+  await changer((espaces) => [...espaces, { cle: VIDE, nom: "Erreur" }, { cle: SYNCHRONISE, nom: "Entretien" }, { cle: LOCAL, nom: "Local" }], []);
+  const id = randomUUID();
+  assert.equal(await reglerSynchronisation(ADRESSE, "jeton-benoit", { choix: { [SYNCHRONISE]: true } }), undefined);
+  const recue = await demanderSynchronisation(ADRESSE, "jeton-benoit").ecrire({ id, nom: `${SYNCHRONISE}/Micro`, texte: "Texte", date: "2026-12-30T12:00:00Z", revision: 0 });
+  assert.equal(recue.erreur, undefined);
+  assert.deepEqual((await demanderUsages(ADRESSE, "jeton-chloe")).espaces, { [CLE]: 1, [SYNCHRONISE]: 1 });
+  const retirer = (espaces) => espaces.map((espace) => (estAjoute(espace.cle) ? { ...espace, retire: true } : espace));
+  assert.equal((await changer(retirer))[VIDE], undefined, "une version précédente n'efface rien");
+  const effaces = await changer(retirer, [LOCAL]);
+  assert.deepEqual([VIDE, CLE, SYNCHRONISE, LOCAL].map((cle) => effaces[cle]), [true, undefined, undefined, undefined], "une note partagée, synchronisée ou sur l'appareil conserve son espace");
+  assert.equal((await changer((espaces) => [...espaces, { cle: "espace-44444444", nom: "Erreur" }], []))[VIDE], true, "le nom est libre");
 });

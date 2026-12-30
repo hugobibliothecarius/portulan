@@ -1,12 +1,12 @@
 // Champs, états et priorités des notes de chaque espace : ceux qui sont livrés avec Portulan, et ceux que le propriétaire et les administrateurs de l'équipe ont choisis.
 // Le serveur conserve seulement les listes que l'équipe a modifiées, dans la clé « reglages » d'equipe.json : { projets: { champs, etats, priorites, disposition }, mandats: { champs, etats, disposition } }. Les idées ont la forme des mandats. Le journal, les ressources et les contacts ont { champs, disposition }.
-// espaces : [{ cle, nom, retire }], tous les espaces du groupe, dans l'ordre (voir composerEspaces, espace.js). Les champs d'un espace que le groupe a ajouté sont dans { « espace-3f9a21bc »: { champs, disposition } }.
+// espaces : [{ cle, nom, retire, efface }], tous les espaces du groupe, dans l'ordre (voir composerEspaces, espace.js). Les champs d'un espace que le groupe a ajouté sont dans { « espace-3f9a21bc »: { champs, disposition } }.
 // disposition : [{ cle, nom }], les champs présents, dans l'ordre. Absente, tous le sont. Un champ fourni qui n'y est pas est supprimé : il n'est ni affiché ni demandé, mais les notes et ses valeurs demeurent. nom : celui que l'équipe a donné à un champ fourni.
 // champs : [{ cle, nom, type, valeurs, membres }], où cle est la propriété des notes, qui ne change jamais, et valeurs une liste de { nom, description, anciens, projetsSeulement }.
 // membres : vrai pour le champ « Attribution », livré sans valeur, en tête des champs des projets. Chaque membre en reçoit une valeur, qui est celle de ses nouveaux projets et de ses nouveaux mandats. Les mandats ont donc aussi ce champ, qui n'est pas répété dans leur liste. projetsSeulement : la valeur n'est offerte ni aux membres ni aux mandats.
 // etats : [{ nom, effet, anciens, retire }]. priorites : [{ nom, description }], où le rang est le numéro écrit dans les notes.
 // anciens : noms précédents, que des notes contiennent encore. Un nom changé ne réécrit aucune note.
-import { composerEspaces, employerEspaces, estAjoute, estFourni as estEspaceFourni, IMPORTATION, NOM_EQUIPE } from "./espace.js";
+import { employerEspaces, estAjoute, estFourni as estEspaceFourni, IMPORTATION, listerReglables, NOM_EQUIPE } from "./espace.js";
 import { LIBELLES_CONTACT, RESERVEES } from "./suivi.js";
 import { simplifier } from "./notes.js";
 
@@ -285,7 +285,7 @@ const CORRECTIONS = {
     ...(membres === true && { membres }),
   })),
   etats: (etats) => corrigerAnciens(etats.map(({ nom, effet, anciens, retire }) => ({ nom: corrigerTexte(nom), effet, anciens, ...(retire === true && { retire }) }))),
-  espaces: (espaces) => espaces.map(({ cle, nom, retire }) => ({ cle, ...(corrigerTexte(nom) && { nom: corrigerTexte(nom) }), ...(retire === true && { retire }) })),
+  espaces: (espaces) => espaces.map(({ cle, nom, retire, efface }) => ({ cle, ...(corrigerTexte(nom) && { nom: corrigerTexte(nom) }), ...(retire === true && { retire }), ...(retire === true && efface === true && estAjoute(cle) && { efface }) })),
   priorites: (priorites) => priorites.map(({ nom, description }) => ({ nom: corrigerTexte(nom), description: corrigerTexte(description) })),
   disposition: (places) => places.map(({ cle, nom }) => ({ cle, ...(corrigerTexte(nom) && { nom: corrigerTexte(nom) }) })),
 };
@@ -322,13 +322,22 @@ function verifierNoms(elements, quoi) {
 const listerReserves = () => [NOM_EQUIPE, IMPORTATION, "Archives", "Sans accès"];
 // Espaces fournis dont les champs ne se choisissaient pas dans les versions précédentes.
 const RECENTS = ["journal", "ressources", "idees", "contacts"];
-// Conserve ce qu'une version précédente de Portulan n'envoie pas : les espaces du groupe et leurs champs. Un espace ajouté ne disparaît jamais de la liste : ses notes demeurent.
+// Conserve ce qu'une version précédente de Portulan n'envoie pas : les espaces du groupe et leurs champs. Un espace ajouté ne disparaît jamais de la liste : ses notes demeurent. Seul le serveur efface un espace (voir effacerEspaces) : la marque de la demande n'est pas retenue.
 export function conserverEspaces(recus, precedents) {
   const { espaces: avant = [] } = precedents;
   const reglages = { ...Object.fromEntries(RECENTS.filter((cible) => precedents[cible]).map((cible) => [cible, precedents[cible]])), ...recus };
   if (!reglages.espaces) return { ...Object.fromEntries(Object.entries(precedents).filter(([cle]) => cle === "espaces" || estAjoute(cle))), ...reglages };
   const absents = avant.filter(({ cle }) => estAjoute(cle) && !reglages.espaces.some((espace) => espace.cle === cle));
-  return { ...reglages, espaces: [...reglages.espaces, ...absents.map((espace) => ({ ...espace, retire: true }))] };
+  const estEfface = (cle) => avant.some((espace) => espace.cle === cle && espace.efface);
+  const suivants = [...reglages.espaces, ...absents.map((espace) => ({ ...espace, retire: true }))];
+  return { ...reglages, espaces: suivants.map(({ efface: _, ...espace }) => ({ ...espace, ...(espace.retire && estEfface(espace.cle) && { efface: true }) })) };
+}
+// Efface les espaces ajoutés que le groupe a supprimés et qui n'ont aucune note, avec leurs champs. estVide(cle) : le serveur, et l'appareil qui fait la demande, n'en connaissent aucune.
+export function effacerEspaces(reglages, estVide) {
+  if (!reglages.espaces) return reglages;
+  const espaces = reglages.espaces.map((espace) => (estAjoute(espace.cle) && espace.retire && (espace.efface || estVide(espace.cle)) ? { ...espace, efface: true } : espace));
+  const effaces = espaces.filter(({ efface }) => efface).map(({ cle }) => cle);
+  return { ...Object.fromEntries(Object.entries(reglages).filter(([cle]) => !effaces.includes(cle))), espaces };
 }
 // Un serveur plus ancien accepte la demande, mais ne conserve aucun espace, ou seulement les champs des projets et des mandats. envoyes : les réglages de la demande. liste : celle que la page a demandée ensuite, sans « erreur » si le serveur a répondu. Retourne un message, ou une chaîne vide.
 export function verifierConservation(envoyes, liste) {
@@ -344,7 +353,7 @@ function verifierEspaces(reglages) {
   if (espaces.some(({ cle, retire }) => cle === "journal" && retire)) return "L'espace « Journal » ne peut pas être supprimé.";
   if (Object.keys(reglages).some((cle) => estAjoute(cle) && !espaces.some((espace) => espace.cle === cle))) return "Un champ désigne un espace inconnu.";
   if (espaces.some(({ cle, nom }) => estAjoute(cle) && !nom)) return "Le nom de l'espace est vide.";
-  const complets = composerEspaces(reglages);
+  const complets = listerReglables(reglages);
   const reserve = complets.find(({ nom }) => listerReserves().some((autre) => simplifier(autre) === simplifier(nom)));
   if (reserve) return `Le nom « ${reserve.nom} » est réservé.`;
   const retire = complets.find((espace) => espace.retire && complets.some((autre) => autre !== espace && simplifier(autre.nom) === simplifier(espace.nom)));

@@ -1,9 +1,9 @@
 // Section « Espaces » de la page « Réglages » du groupe : les notes du groupe, puis les espaces que Portulan fournit et ceux que le groupe ajoute, dans l'ordre des onglets. Chacun a sa page, avec son nom, son niveau d'accès et ses champs. Le propriétaire et les administrateurs les modifient.
-// Le serveur conserve la liste au complet, espaces supprimés compris : leurs notes demeurent, et un espace supprimé peut être ajouté de nouveau (voir composerEspaces, espace.js).
+// Le serveur conserve la liste au complet, espaces supprimés compris : leurs notes demeurent, et un espace supprimé peut être ajouté de nouveau (voir composerEspaces, espace.js). Un espace ajouté qui n'a aucune note est supprimé définitivement.
 import { associerMenu } from "./contexte.js";
 import { ajouterPoignee } from "./deplacement.js";
 import { fort } from "./effets.js";
-import { abregerEspace, composerEspaces, estAjoute, NOM_EQUIPE } from "../shared/espace.js";
+import { abregerEspaces, estAjoute, listerReglables, NOM_EQUIPE } from "../shared/espace.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { creer } from "./commun.js";
 import { completer, corrigerReglages, corrigerTexte, listerDisposition, verifierReglages } from "../shared/listes-equipe.js";
@@ -18,13 +18,13 @@ const creerCleEspace = () => `espace-${crypto.randomUUID().slice(0, 8)}`;
 
 // equipe, signaler et estInactif : comme dans creerListes. changer(reglages, niveaux) : enregistre tous les réglages, et retourne la promesse d'un message si le serveur refuse. creerNiveau(type, nom) : niveau d'accès d'un espace, à afficher. ouvrir(cle) : affiche la page d'un espace.
 export function creerEspaces({ equipe, changer, signaler, estInactif, creerNiveau, ouvrir }) {
-  const espaces = composerEspaces(equipe.reglages);
+  const espaces = listerReglables(equipe.reglages);
   const completes = completer(equipe.reglages);
   const [presents, retires] = [false, true].map((voulu) => espaces.filter(({ retire }) => retire === voulu));
   const estModifiable = equipe.role !== "membre";
 
   async function enregistrer(nouveaux, niveaux) {
-    const reglages = corrigerReglages({ ...equipe.reglages, espaces: nouveaux.map(abregerEspace) });
+    const reglages = corrigerReglages({ ...equipe.reglages, espaces: abregerEspaces(nouveaux, equipe.reglages) });
     return verifierReglages(reglages, equipe.reglages) || changer(reglages, niveaux);
   }
   const executer = async (promesse) => signaler(await promesse);
@@ -43,14 +43,19 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     },
   });
   const renommer = (cle, nom) => enregistrer(espaces.map((espace) => (espace.cle === cle ? { ...espace, nom: corrigerTexte(nom) } : espace)));
-  const ouvrirSuppression = (ancre, espace) => ouvrirFormulaire({
-    ancre, titre: nommerFenetre("Supprimer l'espace", espace.nom), bouton: SUPPRIMER, danger: true, champs: [],
-    effets: () => [
-      { texte: ["Les notes de cet espace ", fort("demeureront"), "."] },
-      { texte: ["L'onglet demeurera pour les membres qui y ont ", fort("encore des notes"), "."] },
-    ],
-    enregistrer: () => enregistrer(remplacer(espace, { retire: true })),
-  });
+  // Un serveur plus ancien n'envoie pas le nombre de notes : il conserve alors l'espace sous « Supprimés ».
+  async function ouvrirSuppression(ancre, espace) {
+    const nombres = estAjoute(espace.cle) ? (await window.pont.demanderUsages())?.espaces : undefined;
+    const estVide = nombres !== undefined && !nombres[espace.cle];
+    ouvrirFormulaire({
+      ancre, titre: nommerFenetre("Supprimer l'espace", espace.nom), bouton: SUPPRIMER, danger: true, champs: [],
+      effets: () => [
+        { texte: estVide ? ["Cet espace sera ", fort("supprimé définitivement"), ", avec ses métadonnées."] : ["Les notes de cet espace ", fort("demeureront"), "."] },
+        { texte: ["L'onglet demeurera pour les membres qui y ont ", fort("encore des notes"), "."] },
+      ],
+      enregistrer: () => enregistrer(remplacer(espace, { retire: true })),
+    });
+  }
   // Un espace supprimé revient à la fin, avec ses notes, ses champs et son niveau d'accès.
   const reprendre = (espace) => executer(enregistrer([...presents, { ...espace, retire: false }, ...retires.filter((autre) => autre !== espace)]));
   function ouvrirAjout(ancre) {

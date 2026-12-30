@@ -1,7 +1,7 @@
 // Profil d'une équipe : fichier YAML qui contient ses espaces, ses champs, ses états, ses priorités et la politique de partage. Il ne contient aucun membre et aucune note.
 // L'importation ajoute et modifie : ce qui est absent du fichier est conservé. Un espace que le fichier dit supprimé l'est aussi dans le groupe, après confirmation, et ses notes demeurent. Ce module est sans interface : les tests le lisent.
 import { parseDocument, stringify } from "yaml";
-import { abregerEspace, composerEspaces, estAjoute, estFourni as estEspaceFourni } from "../shared/espace.js";
+import { abregerEspaces, composerEspaces, estAjoute, listerReglables, estFourni as estEspaceFourni } from "../shared/espace.js";
 import { estNiveau } from "../shared/visibilite.js";
 import { completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
@@ -28,7 +28,7 @@ export function composerProfil({ nom, reglages, visibilite }) {
     ...(estPresent(cible, "etat", completes) && { etats: etats.filter(({ retire }) => !retire).map(({ nom: titre, effet }) => ({ nom: titre, effet })) }),
     ...(estPresent(cible, "priorite", completes) && { priorites }),
   }]);
-  return stringify({ profil: VERSION, equipe: nom, espaces: espaces.map(abregerEspace).map((espace) => (Object.keys(espace).length > 1 ? espace : espace.cle)), ...Object.fromEntries(listes), ...(visibilite && { visibilite: Object.fromEntries(Object.entries(visibilite).filter(([type]) => estPorte(type))) }) }, { lineWidth: 0 });
+  return stringify({ profil: VERSION, equipe: nom, espaces: abregerEspaces(espaces).map((espace) => (Object.keys(espace).length > 1 ? espace : espace.cle)), ...Object.fromEntries(listes), ...(visibilite && { visibilite: Object.fromEntries(Object.entries(visibilite).filter(([type]) => estPorte(type))) }) }, { lineWidth: 0 });
 }
 
 // --- Lecture ---
@@ -87,7 +87,7 @@ const estDeplace = (avant, apres) => avant.filter((element) => apres.includes(el
 // Espaces du groupe après l'importation. Un espace du fichier est celui qui a la même clé, sinon l'espace ajouté qui a le même nom. Ses notes et ses champs suivent alors la clé du groupe.
 // Retourne { espaces, cles, ajouts, modifications, suppressions, conserves }. cles : { clé dans le fichier: clé dans le groupe }.
 function comparerEspaces(places, equipe) {
-  const actuels = composerEspaces(equipe.reglages);
+  const actuels = listerReglables(equipe.reglages);
   const resultat = { espaces: actuels, cles: {}, ajouts: [], modifications: [], suppressions: [], conserves: [] };
   if (!places) return resultat;
   const noms = Object.fromEntries(composerEspaces().map(({ cle, nom }) => [cle, nom]));
@@ -280,7 +280,7 @@ export function comparerProfil(profil, equipe, usages) {
   const niveaux = equipe.role === "proprietaire" && equipe.visibilite ? Object.entries(niveauxDemandes).filter(([type, niveau]) => ![undefined, niveau].includes(equipe.visibilite[type])).map(([type, niveau]) => ({ type, niveau })) : [];
   for (const { type, niveau } of niveaux) modifications.push({ nom: Object.fromEntries(listerTypes())[type], texte: `« ${nommerNiveau(equipe.visibilite[type])} » devient « ${nommerNiveau(niveau)} »` });
 
-  const corriges = corrigerReglages({ ...equipe.reglages, ...(profil.espaces && { espaces: espaces.map(abregerEspace) }), ...Object.fromEntries(cibles.map(([, cible]) => [cible, { ...equipe.reglages?.[cible], ...reglages[cible] }])) });
+  const corriges = corrigerReglages({ ...equipe.reglages, ...(profil.espaces && { espaces: abregerEspaces(espaces, equipe.reglages) }), ...Object.fromEntries(cibles.map(([, cible]) => [cible, { ...equipe.reglages?.[cible], ...reglages[cible] }])) });
   const erreur = verifierReglages(corriges, equipe.reglages);
   return erreur ? { erreur } : { reglages: corriges, niveaux, nouveaux, ajouts, modifications, suppressions, conserves };
 }
