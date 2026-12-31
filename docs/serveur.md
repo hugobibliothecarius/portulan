@@ -128,6 +128,7 @@ Le serveur contient les protections suivantes :
 - après 20 demandes d'accès ou 20 codes d'invitation refusés en 10 minutes, le serveur bloque l'adresse de l'appareil pendant 10 minutes au plus ;
 - un membre dont l'accès est valide n'est pas bloqué, même s'il utilise la même adresse ;
 - le contenu envoyé par une personne inconnue n'est pas lu, sauf pour une invitation ou la création d'un groupe ;
+- une connexion aux notes sans accès valide est fermée après 15 secondes, ou dès qu'elle dépasse 1 Mo ;
 - un message de plus de 16 Mo ferme la connexion ;
 - un site web ne peut ouvrir aucune connexion aux notes.
 

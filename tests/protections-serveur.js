@@ -11,6 +11,7 @@ import { setTimeout as attendre } from "node:timers/promises";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { calculerEmpreinte } from "../src/server/acces.js";
 import { lireBitLocker, lireFileVault, lireTypes } from "../src/server/chiffrement-disque.js";
+import { suivreAttente } from "../src/server/connexions-en-attente.js";
 import { remplacerFichier } from "../src/server/conservation.js";
 import { lireAdresse, suivreRefus } from "../src/server/demandes-refusees.js";
 import { situerRegistre } from "../src/server/fichiers-serveur.js";
@@ -60,6 +61,34 @@ test("les refus se comptent par adresse et par sorte, pendant un délai", () => 
   assert.deepEqual(["c", "d", "e"].map((adresse) => refus.estBloquee("jeton", adresse, 201)), [false, true, true], "la plus ancienne est oubliée");
   assert.equal(lireAdresse("198.51.100.1, 203.0.113.5"), "203.0.113.5", "la première est écrite par l'appareil, qui peut mentir");
   assert.equal(lireAdresse(undefined), "cet ordinateur");
+  assert.deepEqual(["2001:db8:1:2:3:4:5:6", "2001:0DB8:1:2::9", "2001:db8::7"].map(lireAdresse), ["2001:db8:1:2::/64", "2001:db8:1:2::/64", "2001:db8:0:0::/64"], "un appareil change d'adresse dans son réseau IPv6");
+  assert.deepEqual(["fd7a:115c:a1e0::1", "::ffff:203.0.113.5"].map(lireAdresse), ["fd7a:115c:a1e0::1", "::ffff:203.0.113.5"]);
+});
+
+test("une connexion sans jeton valide est fermée après un délai, ou si elle envoie trop", () => {
+  const attente = suivreAttente({ delai: 100, octets: 10, parAdresse: 2, total: 3 });
+  const prises = {};
+  const ouvrir = (nom, adresse, date) => {
+    prises[nom] = { bytesRead: 5, estFermee: false, once() {}, destroy() { this.estFermee = true; } };
+    return attente.ajouter(prises[nom], adresse, date);
+  };
+  const listerFermees = () => Object.keys(prises).filter((nom) => prises[nom].estFermee);
+  const membre = ouvrir("membre", "a", 0);
+  attente.accepter(membre);
+  ouvrir("a1", "a", 1);
+  ouvrir("a2", "a", 2);
+  assert.deepEqual(listerFermees(), []);
+  ouvrir("a3", "a", 3);
+  assert.deepEqual(listerFermees(), ["a1"], "la plus ancienne de l'adresse");
+  ouvrir("b1", "b", 4);
+  ouvrir("c1", "c", 5);
+  assert.deepEqual(listerFermees(), ["a1", "a2"], "la plus ancienne de toutes");
+  prises.b1.bytesRead = 16;
+  prises.membre.bytesRead = 1_000;
+  attente.verifier(50);
+  assert.deepEqual(listerFermees(), ["a1", "a2", "b1"]);
+  attente.verifier(200);
+  assert.deepEqual(listerFermees(), ["a1", "a2", "a3", "b1", "c1"], "celle du membre demeure ouverte");
 });
 
 test("des jetons devinés sont bloqués, et un membre du même réseau conserve son accès", { timeout: 20_000 }, async (t) => {
@@ -149,6 +178,38 @@ test("des demandes malformées ne donnent aucun accès, n'arrêtent pas le serve
   assert.equal((await demander("/projets", { jeton: "jeton-alice" })).status, 200);
   await attendre(50);
   assert.match(lireJournal(), /^\d{4}-\d\d-\d\dT[\d:.]+Z essai\?Clé de récupération créée par alice : personne inconnue/m, "une seule ligne, datée");
+});
+
+test("des connexions sans jeton valide ne remplissent pas la mémoire, et celle d'un membre demeure ouverte", { timeout: 20_000 }, async (t) => {
+  const { donnees } = await preparer(t);
+  remplacerFichier(situerRegistre(donnees, "acces"), JSON.stringify({ personnes: { alice: { nom: "Alice Martin", empreinte: calculerEmpreinte("jeton-alice") } }, projets: { fonds: { nom: "Fonds", membres: { alice: "modification" } } } }));
+  await attendre(1_500);
+  const { id } = await (await demander("/notes", { jeton: "jeton-alice", contenu: JSON.stringify({ projet: "fonds", nom: "Projet" }) })).json();
+  const membre = new HocuspocusProvider({ url: `ws://127.0.0.1:${PORT}`, name: `fonds/${id}`, token: "jeton-alice" });
+  t.after(() => membre.destroy());
+  await new Promise((recue) => membre.on("synced", recue));
+  let coupures = 0;
+  membre.on("disconnect", () => { coupures += 1; });
+
+  let ouvertes = 0;
+  const connexions = await Promise.all(Array.from({ length: 60 }, async () => {
+    const connexion = new WebSocket(`ws://127.0.0.1:${PORT}`);
+    connexion.addEventListener("close", () => { ouvertes -= 1; });
+    connexion.addEventListener("error", () => {});
+    await once(connexion, "open");
+    ouvertes += 1;
+    return connexion;
+  }));
+  await attendre(200);
+  assert.equal(ouvertes, 50, "les plus anciennes sont fermées");
+  for (const connexion of connexions) if (connexion.readyState === WebSocket.OPEN) connexion.send(new Uint8Array(2_000_000));
+  await attendre(1_500);
+  assert.equal(ouvertes, 0);
+
+  membre.document.getText("contenu").insert(0, "a".repeat(2_000_000));
+  await new Promise((envoyee) => membre.on("unsyncedChanges", () => { if (!membre.hasUnsyncedChanges) envoyee(); }));
+  await attendre(1_000);
+  assert.equal(coupures, 0, "un membre envoie un long texte");
 });
 
 test("un site Web n'ouvre aucune connexion", { timeout: 20_000 }, async (t) => {

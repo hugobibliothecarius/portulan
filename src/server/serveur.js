@@ -11,6 +11,7 @@ import { accepterInvitation, ajouterInvitation, changerRoleInvite, decrireInvita
 import { decrireEquipe, DROITS, estAppareilExpire, estParticipant, estAppareilRetire, estProjetSupprime, estResponsable, estRetiree, lireProjets, lireRegistre, lireSupprimes, listerAutresProjets, listerEspacesOuverts, listerEspacesVisibles, listerProjets, lireNiveauProjet, nommerResponsable, peutDiriger, peutRegler, trouverDroit, trouverDroitGroupe, trouverNiveauAConfirmer, trouverPersonne, trouverPersonneEmpreinte, trouverRole } from "./acces.js";
 import { conserverActivite, lireActivite, lireActiviteNote, lireEtat, lireEtatCommentaires, lireLecture, noterCommentaire, noterLecture, noterModification, oublierNote, remettreNote } from "./activite.js";
 import { appliquerDemande, conserverCommentaires, deplacerCommentaires, lireCommentaires, lireDateCommentaires, presenter, retirerCommentaires, transfererCommentaires } from "./commentaires.js";
+import { suivreAttente } from "./connexions-en-attente.js";
 import { conserverNote, estConservee, lireDateConservation, lireNote, lireTexte, retirerNote } from "./conservation.js";
 import {
   conserverIdentifiants, inscrireNote, lireDocument, lireIdentifiants, listerIdentifiants, nommerDocument, trouverIdentifiant,
@@ -2141,6 +2142,8 @@ async function repondre(requete, reponse) {
   envoyerReponse(reponse, resultat);
 }
 const refus = suivreRefus();
+const attente = suivreAttente();
+const CONNEXION = "connexion-portulan"; // entête ajouté par le serveur : onAuthenticate y retrouve la connexion
 function noterRefus(sorte, adresse) {
   if (refus.noter(sorte, adresse)) console.log(`${adresse} : demandes refusées à répétition, bloquées pendant ${DELAI / 60_000} minutes`);
 }
@@ -2188,7 +2191,8 @@ const serveur = new Server({
     const copie = requestParameters.has("copie");
 
     console.log(`${epurerNom(documentName)} : ${personne ?? "personne inconnue"}, ${droit ?? "accès refusé"}${copie ? ", copie" : ""}`);
-    if (!personne) noterJeton(token, adresse);
+    if (personne) attente.accepter(requestHeaders.get(CONNEXION));
+    else noterJeton(token, adresse);
     if (!droit) throw new Error("Accès refusé"); // une erreur refuse la connexion
     connectionConfig.readOnly = droit === "lecture";
     return { personne, droit, copie, empreinte: calculerEmpreinte(token) }; // contexte de la connexion
@@ -2221,9 +2225,11 @@ const serveur = new Server({
   // Avant toute connexion à une note. Un serveur fermé la refuse sans répondre : la fenêtre se comporte comme sans serveur.
   // Un navigateur inscrit l'adresse du site dans « Origin » : aucun site Web n'ouvre une note. Celle des pages de l'application est « file:// ».
   async onUpgrade({ request, socket }) {
-    if (!estFerme() && !/^https?:/i.test(request.headers.origin ?? "")) return;
-    socket.destroy();
-    throw null;
+    if (estFerme() || /^https?:/i.test(request.headers.origin ?? "")) {
+      socket.destroy();
+      throw null;
+    }
+    request.headers[CONNEXION] = attente.ajouter(socket, lireAdresse(request.headers["x-forwarded-for"])); // remplace la valeur qu'un appareil aurait envoyée
   },
 
   // Hocuspocus appelle cette fonction pour une requête HTTP, sur le même port que les notes.
@@ -2265,6 +2271,7 @@ for (const fichier of [REGISTRE, PROJETS, EQUIPE]) {
 console.log(`Serveur prêt : ws://127.0.0.1:${PORT}`);
 setTimeout(sauvegarder, 10_000).unref();
 setInterval(sauvegarder, 60 * 60_000).unref();
+setInterval(() => attente.verifier(), 500).unref();
 
 // État du disque, donné au propriétaire dans les réglages du groupe : vrai, faux, ou null s'il est inconnu.
 let disqueChiffre = null;
@@ -2274,7 +2281,7 @@ setInterval(verifierDisque, 60 * 60_000).unref();
 
 if (process.env.JOURNAL) {
   limiterJournal(process.env.JOURNAL);
-  setInterval(() => limiterJournal(process.env.JOURNAL), 60 * 60_000).unref();
+  setInterval(() => limiterJournal(process.env.JOURNAL), 60_000).unref(); // chaque minute : des demandes refusées, venues de beaucoup d'adresses, le font grossir vite
 }
 
 // Lancé par l'application, le serveur s'arrête avec elle (voir src/main/serveurs-locaux.js). Un message remplace le signal, que Windows n'a pas : les dernières modifications sont écrites avant l'arrêt.
