@@ -25,5 +25,5 @@ donnees/
 # macOS
 .DS_Store
 
-# Page Web des invitations, assemblée par esbuild
+# Site portulan.org, assemblé par esbuild
 site/publication/

@@ -26,7 +26,7 @@ Les sections [« Outils »](docs/installation.md#outils) et [« Création de 
 | `npm run verification` | Cherche les erreurs et le code inutile, avec ESLint et Knip |
 | `npm run installateur` | Crée l'installateur de l'application |
 | `npm run executable` | Crée l'exécutable du serveur |
-| `npm run site` | Crée la page web des invitations |
+| `npm run site` | Crée le site portulan.org : l'accueil et la page des invitations |
 
 GitHub lance `npm run verification` et `npm test` à chaque envoi dans `main`.
 
@@ -42,7 +42,7 @@ GitHub lance `npm run verification` et `npm test` à chaque envoi dans `main`.
 | `src/renderer/` | Pages de l'application |
 | `src/shared/` | Code commun aux pages, à l'application et au serveur |
 | `src/server/` | Serveur |
-| `site/` | Page web des invitations |
+| `site/` | Site portulan.org : accueil et page des invitations |
 | `installateur/` | Icônes et droits de l'application installée |
 | `lecteur-onenote/` | Lecteur de fichiers de OneNote, en Rust |
 | `tests/` | Tests automatiques |

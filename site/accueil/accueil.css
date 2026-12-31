@@ -1,0 +1,64 @@
+/* Page d'accueil du site : les couleurs « Papier et encre » de l'application, avec un texte plus grand et la police de la marque pour les titres. */
+@import "../../src/renderer/commun.css";
+@font-face { font-family: "Mona Sans"; src: url("mona-sans-latin-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+:root { --titres: "Mona Sans", var(--police); --gris: light-dark(#5e5e5e, #a3a3a3); } /* un seul gris, neutre, pour le texte secondaire, toujours à 0.875rem */
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 0; } /* aucune barre fixe */
+body { font: 1rem/1.6 var(--police); }
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline-offset: 3px; }
+.saut { position: absolute; left: -999px; }
+.saut:focus { top: 16px; left: 16px; z-index: 1; padding: 8px; background: var(--fond); }
+:is(.tete, main, footer > div) { max-width: 1168px; margin: 0 auto; padding-inline: 24px; }
+.tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 20px; }
+.marque img { display: block; height: 36px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+:is(h1, h2) { font-family: var(--titres); text-wrap: balance; }
+h1 { font-size: clamp(2.125rem, 5.2vw, 3.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; }
+h3 { margin: 0 0 4px; font-size: 1rem; font-weight: var(--gras); }
+p { max-width: 66ch; margin-bottom: 16px; text-wrap: pretty; }
+main > section { padding-block: 40px; }
+.entree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 56px; align-items: center; }
+.entree p { margin: 20px 0 0; font-size: 1.125rem; }
+.entree .sous-titre { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: var(--moyen); line-height: 1.4; text-wrap: balance; }
+.entree .appels { margin-top: 28px; }
+.atouts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.atouts li { padding: 2px 12px; border-radius: 999px; background: var(--fond-discret); color: var(--gris); font-size: 0.875rem; }
+.entree .remarque { margin-top: 16px; color: var(--gris); font-size: 0.875rem; }
+.voilier img { display: block; width: 100%; }
+.appel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--texte); border-radius: var(--arrondi); background: var(--fond-principal); color: var(--texte-principal); font-size: 1rem; font-weight: var(--moyen); text-decoration: none; }
+.appel:hover { text-decoration: underline; }
+.capture img { display: block; width: 100%; height: auto; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); }
+section .capture { display: block; margin-top: 24px; }
+.legende { margin: 12px 0 0; color: var(--gris); font-size: 0.875rem; }
+.fonctions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; margin: 24px 0 0; padding: 0; list-style: none; }
+.paires { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fonctions li { padding-top: 16px; border-top: 1px solid var(--bordure); }
+.fonctions p { margin: 0; }
+code { font: 0.9em var(--police-code); }
+/* Schéma du serveur et des appareils. */
+.serveur { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center; }
+.serveur svg { justify-self: end; width: 100%; max-width: 480px; fill: var(--texte); font: var(--moyen) 16px var(--police); text-anchor: middle; }
+.liens { fill: none; stroke: var(--gris); stroke-width: 2; }
+.boite { fill: var(--fond); stroke: var(--texte); }
+.plein { fill: var(--fond-principal); }
+.inverse { fill: var(--texte-principal); font-weight: var(--gras); }
+footer { margin-top: 56px; background: var(--fond-discret); }
+footer > div { padding-block: 24px 32px; }
+footer p { margin: 8px 0 0; color: var(--gris); font-size: 0.875rem; }
+@media (max-width: 960px) {
+  .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  :is(.entree, .serveur, .fonctions) { grid-template-columns: minmax(0, 1fr); }
+  :is(.entree, .serveur) { gap: 32px; }
+  .fonctions { gap: 24px; }
+  .entree { padding-block: 16px 40px; }
+  .voilier { display: none; }
+  .capture img { height: 340px; object-fit: cover; object-position: left top; } /* le texte de la capture demeure lisible */
+  .serveur svg { justify-self: start; }
+}

@@ -1,6 +1,6 @@
-# Publie la page Web des invitations sur GitHub Pages. Lancement à la main seulement, dans l'onglet « Actions ».
+# Publie le site portulan.org, soit l'accueil et la page des invitations, sur GitHub Pages. Lancement à la main seulement, dans l'onglet « Actions ».
 # Dans les réglages du dépôt GitHub, la source de « Pages » est « GitHub Actions ».
-name: Page des invitations
+name: Site
 
 on:
   workflow_dispatch:

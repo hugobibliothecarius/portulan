@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-US" data-clair="papier" data-sombre="papier">
+  <head>
+    <meta charset="utf-8">
+    <title>Portulan: notes and projects for teams</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Site files only: no script, no file from another site. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="description" content="Portulan is an open-source tool for organizing your notes, projects, and knowledge on macOS and Windows.">
+    <link rel="alternate" hreflang="en" href="https://portulan.org/">
+    <link rel="alternate" hreflang="fr" href="https://portulan.org/fr/">
+    <link rel="alternate" hreflang="x-default" href="https://portulan.org/">
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="accueil.css">
+  </head>
+  <body>
+    <a class="saut" href="#contenu">Skip to content</a>
+    <header class="tete">
+      <a class="marque" href="./"><picture><source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)"><img src="logo-nom.svg" alt="Portulan home" height="36"></picture></a>
+      <nav aria-label="Main">
+        <a href="https://github.com/portulan-org/portulan/blob/main/docs/utilisation.md">Documentation</a>
+        <a href="https://github.com/portulan-org/portulan">GitHub</a>
+        <a href="fr/" lang="fr" hreflang="fr">Français</a>
+      </nav>
+    </header>
+    <main id="contenu">
+      <section class="entree">
+        <div>
+          <h1>The home port for your&nbsp;notes, projects, and&nbsp;team.</h1>
+          <p class="sous-titre">The free, independent workspace to steer your projects, structure your knowledge, and support research.</p>
+          <p class="appels"><a class="appel" href="https://github.com/portulan-org/portulan/releases/latest">Download</a></p>
+          <ul class="atouts"><li>macOS &amp; Windows</li><li>Local Markdown files</li><li>Real-time sync</li></ul>
+          <p class="remarque">Both the app and its documentation are currently in French.</p>
+        </div>
+        <picture class="voilier"><source srcset="logo-sombre.svg" media="(prefers-color-scheme: dark)"><img src="logo.svg" alt=""></picture>
+      </section>
+      <picture class="capture"><source srcset="note-en-sombre.png" media="(prefers-color-scheme: dark)"><img src="note-en-clair.png" width="2480" height="1330" alt="Project note in Portulan: text with a table, the project's status and due date, and its goals in the right column"></picture>
+      <p class="legende">Screenshots show a preview of the English interface, which is still in development.</p>
+
+      <section>
+        <h2>From first note to final deliverable</h2>
+        <p>Support every stage of your projects and research with collaborative notes, without replacing your reference, writing, and analysis tools.</p>
+        <ul class="fonctions paires">
+          <li><h3>Gather</h3><p>Take reading notes and connect them to their sources: an article, a citation, a dataset.</p></li>
+          <li><h3>Link</h3><p>Connect a note to a project, a resource, or another note. Each note lists the ones that mention it.</p></li>
+          <li><h3>Document</h3><p>Keep your project's protocols, meeting notes, and decisions in one place. Comment on a passage to discuss it with your team.</p></li>
+          <li><h3>Reuse</h3><p>Bring your writing straight into an article, a report, or an analysis, with no proprietary format to convert.</p></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Collaborative workspaces</h2>
+        <p>Organize your notes in dedicated workspaces. Portulan includes six out of the box: journal, projects, areas, resources, ideas, and contacts. Adapt them to your needs or create your own, such as one for your protocols or your literature review.</p>
+        <picture class="capture"><source srcset="projets-en-sombre.png" media="(prefers-color-scheme: dark)"><img src="projets-en-clair.png" width="2480" height="1230" loading="lazy" alt="Projects workspace: eight projects with their status, due date, priority, lead, and participants"></picture>
+      </section>
+
+      <section>
+        <h2>Features</h2>
+        <ul class="fonctions">
+          <li><h3>Real-time collaboration</h3><p>Edits and comments appear instantly for everyone collaborating on a note. Mentions trigger a notification.</p></li>
+          <li><h3>Open formats (Markdown)</h3><p>Each note is saved locally in an open format, as a <code>.md</code> file. Your writing stays readable without Portulan, searchable, and usable in any tool that supports Markdown.</p></li>
+          <li><h3>Access control</h3><p>Choose which members can view or edit a note or project, and set the default access for each workspace. Ideal for researchers, research assistants, and external partners working together.</p></li>
+          <li><h3>Offline mode</h3><p>Work in the field, in the archives, or on the road without internet access. Portulan saves your changes locally and syncs them automatically when you're back online.</p></li>
+          <li><h3>Automatic backups</h3><p>Portulan creates a backup every day your notes change and keeps the last 30, so you can recover a manuscript after a mistake.</p></li>
+          <li><h3>Import</h3><p>Import folders of Markdown files or OneNote backups (<code>.one</code>) without altering your original files.</p></li>
+        </ul>
+      </section>
+
+      <section class="serveur">
+        <div>
+          <h2>Self-hosting</h2>
+          <p>Your notes stay on your team's devices and server. The server runs right in the app, or around the clock on a dedicated computer.</p>
+          <p>To connect multiple devices, give the server an encrypted address through a private network such as <a href="https://tailscale.com/">Tailscale</a>.</p>
+          <p><a href="https://github.com/portulan-org/portulan/blob/main/docs/serveur.md">Set up a server</a></p>
+        </div>
+        <svg viewBox="0 0 440 250" role="img" aria-label="Three members' devices connected to their team's server">
+          <g class="liens"><path d="M150 45H220V125H280"/><path d="M150 125H280"/><path d="M150 205H220V125"/></g>
+          <g class="boite"><rect x="1" y="20" width="149" height="50" rx="6"/><rect x="1" y="100" width="149" height="50" rx="6"/><rect x="1" y="180" width="149" height="50" rx="6"/></g>
+          <rect class="plein" x="280" y="85" width="159" height="80" rx="6"/>
+          <text x="75" y="50">Alice</text><text x="75" y="130">Benoît</text><text x="75" y="210">Chloé</text>
+          <text class="inverse" x="359" y="130">Server</text>
+        </svg>
+      </section>
+
+      <section>
+        <h2>Principles</h2>
+        <ul class="fonctions paires">
+          <li><h3>Open science</h3><p>The code is public under the MIT License. Anyone can inspect, adapt, and redistribute it.</p></li>
+          <li><h3>Technological independence</h3><p>Portulan doesn't lock your notes into a proprietary format. If your team switches tools, your files go with you.</p></li>
+          <li><h3>Control over infrastructure</h3><p>Your team chooses the device that hosts its server and can move it at any time. Members don't need to be invited again and can continue writing offline during the transition.</p></li>
+          <li><h3>Data governance</h3><p>Your team decides where its data is stored and who can view it. In full transparency, the person who manages the server can read the notes stored on it.</p></li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <div>
+        <nav aria-label="Project">
+          <a href="https://github.com/portulan-org/portulan/blob/main/LICENSE">MIT License</a>
+          <a href="https://github.com/portulan-org/portulan/blob/main/SECURITY.md">Security</a>
+        </nav>
+        <p>System requirements: macOS 13 or later on a Mac with Apple silicon. Windows 10 or later.</p>
+        <p>This site uses no cookies or analytics. It is hosted on GitHub, which logs visitors' IP addresses for security purposes.</p>
+        <p>Design, direction, and supervision: <a href="https://hugobernier.info">Hugo Bernier</a> — Code generated by <a href="https://github.com/portulan-org/portulan/blob/main/DECLARATION-IA.md" aria-label="Claude, AI use statement (in French)">Claude</a></p>
+        <p>Microsoft and OneNote are trademarks of the Microsoft group of companies. All other trademarks are the property of their respective owners.</p>
+        <p>© 2026 Hugo Bernier</p>
+      </div>
+    </footer>
+  </body>
+</html>

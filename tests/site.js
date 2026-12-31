@@ -32,3 +32,20 @@ test("la page est publiée à l'adresse que contient le lien d'une invitation", 
   assert.equal(origin, "https://portulan.org");
   assert.ok(`${scripts.site}/`.endsWith(`--outdir=site/publication${pathname}`));
 });
+
+// La page en anglais est à la racine, et celle en français dans « fr ».
+test("l'accueil contient seulement des fichiers du site, et sa commande les publie tous", () => {
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  for (const [langue, dossier, retour] of [["en-US", "", ""], ["fr-CA", "fr/", "../"]]) {
+    const page = readFileSync(new URL(`../site/accueil/${dossier}index.html`, import.meta.url), "utf8");
+    assert.ok(page.includes(`<html lang="${langue}"`));
+    assert.doesNotMatch(page, /<script/);
+    const fichiers = [...page.matchAll(/(?:src|srcset)="([^"]+)"|<link rel="(?:icon|stylesheet)" href="([^"]+)"/g)].map(([, image, lien]) => image ?? lien);
+    assert.ok(fichiers.length >= 10);
+    for (const fichier of fichiers) {
+      assert.ok(fichier.startsWith(retour), fichier);
+      assert.ok(scripts["page-accueil"].includes(`/${fichier.slice(retour.length)} `), fichier);
+    }
+    assert.ok(scripts["page-accueil"].includes(`site/accueil/${dossier}index.html `));
+  }
+});
