@@ -127,3 +127,10 @@ test("une liste reçoit le type et les mots-clés d'une note, et ses autres prop
   assert.deepEqual(lireProprietes("---\ntype: rencontre\ndate: 2026-12-24\nresponsable: Alice Martin\nparticipants: [Jeanne Côté]\nclient: Musée\n---\n"),
     { type: "rencontre", motsCles: [], date: "2026-12-24", responsables: ["Alice Martin"], participants: ["Jeanne Côté"] });
 });
+
+test("une recherche écrite dans une langue trouve ce que la page affiche dans l'autre", () => {
+  const note = { associees: ["no"], types: ["Logbook"] }; // affichés pour une personne en anglais
+  assert.ok(retenirProprietes(note, lireRecherche('associée:non type:"Carnet de bord"')));
+  assert.ok(!retenirProprietes(note, lireRecherche("associée:oui")));
+  assert.ok(retenirProprietes({ associees: ["non"] }, lireRecherche("linked:no")));
+});

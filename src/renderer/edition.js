@@ -346,7 +346,8 @@ export const creerCommandesAdresse = (adresse, modifierAdresse) => !estModifiabl
 
 // --- Valeurs de l'entête ---
 
-const choisir = (nom, valeur) => () => executer(modifierValeur((texte) => modifierPropriete(texte, nom, restituerNom("etats", valeur))));
+const choisir = (nom, valeur) => () => executer(modifierValeur((texte) => modifierPropriete(texte, nom, valeur)));
+const choisirEtat = (cible, etat) => choisir("etat", restituerNom("etats", etat, cible));
 
 // vue() : éditeur de la note qui contient la date.
 const creerEditionDate = (nom, vue) => (ancre) => {
@@ -358,15 +359,15 @@ const creerEditionDate = (nom, vue) => (ancre) => {
 // Un mandat est actif tant que sa note n'a pas d'état. « Actif » retire donc la propriété. Le choix de l'état actuel ne réécrit pas la note.
 export const ouvrirEtatMandat = (ancre) => ouvrirChoix(ancre, MODIFIER, listerEtats("mandats").map(({ nom: etat }) => {
   const actif = lireEtat(lireSuivi(lireTexte())) === etat;
-  return { contenu: [creerPictogramme(etat), etat], actif, choisir: actif ? () => {} : choisir("etat", etat === trouverPremierEtat("mandats") ? null : etat) };
+  return { contenu: [creerPictogramme(etat), etat], actif, choisir: actif ? () => {} : choisirEtat("mandats", etat === trouverPremierEtat("mandats") ? null : etat) };
 }));
 
 export const ouvrirEtatIdee = (ancre) => ouvrirChoix(ancre, MODIFIER, listerEtats("idees").map(({ nom: etat }) => ({
-  contenu: [creerPictogramme(etat), etat], actif: lireEtatIdee(lireSuivi(lireTexte())) === etat, choisir: choisir("etat", etat),
+  contenu: [creerPictogramme(etat), etat], actif: lireEtatIdee(lireSuivi(lireTexte())) === etat, choisir: choisirEtat("idees", etat),
 })));
 // Une idée devenue un projet est retenue, et nomme ce projet. Si le groupe a supprimé le champ « État », elle est archivée. Retourne un message si c'est impossible.
 export const retenirIdee = (projet) => modifierValeur((texte) => {
-  const retenue = estPresent("idees", "etat") ? modifierPropriete(texte, "etat", restituerNom("etats", trouverRetenue())) : modifierPropriete(texte, "archive", true);
+  const retenue = estPresent("idees", "etat") ? modifierPropriete(texte, "etat", restituerNom("etats", trouverRetenue(), "idees")) : modifierPropriete(texte, "archive", true);
   return retenue === null ? null : modifierListe(retenue, "projet", [...lireSuivi(texte).projets ?? [], `[[${projet}]]`]);
 }, editeurAffiche);
 
@@ -377,7 +378,7 @@ export const retirerParticipant = (nom) => modifierValeur((texte) =>
 // Pour chaque valeur : ouvre sa liste de choix ou son calendrier, sous l'élément reçu.
 export const EDITIONS = {
   "État": (ancre) => ouvrirChoix(ancre, MODIFIER, listerEtats("projets").map(({ nom: etat }) => ({
-    contenu: [creerPictogramme(etat), etat], actif: trouverEtat("projets", lireSuivi(lireTexte()).etat)?.nom === etat, choisir: choisir("etat", etat),
+    contenu: [creerPictogramme(etat), etat], actif: trouverEtat("projets", lireSuivi(lireTexte()).etat)?.nom === etat, choisir: choisirEtat("projets", etat),
   }))),
   "Échéance": creerEditionDate("echeance", () => editeur),
   "Priorité": (ancre) => {

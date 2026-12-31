@@ -3,7 +3,7 @@ import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES, SANS_ESPACE } from "./espace.js";
 import { completer, trouverPremierEtat, estPresent } from "./listes-equipe.js";
 import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
@@ -11,7 +11,7 @@ import { simplifier } from "./notes.js";
 // Choix offerts pour une page. espaces : ceux du groupe (voir composerEspaces, espace.js). Un contact est une personne ou une organisation : ses propriétés en dépendent.
 export const listerChoix = (espaces) => espaces.filter(({ retire }) => !retire).flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: t`${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
 export const estChoix = (choix, { domaine, type }) => choix.domaine === domaine && (!choix.genre || choix.genre === lireGenre({ type }));
-export const SANS_DOMAINE = "Aucun"; // sous-dossier et valeur affichée d'une page dont le domaine est à choisir
+export const SANS_DOMAINE = SANS_ESPACE; // sous-dossier et valeur affichée d'une page dont le domaine est à choisir
 export const SANS_TITRE = t("Page sans titre");
 
 // Un projet ou un mandat du groupe est créé par le serveur, à partir de son formulaire habituel. Les autres pages passent directement dans les notes de la personne.

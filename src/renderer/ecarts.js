@@ -1,5 +1,6 @@
 // Écarts entre deux textes d'une note : ses propriétés d'un côté, son texte de l'autre.
 import { t } from "../shared/langue.js";
+import { lireCle } from "../shared/langue-groupe.js";
 import { isScalar, isSeq, parseDocument } from "yaml";
 import { LIBELLES, LIBELLES_CONTACT, lireEcrit, lireNom } from "../shared/suivi.js";
 import { lireListes, nommerChamp } from "../shared/listes-equipe.js";
@@ -21,7 +22,7 @@ function separer(texte) {
   if (!document || document.errors.length > 0 || (document.contents && !document.contents.items)) return { proprietes: new Map(), corps: texte };
   const lire = (valeur) => (isSeq(valeur) ? valeur.items : [valeur]).filter((element) => element && element.value !== null)
     .map((element) => (isScalar(element) ? lireNom(lireEcrit(element)) : String(element))).join(", ");
-  return { proprietes: new Map((document.contents?.items ?? []).map(({ key, value }) => [String(key), lire(value)])), corps: texte.slice(entete[0].length) };
+  return { proprietes: new Map((document.contents?.items ?? []).map(({ key, value }) => [lireCle(String(key)), lire(value)])), corps: texte.slice(entete[0].length) };
 }
 
 // Retourne { proprietes, precedent, corps, passages }. proprietes : celles qui diffèrent, soit [{ libelle, retire, ajoute }].

@@ -169,11 +169,12 @@ Le propriétaire gère le groupe. Les administrateurs peuvent aussi inviter des 
 
 1. À la première ouverture de Portulan, cliquez sur **Créer un groupe**. Si vous avez déjà un groupe, cliquez sur son nom, en haut, puis sur **Ajouter un groupe** et sur **Créer**.
 2. Inscrivez le nom du groupe, votre nom et votre courriel.
-3. Choisissez l'emplacement du serveur :
+3. Choisissez la langue du groupe. Portulan écrit dans cette langue les propriétés des notes et le nom des dossiers. Vous ne pouvez plus la changer ensuite.
+4. Choisissez l'emplacement du serveur :
    - **Cet appareil** : le serveur fonctionne dans l'application et s'arrête quand vous fermez Portulan. Ce choix convient si vous utilisez Portulan seul, sur un appareil.
    - **Serveur dédié** : le serveur fonctionne en tout temps sur un autre ordinateur. Collez le lien créé pendant l'[installation du serveur](serveur.md#installation).
-4. Cliquez sur **Créer**.
-5. Notez la clé de récupération ailleurs que sur cet appareil, cochez la case qui le confirme, puis cliquez sur **Terminer**.
+5. Cliquez sur **Créer**.
+6. Notez la clé de récupération ailleurs que sur cet appareil, cochez la case qui le confirme, puis cliquez sur **Terminer**.
 
 > [!IMPORTANT]
 > La clé de récupération est une suite de 32 lettres et chiffres. Elle ouvre les sauvegardes chiffrées du groupe. Si vous perdez la clé et l'appareil, vous ne pouvez plus ouvrir ces sauvegardes.
@@ -305,7 +306,7 @@ Pour ouvrir vos réglages, cliquez sur votre photo ou vos initiales, puis sur **
 
 La section « Apparence » contient la langue, le thème, la police, la taille du texte et le format des dates.
 
-À la première ouverture, Portulan suit la langue de votre système. Chaque membre choisit la sienne, même dans un groupe commun. Un changement de langue prend effet au prochain lancement.
+À la première ouverture, Portulan suit la langue de votre système. Chaque membre choisit la sienne, même dans un groupe commun. Elle ne change pas la langue du groupe, choisie à sa création. Un changement de langue prend effet au prochain lancement.
 
 Le format des dates vaut pour toutes les dates affichées. Les fichiers de vos notes conservent la forme `AAAA-MM-JJ`.
 

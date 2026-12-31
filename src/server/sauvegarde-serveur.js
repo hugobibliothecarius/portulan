@@ -16,6 +16,7 @@ import { unzipSync, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import * as Y from "yjs";
 import { ouvrirDossiers } from "./dossiers.js";
 import { choisirLibre, nommerDossier } from "../shared/noms-dossiers.js";
+import { t } from "../shared/langue.js";
 import { simplifier } from "../shared/notes.js";
 import { remplacerFichier } from "./conservation.js";
 import { DOSSIERS_GROUPE, estPropre, lireOctets } from "./deplacement.js";
@@ -187,14 +188,14 @@ function ouvrirZip(octets, options) {
   try {
     return unzipSync(octets, options);
   } catch {
-    throw new Error("Ce fichier n'est pas une archive .zip, ou il est abîmé. Rien n'est repris.");
+    throw new Error(t("Ce fichier n'est pas une archive .zip, ou il est abîmé. Rien n'est repris."));
   }
 }
 // Vrai si l'archive demande une clé de récupération. Un fichier qui n'est pas une sauvegarde lance une erreur.
 export function estChiffree(archive) {
   const noms = [];
   ouvrirZip(readFileSync(archive), { filter({ name }) { noms.push(name); return false; } });
-  if (![CHIFFREE, EMPREINTES].some((nom) => noms.includes(nom))) throw new Error("Ce fichier n'est pas une sauvegarde du serveur. Rien n'est repris.");
+  if (![CHIFFREE, EMPREINTES].some((nom) => noms.includes(nom))) throw new Error(t("Ce fichier n'est pas une sauvegarde du serveur. Rien n'est repris."));
   return noms.includes(CHIFFREE);
 }
 // Octets de l'archive .zip lisible. cle : déjà corrigée, inutile pour une archive qui n'est pas chiffrée.
@@ -202,21 +203,21 @@ export function dechiffrerArchive(archive, cle) {
   const octets = readFileSync(archive);
   const contenu = ouvrirZip(octets, { filter: ({ name }) => name === CHIFFREE })[CHIFFREE];
   if (!contenu) return octets;
-  if (!cle) throw new Error("Cette sauvegarde est chiffrée. La clé de récupération du groupe l'ouvre.");
+  if (!cle) throw new Error(t("Cette sauvegarde est chiffrée. La clé de récupération du groupe l'ouvre."));
   return dechiffrer(Buffer.from(contenu.buffer, contenu.byteOffset, contenu.length), cle);
 }
 
 // Extrait les données internes d'une archive dans ce dossier. Une archive incomplète ou abîmée est refusée.
 export function extraireDonnees(archive, dossier, cle) {
   const contenu = ouvrirZip(dechiffrerArchive(archive, cle));
-  if (!contenu[EMPREINTES]) throw new Error("Ce fichier n'est pas une sauvegarde du serveur. Rien n'est repris.");
+  if (!contenu[EMPREINTES]) throw new Error(t("Ce fichier n'est pas une sauvegarde du serveur. Rien n'est repris."));
   const attendus = new Map(Buffer.from(contenu[EMPREINTES]).toString().trim().split("\n").map((ligne) => [ligne.slice(66), ligne.slice(0, 64)]));
   const abime = [...attendus].find(([chemin, empreinte]) => !contenu[chemin] || calculer(contenu[chemin]) !== empreinte);
-  if (abime) throw new Error(`La sauvegarde est abîmée : ${abime[0]}. Rien n'est repris.`);
+  if (abime) throw new Error(t`La sauvegarde est abîmée : ${abime[0]}. Rien n'est repris.`);
   for (const chemin of attendus.keys()) {
     const [racine, premier, ...reste] = chemin.split("/");
     if (racine !== "donnees") continue;
-    if (!DOSSIERS_GROUPE.includes(premier) || reste.length === 0 || reste.some((partie) => ["", ".", ".."].includes(partie) || /[\\:\0]/.test(partie))) throw new Error(`Fichier inconnu dans la sauvegarde : ${chemin}. Rien n'est repris.`);
+    if (!DOSSIERS_GROUPE.includes(premier) || reste.length === 0 || reste.some((partie) => ["", ".", ".."].includes(partie) || /[\\:\0]/.test(partie))) throw new Error(t`Fichier inconnu dans la sauvegarde : ${chemin}. Rien n'est repris.`);
     remplacerFichier(join(dossier, premier, ...reste), contenu[chemin]);
   }
 }

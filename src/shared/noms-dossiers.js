@@ -1,10 +1,11 @@
 // Noms des dossiers que Portulan crée : ceux des notes de l'ordinateur, et ceux d'un autre logiciel, comme OneDrive. La même règle s'applique partout.
 // Structure : groupe, espace, puis titre.
 import { t } from "./langue.js";
+import { ecrireDossier } from "./langue-groupe.js";
 import { estAjoute, estEspaceEquipe, estMandatEquipe, FOURNIS, JOURNAL, MANDATS, NOM_EQUIPE, PROJETS, RESSOURCES } from "./espace.js";
 import { simplifier } from "./notes.js";
 
-export const ARCHIVES = "Archives"; // dans chaque espace, sauf le Journal (voir archives.js). Un projet, un mandat, une idée ou un contact de ce nom reçoit un numéro
+export const nommerArchives = () => ecrireDossier("Archives"); // dans chaque espace, sauf le Journal (voir archives.js). Un projet, un mandat, une idée ou un contact de ce nom reçoit un numéro
 export const AVEC_DOSSIER = FOURNIS.filter(({ aDossiers }) => aDossiers).map(({ sorte }) => sorte);
 // Espace d'un projet, d'un mandat du groupe ou de l'espace du groupe. Celui d'une note personnelle est le premier dossier de son nom, comme « Idées ».
 export const lireDomaine = (projet) => (estEspaceEquipe(projet) ? NOM_EQUIPE : estMandatEquipe(projet) ? MANDATS : PROJETS);
@@ -20,7 +21,7 @@ export function situerDocuments(fichier, dossiers) {
   const [domaine, ...suite] = parties;
   const sorte = Object.keys(dossiers).find((autre) => dossiers[autre] === domaine);
   if (sorte === RESSOURCES || estAjoute(sorte)) return { domaine };
-  const aDossier = AVEC_DOSSIER.includes(sorte) && suite.length > 0 && suite.join("/") !== ARCHIVES;
+  const aDossier = AVEC_DOSSIER.includes(sorte) && suite.length > 0 && suite.join("/") !== nommerArchives();
   return aDossier ? { domaine: parties.slice(0, -1).join("/"), nom: parties.at(-1) } : { domaine: parties.join("/") };
 }
 

@@ -5,6 +5,7 @@ import * as pages from "./adresses.js";
 import { lireDossier } from "./renommage.js";
 import { INVISIBLE, TITRE } from "./visibilite.js";
 import { simplifier } from "./notes.js";
+import { ecrireDossier } from "./langue-groupe.js";
 import { restituerNom, traduireEspaces, traduireNom } from "./valeurs.js";
 
 export const ESPACE = "Hors projets";
@@ -53,12 +54,12 @@ export function composerEspaces(reglages) {
     const fourni = FOURNIS.find((espace) => espace.cle === cle);
     const nom = place.efface ? distinguer(place) : place.nom;
     if (!fourni) return { cle, sorte: cle, nom, nature: nom, dossier: nom, page: pages.adresserEspace(cle), estPersonnel: true, retire, ...(place.efface && { efface: true }) };
-    return { ...fourni, ...(nom && nom !== fourni.nom && { nom, dossier: nom }), retire };
+    return { ...fourni, dossier: ecrireDossier(fourni.dossier), ...(nom && nom !== fourni.nom && { nom, dossier: nom }), retire };
   });
 }
 
 // Forme conservée d'un espace dans les réglages du groupe : un espace fourni qui a son nom de départ n'en contient pas.
-const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== restituerNom("espaces", nom) && { nom }), ...(retire && { retire }) });
+const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== restituerNom("espaces", nom, "espaces") && { nom }), ...(retire && { retire }) });
 
 // Espaces que les réglages du groupe affichent : tous, sauf ceux qui sont effacés.
 export const listerReglables = (reglages) => traduireEspaces(composerEspaces(reglages)).filter(({ efface }) => !efface);
@@ -80,8 +81,9 @@ const trouverEspace = (sorte) => actuels.find((espace) => espace.sorte === sorte
 export const trouverSigne = (sorte) => (estAjoute(sorte) ? sorte : FOURNIS.find((espace) => espace.sorte === sorte)?.cle);
 // Vrai pour la clé d'un espace de notes personnelles, fourni ou ajouté.
 export const estCible = (cle) => estAjoute(cle) || Object.hasOwn(PARTAGEABLES, cle);
-// Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle. Le nom d'un espace que cet appareil ne connaît pas encore arrive avec la prochaine liste.
-export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? t("Espace inconnu") : traduireNom("espaces", sorte));
+export const SANS_ESPACE = "Aucun"; // note dont l'espace est à choisir, ou qui n'est pas importée. C'est aussi un sous-dossier d'« Importation »
+// Une autre valeur, comme « Groupe » ou « Aucun », est traduite seulement. Le nom d'un espace que cet appareil ne connaît pas encore arrive avec la prochaine liste.
+export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? t("Espace inconnu") : sorte === SANS_ESPACE ? t("Aucun") : traduireNom("espaces", sorte));
 // Fichier des adresses URL qu'aucune note ne contient, à côté du dossier « Ressources » : « Hors projets/Ressources.md ». Son nom tient lieu d'identifiant.
 export const NON_ASSOCIEES = "Ressources";
 // Pages de OneNote à préparer, dans « Hors projets/Importation », avec un sous-dossier par domaine. Elles ne sont dans aucune liste avant leur importation (voir onenote.js).

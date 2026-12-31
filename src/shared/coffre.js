@@ -4,7 +4,7 @@
 import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireGenre, ORGANISATION, PERSONNE, reprendreGenre, TYPES_CONTACT } from "./contacts-liste.js";
-import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
+import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES, SANS_ESPACE } from "./espace.js";
 import { ecrireAdresse, ecrireTitre } from "./lien.js";
 import { lireTextes, modifierListe, modifierPropriete } from "./modification.js";
 import { simplifier, verifierNouveauNom } from "./notes.js";
@@ -16,7 +16,7 @@ import { traduireNom } from "./valeurs.js";
 
 export const TITRE_COFFRE = t("Importation Markdown");
 export const CHOISIR_COFFRE = t("Choisir un dossier");
-export const AUCUN = "Aucun"; // domaine d'un élément qui n'est pas importé
+export const AUCUN = SANS_ESPACE; // domaine d'un élément qui n'est pas importé
 export const RACINE = t("Racine du dossier"); // dossier d'une note qui n'est dans aucun dossier
 export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = [t("À importer"), t("Importées"), t("Non importées")];
 

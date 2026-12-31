@@ -37,9 +37,9 @@ export function ecrireOrigine(texte, saisie, organisations, suivi, date) {
   const estLue = !champOrigine || Boolean(saisie.origine);
   const [choisies, evaluee] = estAutre(saisie) ? [enLignes(saisie.provenance ?? ""), saisie.evaluation ?? ""] : [[], ""];
   const etapes = [
-    champOrigine && saisie.origine !== ((suivi && lireOrigine(suivi)) ?? "") && ((note) => modifierPropriete(note, "origine", restituerNom("valeurs", saisie.origine) || null)),
-    champProvenance && estLue && choisies.join("\n") !== provenance.join("\n") && ((note) => modifierListe(note, "provenance", choisies.map((nom) => (!provenance.includes(nom) && organisations.includes(nom) ? `[[${nom}]]` : restituerNom("valeurs", nom))))),
-    champEvaluation && estLue && evaluee !== (nommer(champEvaluation, evaluation) ?? "") && ((note) => modifierPropriete(note, "evaluation", restituerNom("valeurs", evaluee) || null)),
+    champOrigine && saisie.origine !== ((suivi && lireOrigine(suivi)) ?? "") && ((note) => modifierPropriete(note, "origine", restituerNom("valeurs", saisie.origine, "ressources") || null)),
+    champProvenance && estLue && choisies.join("\n") !== provenance.join("\n") && ((note) => modifierListe(note, "provenance", choisies.map((nom) => (!provenance.includes(nom) && organisations.includes(nom) ? `[[${nom}]]` : restituerNom("valeurs", nom, "ressources"))))),
+    champEvaluation && estLue && evaluee !== (nommer(champEvaluation, evaluation) ?? "") && ((note) => modifierPropriete(note, "evaluation", restituerNom("valeurs", evaluee, "ressources") || null)),
     date && (champOrigine ? estAutre(saisie) : choisies.length > 0) && ((note) => modifierPropriete(note, "consulte", date)),
   ].filter(Boolean);
   return etapes.reduce((note, ecrire) => (note === null ? null : ecrire(note)), texte);

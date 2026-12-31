@@ -19,6 +19,7 @@ import { creerRegistre } from "./invitation.js";
 import { corrigerCle } from "./recuperation.js";
 import { dechiffrerArchive, estChiffree, extraireDonnees } from "./sauvegarde-serveur.js";
 import { decrireLaunchd, decrireSystemd } from "./service.js";
+import { estAnglais, t } from "../shared/langue.js";
 
 const NOM = "portulan-serveur";
 const PORT = 4321; // celui du serveur installé sans nom de groupe
@@ -41,7 +42,7 @@ const decrireLinux = (suffixe) => ({
   journal: `journalctl -u portulan${suffixe}`,
   decrire: decrireSystemd,
   verifier() {
-    if (!existsSync("/run/systemd/system")) throw new Error("L'installation exige systemd, absent de ce système.");
+    if (!existsSync("/run/systemd/system")) throw new Error(t("L'installation exige systemd, absent de ce système."));
   },
   creerCompte() {
     lancer("useradd", "--system", "--user-group", "--no-create-home", "--home-dir", "/nonexistent", "--shell", "/usr/sbin/nologin", this.compte);
@@ -76,7 +77,7 @@ const decrireMac = (suffixe) => ({
     const occupes = new Set([...lister("/Users", "UniqueID"), ...lister("/Groups", "PrimaryGroupID")]);
     let numero = 300;
     while (occupes.has(numero)) numero += 1;
-    if (numero > 400) throw new Error("Aucun numéro de compte libre entre 300 et 400.");
+    if (numero > 400) throw new Error(t("Aucun numéro de compte libre entre 300 et 400."));
     if (!reussit("dscl", ".", "-read", `/Groups/${this.compte}`)) lancer("dseditgroup", "-o", "create", "-i", `${numero}`, this.compte);
     const groupe = lancer("dscl", ".", "-read", `/Groups/${this.compte}`, "PrimaryGroupID").trim().split(/\s+/).at(-1);
     // sysadminctl peut répondre sans erreur alors que le compte n'existe pas. dscl inscrit chaque champ et signale ses échecs.
@@ -92,7 +93,7 @@ const decrireMac = (suffixe) => ({
   async arreter() {
     lancer("launchctl", "bootout", `system/${nommerEtiquette(suffixe)}`);
     for (let essai = 0; this.estActif(); essai += 1) {
-      if (essai === 30) throw new Error("Le service ne s'arrête pas.");
+      if (essai === 30) throw new Error(t("Le service ne s'arrête pas."));
       await attendre(1_000);
     }
   },
@@ -128,23 +129,26 @@ export function trouverDonnees(dossierCode) {
 
 function preparer(groupe) {
   const systeme = decrireSysteme(groupe);
-  if (!systeme) throw new Error("L'installation comme service existe seulement sur Mac et sur Linux.");
-  if (process.getuid() !== 0) throw new Error("Cette commande modifie le système : la lancer avec sudo.");
+  if (!systeme) throw new Error(t("L'installation comme service existe seulement sur Mac et sur Linux."));
+  if (process.getuid() !== 0) throw new Error(t("Cette commande modifie le système : la lancer avec sudo."));
   return systeme;
 }
 
-// Lit des options comme « --groupe recherche ». acceptees : nom de chaque option et exemple de sa valeur.
+// Nom anglais de chaque option. Les deux noms sont lus.
+const OPTIONS = { groupe: "group", reprendre: "restore", sauvegarde: "backup" };
+// Lit des options comme « --groupe recherche ». acceptees : nom français de chaque option et exemple de sa valeur.
 export function lireOptions(options, acceptees) {
   const lues = {};
   for (let rang = 0; rang < options.length; rang += 2) {
-    const nom = options[rang].replace(/^--/, "");
+    const ecrit = options[rang].replace(/^--/, "");
+    const nom = Object.keys(OPTIONS).find((option) => OPTIONS[option] === ecrit) ?? ecrit;
     if (!options[rang].startsWith("--") || !Object.hasOwn(acceptees, nom) || Object.hasOwn(lues, nom) || !options[rang + 1]) {
-      throw new Error(`Options acceptées : ${Object.entries(acceptees).map(([option, exemple]) => `--${option} ${exemple}`).join(", ")}`);
+      throw new Error(t`Options acceptées : ${Object.entries(acceptees).map(([option, exemple]) => `--${estAnglais() ? OPTIONS[option] : option} ${t(exemple)}`).join(", ")}`);
     }
     lues[nom] = options[rang + 1];
   }
   if (lues.groupe !== undefined && !estNomCourt(lues.groupe)) {
-    throw new Error("Le nom court du groupe a au plus 20 caractères : des lettres minuscules sans accent, des chiffres et des traits d'union. Le premier est une lettre.");
+    throw new Error(t("Le nom court du groupe a au plus 20 caractères : des lettres minuscules sans accent, des chiffres et des traits d'union. Le premier est une lettre."));
   }
   return lues;
 }
@@ -154,7 +158,7 @@ export function lirePort(donnees) {
   const chemin = situerPort(donnees);
   if (!existsSync(chemin)) return null;
   const port = Number(readFileSync(chemin, "utf8"));
-  if (!Number.isInteger(port) || port <= PORT || port > 65_535) throw new Error(`Port illisible : ${chemin}`);
+  if (!Number.isInteger(port) || port <= PORT || port > 65_535) throw new Error(t`Port illisible : ${chemin}`);
   return port;
 }
 
@@ -177,7 +181,7 @@ const estArchive = (chemin) => chemin.toLowerCase().endsWith(".zip");
 // Dossier, ou sauvegarde .zip, dont les données sont à reprendre, ou null. Des données déjà installées ne sont jamais remplacées.
 function lireOrigine(dossier, donnees) {
   if (dossier === undefined) return null;
-  if (existsSync(situerRegistre(donnees, "acces"))) throw new Error(`Des données existent déjà dans ${donnees}. Rien n'est repris.`);
+  if (existsSync(situerRegistre(donnees, "acces"))) throw new Error(t`Des données existent déjà dans ${donnees}. Rien n'est repris.`);
   const origine = resolve(dossier);
   if (estArchive(origine)) return origine; // vérifiée pendant la reprise
   analyserRegistre(readFileSync(situerRegistre(origine, "acces"), "utf8")); // un registre absent ou illisible arrête l'installation
@@ -189,12 +193,12 @@ export async function demanderCle() {
   let estMuette = false;
   const sortie = new Writable({ write(texte, _, suite) { if (!estMuette) process.stdout.write(texte); suite(); } });
   const saisie = createInterface({ input: process.stdin, output: sortie, terminal: process.stdin.isTTY });
-  const reponse = saisie.question("Clé de récupération du groupe : ");
+  const reponse = saisie.question(t("Clé de récupération du groupe : "));
   estMuette = true;
   const cle = corrigerCle(await reponse);
   saisie.close();
   process.stdout.write("\n");
-  if (!cle) throw new Error("Une clé de récupération compte 32 lettres et chiffres.");
+  if (!cle) throw new Error(t("Une clé de récupération compte 32 lettres et chiffres."));
   return cle;
 }
 
@@ -227,7 +231,7 @@ function copierOrigine(origine, copie) {
 // Un lien symbolique pourrait mener à un fichier hors du dossier. L'ignorer laisserait une note de côté : la reprise s'arrête.
 function refuserLien(chemin) {
   const entree = lstatSync(chemin);
-  if (!entree.isFile() && !entree.isDirectory()) throw new Error(`Ce n'est pas un fichier ordinaire : ${chemin}. Rien n'est repris.`);
+  if (!entree.isFile() && !entree.isDirectory()) throw new Error(t`Ce n'est pas un fichier ordinaire : ${chemin}. Rien n'est repris.`);
   return true;
 }
 
@@ -235,20 +239,20 @@ const PRIVES = ["/home", "/root", "/run/user", "/tmp", "/var/tmp"]; // fermés a
 // Dossier des archives de ce serveur, dans celui que la personne a choisi. Plusieurs serveurs emploient ainsi le même disque.
 export function choisirSauvegarde(choix, donnees, plateforme = process.platform) {
   const dossier = resolve(choix);
-  if (!statSync(dossier, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Le dossier des sauvegardes est introuvable : ${dossier}`);
+  if (!statSync(dossier, { throwIfNoEntry: false })?.isDirectory()) throw new Error(t`Le dossier des sauvegardes est introuvable : ${dossier}`);
   const reel = realpathSync(dossier);
   const estDans = (parent) => reel === parent || reel.startsWith(`${parent}${sep}`);
-  if (estDans(existsSync(donnees) ? realpathSync(donnees) : donnees)) throw new Error("Le dossier des sauvegardes est dans les données du serveur. En choisir un autre, de préférence sur un autre disque.");
-  if (plateforme === "linux" && PRIVES.some(estDans)) throw new Error(`Le service n'a pas accès à ${reel}. Choisir un dossier hors de ${PRIVES.join(", ")}.`);
+  if (estDans(existsSync(donnees) ? realpathSync(donnees) : donnees)) throw new Error(t("Le dossier des sauvegardes est dans les données du serveur. En choisir un autre, de préférence sur un autre disque."));
+  if (plateforme === "linux" && PRIVES.some(estDans)) throw new Error(t`Le service n'a pas accès à ${reel}. Choisir un dossier hors de ${PRIVES.join(", ")}.`);
   return join(reel, basename(donnees));
 }
 // Dossier inscrit à l'installation, vide si la sauvegarde est arrêtée. Retourne undefined si rien n'est inscrit.
 const lireSauvegarde = (donnees) => (existsSync(situerDossierSauvegarde(donnees)) ? readFileSync(situerDossierSauvegarde(donnees), "utf8").trim() : undefined);
 
-const SANS_SAUVEGARDE = "aucune"; // valeur de « --sauvegarde » qui l'arrête
+const SANS_SAUVEGARDE = ["aucune", "none"]; // valeurs de « --sauvegarde » qui l'arrêtent
 // habituel : dossier des sauvegardes du système, employé si rien n'a été choisi.
 export function reglerSauvegarde(choix, donnees, habituel) {
-  if (choix === SANS_SAUVEGARDE) return { sauvegarde: "" };
+  if (SANS_SAUVEGARDE.includes(choix)) return { sauvegarde: "" };
   if (choix !== undefined) return { sauvegarde: choisirSauvegarde(choix, donnees) };
   const inscrite = lireSauvegarde(donnees);
   return inscrite === undefined ? { sauvegarde: join(habituel, basename(donnees)) } : { sauvegarde: inscrite, estConservee: true };
@@ -259,7 +263,7 @@ function verifierNoms(donnees) {
   const notes = situerTextes(donnees);
   const identifiants = lireIdentifiants(situerRegistre(donnees, "notes")) ?? {};
   const inconnues = (existsSync(notes) ? readdirSync(notes) : []).filter((nom) => nom.endsWith(".yjs") && !Object.hasOwn(identifiants, nom.slice(0, -".yjs".length)));
-  if (inconnues.length > 0) throw new Error(`Notes sans titre connu : ${inconnues.length}. Rien n'est repris.\n${inconnues.join("\n")}`);
+  if (inconnues.length > 0) throw new Error(t`Notes sans titre connu : ${inconnues.length}. Rien n'est repris.\n${inconnues.join("\n")}`);
 }
 
 // Donne au compte réservé les fichiers que le serveur modifie. Le registre des accès et les copies restent à l'administrateur.
@@ -284,10 +288,10 @@ function donnerAuCompte(donnees, compte, groupe) {
 export async function installer(_, ...options) {
   const { groupe: nomCourt = "", reprendre, sauvegarde: choix } = lireOptions(options, { groupe: "nom-court", reprendre: "/chemin/des/donnees", sauvegarde: "/chemin/du/dossier" });
   const systeme = preparer(nomCourt);
-  if (!isSea()) throw new Error("L'installation exige l'exécutable du serveur.");
+  if (!isSea()) throw new Error(t("L'installation exige l'exécutable du serveur."));
   // Un exécutable installé peut servir à installer un autre groupe, s'il est nommé.
   const installe = trouverGroupe(dirname(process.execPath));
-  if (installe !== null && (nomCourt === "" || nomCourt === installe)) throw new Error("Lancer l'installation à partir du nouvel exécutable, non de celui qui est installé.");
+  if (installe !== null && (nomCourt === "" || nomCourt === installe)) throw new Error(t("Lancer l'installation à partir du nouvel exécutable, non de celui qui est installé."));
   systeme.verifier();
   const { compte, code, donnees, commande } = systeme;
   const executable = join(code, NOM);
@@ -302,7 +306,7 @@ export async function installer(_, ...options) {
   if (!reussit("id", compte)) systeme.creerCompte();
   // Le système peut mettre quelques secondes à reconnaître un nouveau compte.
   for (let essai = 0; !reussit("id", compte); essai += 1) {
-    if (essai === 10) throw new Error(`Le compte ${compte} n'a pas été créé.`);
+    if (essai === 10) throw new Error(t`Le compte ${compte} n'a pas été créé.`);
     await attendre(1_000);
   }
   const groupe = Number(lancer("id", "-g", compte));
@@ -328,7 +332,7 @@ export async function installer(_, ...options) {
   const actif = systeme.estActif();
   if (actif) await systeme.arreter();
   try {
-    if (await repond(adresse)) throw new Error(`Un autre serveur répond à ${adresse}. L'arrêter, puis relancer l'installation.`);
+    if (await repond(adresse)) throw new Error(t`Un autre serveur répond à ${adresse}. L'arrêter, puis relancer l'installation.`);
     if (origine) await reprendreDonnees(origine, donnees, cle);
     else creerRegistre(donnees);
   } catch (erreur) {
@@ -362,9 +366,17 @@ export async function installer(_, ...options) {
 
   writeFileSync(systeme.service, systeme.decrire({ compte, executable, donnees, journal: systeme.journal, sauvegarde, port: nomCourt === "" ? undefined : port }), { mode: 0o644 });
   systeme.demarrer();
-  if (!await attendreReponse(adresse)) throw new Error(`Le serveur ne répond pas. Journal : ${systeme.journal}`);
-  const avertissement = await estDisqueChiffre(donnees) === false ? "Attention : le disque n'est pas chiffré. Les notes du groupe sont lisibles sur un disque volé.\n" : "";
-  return `${avertissement}Portulan est installé et se lance au démarrage de l'ordinateur.\nDonnées : ${donnees}\nSauvegarde automatique : ${sauvegarde || "aucune"}\nPour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande.\nJournal : ${systeme.journal}\n${nomCourt === "" ? "" : `Adresse locale : ${adresse}\n`}Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`;
+  if (!await attendreReponse(adresse)) throw new Error(t`Le serveur ne répond pas. Journal : ${systeme.journal}`);
+  const avertissement = await estDisqueChiffre(donnees) === false ? `${t("Attention : le disque n'est pas chiffré. Les notes du groupe sont lisibles sur un disque volé.")}\n` : "";
+  return `${avertissement}${[
+    t("Portulan est installé et se lance au démarrage de l'ordinateur."),
+    t`Données : ${donnees}`,
+    t`Sauvegarde automatique : ${sauvegarde || t("aucune")}`,
+    t("Pour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande."),
+    t`Journal : ${systeme.journal}`,
+    ...(nomCourt === "" ? [] : [t`Adresse locale : ${adresse}`]),
+    t`Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`,
+  ].join("\n")}`;
 }
 
 // Retire le service et l'exécutable. Les données et le compte réservé restent en place.
@@ -372,19 +384,19 @@ export async function installer(_, ...options) {
 export async function desinstaller(_, ...options) {
   const { groupe = trouverGroupe(dirname(process.execPath)) ?? "" } = lireOptions(options, { groupe: "nom-court" });
   const systeme = preparer(groupe);
-  if (!existsSync(systeme.service)) throw new Error(`Portulan n'est pas installé comme service${groupe && ` pour le groupe « ${groupe} »`}.`);
+  if (!existsSync(systeme.service)) throw new Error(groupe ? t`Portulan n'est pas installé comme service pour le groupe « ${groupe} ».` : t("Portulan n'est pas installé comme service."));
   if (systeme.estActif()) await systeme.arreter();
   systeme.oublier();
   if (lireLien(systeme.commande) !== undefined) rmSync(systeme.commande);
   for (const version of ["", ".ancien", ".nouveau"]) rmSync(join(systeme.code, NOM + version), { force: true });
   const sauvegarde = lireSauvegarde(systeme.donnees);
-  return `Portulan est désinstallé. Les données restent dans ${systeme.donnees}${sauvegarde ? `, et les sauvegardes dans ${sauvegarde}` : ""}.`;
+  return sauvegarde ? t`Portulan est désinstallé. Les données restent dans ${systeme.donnees}, et les sauvegardes dans ${sauvegarde}.` : t`Portulan est désinstallé. Les données restent dans ${systeme.donnees}.`;
 }
 
 // Un autre fichier du même nom n'est jamais remplacé.
 function lireLien(commande) {
   const lien = lstatSync(commande, { throwIfNoEntry: false });
-  if (lien && !lien.isSymbolicLink()) throw new Error(`Un autre fichier occupe déjà ${commande}.`);
+  if (lien && !lien.isSymbolicLink()) throw new Error(t`Un autre fichier occupe déjà ${commande}.`);
   return lien;
 }
 

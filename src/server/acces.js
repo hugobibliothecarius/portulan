@@ -71,7 +71,7 @@ export function lireRegistre(donnees) {
   }
   const { supprimes = [], actifs = [] } = Object.groupBy(Object.entries(registre.projets), ([, { supprime }]) => (supprime ? "supprimes" : "actifs"));
   registre.projets = Object.fromEntries(actifs);
-  const { nom, proprietaire, administrateurs, retires, visibilite, reglages, adresse } = lireEquipe(donnees);
+  const { nom, proprietaire, administrateurs, retires, visibilite, reglages, adresse, langue } = lireEquipe(donnees);
   registre.appareils = lireAppareils(donnees).appareils;
   const retirees = [...retires.map((id) => registre.personnes[id]?.empreinte), ...Object.keys(registre.appareils).filter((empreinte) => retires.includes(registre.appareils[empreinte].personne))];
   for (const id of retires) delete registre.personnes[id];
@@ -83,7 +83,7 @@ export function lireRegistre(donnees) {
     else delete registre.projets[id];
   }
   const estMembre = (id) => Object.hasOwn(registre.personnes, id ?? "");
-  return { ...registre, supprimes: Object.fromEntries(supprimes), retirees, equipe: { nom, proprietaire: estMembre(proprietaire) ? proprietaire : null, administrateurs: administrateurs.filter(estMembre), visibilite: completerNiveaux(visibilite), ...(reglages && { reglages }), ...(adresse && { adresse }) } };
+  return { ...registre, supprimes: Object.fromEntries(supprimes), retirees, equipe: { nom, proprietaire: estMembre(proprietaire) ? proprietaire : null, administrateurs: administrateurs.filter(estMembre), visibilite: completerNiveaux(visibilite), ...(reglages && { reglages }), ...(adresse && { adresse }), ...(langue && { langue }) } };
 }
 
 // Authentification : retourne l'identifiant de la personne, ou null si le jeton est inconnu.
@@ -226,6 +226,7 @@ export const trouverRole = ({ equipe }, id) => (id === equipe.proprietaire ? "pr
 // Équipe, pour une personne qui en est membre : son nom, ses réglages, l'identifiant et le rôle de la personne, et les membres avec le leur. Aucune empreinte n'est retournée.
 export const decrireEquipe = (registre, personne) => ({
   nom: registre.equipe.nom,
+  langue: registre.equipe.langue ?? "fr", // celle des mots écrits dans les notes (voir langue-groupe.js)
   id: personne,
   role: trouverRole(registre, personne),
   visibilite: registre.equipe.visibilite,

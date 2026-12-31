@@ -32,7 +32,7 @@ export async function preparerCreation(cible, lireAutres = () => ({})) {
       ...presents.map(creerChamp).filter(Boolean),
       ...Object.entries(autres).filter(([cle]) => !presents.some((champ) => champ.cle === cle)).map(([, champ]) => champ), // d'une version précédente
     ],
-    lire: ({ responsable, attribution, etat }) => ({ responsable, nomResponsable: trouver(responsable)?.nom, attribution: attribue && { cle: attribue.cle, valeur: attribution }, etat: restituerNom("etats", etat) }),
+    lire: ({ responsable, attribution, etat }) => ({ responsable, nomResponsable: trouver(responsable)?.nom, attribution: attribue && { cle: attribue.cle, valeur: attribution }, etat: restituerNom("etats", etat, cible) }),
     effets: ({ responsable }) => (!soi || responsable === soi.id ? [] : [
       { texte: [t`Vous aurez le rôle «\u00a0${ROLES_NOTES.modification}\u00a0».`] },
     ]),

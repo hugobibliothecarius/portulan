@@ -31,3 +31,14 @@ test("La liste est demandée quand l'état, l'échéance ou l'archivage change, 
   t.mock.timers.tick(1000);
   assert.equal(demandes, 6);
 });
+
+test("la liste est aussi demandée dans un groupe anglais", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let demandes = 0;
+  const { noter } = suivreEntetes(() => { demandes += 1; });
+  for (const entete of ["status: In progress", "status: Completed", "status: Completed\ndue: 2027-01-22", "status: Completed\ndue: 2027-01-22\narchived: false"]) {
+    noter("guide", composer(entete));
+    t.mock.timers.tick(1000);
+  }
+  assert.equal(demandes, 4);
+});

@@ -14,6 +14,8 @@ import { analyserMetadonnees, choisirChamps, decrireMetadonnees, deplacerValeurs
 import { adresserDossier } from "../shared/adresses-onedrive.js";
 import { composerEspaces, ESPACE, estAjoute, MANDATS, PROJETS, RESSOURCES } from "../shared/espace.js";
 import { ajouterManquantes } from "../shared/modification.js";
+import { parlerGroupe } from "../shared/langue-groupe.js";
+import { agirEnFrancais, donnerAuGroupe } from "../shared/traduction-groupe.js";
 import { simplifier } from "../shared/notes.js";
 import { lireDossier } from "../shared/renommage.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
@@ -153,7 +155,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // --- Lecture ---
 
-  const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines, ajoutes: composerEspaces(lireReglages()).filter(({ cle, retire }) => estAjoute(cle) && !retire) });
+  const analyser = ({ notes, fichiers, estAutre }) => parlerGroupe("fr", () => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines, ajoutes: composerEspaces(lireReglages()).filter(({ cle, retire }) => estAjoute(cle) && !retire) }));
   // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }. Retourne un message, ou une chaîne vide.
   function attribuerDomaine(ids, { domaine, genre }) {
     if (enCours) return t("L'espace ne peut pas être changé pendant une importation.");
@@ -231,7 +233,8 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
 
   // --- Importation ---
 
-  const composer = (note, { champs, liste }) => deplacerValeurs(convertirNote(note, note.domaine === MANDATS ? listerProjetsDe(note, coffre.notes) : []), {}, champs, liste);
+  // Le coffre contient les mots français de Portulan pour Obsidian. Une note importée prend ceux du groupe.
+  const composer = (note, { champs, liste }) => donnerAuGroupe(parlerGroupe("fr", () => deplacerValeurs(convertirNote(note, note.domaine === MANDATS ? listerProjetsDe(note, coffre.notes) : []), {}, champs, liste)));
   const preparer = (note, { choisir: choisirPour, liste }) => ({ champs: choisirPour(note).champs, liste });
 
   // Crée une note. Retourne un message, ou une chaîne vide.
@@ -262,7 +265,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     if (estInchangee && !estAReclasser(connue, champs)) return "";
     const { texte, ecrire, erreur } = lire(place);
     if (erreur) return erreur;
-    const deplace = deplacerValeurs(texte, connue.champs ?? {}, champs, liste);
+    const deplace = agirEnFrancais(texte, (francais) => deplacerValeurs(francais, connue.champs ?? {}, champs, liste));
     const nouveau = estInchangee ? deplace : ajouterManquantes(composer(note, metadonnees), deplace);
     const estIntacte = connue.copie === calculerEmpreinte(texte);
     if (nouveau !== texte) ecrire(nouveau);

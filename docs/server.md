@@ -27,7 +27,7 @@ The server accepts connections only from its own computer, on port 4321. A port 
 4. On the server, open a terminal in the file's directory, then install the service. This also copies the `portulan-serveur` command to the system:
 
    ```bash
-   sudo ./portulan-serveur installer
+   sudo ./portulan-serveur install
    ```
 
    `sudo` runs the command with administrator privileges. When the terminal asks for it, type your computer account password. The password isn't shown as you type.
@@ -36,7 +36,7 @@ The server accepts connections only from its own computer, on port 4321. A port 
 6. Create the server link. Replace the example address with yours, using `wss://` instead of `https://`:
 
    ```bash
-   sudo portulan-serveur lien wss://server.example.ts.net
+   sudo portulan-serveur link wss://server.example.ts.net
    ```
 
 7. In Portulan, click **Create group**, select **Dedicated server**, then paste the link. The link is valid for 7 days.
@@ -114,10 +114,10 @@ An update replaces the executable and keeps the group's data, access, and backup
 3. On the server, run the installation from the new file:
 
    ```bash
-   sudo ./portulan-serveur installer
+   sudo ./portulan-serveur install
    ```
 
-The server restarts during the installation. If a group has a short name, add `--groupe short-name` to the command.
+The server restarts during the installation. If a group has a short name, add `--group short-name` to the command.
 
 ## File locations
 
@@ -151,7 +151,7 @@ The server creates a backup every day its data changes and keeps the last 30. It
 To store backups on another drive, first create the directory, then specify it when you install or update the server:
 
 ```bash
-sudo ./portulan-serveur installer --sauvegarde /path/to/directory
+sudo ./portulan-serveur install --backup /path/to/directory
 ```
 
 On Linux, choose a directory outside `/home`, `/root`, `/run/user`, `/tmp`, and `/var/tmp`, because the server can't access them.
@@ -159,7 +159,7 @@ On Linux, choose a directory outside `/home`, `/root`, `/run/user`, `/tmp`, and 
 To recover a server from a backup, install the executable on a server with no data. The command asks for the recovery key:
 
 ```bash
-sudo ./portulan-serveur installer --reprendre /path/to/backup.zip
+sudo ./portulan-serveur install --restore /path/to/backup.zip
 ```
 
 ## Multiple groups
@@ -167,7 +167,7 @@ sudo ./portulan-serveur installer --reprendre /path/to/backup.zip
 One computer can host servers for several groups. Each group has its own service, data, and port, starting at 4322. Choose a short name of up to 20 characters that starts with a letter and contains only unaccented lowercase letters, numbers, and hyphens:
 
 ```bash
-sudo ./portulan-serveur installer --groupe short-name
+sudo ./portulan-serveur install --group short-name
 ```
 
 Commands for this group then start with `portulan-serveur-short-name`.
@@ -185,7 +185,7 @@ The group's address then ends with this port. For example: `https://server.examp
 If you're the owner and you've lost both your devices and your recovery key, you can use a link to get back into the group. This link is valid for 15 minutes and replaces your other devices:
 
 ```bash
-sudo portulan-serveur lien --proprietaire
+sudo portulan-serveur link --owner
 ```
 
 Paste the link in **Join group**.
@@ -195,5 +195,5 @@ Paste the link in **Join group**.
 Uninstalling removes the service and the executable. Data and backups stay on the server.
 
 ```bash
-sudo portulan-serveur desinstaller
+sudo portulan-serveur uninstall
 ```

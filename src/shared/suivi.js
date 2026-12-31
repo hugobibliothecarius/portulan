@@ -1,6 +1,7 @@
 // Suivi d'un projet, lu dans l'entête YAML de sa note. La note n'est jamais modifiée ici.
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
 import { t } from "./langue.js";
+import { lireCle, lireValeur } from "./langue-groupe.js";
 import { PROPRIETES_LIENS, regrouperLiens } from "./liens.js";
 import { trierMotsCles } from "./mots-cles.js";
 
@@ -53,14 +54,14 @@ export function lireSuivi(texte, cles = []) {
   if (document.contents && !isMap(document.contents)) return signaler(ligneDe(document.contents.range[0]));
 
   const estVide = (valeur) => !valeur || (isScalar(valeur) && (valeur.value === null || valeur.value === ""));
-  const lire = (propriete) => document.contents?.items.find(({ key }) => key?.value === propriete)?.value;
+  const lire = (propriete) => document.contents?.items.find(({ key }) => lireCle(key?.value) === propriete)?.value;
 
   const suivi = {};
   for (const propriete of SUIVI) {
     const valeur = lire(propriete);
     if (estVide(valeur)) continue;
     if (!isScalar(valeur)) return signaler(ligneDe(valeur.range[0]));
-    const ecrit = lireEcrit(valeur);
+    const ecrit = lireValeur(propriete, lireEcrit(valeur));
     suivi[propriete] = propriete === "priorite" && /^[1-6]$/.test(ecrit) ? Number(ecrit) : ecrit;
   }
   const listes = {};
@@ -80,11 +81,11 @@ export function lireSuivi(texte, cles = []) {
 
   const lireTextes = (propriete) => {
     const valeur = lire(propriete);
-    return (isSeq(valeur) ? valeur.items : [valeur]).filter((element) => isScalar(element) && !estVide(element)).map(lireEcrit);
+    return (isSeq(valeur) ? valeur.items : [valeur]).filter((element) => isScalar(element) && !estVide(element)).map((element) => lireValeur(propriete, lireEcrit(element)));
   };
   const description = Object.fromEntries(DESCRIPTION.map((nom) => [nom, lireTextes(nom).map(lireNom)]).filter(([, textes]) => textes.length > 0));
   if (Object.keys(description).length > 0) suivi.description = description;
-  const retenues = cles === TOUTES ? (document.contents?.items ?? []).map(({ key }) => key?.value).filter((nom) => typeof nom === "string" && !RESERVEES.includes(nom)) : cles;
+  const retenues = cles === TOUTES ? (document.contents?.items ?? []).map(({ key }) => lireCle(key?.value)).filter((nom) => typeof nom === "string" && !RESERVEES.includes(nom)) : cles;
   const champs = Object.fromEntries(retenues.map((cle) => [cle, lireTextes(cle).map(lireNom)]).filter(([, textes]) => textes.length > 0));
   if (Object.keys(champs).length > 0) suivi.champs = champs;
   const [statistiques] = lireTextes("stats_rcs");

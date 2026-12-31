@@ -78,7 +78,7 @@ test("un projet reçoit un seul responsable, qui a le droit « modification »",
 });
 
 test("une commande inconnue arrête le serveur avec un message", (t) => {
-  const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "..", "src", "server", "serveur.js"), "invite"], {
+  const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "..", "src", "server", "serveur.js"), "inconnue"], {
     env: { ...process.env, DONNEES: creerDossier(t) }, encoding: "utf8",
   });
   assert.equal(status, 1);

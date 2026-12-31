@@ -169,11 +169,12 @@ The owner manages the group. Admins can also invite members and change workspace
 
 1. When you first open Portulan, click **Create group**. If you already have a group, click its name at the top, click **Add group**, then click **Create**.
 2. Enter the group name, your name, and your email.
-3. Select the server location:
+3. Select the group language. Portulan uses it for note properties and folder names. You can't change it later.
+4. Select the server location:
    - **This device**: The server runs in the app and stops when you close Portulan. Choose this option if you use Portulan on your own, on one device.
    - **Dedicated server**: The server runs around the clock on another computer. Paste the link you created when you [installed the server](server.md#installation).
-4. Click **Create**.
-5. Save the recovery key somewhere other than this device, select the checkbox to confirm, then click **Done**.
+5. Click **Create**.
+6. Save the recovery key somewhere other than this device, select the checkbox to confirm, then click **Done**.
 
 > [!IMPORTANT]
 > The recovery key is a series of 32 letters and numbers. It opens the group's encrypted backups. If you lose both the key and the device, you can't open these backups.
@@ -305,7 +306,7 @@ To open your settings, click your photo or initials, then click **Settings**.
 
 The Appearance section contains the language, theme, font, text size, and date format.
 
-The first time you open Portulan, it follows your system language. Each member chooses their own, even in a shared group. A language change takes effect the next time you open Portulan.
+The first time you open Portulan, it follows your system language. Each member chooses their own, even in a shared group. It doesn't change the group language, which is set when the group is created. A language change takes effect the next time you open Portulan.
 
 The date format applies to every date shown. Your note files keep the `YYYY-MM-DD` format.
 

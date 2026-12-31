@@ -1,5 +1,6 @@
 // Lecture d'une note : texte libre, objectifs, ressources et jalons. La note n'est jamais modifiée ici : voir modification.js.
 import { lireLangue } from "./langue.js";
+import { estGroupeAnglais, lireTitre } from "./langue-groupe.js";
 import { lireSuivi } from "./suivi.js";
 import { listerCles } from "./listes-equipe.js";
 import { encoder } from "./notes.js";
@@ -28,12 +29,14 @@ function lireRessource(ligne, forme) {
 // « \, » est une virgule du texte d'une attente, et non une séparation.
 // Une attente peut contenir une paire de parenthèses, par exemple celles d'un lien.
 const ATTENTES = /\s*\(attente\s?: *((?:[^()]|\([^()]*\))*)\)/g;
-const lireAttentes = (texte) => [...new Set([...texte.matchAll(ATTENTES)]
+const ATTENTES_ANGLAISES = /\s*\((?:attente\s?|blocked by): *((?:[^()]|\([^()]*\))*)\)/g; // dans un groupe anglais, qui lit aussi le français
+const lireForme = () => (estGroupeAnglais() ? ATTENTES_ANGLAISES : ATTENTES);
+const lireAttentes = (texte) => [...new Set([...texte.matchAll(lireForme())]
   .flatMap(([, liste]) => liste.split(/(?<!\\),\s+/)).map((attente) => attente.replaceAll("\\,", ",").trim()).filter(Boolean))];
 
 function lireJalon(ligne, forme) {
   const [, coche, date = "", texte] = ligne.match(forme) ?? [];
-  return texte && { texte: texte.replace(ATTENTES, ""), date, termine: /[x✓]/i.test(coche ?? ""), attentes: lireAttentes(texte) };
+  return texte && { texte: texte.replace(lireForme(), ""), date, termine: /[x✓]/i.test(coche ?? ""), attentes: lireAttentes(texte) };
 }
 
 function lireObjectif(ligne) {
@@ -81,13 +84,15 @@ function lireSection(nom, corps, debut) {
 // Une section rédigée autrement reste dans le texte.
 export const SECTIONS = ["Objectifs", "Jalons", "Ressources"];
 const ANCIENS_TITRES = { Avancement: "Jalons", Documents: "Ressources" };
-const TITRE = new RegExp(`^## (${[...SECTIONS, ...Object.keys(ANCIENS_TITRES)].join("|")})[ \\t]*$`);
+const lireNomSection = (ligne) => {
+  const titre = lireTitre(ligne.match(/^## (\S+)[ \t]*$/)?.[1]);
+  return ANCIENS_TITRES[titre] ?? (SECTIONS.includes(titre) ? titre : undefined);
+};
 // from et to : partie que la page masque, et retire avec le dernier élément. Elle ne contient jamais d'autre texte.
 function trouverSections(texte, debut) {
   const titres = [...texte.matchAll(/^##? .*$/gm)].filter(({ index }) => index >= debut);
   const sections = titres.flatMap((titre, rang) => {
-    const ecrit = titre[0].match(TITRE)?.[1];
-    const nom = ANCIENS_TITRES[ecrit] ?? ecrit;
+    const nom = lireNomSection(titre[0]);
     const fin = titres[rang + 1]?.index ?? texte.length;
     const debutCorps = titre.index + titre[0].length;
     const section = nom && lireSection(nom, texte.slice(debutCorps, fin), debutCorps);

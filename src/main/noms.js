@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
+import { ecrireCopie } from "../shared/langue-groupe.js";
 import { situerRegistre, situerVersion } from "../server/fichiers-internes.js";
 import { simplifier } from "../shared/notes.js";
 
@@ -46,8 +47,8 @@ export function ouvrirNoms(dossiers, bases, serveur) {
   // Un autre fichier a déjà le nouveau nom : il reçoit un nom daté, pour ne perdre aucun texte.
   function mettreDeCote(note) {
     const date = new Date().toLocaleString("sv-SE").replace(/:(\d+):(\d+)/, " h $1 min $2");
-    let nom = `${note} (copie ${date})`;
-    for (let rang = 2; fichiers(nom).some(existsSync); rang += 1) nom = `${note} (copie ${date}, ${rang})`;
+    let nom = `${note}${ecrireCopie(date)}`;
+    for (let rang = 2; fichiers(nom).some(existsSync); rang += 1) nom = `${note}${ecrireCopie(`${date}, ${rang}`)}`;
     deplacer(note, nom);
     return nom;
   }

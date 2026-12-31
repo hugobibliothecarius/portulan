@@ -90,7 +90,7 @@ Vérifiez d'abord que Tailscale est ouvert et connecté sur votre appareil, si l
 
 ### Pourquoi la connexion s'est-elle arrêtée après plusieurs mois ?
 
-La clé Tailscale de l'un des appareils a peut-être expiré. Cette clé est l'autorisation de l'appareil dans votre réseau privé. Par défaut, elle est à renouveler après 180 jours.
+La clé Tailscale de l'un des appareils a peut-être expiré. Cette clé est l'autorisation de l'appareil dans votre réseau privé. Par défaut, elle doit être renouvelée après 180 jours.
 
 1. Sur l'appareil touché, ouvrez Tailscale, puis connectez-vous de nouveau à votre compte.
 2. Pour éviter une nouvelle interruption du serveur, désactivez l'expiration de sa clé, selon la section [« Expiration de la clé »](serveur.md#expiration-de-la-clé).

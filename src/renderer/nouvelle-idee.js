@@ -42,7 +42,7 @@ export async function ouvrirNouvelleIdee(ancre, { texte = "", surCreation } = {}
     async enregistrer({ type: categorie, ...saisie }) {
       const refus = groupe.verifier(saisie) ?? await integrations.verifier(saisie);
       if (refus) return refus;
-      const { id, erreur } = await window.pont.creerIdee({ titre: saisie.titre, etat: restituerNom("etats", saisie.etat), description: saisie.description, categorie, date: lireDate(), entete: groupe.ecrire("", saisie) });
+      const { id, erreur } = await window.pont.creerIdee({ titre: saisie.titre, etat: restituerNom("etats", saisie.etat, "idees"), description: saisie.description, categorie, date: lireDate(), entete: groupe.ecrire("", saisie) });
       if (erreur !== undefined) return erreur;
       await groupe.ajouter(saisie);
       await integrations.creer(saisie, { projet: ESPACE, id }, !surCreation);

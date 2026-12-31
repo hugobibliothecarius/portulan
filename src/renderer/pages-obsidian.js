@@ -158,7 +158,7 @@ const actualiserOutils = installerOutils({
   lireNoms: () => (choix.portee === NON_IMPORTEES ? [t("élément"), t("éléments")] : ["note", "notes"]), // des fichiers ne sont pas des notes
   proprietes: [
     { cle: "dossiers", titre: t("Dossier"), vide: t("Aucune note"), champ: t("Filtrer les dossiers"), lire: ({ dossier }) => [dossier || RACINE] },
-    { cle: "espaces", titre: DOMAINE, vide: t("Aucune note"), lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [...listerEspaces().map(({ nom }) => nom), AUCUN]; } },
+    { cle: "espaces", titre: DOMAINE, vide: t("Aucune note"), lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [...listerEspaces().map(({ nom }) => nom), nommerSorte(AUCUN)]; } },
     { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune note n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,

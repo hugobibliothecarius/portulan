@@ -46,6 +46,11 @@ export function modifierEquipe(donnees, { nom, proprietaire }) {
   conserver(donnees, { ...equipe, nom: nom ?? equipe.nom, proprietaire: proprietaire ?? equipe.proprietaire, administrateurs: equipe.administrateurs.filter((id) => id !== proprietaire) });
 }
 
+// Choisit la langue des mots que Portulan écrit dans les notes du groupe (voir langue-groupe.js). langue : déjà vérifiée. Elle ne change plus ensuite.
+export function choisirLangue(donnees, langue) {
+  conserver(donnees, { ...lireEquipe(donnees), langue });
+}
+
 // Choisit l'adresse publique du serveur, ou la retire si elle est vide. adresse : déjà vérifiée.
 export function changerAdresse(donnees, adresse) {
   conserver(donnees, { ...lireEquipe(donnees), adresse: adresse || undefined });

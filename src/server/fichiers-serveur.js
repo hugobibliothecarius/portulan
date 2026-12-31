@@ -17,7 +17,7 @@ export const situerDossierSauvegarde = (donnees) => join(donnees, "registres", "
 
 const LISEZ_MOI = `Fichiers internes du serveur de Portulan
 
-Ce dossier contient les données du groupe. Aucun fichier n'est à modifier à la main.
+Ce dossier contient les données du groupe. Ne modifiez aucun fichier à la main.
 
 registres : membres et accès, réglages du groupe, projets, titre des notes, activité et notifications.
 notes : texte des notes partagées, commentaires, versions antérieures et notes hors projet que les membres synchronisent.

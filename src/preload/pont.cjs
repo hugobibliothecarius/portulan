@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("pont", {
   langue: ipcRenderer.sendSync("langue"), // « fr » ou « en », la même jusqu'à la fermeture de l'application
+  langueGroupe: ipcRenderer.sendSync("langue-groupe"), // celle des mots que Portulan écrit dans les notes du groupe affiché
   liste: () => ipcRenderer.invoke("liste"),
   lireGroupes: () => ipcRenderer.invoke("groupes"),
   afficherGroupe: (cle) => ipcRenderer.send("afficher-groupe", cle),

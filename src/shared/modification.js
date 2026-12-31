@@ -1,6 +1,7 @@
 // Modification d'une note par la page : objectifs, jalons, ressources et valeurs de l'entête.
 // Chaque fonction reçoit le texte de la note et retourne le nouveau texte, ou null si la modification est impossible.
 import { t } from "./langue.js";
+import { ecrireAttente, ecrireCle, ecrireTitre, ecrireValeur, estGroupeAnglais, lireCle, lireValeur } from "./langue-groupe.js";
 import { isMap, isScalar, isSeq, parseDocument, stringify } from "yaml";
 import { choisirPropriete, estMemeAdresse, PROPRIETES_LIENS } from "./liens.js";
 import { contientMotsCles, epurerMotCle, estMasque } from "./mots-cles.js";
@@ -14,14 +15,14 @@ export const NON_FERME = t("Un crochet ou une parenthèse n'est pas fermé");
 // Une espace insécable précède le deux-points, comme dans Portulan.
 function ecrireJalon({ texte, date, termine, attentes = [] }, portulan) {
   const signe = portulan ? (termine ? "✓ " : "") : `- [${termine ? "x" : " "}] `;
-  const suite = attentes.length > 0 ? ` (attente\u00a0: ${attentes.map((attente) => attente.replace(/,(?=\s)/g, "\\,")).join(", ")})` : "";
+  const suite = attentes.length > 0 ? ecrireAttente(attentes.map((attente) => attente.replace(/,(?=\s)/g, "\\,")).join(", ")) : "";
   return `${signe}${date ? `${date} ` : ""}${texte}${suite}`;
 }
 
 function ecrireRessource({ titre, adresse, description }, portulan) {
   const cible = /[\s()]/.test(adresse) ? `<${adresse}>` : adresse;
   const lien = `[${titre.replace(/[\\[\]]/g, "\\$&")}](${cible})`;
-  const suite = description && `${portulan ? " — " : " : "}${description}`;
+  const suite = description && `${portulan ? " — " : estGroupeAnglais() ? ": " : " : "}${description}`;
   return `${portulan ? "" : "- "}${lien}${suite}`;
 }
 
@@ -89,7 +90,7 @@ export function ajouterElement(texte, nom, nouveau, enTete = nom === "Ressources
   if (section) return remplacer(texte, section.lignes.at(-1).to, section.lignes.at(-1).to, `\n${ecrire(nom, nouveau, section.portulan)}`);
   // La ligne vide ajoutée au début d'une note vide laisse un endroit où écrire.
   const sauts = texte === "" ? 1 : texte.match(/\n*$/)[0].length;
-  return `${texte}${"\n".repeat(Math.max(0, 2 - sauts))}## ${nom}\n\n${ecrire(nom, nouveau, false)}\n`;
+  return `${texte}${"\n".repeat(Math.max(0, 2 - sauts))}## ${ecrireTitre(nom)}\n\n${ecrire(nom, nouveau, false)}\n`;
 }
 
 export const DEJA_ASSOCIEE = t("Cette ressource est déjà associée à cette note");
@@ -142,7 +143,7 @@ export function deplacerElement(texte, nom, cible, choisirRang) {
 
 // Retourne l'entête, sa position et ses propriétés. Une note sans entête en reçoit une.
 // Retourne null si l'entête est illisible ou écrite sur une seule ligne, entre accolades.
-function lireEntete(texte) {
+export function lireEntete(texte) {
   if (!/^---\n/.test(texte)) return { debut: null, contenu: "", proprietes: [] };
   const contenu = texte.match(/^---\n([\s\S]*?)^---[ \t]*$/m)?.[1];
   if (contenu === undefined) return null;
@@ -151,22 +152,24 @@ function lireEntete(texte) {
   return { debut: 4, contenu, proprietes: contents?.items ?? [] };
 }
 
-const trouverPropriete = ({ proprietes }, nom) => proprietes.find(({ key }) => key.value === nom);
+const trouverPropriete = ({ proprietes }, nom) => proprietes.find(({ key }) => lireCle(key.value) === lireCle(nom));
 
+// nom et valeur : en français, quelle que soit la langue du groupe (voir langue-groupe.js). Une propriété déjà écrite conserve son nom.
 // valeur : un texte, un nombre ou une liste. null retire la propriété. Le reste de l'entête ne change pas.
 export function modifierPropriete(texte, nom, valeur) {
   const entete = lireEntete(texte);
   if (!entete) return null;
   const { debut, contenu } = entete;
-  const lignes = valeur === null ? "" : stringify({ [nom]: valeur }, { lineWidth: 0 });
+  const propriete = trouverPropriete(entete, nom);
+  const ecrite = ecrireValeur(lireCle(nom), valeur);
+  const lignes = valeur === null ? "" : stringify({ [propriete?.key.value ?? ecrireCle(nom)]: ecrite }, { lineWidth: 0 });
   if (debut === null) return lignes && `---\n${lignes}---\n${texte === "" || texte.startsWith("\n") ? "" : "\n"}${texte}` || texte;
 
-  const propriete = trouverPropriete(entete, nom);
   if (!propriete) return remplacer(texte, debut + contenu.length, debut + contenu.length, lignes);
   const { key, value } = propriete;
   // Une valeur simple est remplacée seule : un commentaire écrit à sa droite est conservé.
   if (isScalar(value) && value.value !== null && lignes && !Array.isArray(valeur)) {
-    return remplacer(texte, debut + value.range[0], debut + value.range[1], stringify(valeur, { lineWidth: 0 }).trimEnd());
+    return remplacer(texte, debut + value.range[0], debut + value.range[1], stringify(ecrite, { lineWidth: 0 }).trimEnd());
   }
   const fin = (value ?? key).range[2];
   const finLigne = contenu[fin - 1] === "\n" ? fin : contenu.indexOf("\n", fin) + 1; // propriété vide
@@ -177,9 +180,9 @@ export function modifierPropriete(texte, nom, valeur) {
 const listerTextes = (valeur) => (isSeq(valeur) ? valeur.items : [valeur]).filter((element) => isScalar(element) && element.value !== null && element.value !== "").map(lireEcrit);
 export function lireTextes(texte, nom) {
   const entete = lireEntete(texte);
-  return listerTextes(entete && trouverPropriete(entete, nom)?.value);
+  return listerTextes(entete && trouverPropriete(entete, nom)?.value).map((texteEcrit) => lireValeur(lireCle(nom), texteEcrit));
 }
-// Toutes les propriétés d'une note : { nom: textes }. Vide si l'entête est illisible.
+// Toutes les propriétés d'une note, telles qu'elles sont écrites : { nom: textes }. Vide si l'entête est illisible.
 export const lireProprietes = (texte) => Object.fromEntries((lireEntete(texte)?.proprietes ?? []).map(({ key, value }) => [String(key.value), listerTextes(value)]));
 
 // Ajoute à une note les propriétés d'une autre version qu'elle n'a pas. Celles qu'elle a ne changent pas. Une entête illisible est laissée telle quelle.

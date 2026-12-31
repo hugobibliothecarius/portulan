@@ -9,8 +9,9 @@
 import { employerEspaces, estAjoute, estFourni as estEspaceFourni, IMPORTATION, listerReglables, NOM_EQUIPE } from "./espace.js";
 import { LIBELLES_CONTACT, RESERVEES } from "./suivi.js";
 import { dans, lireLangue, t } from "./langue.js";
+import { ecrireDossier, listerClesAnglaises } from "./langue-groupe.js";
 import { simplifier } from "./notes.js";
-import { listerPendants, traduireListes, traduireNom } from "./valeurs.js";
+import { connaitreNoms, listerPendants, traduireListes, traduireNom } from "./valeurs.js";
 
 export const TYPES_CHAMP = ["Texte", "Date", "Sélection unique", "Sélection multiple", "Personne", "Case à cocher", "Adresse URL"];
 // Nom affiché d'un type de champ. Les réglages et les profils des groupes contiennent la valeur « Adresse URL ».
@@ -74,7 +75,7 @@ const FOURNIS = {
 };
 const ORDRE_JOURNAL = ["type", "date", "categorie"]; // au départ, avant les autres champs
 // Propriétés d'un contact qui donnent son titre : un champ du groupe ne peut pas employer leur nom.
-const listerReservees = (cible) => [...RESERVEES, ...(cible === "contacts" ? ["prenom", "nom"] : [])];
+const listerReservees = (cible) => [...RESERVEES, ...(cible === "contacts" ? ["prenom", "nom"] : []), ...listerClesAnglaises()];
 const listerFournis = (cible) => traduireListes({ [cible]: { champs: FOURNIS[cible] ?? [] } })[cible].champs; // un espace ajouté n'en a aucun
 export const estFourni = (cible, { cle, membres }) => membres === true || listerFournis(cible).some((champ) => champ.cle === cle);
 // Champs d'une version précédente, présents dans les projets d'un groupe qui n'a pas encore choisi les siens. Ils se modifient et se suppriment comme les autres.
@@ -82,8 +83,8 @@ export const estFourni = (cible, { cle, membres }) => membres === true || lister
 const ANCIENS = [
   { cle: "role", nom: "Rôle", type: "Texte" }, { cle: "volet", nom: "Volet", type: "Texte" }, { cle: "secteur", nom: "Secteur", type: "Texte" }, { cle: "stats_rcs", nom: "Statistiques", type: "Case à cocher" },
 ];
-// Nom d'un champ d'une version précédente, ou undefined.
-export const nommerAncien = (cle) => traduireNom("champs", ANCIENS.find((ancien) => ancien.cle === cle)?.nom);
+// Nom d'un champ d'une version précédente, tel que les réglages du groupe le contiennent, ou undefined.
+export const nommerAncien = (cle) => ANCIENS.find((ancien) => ancien.cle === cle)?.nom;
 const estAncien = ({ cle }) => ANCIENS.some((ancien) => ancien.cle === cle);
 // Vrai si l'équipe n'a pas changé ce champ : elle peut alors lui donner un autre type, par un profil.
 export const estAncienIntact = ({ cle, nom, type }) => ANCIENS.some((ancien) => ancien.cle === cle && traduireNom("champs", ancien.nom) === nom && ancien.type === type);
@@ -117,6 +118,7 @@ let actuelles = traduireListes(completer());
 let modifiees = {};
 export function employerListes(reglages) {
   modifiees = reglages ?? {};
+  connaitreNoms(reglages);
   actuelles = traduireListes(completer(reglages));
   employerEspaces(reglages);
 }
@@ -327,7 +329,7 @@ function verifierNoms(elements, quoi) {
   return double ? t`« ${double} » est déjà dans la liste.` : "";
 }
 // Noms qui désignent déjà autre chose dans l'application, ou parmi les dossiers de l'ordinateur.
-const listerReserves = () => [NOM_EQUIPE, IMPORTATION, "Archives", "Sans accès"];
+const listerReserves = () => [NOM_EQUIPE, IMPORTATION, "Archives", "Sans accès"].flatMap((nom) => [nom, ecrireDossier(nom)]);
 // Espaces fournis dont les champs ne se choisissaient pas dans les versions précédentes.
 const RECENTS = ["journal", "ressources", "idees", "contacts"];
 // Conserve ce qu'une version précédente de Portulan n'envoie pas : les espaces du groupe et leurs champs. Un espace ajouté ne disparaît jamais de la liste : ses notes demeurent. Seul le serveur efface un espace (voir effacerEspaces) : la marque de la demande n'est pas retenue.

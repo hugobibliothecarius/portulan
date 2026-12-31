@@ -1,5 +1,5 @@
 // Serveur de partage : relie les fenêtres ouvertes sur une même note.
-import { choisirLangue, lireRegion, suivreLangue, t } from "../shared/langue.js";
+import { choisirLangue, estLangue, lireRegion, suivreLangue, t } from "../shared/langue.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, watchFile } from "node:fs";
@@ -27,7 +27,8 @@ import { lancerCommande } from "./commandes.js";
 import { estDisqueChiffre } from "./chiffrement-disque.js";
 import { DELAI, lireAdresse, suivreRefus } from "./demandes-refusees.js";
 import { daterJournal, epurerNom, limiterJournal } from "./journal.js";
-import { changerAdresse, changerReglages, changerRole, changerVisibilite, corrigerNom, creerEquipe, modifierEquipe, retirerMembre, ROLES, verifierNom } from "./equipe.js";
+import { suivreLangueGroupe } from "../shared/langue-groupe.js";
+import { changerAdresse, changerReglages, changerRole, changerVisibilite, choisirLangue as choisirLangueGroupe, corrigerNom, creerEquipe, modifierEquipe, retirerMembre, ROLES, verifierNom } from "./equipe.js";
 import { decrireDonnees, situerCommentaires, situerCorbeille, situerDossierSauvegarde, situerHistorique, situerRegistre, situerTextes } from "./fichiers-serveur.js";
 import { trouverDonnees } from "./installation.js";
 import { accepterReception, annulerDeplacement, lireDeplacement, lirePartie, listerFichiers, noterDeplacement, oublierReception, recevoirPartie, terminerReception, verifierReception } from "./deplacement.js";
@@ -35,7 +36,7 @@ import { ajouterNotePartagee, ajouterProjet, changerSupprime, creerEspaceEquipe,
 import { comparerTextes } from "../shared/fusion.js";
 import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
-import { estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, RESSOURCES, trouverSorte } from "../shared/espace.js";
+import { estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, NOM_ESPACE_EQUIPE, RESSOURCES, trouverSorte } from "../shared/espace.js";
 import { completer, conserverEspaces, corrigerReglages, corrigerTexte, effacerEspaces, listerAttribuables, listerChampsCherches, nommerAttribution, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
@@ -138,6 +139,7 @@ function nettoyerDonnees() {
   }
 }
 let registre = lireRegistre(DONNEES); // sans registre valide, le serveur ne démarre pas
+suivreLangueGroupe(() => registre.equipe.langue);
 creerEquipe(DONNEES, registre.personnes, Object.keys({ ...registre.projets, ...registre.supprimes }).length === 0);
 creerNotesEquipe();
 relireRegistre(); // avec le propriétaire et les notes de l'équipe
@@ -471,9 +473,16 @@ function changerNotifications(personne, demande) {
 }
 
 // Le propriétaire et les administrateurs modifient le nom de l'équipe, ou l'adresse publique du serveur. Une adresse vide est retirée.
-function changerEquipe(personne, { nom, adresse }) {
-  if (typeof (adresse ?? nom) !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+function changerEquipe(personne, { nom, adresse, langue }) {
+  if (typeof (langue ?? adresse ?? nom) !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent modifier le groupe.") } };
+  if (langue !== undefined) {
+    const aNotes = Object.values(identifiants).some(({ projet, nom: titre }) => titre !== NOM_ESPACE_EQUIPE || !estEspaceEquipe(registre.projets[projet])); // la note principale du groupe existe dès le départ
+    if (!estLangue(langue) || registre.equipe.langue !== undefined || aNotes) return { code: 400, contenu: { erreur: t("La langue du groupe est choisie à sa création.") } };
+    choisirLangueGroupe(DONNEES, langue);
+    relireRegistre();
+    return FAIT;
+  }
   if (adresse !== undefined) {
     if (adresse && corrigerAdresse(adresse) !== adresse) return { code: 400, contenu: { erreur: ADRESSE_REFUSEE } };
     changerAdresse(DONNEES, adresse);

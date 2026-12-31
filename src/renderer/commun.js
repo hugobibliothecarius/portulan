@@ -8,6 +8,7 @@ import { signalerMessage } from "./banniere.js";
 import { ESPACE, estFermee } from "../shared/espace.js";
 import { MARKDOWN } from "../shared/formats.js";
 import { nommer } from "./infobulle.js";
+import { employerLangueGroupe } from "../shared/langue-groupe.js";
 import { employerListes, nommerAttribution } from "../shared/listes-equipe.js";
 import { distinguerPage, lirePlace } from "./ouverture.js";
 import { creerPictogramme, creerSigne } from "./pictogrammes.js";
@@ -330,6 +331,7 @@ export function marquerAutresGroupes(aLire = aLireAilleurs) {
 // Prépare les initiales, les photos, la pastille de la personne et le nom de son équipe. Retourne la liste, ou null si elle est absente : la page conserve son contenu.
 function preparerListe(liste) {
   const { nom, equipe, groupe, projets, autres = [], mandats = [], autresMandats = [] } = liste;
+  if (equipe) employerLangueGroupe(equipe.langue);
   if (projets) employerListes(equipe?.reglages);
   if (projets) window.dispatchEvent(new Event("espaces")); // les onglets suivent (voir barre.js)
   if (projets) initiales = abregerNoms([nom, ...(equipe?.membres ?? []).map((membre) => membre.nom), ...[...projets, ...autres, ...mandats, ...autresMandats].flatMap((projet) => [...projet.membres.map((membre) => membre.nom), ...listerResponsables(projet)])]);

@@ -5,6 +5,7 @@ import { defaultValueCtx, editorViewOptionsCtx, rootCtx } from "@milkdown/kit/co
 import { estPermise } from "../shared/liens.js";
 import { lireSuivi } from "../shared/suivi.js";
 import { encadresLus } from "./encadres.js";
+import { employerLangueGroupe } from "../shared/langue-groupe.js";
 import { employerListes, listerCles } from "../shared/listes-equipe.js";
 import { reglerMilkdown } from "./milkdown.js";
 import { MARQUES, NOEUDS } from "./noeuds-visuels.js";
@@ -47,7 +48,8 @@ function lireCorps(texte, sorte) {
 
 // note : { titre, fin, texte, sorte, responsable, participants, avecProprietes, reglages, aujourdhui, dates } (voir listerProprietes). reglages : listes de l'équipe.
 // Retourne la promesse d'un message si la note ne peut pas être exportée.
-window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, dates, ...details }) => {
+window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, langueGroupe, dates, ...details }) => {
+  employerLangueGroupe(langueGroupe);
   employerListes(reglages);
   reglerFormatDate(dates);
   const suivi = lireSuivi(texte, listerCles());

@@ -10,10 +10,12 @@ import { lireCoffre } from "../src/main/coffre-lecture.js";
 import { ouvrirLocales } from "../src/main/locales.js";
 import { ouvrirObsidian } from "../src/main/obsidian.js";
 import { A_IMPORTER, analyserCoffre, compterMetadonnees, convertirNote, IMPORTEES, listerManque, NON_IMPORTEES, retenirCoffre } from "../src/shared/coffre.js";
-import { decrireMetadonnees } from "../src/shared/coffre-champs.js";
+import { analyserMetadonnees, decrireMetadonnees } from "../src/shared/coffre-champs.js";
 import { CONTACTS, ESPACE, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../src/shared/espace.js";
 import { partagerLiens } from "../src/shared/lien.js";
 import { PROJETS } from "../src/shared/espace.js";
+import { parler } from "../src/shared/langue.js";
+import { suivreLangueGroupe } from "../src/shared/langue-groupe.js";
 import { lireCheminNote } from "../src/shared/note.js";
 
 const ADRESSE = "https://exemple-my.sharepoint.com/personal/alice/Documents/Portulan";
@@ -233,6 +235,33 @@ test("les métadonnées du coffre vont dans les champs du groupe", async (t) => 
   assert.equal(atlas().portee, IMPORTEES);
   reglages.groupe = { projets: { champs: [...GROUPE.projets.champs, { cle: "fonds", nom: "Fonds", type: "Texte" }] } };
   assert.equal(atlas().portee, IMPORTEES);
+});
+
+test("dans un groupe anglais, une note importée prend les propriétés et les valeurs anglaises, sauf celles du groupe", async (t) => {
+  suivreLangueGroupe(() => "en");
+  t.after(() => suivreLangueGroupe(() => "fr"));
+  const { coffre, ouvrir, trouver } = preparer(t, { groupe: GROUPE, attribution: "Collections" });
+  ecrireCoffre(coffre, { "1. Projets/Atlas.md": ANCIEN.replace("type: projet\n", "type: projet\netat: En cours\necheance: 2027-02-01\n") });
+  const avant = relever(coffre);
+  const obsidian = ouvrir();
+  const { nombre, erreur } = await toutImporter(obsidian, coffre);
+  assert.deepEqual([nombre, erreur], [4, ""]);
+  assert.match(trouver("Atlas"), /^type: project$/m);
+  assert.match(trouver("Atlas"), /^status: In progress$/m);
+  assert.match(trouver("Atlas"), /^due: "?2027-02-01"?$/m);
+  assert.match(trouver("Atlas"), /^focus: Médiation$/m, "une valeur du groupe n'est pas traduite");
+  assert.match(trouver("Atlas"), /^secteur: Écoles$/m);
+  assert.doesNotMatch(trouver("Atlas"), /^(etat|echeance|attribution|volet):/m);
+  assert.match(trouver("2026-12-10 Louis"), /^type: meeting$/m);
+  assert.equal((await toutImporter(obsidian, coffre)).nombre, 0);
+  assert.deepEqual(relever(coffre), avant);
+});
+
+test("les champs proposés ne dépendent pas de la langue de la personne", () => {
+  const { notes } = analyserCoffre({ notes: [{ chemin: "1. Projets/Atlas.md", texte: ANCIEN, modification: 0 }], personne: "Alice" });
+  const proposer = () => analyserMetadonnees(notes, GROUPE).proprietes.map(({ nom, choisi }) => [nom, choisi]);
+  assert.deepEqual(parler("en", proposer), proposer());
+  assert.ok(proposer().some(([nom, choisi]) => nom === "stats_rcs" && choisi === "statistiques"));
 });
 
 test("une métadonnée reçoit un champ après l'importation, sans remplacer une valeur écrite dans Portulan", async (t) => {

@@ -160,7 +160,7 @@ function expliquerReglage(valeur, detailler) {
     lien.href = adresserSection(REGLAGES, "sauvegarde");
     return detailler(t("Activez la sauvegarde automatique dans "), lien, ".");
   }
-  return informer(valeur, !equipe.estSurAppareil ? t("Le dossier des sauvegardes est à choisir sur le serveur.")
+  return informer(valeur, !equipe.estSurAppareil ? t("Choisissez le dossier des sauvegardes sur le serveur.")
     : equipe.role === "proprietaire" ? t("Activez la sauvegarde automatique sur l'appareil qui héberge le serveur.") : t("Le propriétaire active la sauvegarde automatique dans ses réglages."));
 }
 function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
@@ -362,14 +362,14 @@ function creerNiveau(type, nom) {
 
 // Remplace tous les réglages. Après un refus aussi, la page demande la liste : une autre personne a pu la modifier.
 async function changerListes(reglages, niveaux) {
-  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages), niveaux });
+  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages, equipe.reglages), niveaux });
   const liste = await actualiser();
   return refus || verifierConservation(reglages, liste);
 }
 const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne, creerNiveau, ouvrir: ouvrirEspace });
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
 async function importer({ reglages, niveaux, nouveaux }) {
-  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages), niveaux: nouveaux });
+  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages, equipe.reglages), niveaux: nouveaux });
   refus ||= verifierConservation(reglages, await actualiser());
   for (const niveau of niveaux) refus ||= await window.pont.modifierVisibilite(niveau);
   await actualiser();

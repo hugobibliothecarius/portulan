@@ -125,7 +125,7 @@ const actualiserOutils = installerOutils({
   noms: ["page", "pages"],
   proprietes: [
     { cle: "sections", titre: t("Section"), vide: t("Aucune page"), champ: t("Filtrer les sections"), lire: ({ section }) => [section] },
-    { cle: "espaces", titre: DOMAINE, vide: t("Aucune page"), lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [SANS_DOMAINE, ...listerEspaces().map(({ nom }) => nom)]; } },
+    { cle: "espaces", titre: DOMAINE, vide: t("Aucune page"), lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [nommerSorte(SANS_DOMAINE), ...listerEspaces().map(({ nom }) => nom)]; } },
     { cle: "etats", titre: t("État"), vide: t("Aucune page"), lire: ({ manques }) => [manques.length > 0 ? A_REMPLIR : PRETE], ordre: [A_REMPLIR, PRETE] },
     { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune page n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],

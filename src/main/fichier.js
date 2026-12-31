@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as Y from "yjs";
+import { ecrireCopie } from "../shared/langue-groupe.js";
 import { integrer } from "../shared/fusion.js";
 
 const lire = (chemin, encodage) => (existsSync(chemin) ? readFileSync(chemin, encodage) : null);
@@ -46,7 +47,7 @@ export function relierFichier(fichier, cheminBase, surModification) {
   function conserverCopie(contenu) {
     const date = new Date().toLocaleString("sv-SE").replace(/:(\d+):(\d+)/, " h $1 min $2");
     const { chemin } = acces;
-    const nommer = (rang) => `${basename(chemin, ".md")} (copie ${date}${rang > 1 ? `, ${rang}` : ""}).md`;
+    const nommer = (rang) => `${basename(chemin, ".md")}${ecrireCopie(`${date}${rang > 1 ? `, ${rang}` : ""}`)}.md`;
     let rang = 1;
     while (existsSync(join(dirname(chemin), nommer(rang)))) rang += 1;
     const nom = nommer(rang);

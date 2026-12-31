@@ -1,5 +1,6 @@
 // Processus principal d'Electron : ouvre une fenêtre pour chaque personne et relie ses pages au serveur et aux fichiers .md.
 import { DONNEES } from "./langue.js"; // en premier : les autres modules lisent leurs textes au chargement
+import { dansGroupe } from "./langue-groupes.js";
 import { lireLangue, t } from "../shared/langue.js";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, safeStorage, screen, shell, utilityProcess, webContents } from "electron";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -200,7 +201,7 @@ function trouverVeille(serveur) {
         for (const personne of PERSONNES.filter((autre) => autre.serveur === serveur)) {
           prevenirPersonne(personne, "serveur", joignable);
           prevenirAnnonces(personne);
-          if (joignable) reprendreEnvois(personne);
+          if (joignable) dansGroupe(personne, () => reprendreEnvois(personne));
         }
         if (joignable) miseAJour.reprendre();
       },
@@ -211,12 +212,18 @@ function trouverVeille(serveur) {
 
 // Une personne dans un groupe : ses notes, ses réglages et ses échanges avec le serveur du groupe. Rien n'est commun à deux groupes.
 // profil : un élément de PROFILS. estAffichee : vrai si ses fenêtres sont ouvertes. Les autres groupes du profil sont synchronisés en arrière-plan.
-function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
-  const personne = { ...profil, serveur, jeton };
+// langue : celle du groupe que la personne vient de créer. Ensuite, elle vient de la liste du serveur.
+function ouvrirPersonneGroupe(profil, acces) {
+  const personne = { ...profil, serveur: acces.serveur, jeton: acces.jeton, langueGroupe: acces.langue };
+  return dansGroupe(personne, () => ouvrirGroupe(personne, acces));
+}
+function ouvrirGroupe(personne, { serveur, jeton, nom }) {
   const { id: cle, textes, bases, groupe, ancienGroupe } = emplacements.ouvrir({ personne: personne.dossier, serveur, estSeule: PROFILS.length === 1, nom });
-  const dossiers = ouvrirDossiers({ textes, bases, liste: lireListe(bases, serveur) });
+  const liste = lireListe(bases, serveur);
+  personne.langueGroupe ??= liste?.equipe?.langue;
+  const dossiers = ouvrirDossiers({ textes, bases, liste });
   const noms = ouvrirNoms(dossiers, bases, serveur);
-  const complete = { ...personne, cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } };
+  const complete = Object.assign(personne, { cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } });
   complete.fichiers = ouvrirFichiers((chemin, surModification) => relierNoteFichier(complete, chemin, surModification));
   complete.entetes = suivreEntetes(() => actualiserProjets(complete));
   const lireAcces = () => complete.liste.lireConservee().equipe?.visibilite;
@@ -304,6 +311,8 @@ const NOTE = app.isPackaged ? undefined : process.argv[2]; // une application in
 // Les notes de chaque page sont dans personne.fichiers. Une page en a une ou deux : la note affichée, et la note de projet, dont viennent
 // les jalons et les documents. La page désigne une note par son identifiant : elle ne choisit jamais où elle écrit.
 const contextes = new Map();
+// Répond à une demande d'une page, dans la langue du groupe qu'elle affiche.
+const repondre = (canal, action) => ipcMain.handle(canal, (evenement, ...details) => dansGroupe(contextes.get(evenement.sender.id)?.personne, () => action(evenement, ...details)));
 const lireConnexion = ({ id }) => [contextes.get(id).personne.serveur, contextes.get(id).personne.jeton]; // du groupe que la page affiche
 
 function reglerSource(page, actif) {
@@ -534,7 +543,7 @@ app.on("second-instance", (_, textes) => lireArguments(textes)); // Windows ouvr
 
 // Conserve l'accès à un groupe, puis l'affiche dans la fenêtre de sender. local : voir groupes-appareil.js.
 // cle : facultative, clé que la personne vient d'écrire pour récupérer le groupe.
-function ajouterGroupe(sender, { serveur: adresse, jeton, nom, local, cle }) {
+function ajouterGroupe(sender, { serveur: adresse, jeton, nom, langue, local, cle }) {
   const { personne, estPremiere } = contextes.get(sender.id);
   if (estJoint(personne, adresse)) return; // une demande répétée
   const ancienne = trouverJoint(personne, adresse); // son accès a été retiré ou est expiré : le nouveau la remplace
@@ -544,9 +553,9 @@ function ajouterGroupe(sender, { serveur: adresse, jeton, nom, local, cle }) {
   if (etaitAffichee) ancienne.estAffichee = true; // ses fenêtres passent au nouvel accès (voir afficherGroupe)
   groupesAppareil.ajouter(personne.dossier, { serveur, jeton, local });
   if (cle) groupesAppareil.noterCle(personne.dossier, serveur, cle);
-  const nouvelle = lireDonnees(() => ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom }));
+  const nouvelle = lireDonnees(() => ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom, langue }));
   PERSONNES.push(nouvelle);
-  suivrePersonne(nouvelle);
+  dansGroupe(nouvelle, () => suivrePersonne(nouvelle));
   if (estPremiere) quitterPremiere(sender, nouvelle);
   else afficherGroupe(sender, nouvelle.cle);
 }
@@ -633,15 +642,15 @@ function quitterPremiere(sender, personne) {
   groupesAppareil.afficher(personne.dossier, personne.serveur);
   installerMenu(COMMANDES, raccourcis);
   personne.estAffichee = true;
-  ouvrirPersonne(personne);
+  dansGroupe(personne, () => ouvrirPersonne(personne));
   fenetre?.close(); // après l'ouverture de l'autre : sans fenêtre, l'application s'arrête
 }
 
 // Crée un groupe, dont la personne est propriétaire, puis l'affiche. lien : celui que le serveur dédié a donné, ou undefined pour un serveur sur cet appareil. Retourne un message si c'est impossible.
-async function creerGroupe(sender, { groupe, nom, courriel, lien }) {
+async function creerGroupe(sender, { groupe, nom, courriel, langue, lien }) {
   const erreur = verifierNom(corrigerNom(groupe)) || verifierCourriel(courriel);
   if (erreur) return erreur;
-  if (lien === undefined) return creerGroupeLocal(sender, { groupe, nom, courriel });
+  if (lien === undefined) return creerGroupeLocal(sender, { groupe, nom, courriel, langue });
   const adresse = lireLien(lien);
   if (!adresse) return t("Ce lien n'est pas celui d'un serveur.");
   if (estJoint(contextes.get(sender.id).personne, adresse.serveur)) return t("Ce serveur a déjà un groupe sur cet appareil.");
@@ -651,7 +660,7 @@ async function creerGroupe(sender, { groupe, nom, courriel, lien }) {
     if (!estCreation) return t("Ce lien est une invitation. Choisissez «\u00a0Rejoindre un groupe\u00a0».");
     if (estExpiree) return t("Ce lien a expiré. Demandez un nouveau lien au serveur.");
   }
-  return fonderGroupe(sender, { ...adresse, groupe, nom, courriel });
+  return fonderGroupe(sender, { ...adresse, groupe, nom, courriel, langue });
 }
 
 const demarrerLocal = ({ id, adresse }) => serveursLocaux.demarrer({ id, port: Number(new URL(adresse).port) });
@@ -731,13 +740,13 @@ async function retablirSauvegarde(sender, cle) {
   let refus;
   try {
     extraireDonnees(archive, donnees, cle);
-    const { nom, proprietaire } = lireRegistre(donnees).equipe;
+    const { nom, proprietaire, langue } = lireRegistre(donnees).equipe;
     if (!proprietaire) throw new Error(t("Ce groupe n'a pas de propriétaire."));
     remplacerAppareils(donnees, proprietaire, { nom: nommerOrdinateur(), jeton });
     const port = await choisirPortGroupe();
     if (await serveursLocaux.demarrer({ id, port })) {
       archivesChoisies.delete(sender.id);
-      ajouterGroupe(sender, { serveur: nommerAdresse(port), jeton, nom, local: id, cle });
+      ajouterGroupe(sender, { serveur: nommerAdresse(port), jeton, nom, langue, local: id, cle });
       return undefined;
     }
     refus = t("Le serveur n'a pas pu démarrer sur cet appareil.");
@@ -750,14 +759,14 @@ async function retablirSauvegarde(sender, cle) {
   return refus;
 }
 
-async function creerGroupeLocal(sender, { groupe, nom, courriel }) {
+async function creerGroupeLocal(sender, { groupe, nom, courriel, langue }) {
   const id = randomUUID();
   const donnees = situerServeur(DONNEES, id);
   let refus;
   try {
     const port = await choisirPortGroupe();
     const code = creerCodeCreation(donnees);
-    refus = await serveursLocaux.demarrer({ id, port }) ? await fonderGroupe(sender, { serveur: nommerAdresse(port), code, groupe, nom, courriel, local: id }) : t("Le serveur n'a pas pu démarrer sur cet appareil.");
+    refus = await serveursLocaux.demarrer({ id, port }) ? await fonderGroupe(sender, { serveur: nommerAdresse(port), code, groupe, nom, courriel, langue, local: id }) : t("Le serveur n'a pas pu démarrer sur cet appareil.");
   } catch (erreur) {
     console.error("Groupe non créé :", erreur);
     refus = t("Le groupe n'a pas pu être créé. L'erreur est notée dans « Activité ».");
@@ -859,9 +868,11 @@ async function annoncerDeplacement({ serveur, jeton }, { equipe }) {
 }
 
 // Première personne d'un groupe : elle en est la propriétaire, et lui donne son nom.
-async function fonderGroupe(sender, { serveur, code, groupe, nom, courriel, local }) {
+async function fonderGroupe(sender, { serveur, code, groupe, nom, courriel, langue, local }) {
   const { jeton, refus } = await adherer({ serveur, code }, nom);
   if (refus) return refus;
+  const refusLangue = await modifierEquipe(serveur, jeton, { langue }); // avant la première note
+  if (refusLangue) console.error("Groupe créé en français, langue non conservée :", refusLangue);
   const echecs = [await modifierEquipe(serveur, jeton, { nom: groupe }), await modifierProfil(serveur, jeton, { fonction: "", unite: "", organisation: "", courriel, presentation: "" })];
   for (const echec of echecs) if (echec) console.error("Groupe créé, nom ou courriel non conservé :", echec); // tous deux se modifient ensuite dans l'application
   const { personne } = contextes.get(sender.id);
@@ -873,7 +884,7 @@ async function fonderGroupe(sender, { serveur, code, groupe, nom, courriel, loca
   } catch (erreur) {
     console.error("Groupe créé sans clé de récupération :", erreur); // elle se crée ensuite dans « Réglages »
   }
-  ajouterGroupe(sender, { serveur, jeton, nom: corrigerNom(groupe), local });
+  ajouterGroupe(sender, { serveur, jeton, nom: corrigerNom(groupe), langue: refusLangue ? "fr" : langue, local });
 }
 
 // Change une invitation du groupe affiché. Retourne { lien }, {} ou { erreur }.
@@ -1367,6 +1378,7 @@ async function actualiserProjets(personne) {
   if (personne.veille.lire() !== (reponse.erreur !== HORS_LIGNE)) personne.veille.verifier(); // la bannière suit cette réponse sans attendre
   if (reponse.projets) personne.versionServeur = reponse.version ?? null;
   const accessibles = reunirLisibles(reponse);
+  if (reponse.equipe) personne.langueGroupe = reponse.equipe.langue; // avant les dossiers, dont elle donne les noms
   personne.dossiers.suivre(reponse, personne.fichiers.suspendre);
   suivreNoms(personne, accessibles);
   const connus = listerConnus(personne);
@@ -1518,7 +1530,7 @@ function lireNoteExportee(personne, { projet, note, proprietes }) {
   const sorte = estPrincipale ? (estMandatEquipe(espace) ? MANDATS : SORTE_PROJET)
     : estEspaceEquipe(espace) ? (trouvee.type === RESSOURCE ? RESSOURCES : JOURNAL) : lireSorte(trouvee.nom);
   return {
-    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lireConservee()?.equipe?.reglages, aujourdhui: new Date().toLocaleDateString("sv-SE"), dates: theme.lire().dates,
+    titre: nommerTitreComplet(trouvee), fin: decrireTitre(trouvee).fin, texte, sorte, avecProprietes: proprietes, reglages: personne.liste.lireConservee()?.equipe?.reglages, langueGroupe: personne.langueGroupe, aujourdhui: new Date().toLocaleDateString("sv-SE"), dates: theme.lire().dates,
     responsable: estPrincipale ? espace.responsable : trouvee.responsable, ...(estPrincipale && { participants: espace.membres.map(({ nom }) => nom) }),
   };
 }
@@ -1866,69 +1878,69 @@ async function ouvrirAdresse(adresse, personne) {
 }
 
 // Liste conservée sur l'ordinateur, affichée avant la réponse du serveur.
-ipcMain.handle("liste", (evenement) => {
+repondre("liste", (evenement) => {
   const { personne } = contextes.get(evenement.sender.id);
   return { nom: personne.nom, ...completer(personne, personne.liste.lire()) };
 });
-ipcMain.handle("groupes", ({ sender }) => lireGroupes(contextes.get(sender.id).personne));
-ipcMain.handle("lire-invitation", ({ sender }, lien) => lireInvitation(contextes.get(sender.id).personne, lien));
-ipcMain.handle("joindre-groupe", ({ sender }, demande) => joindreGroupe(sender, demande));
-ipcMain.handle("creer-groupe", ({ sender }, demande) => creerGroupe(sender, demande));
-ipcMain.handle("choisir-archive", ({ sender }) => choisirArchive(sender));
-ipcMain.handle("recuperer-groupe", ({ sender }, demande) => recupererGroupe(sender, demande));
-ipcMain.handle("lire-cle", ({ sender }) => {
+repondre("groupes", ({ sender }) => lireGroupes(contextes.get(sender.id).personne));
+repondre("lire-invitation", ({ sender }, lien) => lireInvitation(contextes.get(sender.id).personne, lien));
+repondre("joindre-groupe", ({ sender }, demande) => joindreGroupe(sender, demande));
+repondre("creer-groupe", ({ sender }, demande) => creerGroupe(sender, demande));
+repondre("choisir-archive", ({ sender }) => choisirArchive(sender));
+repondre("recuperer-groupe", ({ sender }, demande) => recupererGroupe(sender, demande));
+repondre("lire-cle", ({ sender }) => {
   const { personne } = contextes.get(sender.id);
   return cles.lire(personne, lireSignature(personne));
 });
-ipcMain.handle("creer-cle", ({ sender }) => proposerCle(sender));
-ipcMain.handle("prendre-cle-a-conserver", ({ sender }) => prendreCleAConserver(sender));
-ipcMain.handle("confirmer-cle", ({ sender }, cle) => confirmerCle(sender, cle));
-ipcMain.handle("deplacer-serveur", ({ sender }, lien) => deplacerServeur(sender, lien));
-ipcMain.handle("notes-non-envoyees", ({ sender }) => contextes.get(sender.id).personne.copies.listerNonEnvoyees());
-ipcMain.handle("quitter-groupe", ({ sender }, estInaccessible) => quitterGroupe(sender, estInaccessible));
-ipcMain.handle("supprimer-groupe", ({ sender }, nom) => supprimerGroupe(sender, nom));
-ipcMain.handle("retirer-groupe", ({ sender }) => {
+repondre("creer-cle", ({ sender }) => proposerCle(sender));
+repondre("prendre-cle-a-conserver", ({ sender }) => prendreCleAConserver(sender));
+repondre("confirmer-cle", ({ sender }, cle) => confirmerCle(sender, cle));
+repondre("deplacer-serveur", ({ sender }, lien) => deplacerServeur(sender, lien));
+repondre("notes-non-envoyees", ({ sender }) => contextes.get(sender.id).personne.copies.listerNonEnvoyees());
+repondre("quitter-groupe", ({ sender }, estInaccessible) => quitterGroupe(sender, estInaccessible));
+repondre("supprimer-groupe", ({ sender }, nom) => supprimerGroupe(sender, nom));
+repondre("retirer-groupe", ({ sender }) => {
   const { personne } = contextes.get(sender.id);
   if (personne.estRefusee) retirerGroupe(sender, personne);
 });
-ipcMain.handle("prendre-lien-recu", () => {
+repondre("prendre-lien-recu", () => {
   const lien = lienRecu;
   lienRecu = undefined;
   return lien;
 });
-ipcMain.handle("changer-appareils", ({ sender }, demande) => changerAppareil(sender, demande));
-ipcMain.handle("changer-invitation", ({ sender }, demande) => changerInvitation(sender, demande));
+repondre("changer-appareils", ({ sender }, demande) => changerAppareil(sender, demande));
+repondre("changer-invitation", ({ sender }, demande) => changerInvitation(sender, demande));
 // Retourne { local, port, adresse }. local : l'application démarre le serveur du groupe sur cet appareil. adresse : celle qu'emploie cet appareil, ou une chaîne vide si aucun autre appareil ne peut la joindre.
-ipcMain.handle("lire-hote", ({ sender }) => {
+repondre("lire-hote", ({ sender }) => {
   const { dossier, serveur } = contextes.get(sender.id).personne;
   const actuelle = adresses.trouver(serveur);
   return { local: groupesAppareil.estHote(dossier, serveur, actuelle), port: new URL(actuelle).port, adresse: estServeurLocal(actuelle) ? "" : actuelle };
 });
 ipcMain.on("afficher-groupe", ({ sender }, cle) => afficherGroupe(sender, cle));
-ipcMain.handle("projets", (evenement) => actualiserProjets(contextes.get(evenement.sender.id).personne));
+repondre("projets", (evenement) => actualiserProjets(contextes.get(evenement.sender.id).personne));
 // Une page qui s'ouvre conserve l'état de la précédente en attendant cette vérification : la note quittée a pu perdre sa connexion avant la veille.
-ipcMain.handle("serveur", async ({ sender }) => {
+repondre("serveur", async ({ sender }) => {
   const { veille } = contextes.get(sender.id).personne;
   await veille.verifier();
   return veille.lire();
 });
 ipcMain.on("verifier", ({ sender }) => contextes.get(sender.id).personne.veille.verifier());
-ipcMain.handle("renommer", ({ sender }, demande) => {
+repondre("renommer", ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return estLocale(demande.projet) ? renommerLocale(personne, demande) : renommerPartagee(personne, demande);
 });
-ipcMain.handle("fusionner", ({ sender }, demande) => {
+repondre("fusionner", ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return estLocale(demande.projet) ? fusionnerLocales(personne, demande) : fusionnerNotes(personne.serveur, personne.jeton, demande);
 });
-ipcMain.handle("supprimer", ({ sender }, demande) => {
+repondre("supprimer", ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return estLocale(demande.projet) ? supprimerLocale(personne, demande, sender.id) : supprimerPartagee(personne, demande);
 });
-ipcMain.handle("exporter-note", ({ sender }, demande) => exporterNote(sender, demande));
-ipcMain.handle("supprimees", ({ sender }) => contextes.get(sender.id).personne.locales.listerSupprimees());
-ipcMain.handle("restaurer", ({ sender }, demande) => restaurer(contextes.get(sender.id).personne, demande));
-ipcMain.handle("effacer", ({ sender }, demande) => effacer(contextes.get(sender.id).personne, demande));
+repondre("exporter-note", ({ sender }, demande) => exporterNote(sender, demande));
+repondre("supprimees", ({ sender }) => contextes.get(sender.id).personne.locales.listerSupprimees());
+repondre("restaurer", ({ sender }, demande) => restaurer(contextes.get(sender.id).personne, demande));
+repondre("effacer", ({ sender }, demande) => effacer(contextes.get(sender.id).personne, demande));
 // Crée une note personnelle. Elle peut être visible dès sa création, selon le réglage de l'équipe.
 function creerLocale({ sender }, creer) {
   const { personne } = contextes.get(sender.id);
@@ -1942,11 +1954,11 @@ function ouvrirJour(evenement, date) {
   return partagee ? { projet: partagee.id, id: partagee.notes[0].id } : { projet: ESPACE, id: creerLocale(evenement, (locales) => locales.ouvrirJour(date)) };
 }
 // Notes hors projet : l'espace et ses notes, la création, le nom d'une personne, le classement d'un projet dans des mandats, la note du jour et la recherche.
-ipcMain.handle("espace", ({ sender }, attente) => lireEspace(contextes.get(sender.id).personne, attente));
-ipcMain.handle("creer-locale", (evenement, demande) => creerLocale(evenement, (locales) => locales.creer(demande)));
-ipcMain.handle("creer-mandat", ({ sender }, demande) => ajouterMandat(contextes.get(sender.id).personne, demande));
-ipcMain.handle("confirmer-partages", ({ sender }, demandes) => confirmerPartages(contextes.get(sender.id).personne, sender.id, demandes));
-ipcMain.handle("annonces", ({ sender }) => lireAnnonces(contextes.get(sender.id).personne));
+repondre("espace", ({ sender }, attente) => lireEspace(contextes.get(sender.id).personne, attente));
+repondre("creer-locale", (evenement, demande) => creerLocale(evenement, (locales) => locales.creer(demande)));
+repondre("creer-mandat", ({ sender }, demande) => ajouterMandat(contextes.get(sender.id).personne, demande));
+repondre("confirmer-partages", ({ sender }, demandes) => confirmerPartages(contextes.get(sender.id).personne, sender.id, demandes));
+repondre("annonces", ({ sender }) => lireAnnonces(contextes.get(sender.id).personne));
 // { partages: [{ type, niveau }] }, { copie }, { groupe } ou { texte }, selon l'avis que la personne ferme.
 ipcMain.on("fermer-annonce", ({ sender }, { partages = [], copie, groupe, texte }) => {
   const { personne } = contextes.get(sender.id);
@@ -1957,31 +1969,31 @@ ipcMain.on("fermer-annonce", ({ sender }, { partages = [], copie, groupe, texte 
   if (autre) autre.annoncesFermees.groupe = true;
   prevenirAnnonces(personne);
 });
-ipcMain.handle("partager-note", ({ sender }, demande) => partagerPersonnelle(contextes.get(sender.id).personne, sender.id, demande));
-ipcMain.handle("creer-contact", (evenement, demande) => {
+repondre("partager-note", ({ sender }, demande) => partagerPersonnelle(contextes.get(sender.id).personne, sender.id, demande));
+repondre("creer-contact", (evenement, demande) => {
   const connus = listerFiches(reunirLisibles(contextes.get(evenement.sender.id).personne.liste.lire())).map(({ nom }) => nom.slice(CONTACTS.length + 1)); // une personne n'a pas une deuxième fiche
   return creerLocale(evenement, (locales) => locales.creerContact({ ...demande, connus }));
 });
-ipcMain.handle("creer-idee", (evenement, demande) => creerLocale(evenement, (locales) => locales.creerIdee(demande, completerListes(contextes.get(evenement.sender.id).personne.liste.lireConservee()?.equipe?.reglages))));
+repondre("creer-idee", (evenement, demande) => creerLocale(evenement, (locales) => locales.creerIdee(demande, completerListes(contextes.get(evenement.sender.id).personne.liste.lireConservee()?.equipe?.reglages))));
 // Le nom de l'espace est celui que le serveur a envoyé : la note n'est pas créée dans un espace que le groupe n'offre plus.
-ipcMain.handle("creer-note-espace", (evenement, { cle, ...demande }) => {
+repondre("creer-note-espace", (evenement, { cle, ...demande }) => {
   const espace = composerEspaces(contextes.get(evenement.sender.id).personne.liste.lireConservee().equipe?.reglages).find((autre) => autre.cle === cle && !autre.retire);
   return espace ? creerLocale(evenement, (locales) => locales.creerNote({ ...demande, espace })) : { erreur: t("Le groupe n'offre plus cet espace") };
 });
-ipcMain.handle("ressources", ({ sender }) => lireRessources(contextes.get(sender.id).personne));
-ipcMain.handle("detacher-ressource", ({ sender }, demande) => detacherRessource(contextes.get(sender.id).personne, demande));
-ipcMain.handle("enregistrer-note-ressource", ({ sender }, demande) => enregistrerNoteRessource(contextes.get(sender.id).personne, demande, sender.id));
-ipcMain.handle("enregistrer-ressource", ({ sender }, ancienne, nouvelle) => enregistrerRessource(contextes.get(sender.id).personne, ancienne, nouvelle));
+repondre("ressources", ({ sender }) => lireRessources(contextes.get(sender.id).personne));
+repondre("detacher-ressource", ({ sender }, demande) => detacherRessource(contextes.get(sender.id).personne, demande));
+repondre("enregistrer-note-ressource", ({ sender }, demande) => enregistrerNoteRessource(contextes.get(sender.id).personne, demande, sender.id));
+repondre("enregistrer-ressource", ({ sender }, ancienne, nouvelle) => enregistrerRessource(contextes.get(sender.id).personne, ancienne, nouvelle));
 // Le prénom et le nom d'une personne donnent le titre de sa fiche : ils changent ensemble.
-ipcMain.handle("renommer-personne", ({ sender }, { projet = ESPACE, id, prenom, nom }) => {
+repondre("renommer-personne", ({ sender }, { projet = ESPACE, id, prenom, nom }) => {
   const { personne } = contextes.get(sender.id);
   if (!estLocale(projet)) return renommerPartagee(personne, { projet, id, nom: `${prenom} ${nom}`, personne: { prenom, nom } });
   return renommerLocale(personne, { id, nom: `${prenom} ${nom}` }) || personne.locales.inscrireNom(id, { prenom, nom });
 });
-ipcMain.handle("archiver", ({ sender }, demande) => archiverNote(contextes.get(sender.id).personne, demande));
-ipcMain.handle("classer", ({ sender }, demande) => classer(contextes.get(sender.id).personne, demande));
-ipcMain.handle("jour", (evenement, date) => (estDate(date) ? ouvrirJour(evenement, date) : undefined));
-ipcMain.handle("recherche-locale", ({ sender }, recherche) => {
+repondre("archiver", ({ sender }, demande) => archiverNote(contextes.get(sender.id).personne, demande));
+repondre("classer", ({ sender }, demande) => classer(contextes.get(sender.id).personne, demande));
+repondre("jour", (evenement, date) => (estDate(date) ? ouvrirJour(evenement, date) : undefined));
+repondre("recherche-locale", ({ sender }, recherche) => {
   const { personne } = contextes.get(sender.id);
   const espace = lireEspace(personne);
   // Le nom du sous-dossier ne fait pas partie de la recherche.
@@ -1989,9 +2001,9 @@ ipcMain.handle("recherche-locale", ({ sender }, recherche) => {
   const reglages = completerListes(personne.liste.lireConservee()?.equipe?.reglages);
   return chercherNotes([{ ...espace, notes }], recherche, personne.locales.lireTexte, (cible) => listerChampsCherches(cible, reglages));
 });
-ipcMain.handle("raccourcis", () => lireRaccourcis());
+repondre("raccourcis", () => lireRaccourcis());
 // { cle, raccourci } : null retire le raccourci, et une demande sans raccourci rétablit celui de départ. Retourne la raison d'un refus.
-ipcMain.handle("choisir-raccourci", ({ sender }, demande) => {
+repondre("choisir-raccourci", ({ sender }, demande) => {
   const refus = choisirRaccourci(demande);
   if (refus) return refus;
   installerMenu(COMMANDES, raccourcis);
@@ -1999,8 +2011,8 @@ ipcMain.handle("choisir-raccourci", ({ sender }, demande) => {
   for (const id of contextes.keys()) webContents.fromId(id)?.send("raccourcis");
 });
 ipcMain.on("saisie-raccourci", ({ sender }, enCours) => { contextes.get(sender.id).saisieRaccourci = enCours; }); // les touches vont alors au champ, et non aux commandes
-ipcMain.handle("a-propos", () => ({ ...lireAPropos(), miseAJour: miseAJour.lire() }));
-ipcMain.handle("telecharger-version", () => miseAJour.telecharger());
+repondre("a-propos", () => ({ ...lireAPropos(), miseAJour: miseAJour.lire() }));
+repondre("telecharger-version", () => miseAJour.telecharger());
 // Les serveurs de cet appareil écrivent d'abord leurs dernières modifications : l'installateur de Windows ferme de force ce qui est encore ouvert.
 ipcMain.on("redemarrer", async () => {
   if (miseAJour.lire().etape !== PRETE) return;
@@ -2008,12 +2020,14 @@ ipcMain.on("redemarrer", async () => {
   await serveursLocaux.fermer();
   miseAJour.redemarrer();
 });
-ipcMain.handle("theme", () => theme.lire());
-ipcMain.handle("choisir-apparence", (_, choix) => theme.choisir(choix));
+repondre("theme", () => theme.lire());
+repondre("choisir-apparence", (_, choix) => theme.choisir(choix));
 ipcMain.on("couleurs", (evenement) => { evenement.returnValue = theme.lire(); });
 ipcMain.on("langue", (evenement) => { evenement.returnValue = lireLangue(); });
+ipcMain.on("langue-groupe", (evenement) => { evenement.returnValue = contextes.get(evenement.sender.id)?.personne.langueGroupe ?? "fr"; });
+let aRelancer = false;
 // La langue choisie vaut au prochain lancement. La personne peut redémarrer Portulan tout de suite.
-ipcMain.handle("choisir-langue", async ({ sender }, langue) => {
+repondre("choisir-langue", async ({ sender }, langue) => {
   theme.choisir({ langue });
   if ((theme.lire().langue ?? lireLangue()) === lireLangue()) return;
   const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(sender), {
@@ -2021,12 +2035,12 @@ ipcMain.handle("choisir-langue", async ({ sender }, langue) => {
     buttons: [t("Redémarrer"), t("Plus tard")], defaultId: 0, cancelId: 1, noLink: true,
   });
   if (response !== 0) return;
-  app.relaunch();
+  aRelancer = true; // l'application peut demeurer ouverte (voir demanderFermeture)
   app.quit();
 });
 // Synchronisation, dans « Réglages ». etat : { choix, revision }, ou undefined si le serveur ne connaît pas ce choix. Le serveur le conserve, et il vaut pour tous les ordinateurs de la personne.
 // partagees : notes dont la personne est responsable et qui ont des participants. Elles sont déjà sur le serveur. acces : accès de chaque domaine, choisi par le propriétaire de l'équipe.
-ipcMain.handle("synchronisation", ({ sender }) => {
+repondre("synchronisation", ({ sender }) => {
   const { liste, locales, synchronisation } = contextes.get(sender.id).personne;
   const { nom, equipe, notesPartagees = [], synchronisation: etat } = liste.lire();
   return {
@@ -2036,9 +2050,9 @@ ipcMain.handle("synchronisation", ({ sender }) => {
   };
 });
 const ouvrirDossier = async (chemin) => (await shell.openPath(chemin) ? t("Le dossier n'a pas pu être ouvert.") : ""); // openPath retourne un message en cas d'échec
-ipcMain.handle("activites", ({ sender }) => contextes.get(sender.id).personne.activites.lire());
-ipcMain.handle("reessayer-synchronisation", ({ sender }) => contextes.get(sender.id).personne.synchronisation.reessayer());
-ipcMain.handle("regler-synchronisation", async ({ sender }, demande) => {
+repondre("activites", ({ sender }) => contextes.get(sender.id).personne.activites.lire());
+repondre("reessayer-synchronisation", ({ sender }) => contextes.get(sender.id).personne.synchronisation.reessayer());
+repondre("regler-synchronisation", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   const refus = await reglerSynchronisation(personne.serveur, personne.jeton, demande);
   await actualiserProjets(personne); // la synchronisation commence, ou la page affiche le choix d'un autre ordinateur
@@ -2052,18 +2066,18 @@ function deplacerPages(sender, ids, action) {
   for (const page of new Set(ids.flatMap((id) => personne.fichiers.listerPages(id)))) if (page !== sender.id) webContents.fromId(page)?.reload();
   return resultat;
 }
-ipcMain.handle("importation", ({ sender }) => contextes.get(sender.id).personne.onenote.lister());
-ipcMain.handle("attribuer-pages", ({ sender }, ids, choix) => deplacerPages(sender, ids, ({ onenote }) => onenote.attribuer(ids, choix)));
-ipcMain.handle("marquer-pages", ({ sender }, ids, motCle, estAjoute) => contextes.get(sender.id).personne.onenote.marquer(ids, motCle, estAjoute));
-ipcMain.handle("retirer-pages", ({ sender }, ids, estRetiree) => contextes.get(sender.id).personne.onenote.retirer(ids, estRetiree));
-ipcMain.handle("importer-pages", ({ sender }, ids) => deplacerPages(sender, ids, (personne) => {
+repondre("importation", ({ sender }) => contextes.get(sender.id).personne.onenote.lister());
+repondre("attribuer-pages", ({ sender }, ids, choix) => deplacerPages(sender, ids, ({ onenote }) => onenote.attribuer(ids, choix)));
+repondre("marquer-pages", ({ sender }, ids, motCle, estAjoute) => contextes.get(sender.id).personne.onenote.marquer(ids, motCle, estAjoute));
+repondre("retirer-pages", ({ sender }, ids, estRetiree) => contextes.get(sender.id).personne.onenote.retirer(ids, estRetiree));
+repondre("importer-pages", ({ sender }, ids) => deplacerPages(sender, ids, (personne) => {
   const reponse = personne.onenote.importer(ids, (domaine) => estPartage(domaine, offreMandats(personne.liste.lireConservee())));
   suivreVisibles(personne);
   prevenirPages(personne);
   return reponse;
 }));
-ipcMain.handle("page-importation", ({ sender }, id) => contextes.get(sender.id).personne.onenote.lirePage(id));
-ipcMain.handle("terminer-importation", async ({ sender }, id, creation) => {
+repondre("page-importation", ({ sender }, id) => contextes.get(sender.id).personne.onenote.lirePage(id));
+repondre("terminer-importation", async ({ sender }, id, creation) => {
   const { personne } = contextes.get(sender.id);
   const refus = await personne.onenote.terminerPartage(id, creation);
   await actualiserProjets(personne);
@@ -2081,7 +2095,7 @@ const DOSSIER_REFUSE = t("Cet emplacement n'est pas disponible");
 // Copies de OneNote que la personne choisit dans une fenêtre du système, et qui sont lues une seule fois. Rien n'est lu avant ce choix, ni ensuite.
 // macOS offre les fichiers et les dossiers dans une même fenêtre. Ailleurs, sorte dit quoi offrir : « fichiers » ou « dossier ». Sur un Mac, aucun fichier n'est en gris : un fichier d'une autre sorte est refusé ensuite.
 // Retourne { nombre, total, erreur } (voir ajouter, onenote.js), ou undefined si la personne ferme la fenêtre.
-ipcMain.handle("choisir-copies", async ({ sender }, sorte) => {
+repondre("choisir-copies", async ({ sender }, sorte) => {
   const { onenote } = contextes.get(sender.id).personne;
   const defaut = listerDossiersOneNote().find((chemin) => existsSync(chemin)); // la fenêtre s'ouvre dans ce dossier
   const reglages = process.platform === "darwin" ? { properties: ["openFile", "openDirectory", "multiSelections"] }
@@ -2093,16 +2107,16 @@ ipcMain.handle("choisir-copies", async ({ sender }, sorte) => {
 });
 
 // Importation d'un coffre d'Obsidian (voir obsidian.js). Retourne un message, une chaîne vide, ou undefined si la personne ferme la fenêtre.
-ipcMain.handle("coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.lister());
-ipcMain.handle("metadonnees-coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.listerMetadonnees());
-ipcMain.handle("attribuer-domaine-coffre", ({ sender }, ids, choix) => contextes.get(sender.id).personne.obsidian.attribuerDomaine(ids, choix));
-ipcMain.handle("associer-metadonnees", ({ sender }, choix) => contextes.get(sender.id).personne.obsidian.associerMetadonnees(choix));
-ipcMain.handle("choisir-coffre", async ({ sender }) => {
+repondre("coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.lister());
+repondre("metadonnees-coffre", ({ sender }) => contextes.get(sender.id).personne.obsidian.listerMetadonnees());
+repondre("attribuer-domaine-coffre", ({ sender }, ids, choix) => contextes.get(sender.id).personne.obsidian.attribuerDomaine(ids, choix));
+repondre("associer-metadonnees", ({ sender }, choix) => contextes.get(sender.id).personne.obsidian.associerMetadonnees(choix));
+repondre("choisir-coffre", async ({ sender }) => {
   const { obsidian } = contextes.get(sender.id).personne;
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_COFFRE, buttonLabel: t("Choisir"), properties: ["openDirectory"] });
   return chemin && obsidian.choisir(chemin);
 });
-ipcMain.handle("importer-coffre", async ({ sender }, ids) => {
+repondre("importer-coffre", async ({ sender }, ids) => {
   const { personne } = contextes.get(sender.id);
   const reponse = await personne.obsidian.importer(ids);
   suivreVisibles(personne);
@@ -2111,17 +2125,17 @@ ipcMain.handle("importer-coffre", async ({ sender }, ids) => {
 });
 
 // Sauvegarde automatique.
-ipcMain.handle("sauvegarde", ({ sender }) => {
+repondre("sauvegarde", ({ sender }) => {
   const { emplacement: _, ...etat } = contextes.get(sender.id).personne.sauvegarde.lire();
   return etat;
 });
-ipcMain.handle("ouvrir-archives", ({ sender }) => {
+repondre("ouvrir-archives", ({ sender }) => {
   const { emplacement } = contextes.get(sender.id).personne.sauvegarde.lire();
   return emplacement ? ouvrirDossier(emplacement) : "";
 });
-ipcMain.handle("avis-sauvegarde", ({ sender }) => contextes.get(sender.id).personne.sauvegarde.lireAvis());
+repondre("avis-sauvegarde", ({ sender }) => contextes.get(sender.id).personne.sauvegarde.lireAvis());
 // cible : « copie » pour celle d'un serveur dédié. La fenêtre s'ouvre au dossier actuel.
-ipcMain.handle("choisir-dossier-sauvegarde", async ({ sender }, cible) => {
+repondre("choisir-dossier-sauvegarde", async ({ sender }, cible) => {
   const { copieServeur, sauvegarde } = contextes.get(sender.id).personne;
   const choisi = await demanderDossier(sender, (cible === "copie" ? copieServeur : sauvegarde).lire().dossier);
   if (!choisi) return undefined;
@@ -2129,7 +2143,7 @@ ipcMain.handle("choisir-dossier-sauvegarde", async ({ sender }, cible) => {
   dossiersChoisis.add(dossier);
   return { dossier };
 });
-ipcMain.handle("choisir-sauvegarde", async ({ sender }, choix) => {
+repondre("choisir-sauvegarde", async ({ sender }, choix) => {
   const { personne } = contextes.get(sender.id);
   const { sauvegarde } = personne;
   if (![ARRET, REPRISE].includes(choix) && !dossiersChoisis.has(choix)) return DOSSIER_REFUSE;
@@ -2138,7 +2152,7 @@ ipcMain.handle("choisir-sauvegarde", async ({ sender }, choix) => {
   return refus;
 });
 // Sauvegarde d'un serveur dédié : un nouvel essai, et sa copie (voir copie-serveur.js). dossiers : ceux qui sont offerts.
-ipcMain.handle("reessayer-sauvegarde-serveur", async ({ sender }) => {
+repondre("reessayer-sauvegarde-serveur", async ({ sender }) => {
   const { personne } = contextes.get(sender.id);
   const { erreur } = await demanderSauvegarde(personne.serveur, personne.jeton, { action: "reessayer" });
   if (!erreur) personne.copieServeur.copier();
@@ -2148,14 +2162,14 @@ const decrireCopieServeur = ({ copieServeur, sauvegarde }) => {
   const etat = copieServeur.lire();
   return { ...etat, ...sauvegarde.decrireServeur(etat.dossier) };
 };
-ipcMain.handle("copie-serveur", ({ sender }) => decrireCopieServeur(contextes.get(sender.id).personne));
-ipcMain.handle("ouvrir-copie-serveur", ({ sender }) => {
+repondre("copie-serveur", ({ sender }) => decrireCopieServeur(contextes.get(sender.id).personne));
+repondre("ouvrir-copie-serveur", ({ sender }) => {
   const { copieServeur, sauvegarde } = contextes.get(sender.id).personne;
   const { dossier } = copieServeur.lire();
   return dossier ? ouvrirDossier(sauvegarde.situerServeur(dossier)) : "";
 });
-ipcMain.handle("reessayer-copie-serveur", ({ sender }) => contextes.get(sender.id).personne.copieServeur.copier());
-ipcMain.handle("choisir-copie-serveur", async ({ sender }, choix) => {
+repondre("reessayer-copie-serveur", ({ sender }) => contextes.get(sender.id).personne.copieServeur.copier());
+repondre("choisir-copie-serveur", async ({ sender }, choix) => {
   const { personne } = contextes.get(sender.id);
   if (![ARRET, REPRISE].includes(choix) && !dossiersChoisis.has(choix)) return DOSSIER_REFUSE;
   await personne.copieServeur.choisir(choix === ARRET ? null : choix === REPRISE ? personne.sauvegarde.proposer() : choix); // à l'activation, dans le même dossier que la sauvegarde de l'appareil
@@ -2167,26 +2181,26 @@ const decrireService = (service) => {
   return { ...etat, offerts: offerts.map((offert) => ({ ...offert, chemin: abregerChemin(offert.dossier) })), estCree: Boolean(etat.dossier) && existsSync(etat.dossier) };
 };
 // La page nomme le service, et non le dossier à ouvrir.
-ipcMain.handle("ouvrir-dossier-service", ({ sender }, nom) => {
+repondre("ouvrir-dossier-service", ({ sender }, nom) => {
   if (!["onedrive", "icloud", "github"].includes(nom)) return "";
   const { dossier } = contextes.get(sender.id).personne[nom].lire();
   return dossier ? ouvrirDossier(dossier) : "";
 });
 // OneDrive (voir onedrive.js). Le dossier que la page envoie est vérifié : il doit être dans celui que OneDrive synchronise.
-ipcMain.handle("onedrive", ({ sender }) => decrireService(contextes.get(sender.id).personne.onedrive));
-ipcMain.handle("activer-onedrive", ({ sender }, demande) => contextes.get(sender.id).personne.onedrive.activer(demande));
-ipcMain.handle("desactiver-onedrive", ({ sender }) => contextes.get(sender.id).personne.onedrive.desactiver());
-ipcMain.handle("creer-dossier-onedrive", ({ sender }, cle) => {
+repondre("onedrive", ({ sender }) => decrireService(contextes.get(sender.id).personne.onedrive));
+repondre("activer-onedrive", ({ sender }, demande) => contextes.get(sender.id).personne.onedrive.activer(demande));
+repondre("desactiver-onedrive", ({ sender }) => contextes.get(sender.id).personne.onedrive.desactiver());
+repondre("creer-dossier-onedrive", ({ sender }, cle) => {
   const { personne } = contextes.get(sender.id);
   return personne.onedrive.creer(cle, listerDossiers(personne));
 });
-ipcMain.handle("adresser-dossier-onedrive", ({ sender }, cle) => {
+repondre("adresser-dossier-onedrive", ({ sender }, cle) => {
   const { personne } = contextes.get(sender.id);
   return personne.onedrive.adresser(cle, listerDossiers(personne));
 });
 // Lien que cet appareil seulement connaît : la page n'envoie que la clé de la note.
-ipcMain.handle("retirer-dossier-onedrive", ({ sender }, cle) => contextes.get(sender.id).personne.onedrive.retirer(cle));
-ipcMain.handle("ouvrir-dossier-onedrive", async ({ sender }, cle) => {
+repondre("retirer-dossier-onedrive", ({ sender }, cle) => contextes.get(sender.id).personne.onedrive.retirer(cle));
+repondre("ouvrir-dossier-onedrive", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.onedrive.trouverDossier(cle);
   return !chemin || (await shell.openPath(chemin)) ? t("Ce dossier est introuvable dans OneDrive.") : "";
 });
@@ -2196,9 +2210,9 @@ async function choisirDossier(sender, service, titre) {
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: titre, buttonLabel: t("Choisir"), defaultPath: dossier ?? racine, properties: ["openDirectory", "createDirectory"] });
   return chemin && { dossier: chemin, titre: service.nommer(chemin) };
 }
-ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, t("Dossier OneDrive")));
+repondre("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, t("Dossier OneDrive")));
 // Fenêtre du système, déjà ouverte au dossier des réglages de OneDrive : la personne en autorise la lecture. Retourne { estAnnulee, erreur }.
-ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
+repondre("trouver-adresse-onedrive", async ({ sender }) => {
   const { onedrive } = contextes.get(sender.id).personne;
   const { protege } = onedrive.lire();
   if (!protege) return { erreur: t("L'URL est introuvable sur cet appareil.") };
@@ -2209,28 +2223,28 @@ ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
   return chemin ? { erreur: await onedrive.trouverAdresse(chemin) } : { estAnnulee: true };
 });
 // iCloud Drive (voir icloud.js). Le lien d'un dossier est propre à cet appareil : la page n'envoie que la clé de la note.
-ipcMain.handle("icloud", ({ sender }) => decrireService(contextes.get(sender.id).personne.icloud));
-ipcMain.handle("activer-icloud", ({ sender }, demande) => contextes.get(sender.id).personne.icloud.activer(demande));
-ipcMain.handle("desactiver-icloud", ({ sender }) => contextes.get(sender.id).personne.icloud.desactiver());
-ipcMain.handle("choisir-dossier-icloud", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.icloud, t("Dossier iCloud Drive")));
-ipcMain.handle("creer-dossier-icloud", ({ sender }, cle) => {
+repondre("icloud", ({ sender }) => decrireService(contextes.get(sender.id).personne.icloud));
+repondre("activer-icloud", ({ sender }, demande) => contextes.get(sender.id).personne.icloud.activer(demande));
+repondre("desactiver-icloud", ({ sender }) => contextes.get(sender.id).personne.icloud.desactiver());
+repondre("choisir-dossier-icloud", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.icloud, t("Dossier iCloud Drive")));
+repondre("creer-dossier-icloud", ({ sender }, cle) => {
   const { personne } = contextes.get(sender.id);
   return personne.icloud.creer(cle, listerDossiers(personne));
 });
-ipcMain.handle("retirer-dossier-icloud", ({ sender }, cle) => contextes.get(sender.id).personne.icloud.retirer(cle));
-ipcMain.handle("ouvrir-dossier-icloud", async ({ sender }, cle) => {
+repondre("retirer-dossier-icloud", ({ sender }, cle) => contextes.get(sender.id).personne.icloud.retirer(cle));
+repondre("ouvrir-dossier-icloud", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.icloud.trouverLocal(cle);
   return !chemin || (await shell.openPath(chemin)) ? t("Ce dossier est introuvable dans iCloud Drive.") : "";
 });
 // Things (voir things.js). La page n'envoie que l'identifiant du projet : elle ne choisit ni l'adresse ouverte ni le texte transmis.
-ipcMain.handle("things", ({ sender }) => contextes.get(sender.id).personne.things.lire());
-ipcMain.handle("activer-things", ({ sender }, estActif) => contextes.get(sender.id).personne.things.activer(estActif === true));
-ipcMain.handle("creer-projet-things", ({ sender }, projet) => {
+repondre("things", ({ sender }) => contextes.get(sender.id).personne.things.lire());
+repondre("activer-things", ({ sender }, estActif) => contextes.get(sender.id).personne.things.activer(estActif === true));
+repondre("creer-projet-things", ({ sender }, projet) => {
   const { personne } = contextes.get(sender.id);
   return personne.things.creer(listerProjetsThings(personne).find(({ cle }) => cle === projet));
 });
-ipcMain.handle("retirer-projet-things", ({ sender }, projet) => contextes.get(sender.id).personne.things.retirer(projet));
-ipcMain.handle("ouvrir-projet-things", async ({ sender }, projet) => {
+repondre("retirer-projet-things", ({ sender }, projet) => contextes.get(sender.id).personne.things.retirer(projet));
+repondre("ouvrir-projet-things", async ({ sender }, projet) => {
   const adresse = contextes.get(sender.id).personne.things.adresser(projet);
   if (!adresse) return t("Ce projet Things est introuvable.");
   try {
@@ -2240,44 +2254,44 @@ ipcMain.handle("ouvrir-projet-things", async ({ sender }, projet) => {
     return t("Things n'est pas installé sur cet appareil.");
   }
 });
-ipcMain.handle("creer-integrations", ({ sender }, note, services) => creerIntegrations(contextes.get(sender.id).personne, note, services));
+repondre("creer-integrations", ({ sender }, note, services) => creerIntegrations(contextes.get(sender.id).personne, note, services));
 // GitHub (voir github.js). La page n'envoie que l'identifiant du projet, et un dossier que l'application a trouvé ou que la personne a choisi.
 const trouverProjetGitHub = ({ liste }, projet) => (liste.lire().projets ?? []).filter(({ id }) => id === projet).map(({ id, nom }) => ({ cle: id, nom }))[0];
-ipcMain.handle("github", ({ sender }) => decrireService(contextes.get(sender.id).personne.github));
-ipcMain.handle("compte-github", ({ sender }) => contextes.get(sender.id).personne.github.lireCompte());
-ipcMain.handle("activer-github", ({ sender }, demande) => contextes.get(sender.id).personne.github.activer(demande, (dossier) => dossiersChoisis.has(dossier)));
-ipcMain.handle("desactiver-github", ({ sender }) => contextes.get(sender.id).personne.github.desactiver());
-ipcMain.handle("choisir-dossier-github", async ({ sender }) => {
+repondre("github", ({ sender }) => decrireService(contextes.get(sender.id).personne.github));
+repondre("compte-github", ({ sender }) => contextes.get(sender.id).personne.github.lireCompte());
+repondre("activer-github", ({ sender }, demande) => contextes.get(sender.id).personne.github.activer(demande, (dossier) => dossiersChoisis.has(dossier)));
+repondre("desactiver-github", ({ sender }) => contextes.get(sender.id).personne.github.desactiver());
+repondre("choisir-dossier-github", async ({ sender }) => {
   const choisi = await demanderDossier(sender, contextes.get(sender.id).personne.github.lire().dossier);
   return choisi && { ...choisi, titre: contextes.get(sender.id).personne.github.nommer(choisi.dossier) };
 });
-ipcMain.handle("annoncer-github", ({ sender }, projet) => {
+repondre("annoncer-github", ({ sender }, projet) => {
   const { personne } = contextes.get(sender.id);
   return personne.github.annoncer(trouverProjetGitHub(personne, projet));
 });
-ipcMain.handle("creer-github", ({ sender }, projet, visibilite) => {
+repondre("creer-github", ({ sender }, projet, visibilite) => {
   const { personne } = contextes.get(sender.id);
   return personne.github.creer(trouverProjetGitHub(personne, projet), visibilite);
 });
-ipcMain.handle("classer-note-equipe", ({ sender }, demande) => classerNoteEquipe(contextes.get(sender.id).personne, demande));
-ipcMain.handle("creer-note-equipe", ({ sender }, demande) => creerNoteEquipe(contextes.get(sender.id).personne, demande));
-ipcMain.handle("creer", ({ sender }, demande) => ajouterNote(contextes.get(sender.id).personne, demande));
-ipcMain.handle("projet", ({ sender }, demande) => creerProjet(...lireConnexion(sender), demande));
-ipcMain.handle("modifier-equipe", ({ sender }, demande) => changerEquipe(sender, demande));
-ipcMain.handle("modifier-role", ({ sender }, demande) => modifierRole(...lireConnexion(sender), demande));
+repondre("classer-note-equipe", ({ sender }, demande) => classerNoteEquipe(contextes.get(sender.id).personne, demande));
+repondre("creer-note-equipe", ({ sender }, demande) => creerNoteEquipe(contextes.get(sender.id).personne, demande));
+repondre("creer", ({ sender }, demande) => ajouterNote(contextes.get(sender.id).personne, demande));
+repondre("projet", ({ sender }, demande) => creerProjet(...lireConnexion(sender), demande));
+repondre("modifier-equipe", ({ sender }, demande) => changerEquipe(sender, demande));
+repondre("modifier-role", ({ sender }, demande) => modifierRole(...lireConnexion(sender), demande));
 // Espaces ajoutés dont cet appareil a des notes, corbeille comprise : une note qui n'est ni partagée ni synchronisée est inconnue du serveur.
 const listerOccupes = ({ sender }) => {
   const { locales } = contextes.get(sender.id).personne;
   return [...new Set([...locales.lister(), ...locales.listerSupprimees()].map(({ nom }) => lireSorte(nom)).filter(estAjoute))];
 };
-ipcMain.handle("modifier-reglages", (evenement, demande) => modifierReglages(...lireConnexion(evenement.sender), { ...demande, occupes: listerOccupes(evenement) }));
-ipcMain.handle("usages", async (evenement) => {
+repondre("modifier-reglages", (evenement, demande) => modifierReglages(...lireConnexion(evenement.sender), { ...demande, occupes: listerOccupes(evenement) }));
+repondre("usages", async (evenement) => {
   const usages = await demanderUsages(...lireConnexion(evenement.sender));
   return usages?.espaces ? { ...usages, espaces: { ...Object.fromEntries(listerOccupes(evenement).map((cle) => [cle, 1])), ...usages.espaces } } : usages;
 });
 // Profil d'équipe (voir profil-equipe.js) : la personne choisit elle-même le fichier à écrire ou à lire.
 const PROFIL = { filters: [{ name: t("Profil de groupe"), extensions: ["yaml", "yml"] }] };
-ipcMain.handle("exporter-profil", async ({ sender }, { nom, texte }) => {
+repondre("exporter-profil", async ({ sender }, { nom, texte }) => {
   const { filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(sender), { ...PROFIL, defaultPath: join(app.getPath("documents"), `Profil - ${nom.replace(/[\\/:*?"<>|]/g, "-")}.yaml`) });
   if (!filePath) return undefined;
   try {
@@ -2287,7 +2301,7 @@ ipcMain.handle("exporter-profil", async ({ sender }, { nom, texte }) => {
     return t("Le profil n'est pas exporté : ce dossier refuse l'écriture.");
   }
 });
-ipcMain.handle("choisir-profil", async ({ sender }) => {
+repondre("choisir-profil", async ({ sender }) => {
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { ...PROFIL, properties: ["openFile"] });
   if (!chemin) return undefined;
   const nom = basename(chemin);
@@ -2298,37 +2312,37 @@ ipcMain.handle("choisir-profil", async ({ sender }) => {
     return { nom, erreur: t("Le fichier est illisible.") };
   }
 });
-ipcMain.handle("modifier-visibilite", ({ sender }, demande) => modifierVisibilite(...lireConnexion(sender), demande));
-ipcMain.handle("modifier-profil", ({ sender }, profil) => modifierProfil(...lireConnexion(sender), profil));
-ipcMain.handle("attribuer-valeur", ({ sender }, demande) => attribuerValeur(...lireConnexion(sender), demande));
-ipcMain.handle("modifier-photo", ({ sender }, demande) => modifierPhoto(...lireConnexion(sender), demande));
-ipcMain.handle("retirer-membre", ({ sender }, id) => retirerMembre(...lireConnexion(sender), { id }));
-ipcMain.handle("modifier-acces", ({ sender }, demande) => modifierAcces(...lireConnexion(sender), demande));
-ipcMain.handle("nommer-responsable", ({ sender }, demande) => nommerResponsable(...lireConnexion(sender), demande));
-ipcMain.handle("connexion", relierPage);
-ipcMain.handle("note", ({ sender }, chemin) => trouverNote(contextes.get(sender.id).personne, chemin));
-ipcMain.handle("mentions", ({ sender }, note) => trouverMentions(contextes.get(sender.id).personne, note));
-ipcMain.handle("commentaires", ({ sender }, note) => contextes.get(sender.id).personne.conversations.demander(note));
-ipcMain.handle("commentaires-copies", ({ sender }, note) => contextes.get(sender.id).personne.conversations.lire(note));
-ipcMain.handle("commenter", async ({ sender }, demande) => {
+repondre("modifier-visibilite", ({ sender }, demande) => modifierVisibilite(...lireConnexion(sender), demande));
+repondre("modifier-profil", ({ sender }, profil) => modifierProfil(...lireConnexion(sender), profil));
+repondre("attribuer-valeur", ({ sender }, demande) => attribuerValeur(...lireConnexion(sender), demande));
+repondre("modifier-photo", ({ sender }, demande) => modifierPhoto(...lireConnexion(sender), demande));
+repondre("retirer-membre", ({ sender }, id) => retirerMembre(...lireConnexion(sender), { id }));
+repondre("modifier-acces", ({ sender }, demande) => modifierAcces(...lireConnexion(sender), demande));
+repondre("nommer-responsable", ({ sender }, demande) => nommerResponsable(...lireConnexion(sender), demande));
+repondre("connexion", relierPage);
+repondre("note", ({ sender }, chemin) => trouverNote(contextes.get(sender.id).personne, chemin));
+repondre("mentions", ({ sender }, note) => trouverMentions(contextes.get(sender.id).personne, note));
+repondre("commentaires", ({ sender }, note) => contextes.get(sender.id).personne.conversations.demander(note));
+repondre("commentaires-copies", ({ sender }, note) => contextes.get(sender.id).personne.conversations.lire(note));
+repondre("commenter", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   const reponse = await personne.conversations.commenter(demande);
   if (!reponse.erreur) prevenirPersonne(personne, "commentaires", demande.id); // les autres fenêtres de la note, aussi sans serveur
   return reponse;
 });
-ipcMain.handle("notifications", ({ sender }) => contextes.get(sender.id).personne.liste.lireConservee().notifications);
-ipcMain.handle("regler-notifications", async ({ sender }, demande) => {
+repondre("notifications", ({ sender }) => contextes.get(sender.id).personne.liste.lireConservee().notifications);
+repondre("regler-notifications", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return noterNotifications(personne, await demanderNotifications(personne.serveur, personne.jeton, demande));
 });
-ipcMain.handle("versions", ({ sender }, note) => demanderVersions(...lireConnexion(sender), note));
-ipcMain.handle("version", ({ sender }, demande) => demanderVersion(...lireConnexion(sender), demande));
-ipcMain.handle("retablir-version", ({ sender }, demande) => retablirVersion(...lireConnexion(sender), demande));
-ipcMain.handle("recherche", ({ sender }, recherche) => rechercher(contextes.get(sender.id).personne, recherche));
-ipcMain.handle("historique", ({ sender }) => lireHistorique(sender));
+repondre("versions", ({ sender }, note) => demanderVersions(...lireConnexion(sender), note));
+repondre("version", ({ sender }, demande) => demanderVersion(...lireConnexion(sender), demande));
+repondre("retablir-version", ({ sender }, demande) => retablirVersion(...lireConnexion(sender), demande));
+repondre("recherche", ({ sender }, recherche) => rechercher(contextes.get(sender.id).personne, recherche));
+repondre("historique", ({ sender }) => lireHistorique(sender));
 ipcMain.on("parcourir", ({ sender }, sens) => parcourir(sender, sens));
-ipcMain.handle("adresse", ({ sender }, adresse) => ouvrirAdresse(adresse, contextes.get(sender.id).personne));
-ipcMain.handle("adresse-web", (_, adresse) => ouvrirAdresse(adresse));
+repondre("adresse", ({ sender }, adresse) => ouvrirAdresse(adresse, contextes.get(sender.id).personne));
+repondre("adresse-web", (_, adresse) => ouvrirAdresse(adresse));
 ipcMain.on("copier", (_, texte) => clipboard.writeText(texte));
 // Commandes que la page offre maintenant dans le menu de l'application.
 ipcMain.on("commandes", ({ sender }, commandes) => {
@@ -2345,7 +2359,7 @@ ipcMain.on("endroit", (evenement, contenu) => {
   contextes.get(evenement.sender.id).endroit = contenu;
   evenement.returnValue = null;
 });
-ipcMain.handle("menu", ({ sender }, contenu) => new Promise((resoudre) => { // la réponse part à la fermeture du menu
+repondre("menu", ({ sender }, contenu) => new Promise((resoudre) => { // la réponse part à la fermeture du menu
   afficherMenuPage(sender, contenu, contextes.get(sender.id), resoudre);
 }));
 
@@ -2354,16 +2368,16 @@ function trouverFichiers({ sender }, id) {
   const { fichiers } = contextes.get(sender.id).personne;
   return fichiers.estReliee(id, sender.id) ? fichiers : null;
 }
-ipcMain.handle("ouvrir", (evenement, id, modifiable, etat) => trouverFichiers(evenement, id).ouvrir(id, evenement.sender.id, modifiable, etat));
-ipcMain.on("ecrire", (evenement, id, contenu, etat) => {
+repondre("ouvrir", (evenement, id, modifiable, etat) => trouverFichiers(evenement, id).ouvrir(id, evenement.sender.id, modifiable, etat));
+ipcMain.on("ecrire", (evenement, id, contenu, etat) => dansGroupe(contextes.get(evenement.sender.id)?.personne, () => {
   const { personne } = contextes.get(evenement.sender.id);
   const fichiers = trouverFichiers(evenement, id);
   fichiers?.ecrire(id, evenement.sender.id, contenu, etat);
   if (fichiers) personne.entetes.noter(id, contenu);
   if (personne.locales.lireNom(id)) suivreVisibles(personne);
-});
+}));
 // La page qui met son texte de côté se rouvre elle-même. Les autres pages de la note se rouvrent aussi.
-ipcMain.handle("separer", (evenement, id, contenu) => {
+repondre("separer", (evenement, id, contenu) => {
   const fichiers = trouverFichiers(evenement, id);
   fichiers.separer(id, contenu);
   for (const page of fichiers.listerPages(id)) if (page !== evenement.sender.id) webContents.fromId(page)?.reload();
@@ -2415,9 +2429,9 @@ app.whenReady().then(async () => {
       continue;
     }
     affichee.estAffichee = true;
-    ouvrirPersonne(affichee);
+    dansGroupe(affichee, () => ouvrirPersonne(affichee));
   }
-  PERSONNES.forEach(suivrePersonne);
+  for (const personne of PERSONNES) dansGroupe(personne, () => suivrePersonne(personne));
 });
 
 // Tâches répétées d'une personne dans un groupe.
@@ -2444,6 +2458,7 @@ async function demanderFermeture() {
     type: "warning", title: "Portulan", message: t("Une importation est en cours."), detail: t("Si vous fermez Portulan, choisissez de nouveau le dossier de notes pour la terminer."),
     buttons: [t("Poursuivre"), t("Fermer")], defaultId: 0, cancelId: 0, noLink: true,
   });
+  if (response !== 1) aRelancer = false;
   return response === 1;
 }
 const retenirFermeture = creerRetenue({ estEnCours: () => PERSONNES.some(({ obsidian }) => obsidian.estEnCours()), demander: demanderFermeture, quitter: () => app.quit() });
@@ -2460,6 +2475,8 @@ app.on("child-process-gone", (_, { type, reason }) => { if (reason !== "clean-ex
 
 // Les fenêtres sont fermées : les serveurs de cet appareil écrivent leurs dernières modifications, puis l'application s'arrête.
 app.on("will-quit", async (evenement) => {
+  if (aRelancer) app.relaunch();
+  aRelancer = false;
   if (serveursLocaux.estVide()) return;
   evenement.preventDefault();
   await serveursLocaux.fermer();

@@ -18,7 +18,9 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - Le mot affiché est « groupe ». Le code emploie `equipe` pour la même notion.
 - Les libellés communs sont dans `src/shared/libelles.js` et `src/shared/verbes.js`. Les réutiliser avant d'en créer.
 - Le code contient les textes français. `src/shared/anglais.js` contient leur traduction, dont la clé est le texte français. Écrire chaque texte affiché avec `t("Fermer")`, ou avec `t` devant un gabarit s'il contient une valeur, puis ajouter sa traduction. Employer `dans("menu", "Annuler")` si le même mot a deux traductions.
-- Une valeur, une propriété, un nom de section ou de dossier écrits dans une note ou dans un registre ne sont jamais traduits. Un nom fourni par Portulan est traduit seulement à l'écran (`src/shared/valeurs.js`). Un nom créé par un groupe demeure tel quel.
+- Une valeur, une propriété, un nom de section ou de dossier écrits dans une note ou dans un registre ne dépendent jamais de la langue de la personne. Un nom fourni par Portulan est traduit seulement à l'écran (`src/shared/valeurs.js`). Un nom créé par un groupe demeure tel quel.
+- Ce qui est écrit dans les notes d'un groupe suit la langue du groupe, choisie à sa création. Le code emploie toujours les mots français, et `src/shared/langue-groupe.js` les convertit à la lecture et à l'écriture. Dans le processus principal, exécuter ce qui touche un groupe avec `dansGroupe` (`src/main/langue-groupes.js`).
+- Une commande du serveur a un nom français et un nom anglais, et répond dans la langue du nom tapé. Ne jamais retirer un nom : des serveurs installés l'emploient.
 - La langue de l'écran est lue au lancement. Le serveur répond dans la langue de chaque demande.
 - L'anglais est américain, avec une majuscule au premier mot seulement. Reprendre les termes déjà présents dans `anglais.js`.
 - Un même élément a le même style et le même comportement dans toutes les pages.

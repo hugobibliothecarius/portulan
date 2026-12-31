@@ -1,5 +1,6 @@
 // Texte d'une note dont seul le titre est visible : ses champs de base, sans rien d'autre. L'ordinateur de l'auteur réduit la note avant l'envoi, et le serveur la réduit de nouveau avant de la conserver.
 import { isMap, parseDocument, stringify } from "yaml";
+import { lireCle } from "./langue-groupe.js";
 import { estLisible } from "./visibilite.js";
 
 // Propriétés conservées pour chaque type de note (voir CHAMPS, dans src/shared/niveaux.js).
@@ -18,7 +19,7 @@ export function reduireTexte(type, texte) {
   if (!texte.startsWith("---") || document.errors.length > 0 || !isMap(document.contents)) return "";
   const estSimple = (valeur) => typeof valeur === "string" || (Array.isArray(valeur) && valeur.every((element) => typeof element === "string"));
   const valeurs = document.toJS();
-  const retenues = (PROPRIETES[type] ?? AJOUTE).filter((nom) => Object.hasOwn(valeurs, nom) && estSimple(valeurs[nom]) && valeurs[nom].length > 0);
+  const retenues = (PROPRIETES[type] ?? AJOUTE).map((nom) => Object.keys(valeurs).find((ecrite) => lireCle(ecrite) === nom)).filter((nom) => nom !== undefined && estSimple(valeurs[nom]) && valeurs[nom].length > 0);
   return retenues.length === 0 ? "" : `---\n${stringify(Object.fromEntries(retenues.map((nom) => [nom, valeurs[nom]])))}---\n`;
 }
 

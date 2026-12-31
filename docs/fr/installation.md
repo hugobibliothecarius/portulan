@@ -25,7 +25,7 @@ Portulan s'installe avec un fichier, l'installateur. Vous créez ce fichier sur 
 
 ### Création de l'installateur
 
-Les commandes suivantes sont à taper dans un terminal, une fenêtre où vous donnez des instructions à l'ordinateur par écrit. Appuyez sur `Entrée` après chaque ligne, puis attendez la fin de la commande avant de taper la suivante.
+Tapez les commandes suivantes dans un terminal, une fenêtre où vous donnez des instructions à l'ordinateur par écrit. Appuyez sur `Entrée` après chaque ligne, puis attendez la fin de la commande avant de taper la suivante.
 
 1. Ouvrez un terminal :
    - sous macOS, ouvrez l'application Terminal, dans le dossier `Utilitaires` du dossier `Applications` ;

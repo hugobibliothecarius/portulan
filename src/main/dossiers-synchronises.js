@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
-import { ARCHIVES, choisirLibre } from "../shared/noms-dossiers.js";
+import { choisirLibre, nommerArchives } from "../shared/noms-dossiers.js";
 import { simplifier } from "../shared/notes.js";
 
 // Réglages de toutes les intégrations d'une personne, dans un seul fichier : integrations.json. Chaque service lit et modifie les siens.
@@ -38,11 +38,11 @@ export function situer(racine, chemin) {
 export const nommerNiveaux = (racine, dossier) => (racine ? situer(racine, dossier)?.join(" / ") : "") || basename(dossier);
 
 // « Archives » est dans un domaine (voir noms-dossiers.js) : le dossier d'une note n'y prend pas ce nom.
-const retirerArchives = (parent) => (basename(parent) === ARCHIVES ? dirname(parent) : parent);
-const reserver = (parent, noms) => new Set(basename(parent) === ARCHIVES ? noms : [...noms, simplifier(ARCHIVES)]);
+const retirerArchives = (parent) => (basename(parent) === nommerArchives() ? dirname(parent) : parent);
+const reserver = (parent, noms) => new Set(basename(parent) === nommerArchives() ? noms : [...noms, simplifier(nommerArchives())]);
 // Aucun dossier « Archives » ne demeure vide, comme pour les notes. rmdirSync refuse un dossier qui contient un document.
 function retirerArchivesVides(parent) {
-  if (basename(parent) !== ARCHIVES) return;
+  if (basename(parent) !== nommerArchives()) return;
   try {
     rmdirSync(parent);
   } catch {

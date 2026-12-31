@@ -8,6 +8,7 @@ import { remplacerFichier } from "./conservation.js";
 import { EQUIPE, estEspaceEquipe, estEspaceVisible, estNotePartagee, MANDAT, NOM_ESPACE_EQUIPE, NOM_PARTAGEE, NOM_VISIBLES, PARTAGEE, VISIBLES } from "../shared/espace.js";
 import { corrigerNom, lireEquipe, modifierEquipe, nommerPremier, verifierNom } from "./equipe.js";
 import { situerRegistre } from "./fichiers-serveur.js";
+import { t } from "../shared/langue.js";
 
 const enregistrer = (chemin, registre) => remplacerFichier(chemin, `${JSON.stringify(registre, null, 2)}\n`);
 
@@ -17,7 +18,7 @@ export function creerRegistre(donnees) {
   const chemin = situerRegistre(donnees, "acces");
   if (existsSync(chemin)) return false;
   if (existsSync(join(donnees, "notes")) || existsSync(situerRegistre(donnees, "notes"))) {
-    throw new Error(`Le registre des accès manque, mais des notes existent : ${chemin}`);
+    throw new Error(t`Le registre des accès manque, mais des notes existent : ${chemin}`);
   }
   enregistrer(chemin, { personnes: {}, projets: {} });
   return true;
@@ -31,12 +32,12 @@ const creerIdentifiant = (nom) =>
 // Les membres sont dans deux fichiers : ceux de la commande « inviter » dans acces.json, et ceux qui ont accepté une invitation dans membres.json.
 export function trouverPlaceMembre(donnees, nom) {
   const base = creerIdentifiant(nom);
-  if (base === "") throw new Error("Le nom contient au moins une lettre ou un chiffre.");
+  if (base === "") throw new Error(t("Le nom contient au moins une lettre ou un chiffre."));
   const personnes = { ...lireInscrits(donnees), ...analyserRegistre(readFileSync(situerRegistre(donnees, "acces"), "utf8")).personnes };
   const { retires } = lireEquipe(donnees);
   const existe = Object.entries(personnes).filter(([autre]) => !retires.includes(autre))
     .some(([autre, personne]) => autre === base || simplifier(personne.nom ?? "") === simplifier(nom));
-  if (existe) throw new Error(`Un membre a déjà ce nom : ${nom}`);
+  if (existe) throw new Error(t`Un membre a déjà ce nom : ${nom}`);
   let id = base;
   for (let numero = 2; Object.hasOwn(personnes, id); numero += 1) id = `${base}-${numero}`;
   return id;
@@ -45,7 +46,7 @@ export function trouverPlaceMembre(donnees, nom) {
 // Ajoute une personne au registre. Retourne son jeton, que le registre ne contient pas : il n'est lisible qu'ici.
 export function inviter(donnees, nom) {
   const nomCorrige = corrigerNom(nom);
-  if (creerIdentifiant(nomCorrige) === "") throw new Error("Le nom du membre manque : inviter \"Prénom Nom\"");
+  if (creerIdentifiant(nomCorrige) === "") throw new Error(t("Le nom du membre manque : inviter \"Prénom Nom\""));
   creerRegistre(donnees);
   const chemin = situerRegistre(donnees, "acces");
   const registre = analyserRegistre(readFileSync(chemin, "utf8"));
@@ -73,7 +74,7 @@ export function nommerEquipe(donnees, nom, personne) {
   const nomCorrige = corrigerNom(nom);
   const erreur = verifierNom(nomCorrige);
   if (erreur) throw new Error(erreur);
-  const proprietaire = personne === undefined ? undefined : trouver(lireRegistre(donnees).personnes, personne, "la personne")[0];
+  const proprietaire = personne === undefined ? undefined : trouver(lireRegistre(donnees).personnes, personne, t("la personne"))[0];
   modifierEquipe(donnees, { nom: nomCorrige, proprietaire });
 }
 
@@ -141,7 +142,7 @@ export function modifierAcces(donnees, id, changer) {
 // Retourne le seul élément qui a cet identifiant ou ce nom, sans égard aux majuscules.
 function trouver(elements, cherche, genre) {
   const trouves = Object.entries(elements).filter(([id, { nom }]) => id === cherche || simplifier(nom ?? "") === simplifier(cherche));
-  if (trouves.length !== 1) throw new Error(`${trouves.length === 0 ? "Aucun" : "Plus d'un"} résultat pour ${genre} : ${cherche}`);
+  if (trouves.length !== 1) throw new Error(trouves.length === 0 ? t`Aucun résultat pour ${genre} : ${cherche}` : t`Plus d'un résultat pour ${genre} : ${cherche}`);
   return trouves[0];
 }
 
@@ -158,10 +159,10 @@ export function listerResponsables(donnees) {
 // Inscrit le responsable d'un projet, à la place du précédent. projet et personne : un nom ou un identifiant.
 export function nommerResponsable(donnees, projet, personne) {
   const registre = lireRegistre(donnees);
-  const [idProjet, { nom: nomProjet }] = trouver(choisirProjets(registre.projets), projet, "le projet");
-  const [idPersonne, { nom }] = trouver(registre.personnes, personne, "la personne");
+  const [idProjet, { nom: nomProjet }] = trouver(choisirProjets(registre.projets), projet, t("le projet"));
+  const [idPersonne, { nom }] = trouver(registre.personnes, personne, t("la personne"));
   registre.projets[idProjet].responsable = idPersonne;
-  if (!estResponsable(registre, idPersonne, idProjet)) throw new Error(`${nom} n'a pas le rôle « Contributeur » dans ce projet : ${nomProjet}`);
+  if (!estResponsable(registre, idPersonne, idProjet)) throw new Error(t`${nom} n'a pas le rôle « Contributeur » dans ce projet : ${nomProjet}`);
   // Le responsable est écrit dans le fichier qui donne les accès du projet.
   if (lireProjets(donnees)[idProjet]?.membres) {
     modifierAcces(donnees, idProjet, (fiche) => { fiche.responsable = idPersonne; });

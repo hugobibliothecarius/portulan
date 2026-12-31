@@ -21,7 +21,8 @@ import { composerEspaces, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel
 import { situerRegistre } from "./fichiers-internes.js";
 import { traduireLiens } from "../shared/liens-dossiers.js";
 import { completer as completerListes } from "../shared/listes-equipe.js";
-import { ARCHIVES, AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerDossier, situerDocuments } from "../shared/noms-dossiers.js";
+import { ecrireDossier, estCopie, estGroupeAnglais, lireDossierEcrit } from "../shared/langue-groupe.js";
+import { AVEC_DOSSIER, choisirLibre, classerJour, lireDomaine, nommerArchives, nommerDossier, situerDocuments } from "../shared/noms-dossiers.js";
 import { estCheminValide, simplifier } from "../shared/notes.js";
 
 const SANS_ACCES = "Sans accès"; // dans un lien seulement : la personne n'a pas cette note sur son ordinateur
@@ -30,6 +31,7 @@ const ADRESSES = `${ESPACE}/${NON_ASSOCIEES}`; // adresses Web qu'aucune note ne
 const estIdentifiant = (nom) => /^[a-z\d-]+$/.test(nom);
 const estMeme = (a, b) => simplifier(a) === simplifier(b);
 const lireBrut = (fichier) => (existsSync(fichier) ? readFileSync(fichier, "utf8") : null);
+const situerAttente = (parties) => [...parties.slice(0, 2).map(ecrireDossier), ...parties.slice(2)]; // « Importation/Idées/Page »
 const estLocal = (note) => note.startsWith(`${ESPACE}/`);
 const estAttente = (note) => note.startsWith(`${ESPACE}/${IMPORTATION}/`);
 const lireJour = (date = new Date()) => date.toLocaleDateString("sv-SE"); // AAAA-MM-JJ, à l'heure locale
@@ -127,7 +129,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   // Parties d'un fichier : { domaine, estArchivee, reste }, où domaine est le dossier de l'espace, et reste ce qui le suit, ou ce qui suit « Archives ».
   function analyser(fichier) {
     const [domaine, ...reste] = fichier.split("/");
-    const estArchivee = domaine !== situerSorte(JOURNAL) && reste.length > 1 && estMeme(reste[0], ARCHIVES);
+    const estArchivee = domaine !== situerSorte(JOURNAL) && reste.length > 1 && estMeme(reste[0], nommerArchives());
     return { domaine, estArchivee, reste: estArchivee ? reste.slice(1) : reste };
   }
   const classer = (date) => classerJour(date, situerSorte(JOURNAL));
@@ -149,20 +151,20 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   }
 
   // Dossier de l'espace de la note, suivi de « Archives » si elle est archivée. suivi : ses propriétés.
-  const situerParent = (sorte, suivi) => (estArchive(sorte, suivi, listes) ? `${situerSorte(sorte)}/${ARCHIVES}` : situerSorte(sorte));
+  const situerParent = (sorte, suivi) => (estArchive(sorte, suivi, listes) ? `${situerSorte(sorte)}/${nommerArchives()}` : situerSorte(sorte));
   // Premier fichier libre dans l'espace de la note. actuel : le sien, s'il en a un. Un fichier de la personne qui n'est pas inscrit est la note cherchée : un autre logiciel l'a ajouté.
   function choisirFichier(note, suivi = {}, actuel = fichiers[note]) {
     const [id, ...reste] = note.split("/");
     const titre = lireType(id) === GROUPE && reste.join("/") === NOM_ESPACE_EQUIPE ? basename(textes) : reste.at(-1);
-    if (estAttente(note)) return reste.join("/");
+    if (estAttente(note)) return situerAttente(reste).join("/");
     const estPris = (fichier) => !(actuel && estMeme(fichier, actuel)) && (trouverNote(fichier) !== undefined || (!estLocal(note) && existsSync(joindre(fichier))));
-    if (note === ADRESSES) return choisirLibre(`${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`, estPris);
+    if (note === ADRESSES) return choisirLibre(`${situerSorte(RESSOURCES)}/${ecrireDossier(NON_ASSOCIEES)}`, estPris);
     if (lireType(id) === GROUPE) return choisirLibre([...reste.slice(0, -1), titre].join("/"), estPris);
     if (reste[0] === JOURNAL) return choisirLibre(`${classer(lireDate(note, suivi) ?? lireJour())}/${titre}`, estPris);
     const parent = situerParent(reste.slice(0, -1).join("/"), suivi);
     if (!AVEC_DOSSIER.includes(reste[0])) return choisirLibre(`${parent}/${titre}`, estPris);
     const projets = new Set(Object.values(espaces).flatMap(({ dossier }) => (dossier ? [simplifier(dossier)] : [])));
-    const estReserve = (dossier) => projets.has(dossier) || estMeme(dossier, `${situerSorte(reste[0])}/${ARCHIVES}`);
+    const estReserve = (dossier) => projets.has(dossier) || estMeme(dossier, `${situerSorte(reste[0])}/${nommerArchives()}`);
     return `${choisirLibre(`${parent}/${titre}`, (dossier) => estReserve(dossier) || estPris(`${dossier}/${titre}`))}/${titre}`;
   }
 
@@ -197,19 +199,19 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     if (id === ESPACE) {
       const date = lireDate(note);
       if (reste.length === 2 && reste[0] === JOURNAL && date) return [...classer(date).split("/"), reste[1]];
-      if (reste.length !== 2) return reste;
+      if (reste.length !== 2) return reste[0] === IMPORTATION ? situerAttente(reste) : reste;
       return [situerSorte(reste[0]), ...(AVEC_DOSSIER.includes(reste[0]) ? [reste[1]] : []), reste[1]];
     }
     if (lireDossierProjet(id)) return [...espaces[id].dossier.split("/"), ...reste];
     if (lireType(id) === GROUPE) return reste;
-    return estIdentifiant(id) ? [SANS_ACCES, id, ...reste] : null;
+    return estIdentifiant(id) ? [ecrireDossier(SANS_ACCES), id, ...reste] : null;
   }
   // Chemin d'une note dans l'application, d'après celui de son fichier. null pour un dossier que Portulan n'a pas créé.
   function versNote(parties) {
     const fichier = parties.join("/");
     const inscrite = trouverNote(fichier) ?? anciens[Object.keys(anciens).find((ancien) => estMeme(ancien, fichier))];
     if (inscrite) return inscrite.split("/");
-    if (parties[0] === SANS_ACCES && parties.length > 2) return parties.slice(1);
+    if (parties[0] === ecrireDossier(SANS_ACCES) && parties.length > 2) return parties.slice(1);
     for (const niveaux of [3, 2]) {
       if (parties.length <= niveaux) continue;
       const dossier = parties.slice(0, niveaux).join("/");
@@ -220,7 +222,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       const groupe = Object.keys(espaces).find((id) => lireType(id) === GROUPE);
       return groupe ? [groupe, ...parties] : null;
     }
-    if (parties[0] === IMPORTATION) return [ESPACE, ...parties];
+    if (parties[0] === ecrireDossier(IMPORTATION)) return [ESPACE, ...parties.slice(0, 2).map(lireDossierEcrit), ...parties.slice(2)];
     const { domaine, reste } = analyser(fichier);
     const sorte = listerSortes().find((autre) => estMeme(situerSorte(autre), domaine));
     const estNote = reste.length === 1 || (sorte === JOURNAL ? /^\d{4}\/\d{4}-\d{2}$/.test(reste.slice(0, -1).join("/")) : AVEC_DOSSIER.includes(sorte) && reste.length === 2 && estMeme(...reste));
@@ -318,7 +320,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     const de = situerSorte(sorte);
     const aSource = existsSync(join(textes, de)); // sinon, un dossier du même nom que Portulan n'emploie pas est le sien
     const presents = aSource ? readdirSync(textes, { withFileTypes: true }).filter((element) => element.isDirectory()).map((element) => element.name) : [];
-    const pris = new Set([IMPORTATION, SANS_ACCES, ...presents, ...[PROJETS, ...listerSortes()].map(situerSorte)].map(simplifier));
+    const pris = new Set([ecrireDossier(IMPORTATION), ecrireDossier(SANS_ACCES), ...presents, ...[PROJETS, ...listerSortes()].map(situerSorte)].map(simplifier));
     pris.delete(simplifier(de));
     const vers = choisirLibre(nommerDossier(dossier), (autre) => pris.has(autre));
     const avant = structuredClone({ domaines, espaces, fichiers, anciens });
@@ -361,7 +363,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
   function choisirDossier([domaine, nom], actuel, aSource) {
     const presents = aSource && existsSync(join(textes, domaine)) ? readdirSync(join(textes, domaine), { withFileTypes: true }).filter((element) => element.isDirectory()).map(({ name }) => `${domaine}/${name}`) : [];
     const mandats = Object.values(fichiers).filter((fichier) => fichier.startsWith(`${situerSorte(MANDATS)}/`)).map((fichier) => dirname(fichier));
-    const pris = new Set([...presents, ...mandats, ...[PROJETS, MANDATS].map((sorte) => `${situerSorte(sorte)}/${ARCHIVES}`), ...Object.values(espaces).flatMap(({ dossier }) => dossier ?? [])].map(simplifier));
+    const pris = new Set([...presents, ...mandats, ...[PROJETS, MANDATS].map((sorte) => `${situerSorte(sorte)}/${nommerArchives()}`), ...Object.values(espaces).flatMap(({ dossier }) => dossier ?? [])].map(simplifier));
     if (actuel) pris.delete(simplifier(actuel));
     return choisirLibre(`${domaine}/${nommerDossier(nom)}`, (dossier) => pris.has(dossier));
   }
@@ -409,7 +411,7 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     conserver(); // immédiatement : une panne ne laisse pas un dossier sans projet
     if (enCours) {
       corrigerDossier(ancien, dossier);
-      if (estMeme(basename(dirname(ancien)), ARCHIVES)) retirerVide(join(textes, dirname(ancien)));
+      if (estMeme(basename(dirname(ancien)), nommerArchives())) retirerVide(join(textes, dirname(ancien)));
       enCours = undefined;
     }
     sontPerimes = true;
@@ -447,6 +449,8 @@ export function ouvrirDossiers({ textes, bases, liste }) {
       console.error(`« ${nom} » non déplacé :`, erreur.message); // occupé par un autre logiciel : nouvel essai à la prochaine liste
     }
   }
+  // Le fichier des adresses prend le nom de la langue du groupe, reçue après la création des dossiers.
+  const sontAdressesPerimees = () => Object.hasOwn(fichiers, ADRESSES) && basename(fichiers[ADRESSES]) !== basename(choisirFichier(ADRESSES));
   // Les dossiers prennent les noms de la liste reçue, les notes vont dans le mois de leur date ou dans « Archives », puis les liens des fichiers les suivent.
   // suspendre(action) : exécute l'action pendant que les fichiers ouverts ne sont pas surveillés (voir fichiers.js).
   function suivre(recue, suspendre = (action) => action()) {
@@ -455,12 +459,13 @@ export function ouvrirDossiers({ textes, bases, liste }) {
     const listerAChanger = () => reunirLisibles(recue ?? {}).map(decrire).filter((projet) => !estJuste(projet));
     const deplacees = listerDeplacees();
     if (recue?.equipe && renommes.length === 0) preparerEspaces(recue.equipe.reglages);
-    if (renommes.length + listerAChanger().length + deplacees.length === 0 && !sontPerimes) return;
+    if (renommes.length + listerAChanger().length + deplacees.length === 0 && !sontPerimes && !sontAdressesPerimees()) return;
     suspendre(() => {
       for (const espace of renommes) essayer(espace.nom, () => suivreEspace(espace));
       if (renommes.length > 0) preparerEspaces(recue.equipe.reglages);
       for (const projet of listerAChanger()) essayer(projet.voulu?.[1] ?? projet.id, () => suivreProjet(projet));
       for (const { note, suivi } of deplacees) essayer(note, () => placer(note, choisirFichier(note, suivi)));
+      if (sontAdressesPerimees()) essayer(ADRESSES, () => placer(ADRESSES, choisirFichier(ADRESSES)));
       conserver();
       actualiserLiens();
     });
@@ -504,12 +509,12 @@ export function ouvrirDossiers({ textes, bases, liste }) {
 
   // Chemins « Journal/nom » des notes d'une sorte, d'après le disque.
   function lister(sorte) {
-    if (sorte.startsWith(`${IMPORTATION}/`)) return listerFichiers(join(textes, ...sorte.split("/"))).map((nom) => `${sorte}/${nom}`);
+    if (sorte.startsWith(`${IMPORTATION}/`)) return listerFichiers(join(textes, ...situerAttente(sorte.split("/")))).map((nom) => `${sorte}/${nom}`);
     // Dans le dossier d'une idée, par exemple, un autre fichier .md est un document, sauf une copie datée (voir fichier.js).
     const estNote = (fichier) => {
       const { reste: [dossier, titre, ...suite] } = analyser(fichier);
       if (sorte === JOURNAL || titre === undefined || trouverNote(fichier) !== undefined) return true;
-      return AVEC_DOSSIER.includes(sorte) && suite.length === 0 && (estMeme(retirerNumero(dossier), titre) || estMeme(dossier, titre) || titre.includes(" (copie "));
+      return AVEC_DOSSIER.includes(sorte) && suite.length === 0 && (estMeme(retirerNumero(dossier), titre) || estMeme(dossier, titre) || estCopie(titre));
     };
     const presents = parcourir(join(textes, situerSorte(sorte))).filter((parties) => parties.at(-1).endsWith(".md")).map((parties) => [situerSorte(sorte), ...parties].join("/").slice(0, -3)).filter(estNote);
     const connus = new Set(presents.map(simplifier));
@@ -552,9 +557,9 @@ export function ouvrirDossiers({ textes, bases, liste }) {
 
   const estNouveau = !existsSync(chemin);
   if (!estNouveau) terminerDeplacement();
-  if (liste?.equipe) for (const espace of listerRenommes(liste.equipe.reglages)) essayer(espace.nom, () => suivreEspace(espace));
+  if (liste?.equipe || estGroupeAnglais()) for (const espace of listerRenommes(liste?.equipe?.reglages)) essayer(espace.nom, () => suivreEspace(espace));
   if (estNouveau) {
-    inscrire(ADRESSES, `${situerSorte(RESSOURCES)}/${NON_ASSOCIEES}`); // ce nom est réservé : une note du même titre reçoit un numéro
+    inscrire(ADRESSES, `${situerSorte(RESSOURCES)}/${ecrireDossier(NON_ASSOCIEES)}`); // ce nom est réservé : une note du même titre reçoit un numéro
     for (const { id, type, voulu } of reunirLisibles(liste ?? {}).map(decrire)) {
       if (type) espaces[id] = { type };
       else inscrireProjet(id, voulu[1], choisirDossier(voulu, undefined, false));

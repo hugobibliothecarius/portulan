@@ -27,7 +27,7 @@ export function situerJournaux({ donnees, accueil, plateforme = process.platform
 
 const LISEZ_MOI = `Fichiers internes de Portulan
 
-Ce dossier contient les fichiers dont l'application Portulan a besoin. Aucun fichier n'est à modifier à la main.
+Ce dossier contient les fichiers dont l'application Portulan a besoin. Ne modifiez aucun fichier à la main.
 Vos notes ne sont pas ici. Elles sont dans le dossier « Portulan » de votre dossier d'utilisateur.
 
 registres : réglages de l'application (thème, raccourcis clavier, exportation, onglets) et liste de vos groupes.
