@@ -118,33 +118,39 @@
             </table>
           </section>
           <section id="integrations" data-section="integrations">
-            <h2 id="titre-integrations">Applications connectées</h2>
-            <table class="renseignements" aria-labelledby="titre-integrations">
-              <thead>
-                <tr>
-                  <th scope="col">Service</th>
-                  <th scope="col">État</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités.">OneDrive</span></th>
-                  <td id="onedrive"></td>
-                </tr>
-                <tr>
-                  <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités.">iCloud Drive</span></th>
-                  <td id="icloud"></td>
-                </tr>
-                <tr>
-                  <th scope="row">Things</th>
-                  <td id="things"></td>
-                </tr>
-                <tr>
-                  <th scope="row">GitHub</th>
-                  <td id="github"></td>
-                </tr>
-              </tbody>
-            </table>
+            <div id="liste-services">
+              <h2 id="titre-integrations">Applications connectées</h2>
+              <table class="renseignements" aria-labelledby="titre-integrations">
+                <thead>
+                  <tr>
+                    <th scope="col">Service</th>
+                    <th scope="col">État</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités."><a href="?section=integrations&amp;service=onedrive">OneDrive</a></span></th>
+                    <td id="onedrive"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><span data-information="Crée une structure de dossiers afin d'y classer des notes ou d'autres documents liés aux activités."><a href="?section=integrations&amp;service=icloud">iCloud Drive</a></span></th>
+                    <td id="icloud"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><a href="?section=integrations&amp;service=things">Things</a></th>
+                    <td id="things"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><a href="?section=integrations&amp;service=github">GitHub</a></th>
+                    <td id="github"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="service-regle" hidden>
+              <h2 class="chemin-espace"><a id="retour-services" href="?section=integrations">Applications connectées</a><span id="titre-service"></span></h2>
+              <table id="reglages-service" class="renseignements" aria-labelledby="titre-service"></table>
+            </div>
           </section>
         </div>
       </div>

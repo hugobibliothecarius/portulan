@@ -278,7 +278,6 @@ html:has(.banniere + .banniere) { scroll-padding-top: calc(var(--hauteur-barre) 
 
 /* Fenêtre au centre de la page, qui contient un formulaire. Largeur « large », marges et titre au-dessus d'un filet : Dialog de Primer (@primer/react, src/Dialog). */
 .fenetre { width: 480px; max-width: calc(100vw - 64px); max-height: calc(100vh - 64px); padding: 0; overflow: hidden; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); background: var(--fond); box-shadow: var(--ombre); color: var(--texte); box-sizing: border-box; }
-.fenetre.large { width: 640px; }
 .fenetre[open] { display: flex; }
 :is(.fenetre, .recherche)::backdrop { background: light-dark(#1b1b1b33, #00000080); }
 html:has(:modal) { overflow: hidden; } /* la page ne défile pas sous une fenêtre */
@@ -479,10 +478,6 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 :is(.renseignements, .reglages) :is(.valeur-reglable, .chemin > span) { vertical-align: top; } /* sinon, l'alignement se fait sur leur dernière ligne */
 :is(.renseignements, .reglages) .pastille { margin-block: -4px; }
 .reglages .actions { vertical-align: middle; }
-/* Réglages d'un service activé, sous sa rangée : sans filet, et en retrait. */
-.renseignements tr:has(+ .sous-reglage) > * { padding-bottom: var(--espace-s); }
-.renseignements tr.sous-reglage > * { padding-top: 0; border-top: 0; }
-.renseignements tr.sous-reglage > th { padding-left: var(--espace-l); font-weight: var(--normal); }
 /* Rangée d'une section « Retrait et suppression ». */
 .rangee-dangereuse { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-s) var(--espace-l); padding: var(--espace-m) var(--espace-l); border: 1px solid var(--bordure-critique); border-radius: var(--arrondi); font: var(--donnees); font-weight: var(--gras); }
 .rangee-dangereuse:not(:last-child) { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
@@ -576,10 +571,16 @@ table:has(.sans-correspondance):not(:has(tbody tr:not(.sans-correspondance))) { 
 .reglages.espaces :is(th, td):nth-child(2) { width: 31%; }
 .reglages.espaces thead th { white-space: normal; } /* dans une fenêtre étroite, un intitulé change de ligne au lieu de couvrir le suivant */
 .reglages.espaces td:nth-child(3) { color: var(--texte-discret); }
-:is(.reglages.espaces tbody th, .chemin-espace) a { color: inherit; text-decoration: none; }
-:is(.reglages.espaces tbody th, .chemin-espace) a:hover { text-decoration: underline; }
+:is(.reglages.espaces tbody th, .liste-equipe tbody th, #liste-services tbody th, .chemin-espace) a { color: inherit; text-decoration: none; }
+:is(.reglages.espaces tbody th, .liste-equipe tbody th, #liste-services tbody th, .chemin-espace) a:hover { text-decoration: underline; }
 .chemin-espace a { font-weight: var(--normal); }
 .chemin-espace span::before { content: "/"; margin: 0 var(--espace-s); color: var(--texte-discret); font-weight: var(--normal); }
+/* Valeurs d'un champ, dans sa page. */
+:is(#reglages-espace .reglages, .reglages.valeurs-champ) { table-layout: fixed; } /* les valeurs des deux tableaux sont alignées */
+.reglages.valeurs-champ.avec-choix :is(th, td):first-child { width: 28%; }
+.reglages.valeurs-champ.avec-choix :is(th, td):nth-child(3) { width: 36%; }
+.valeur-numerotee { display: flex; align-items: baseline; gap: var(--espace-s); }
+.valeur-numerotee .numero { flex: none; margin: 0; }
 /* Droits de chaque rôle : une coche par rôle, au centre de sa colonne. */
 .reglages.droits { table-layout: fixed; }
 .reglages.droits :is(th, td):first-child { width: 46%; }
@@ -635,16 +636,11 @@ body:has(.fantome) { cursor: grabbing; }
 .valeurs li input { flex: 1; min-width: 0; }
 .colonnes-valeurs { display: flex; gap: var(--espace-s); margin-top: var(--espace-s); padding-right: calc(20px + var(--espace-s)); color: var(--texte-discret); font: var(--legende); }
 .colonnes-valeurs span { flex: 1; min-width: 0; }
-.colonnes-valeurs span:not(.numero) { padding: 0 9px; } /* aligné sur le texte des champs */
+.colonnes-valeurs span { padding: 0 9px; } /* aligné sur le texte des champs */
 .colonnes-valeurs + .valeurs { margin-top: var(--espace-xs); }
 .valeurs .retirer-texte { margin-right: -4px; } /* l'icône est alignée sur celle de l'entête */
 .valeurs li > .detail, .colonnes-valeurs .detail { flex: 1.8; width: 0; }
-:is(.valeurs li, .colonnes-valeurs):has(.detail + .detail) > .detail { flex: 0.8; } /* trois colonnes : le nom est la plus large */
-:is(.valeurs li, .colonnes-valeurs) > .detail + .detail.detail { box-sizing: border-box; flex: none; width: 212px; }
 .valeurs li > .detail { height: var(--hauteur-bouton); }
-:is(.valeurs, .colonnes-valeurs) .numero { flex: none; margin: 0; }
-.colonnes-valeurs .numero { background: none; } /* sans titre : sa place seulement */
-.valeurs.numerotees li:not(:last-child, :only-child) .retirer-texte, .valeurs.numerotees li:only-child .retirer-texte { visibility: hidden; }
 /* La pastille est dans la marge : un nom long ou sa précision passe à la ligne à côté d'elle. */
 .personnes:not(.versions) tbody th { padding-left: calc(24px + var(--espace-s)); }
 .personnes th > :is(.pastille, .pictogramme):first-child { width: 24px; margin-right: var(--espace-s); margin-left: calc(-24px - var(--espace-s)); }

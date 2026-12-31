@@ -45,7 +45,7 @@ export function creerAbsence(texte) {
 }
 
 // titre : identifiant du titre de la section, qui nomme le tableau. colonnes : leurs noms. Sans colonnes, le tableau n'a pas d'entête.
-// rangees : [{ nom, estSous, contenu, cellules, lister, motif, commandes, retrait }], où nom est du texte, estSous place la rangée sous celle dont elle dépend, contenu les éléments affichés à la place du nom (facultatif), et cellules des textes ou des éléments.
+// rangees : [{ nom, contenu, cellules, lister, motif, commandes, retrait }], où nom est du texte, contenu les éléments affichés à la place du nom (facultatif), et cellules des textes ou des éléments.
 // lister(ancre) retourne les valeurs offertes (voir ouvrirChoix) : la dernière cellule est alors un bouton. motif, à la place de lister : voir reglerMotif.
 // commandes(ancre) retourne les actions sur l'élément au complet (voir ecouterMenus) : « ··· », au bout de la rangée, et le clic droit les offrent.
 // retrait(ancre) retourne la commande qui retire l'élément. Elle est la dernière ligne du menu des valeurs. Sans ce menu, elle est la dernière commande de « ··· ». Sans « ··· », le clic droit l'offre aussi.
@@ -82,8 +82,8 @@ function ajouterRetrait([premiere, ...autres], menu, { titre, inactif, executer 
   return [{ ...premiere, groupe: menu, sansTitre: true }, ...autres, { contenu: [titre], danger: true, inactif, choisir: executer }];
 }
 
-function creerRangee({ nom, estSous, contenu = [nom], cellules, lister, motif, commandes, retrait }, menu, aActions) {
-  const rangee = creer("tr", estSous ? "sous-reglage" : "");
+function creerRangee({ nom, contenu = [nom], cellules, lister, motif, commandes, retrait }, menu, aActions) {
+  const rangee = creer("tr", "");
   const premiere = creer("th", "");
   premiere.scope = "row";
   premiere.append(...contenu);

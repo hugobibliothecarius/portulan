@@ -20,13 +20,15 @@ import { informer, informerTitres } from "./information.js";
 import { attribuerRoleInvite, creerCommandes, decrireInvitation, ouvrirInviter } from "./inviter.js";
 import { afficherAdresse } from "../shared/lien-invitation.js";
 import { DROITS_EQUIPE, GERE, ROLES_EQUIPE as ROLES } from "../shared/libelles.js";
-import { listerAttribuables, nommerAttribution, trouverAttribution, verifierConservation } from "../shared/listes-equipe.js";
+import { listerAttribuables, nommerAttribution, nommerTypeChamp, trouverAttribution, verifierConservation } from "../shared/listes-equipe.js";
 import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, nommerNiveau } from "../shared/niveaux.js";
 import { creerTableauPersonnes } from "./personnes.js";
 import { creerSigne } from "./pictogrammes.js";
 import { creerEspaces } from "./sections-espaces.js";
 import { creerListes } from "./sections-listes.js";
-import { adresserEspaceRegle, lireEspace } from "./section-affichee.js";
+import { estEnSaisie } from "./saisie.js";
+import { adresserEspaceRegle, lireChamp, lireEspace, suivreSurPlace } from "./section-affichee.js";
+import { creerValeurs } from "./valeurs-champ.js";
 import { disposerSections } from "./sections-reglages.js";
 import { nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerAbsence, creerLieu, creerTableauReglages, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
@@ -379,38 +381,58 @@ function remplacer(zone, ...tableaux) {
   return retrouverPlace;
 }
 
-// Page d'un espace, dans la section « Espaces » : l'adresse contient sa clé. Un espace absent, supprimé par exemple, laisse la place à la liste.
-let espaceAffiche; // clé
+// Page d'un espace ou d'un de ses champs, dans la section « Espaces » : l'adresse contient leurs clés. Un champ absent, supprimé par exemple, laisse la place à son espace, et un espace absent, à la liste.
+let regle = {}; // { espace, champ }, les clés affichées
 function afficherEspace() {
   const espace = equipe?.reglages && listerEspaces().find(({ cle }) => cle === lireEspace(location.search));
   trouver("liste-reglee").hidden = Boolean(espace);
   trouver("espace-regle").hidden = !espace;
-  const estAutre = espace?.cle !== espaceAffiche;
-  espaceAffiche = espace?.cle;
-  if (!espace) return [];
-  const { cle, nom } = espace;
-  trouver("titre-espace").textContent = nom;
   const contexte = lireContexte();
-  const rangees = [
-    { nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", nom) : creerChampDirect({ valeur: nom, libelle: "Nom de l'espace", enregistrer: (nouveau) => creerEspaces(contexte).renommer(cle, nouveau) })] },
-    { nom: ACCES_MEMBRES, cellules: [creerNiveau(cle, nom)] },
-  ];
+  const listes = espace && creerListes(espace.cle, contexte);
+  const cleChamp = lireChamp(location.search);
+  const champ = listes?.trouverChamp(cleChamp);
+  const estAutre = espace?.cle !== regle.espace || (champ && cleChamp) !== regle.champ;
+  regle = { espace: espace?.cle, champ: champ && cleChamp };
+  if (!espace) return [];
+  const { cle } = espace;
+  const { nom } = champ ?? espace;
+  const retour = trouver("retour-espace");
+  trouver("etape-espace").hidden = !champ;
+  retour.textContent = espace.nom;
+  retour.href = adresserEspaceRegle(cle);
+  trouver("titre-espace").textContent = nom;
+  const creerNomRegle = (libelle, renommer) => ({ nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", nom) : creerChampDirect({ valeur: nom, libelle, enregistrer: renommer })] });
+  const rangees = champ ? [
+    creerNomRegle("Nom du champ", champ.renommer),
+    { nom: "Type", cellules: [creer("span", "fixe", nommerTypeChamp(champ.type))] },
+    ...(champ.fixes ? [{ nom: "Valeurs", cellules: [creer("span", "fixe", champ.fixes)] }] : []),
+  ] : [creerNomRegle("Nom de l'espace", (nouveau) => creerEspaces(contexte).renommer(cle, nouveau)), { nom: ACCES_MEMBRES, cellules: [creerNiveau(cle, nom)] }];
+  const zone = trouver("champs-espace");
   return [
     ...(!estAutre && estSaisi("reglages-espace") ? [] : [remplacer(trouver("reglages-espace"), creerTableauReglages({ titre: "titre-espace", rangees }))]),
-    remplacer(trouver("champs-espace"), creerListes(cle, contexte)),
+    ...(!estAutre && estEnSaisie(zone) ? [] : [remplacer(zone, ...(!champ ? [listes.section] : champ.valeurs ? [creerValeurs(champ, { ...contexte, estModifiable: equipe.role !== "membre", rafraichir: rafraichirEspace })] : []))]),
   ];
 }
-function ouvrirEspace(cle) {
-  history.pushState(null, "", adresserEspaceRegle(cle));
+function rafraichirEspace() {
   afficherEspace();
   reglerBoutons();
-  window.scrollTo(0, 0);
-  trouver("retour-espaces").focus();
 }
+function ouvrirEspace(cle, champ) {
+  history.pushState(null, "", adresserEspaceRegle(cle, champ));
+  rafraichirEspace();
+  window.scrollTo(0, 0);
+  trouver(champ ? "retour-espace" : "retour-espaces").focus();
+}
+const viserLien = (zone, adresse) => trouver(zone).querySelector(`a[href="${adresse}"]`)?.focus();
 function fermerEspace() {
-  const quitte = espaceAffiche;
+  const { espace } = regle;
   sections.choisir("espaces");
-  trouver("espaces").querySelector(`a[href="${adresserEspaceRegle(quitte)}"]`)?.focus();
+  viserLien("espaces", adresserEspaceRegle(espace));
+}
+function fermerChamp() {
+  const { espace, champ } = regle;
+  ouvrirEspace(espace);
+  viserLien("champs-espace", adresserEspaceRegle(espace, champ));
 }
 
 // Affiche une liste reçue du serveur ou conservée sur l'ordinateur. Si rien n'a changé, la page ne change pas : le focus du clavier est conservé.
@@ -461,15 +483,9 @@ trouver("profil").append(creerProfil());
 informerTitres();
 const sections = disposerSections([...trouver("contenu").children].slice(1), { surChoix: afficherEspace }); // sous le titre de la page
 trouver("contenu").append(sections.element);
-window.addEventListener("popstate", () => {
-  afficherEspace();
-  reglerBoutons();
-});
-trouver("retour-espaces").addEventListener("click", (evenement) => {
-  if (evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return; // l'ouvrir ailleurs
-  evenement.preventDefault();
-  fermerEspace();
-});
+window.addEventListener("popstate", rafraichirEspace);
+suivreSurPlace(trouver("retour-espaces"), fermerEspace);
+suivreSurPlace(trouver("retour-espace"), fermerChamp);
 trouver("ajouter-espace").prepend(creerSigne("plus"));
 trouver("ajouter-espace").addEventListener("click", ({ currentTarget }) => creerEspaces(lireContexte()).ouvrirAjout(currentTarget));
 trouver("inviter").prepend(creerSigne("plus"));

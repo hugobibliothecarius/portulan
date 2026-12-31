@@ -105,11 +105,22 @@ Pour reprendre un espace supprimé qui contient des notes, ou un espace fourni a
 
 ### Métadonnées d'un espace
 
-Dans la page d'un espace, le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et supprimer les champs, y compris ceux que Portulan fournit. Avant de modifier les champs du Journal, des Ressources, des Idées ou des Contacts, mettez à jour le serveur et tous les appareils du groupe.
+Dans la page d'un espace, le propriétaire et les administrateurs peuvent ajouter, renommer, déplacer et supprimer les champs, y compris ceux que Portulan fournit. Cliquez sur le nom d'un champ pour ouvrir sa page, qui contient son nom, son type et ses valeurs. Pour revenir à la liste, cliquez sur le nom de l'espace, en haut de la page.
+
+Avant de modifier les champs du Journal, des Ressources, des Idées ou des Contacts, mettez à jour le serveur et tous les appareils du groupe.
 
 L'ordre des champs est celui de la section « Métadonnées » de vos notes. La liste d'un espace que vous avez ajouté affiche ses quatre premiers champs.
 
-La suppression d'un champ ne change aucune note : les valeurs demeurent dans les fichiers. Pour afficher de nouveau un champ fourni, cliquez sur **Ajouter**, puis choisissez le champ. La « Date » du Journal ne peut pas être supprimée.
+Un champ de sélection a une liste de valeurs :
+
+- Pour ajouter une valeur, cliquez sur **Ajouter**, à droite de « Valeurs ».
+- Pour changer un nom ou une description, cliquez sur le texte. La touche `Entrée` enregistre, et `Échap` annule.
+- Pour changer l'effet d'un état, cliquez sur l'effet affiché.
+- Pour déplacer ou supprimer une valeur, ouvrez son menu **···**. Les priorités ne se déplacent pas, et seule la dernière se supprime, car les notes contiennent leur numéro.
+
+Chaque changement est appliqué aussitôt pour tout le groupe.
+
+La suppression d'un champ ou d'une valeur ne change aucune note : les valeurs demeurent dans les fichiers. Pour afficher de nouveau un champ fourni, cliquez sur **Ajouter**, puis choisissez le champ. La « Date » du Journal ne peut pas être supprimée.
 
 ### Profil du groupe
 
@@ -160,7 +171,7 @@ La cloche, en haut de la fenêtre, ouvre vos notifications.
 
 L'importation crée une note dans Portulan pour chaque note choisie. Elle ne modifie pas le dossier. Ce dossier peut être un coffre d'Obsidian.
 
-1. Pour copier les pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Sur un Mac, si la rangée « URL » est affichée, cliquez sur **Trouver**, puis sur **Autoriser** dans la fenêtre du système : Portulan lit l'URL de votre OneDrive dans le dossier affiché.
+1. Pour copier les pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Sur un Mac, cliquez ensuite sur OneDrive. Si la rangée « URL » est affichée, cliquez sur **Trouver**, puis sur **Autoriser** dans la fenêtre du système : Portulan lit l'URL de votre OneDrive dans le dossier affiché.
 2. Dans le menu de votre photo ou de vos initiales, cliquez sur **Importation Markdown**.
 3. Cliquez sur **Choisir un dossier**, puis sélectionnez le dossier de vos notes.
 4. Vérifiez l'espace de chaque note. Portulan le propose d'après le nom du dossier. Pour le changer, utilisez le menu de la colonne « Espace ». Pour plusieurs notes, cochez-les, puis cliquez sur **Appliquer l'espace**.
@@ -243,7 +254,9 @@ La section « Applications connectées » relie Portulan à d'autres applicati
 | --- | --- |
 | OneDrive ou iCloud Drive | Portulan crée un dossier de documents pour une note. |
 | Things | Portulan crée un projet dans Things, sous macOS. |
-| GitHub | Portulan crée le dossier de code et le répertoire GitHub d'un projet. L'outil `gh` de GitHub doit être installé et connecté à votre compte. |
+| GitHub | Portulan crée le dossier de code et le dépôt GitHub d'un projet. L'outil `gh` de GitHub doit être installé et connecté à votre compte. |
+
+L'état d'une application se change dans la liste. Cliquez sur son nom pour ouvrir sa page, qui contient ses autres réglages, comme l'emplacement des dossiers ou la visibilité d'un dépôt GitHub.
 
 ## Sauvegarde
 

@@ -18,6 +18,7 @@ import { GERE, GERE_REGLAGES } from "../shared/libelles.js";
 import { creerSigne } from "./pictogrammes.js";
 import { CLE_TOUCHE, decrireTouches, TOUCHE_RECHERCHE } from "../shared/raccourcis.js";
 import { ouvrirSelecteur } from "./selecteur.js";
+import { adresserService, lireService, suivreSurPlace } from "./section-affichee.js";
 import { disposerSections } from "./sections-reglages.js";
 import { ecrireDate, nommerJour, nommerMoment as nommerMomentDepuis } from "../shared/tableau.js";
 import { creerLieu, creerValeurCommandee, creerValeurReglable } from "./tableau-reglages.js";
@@ -139,14 +140,18 @@ window.pont.surRaccourcis(afficherRaccourcis); // changés dans une autre fenêt
 informerTitres(); // avant la première recherche, qui lit aussi ces textes
 const SECTIONS = [...document.querySelectorAll(".sections > section")];
 const lireSaisie = () => trouver("recherche-reglages").value.trim();
+function effacerRecherche() {
+  if (lireSaisie() === "") return;
+  trouver("recherche-reglages").value = "";
+  afficherListeRaccourcis();
+  chercher();
+}
 // Sans recherche, une seule section est affichée. Un choix dans le menu efface la recherche.
 const sections = disposerSections(SECTIONS, {
   estRecherche: () => lireSaisie() !== "",
   surChoix() {
-    if (lireSaisie() === "") return;
-    trouver("recherche-reglages").value = "";
-    afficherListeRaccourcis();
-    chercher();
+    effacerRecherche();
+    afficherService();
   },
 });
 document.querySelector(".sections").append(sections.element);
@@ -161,7 +166,7 @@ function chercher() {
       continue;
     }
     const lignes = [...section.querySelectorAll("tbody tr:not([hidden])")];
-    for (const ligne of lignes) ecarter(ligne, !estTrouvee && !contientTexte(ligne.textContent, saisie));
+    for (const ligne of lignes) ecarter(ligne, !estTrouvee && !contientTexte(`${ligne.textContent} ${ligne.dataset.recherche ?? ""}`, saisie));
     ecarter(section, !estTrouvee && lignes.every((ligne) => ligne.classList.contains("sans-correspondance")));
   }
   const message = SECTIONS.every((section) => section.hidden || section.classList.contains("sans-correspondance")) ? SANS_RESULTAT : "";
@@ -170,6 +175,7 @@ function chercher() {
 }
 trouver("recherche-reglages").addEventListener("input", () => {
   afficherListeRaccourcis();
+  afficherService();
   chercher();
 });
 for (const section of SECTIONS) new MutationObserver(chercher).observe(section, { childList: true, subtree: true, characterData: true }); // un réglage affiché de nouveau pendant une recherche
@@ -182,12 +188,12 @@ const creerEmplacement = ({ lieu, chemin, nom, modifier, ouvrir }) => creerValeu
 ]);
 
 // Réglage qui s'active : « Désactivé » ou « Activé ». Le même menu sert aux intégrations et à la sauvegarde.
-// nom : celui du réglage. ligne : identifiant de sa ligne dans la page. lire() : { estActif, absence }, où absence est le motif d'un réglage qui ne peut pas changer. activer et desactiver : fonctions.
-function relierActivation({ nom, ligne, lire, activer, desactiver }) {
+// nom : celui du réglage. place : élément qui reçoit le bouton. lire() : { estActif, absence }, où absence est le motif d'un réglage qui ne peut pas changer. activer et desactiver : fonctions.
+function relierActivation({ nom, place, lire, activer, desactiver }) {
   const valeur = creer("span", "");
   const bouton = creerValeurReglable(valeur);
   bouton.addEventListener("click", ouvrir);
-  trouver(ligne).append(bouton);
+  place.append(bouton);
 
   async function ouvrir() {
     const { estActif, absence } = await lire();
@@ -217,11 +223,12 @@ async function modifierSauvegarde() {
   if (choisi) signalerCommande(await reglerSauvegarde(choisi.dossier));
 }
 const activationSauvegarde = relierActivation({
-  nom: "Sauvegarde automatique", ligne: "destination", lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
+  nom: "Sauvegarde automatique", place: trouver("destination"), lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
   activer: async () => signalerCommande(await reglerSauvegarde(REPRISE)), desactiver: async () => signalerCommande(await reglerSauvegarde(ARRET)),
 });
 
-// Intégrations (voir services.js) : « Activé » suffit, sans fenêtre. Les réglages d'un service activé sont des rangées sous la sienne, et chaque choix s'applique aussitôt.
+// Intégrations (voir services.js) : « Activé » suffit, sans fenêtre. La liste donne l'état de chaque service, et sa page, ses autres réglages. Chaque choix s'applique aussitôt.
+const pagesServices = {}; // service → contenu du tableau de sa page
 // Bouton d'un réglage : la valeur, puis le menu ou le champ. nom : celui du réglage, lu avec sa valeur.
 function creerBoutonReglage(service, nom, valeur, choisir) {
   const bouton = creerValeurReglable(valeur || AUCUNE);
@@ -232,14 +239,24 @@ function creerBoutonReglage(service, nom, valeur, choisir) {
 function relierIntegration(service, listerReglages = () => []) {
   const { titre, lire, activer, desactiver, choisirDossier } = SERVICES[service];
   const rangee = trouver(service).closest("tr");
-  let rangees = [];
-  const { afficher: afficherEtat } = relierActivation({
-    nom: titre, ligne: service, activer: () => executer(() => activerService(service)), desactiver: () => executer(desactiver),
+  const page = pagesServices[service] = creer("tbody", "");
+  suivreSurPlace(rangee.querySelector("a"), () => ouvrirService(service));
+  function creerRangeeReglage(nom, ...valeurs) {
+    const [ligne, intitule, cellule] = [creer("tr", ""), creer("th", "", nom), creer("td", "")];
+    intitule.scope = "row";
+    cellule.append(...valeurs);
+    ligne.append(intitule, cellule);
+    return ligne;
+  }
+  const rangeeEtat = creerRangeeReglage("État");
+  page.append(rangeeEtat);
+  const etats = [trouver(service), rangeeEtat.cells[1]].map((place) => relierActivation({
+    nom: titre, place, activer: () => executer(() => activerService(service)), desactiver: () => executer(desactiver),
     async lire() {
       const { estActif, absence } = await preparerService(service);
       return { estActif, absence: estActif ? "" : absence }; // un service activé se désactive même si son dossier est introuvable
     },
-  });
+  }));
   async function executer(action) {
     const refus = await action();
     signalerCommande(refus);
@@ -269,21 +286,40 @@ function relierIntegration(service, listerReglages = () => []) {
     return emplacement;
   }
   async function afficher() {
-    await afficherEtat();
+    await Promise.all(etats.map((etat) => etat.afficher()));
     const etat = await lire();
     const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
-    for (const ancienne of rangees) ancienne.remove();
-    rangees = (etat.dossier ? [["Emplacement", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : []).map(([nom, valeur]) => {
-      const [ligne, intitule, cellule] = [creer("tr", "sous-reglage"), creer("th", "", nom), creer("td", "")];
-      intitule.scope = "row";
-      cellule.append(valeur);
-      ligne.append(intitule, cellule);
-      return ligne;
-    });
-    rangee.after(...rangees);
+    const reglages = etat.dossier ? [["Emplacement", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : [];
+    rangee.dataset.recherche = reglages.map(([nom, valeur]) => `${nom} ${valeur.textContent}`).join(" "); // la recherche trouve aussi ce qui est dans la page du service
+    while (rangeeEtat.nextSibling) rangeeEtat.nextSibling.remove(); // la rangée de l'état conserve le focus du clavier
+    rangeeEtat.after(...reglages.map(([nom, valeur]) => creerRangeeReglage(nom, valeur)));
   }
   afficher();
 }
+// Page d'un service, à la place de la liste : l'adresse contient son nom. Pendant une recherche, la liste demeure affichée.
+function afficherService() {
+  const demande = lireService(location.search);
+  const service = lireSaisie() === "" && Object.hasOwn(pagesServices, demande) ? demande : undefined;
+  trouver("liste-services").hidden = Boolean(service);
+  trouver("service-regle").hidden = !service;
+  trouver("titre-service").textContent = service ? SERVICES[service].titre : ""; // la recherche lit aussi les titres masqués
+  trouver("reglages-service").replaceChildren(...(service ? [pagesServices[service]] : []));
+}
+function ouvrirService(service) {
+  history.pushState(null, "", adresserService(service));
+  effacerRecherche();
+  afficherService();
+  sections.actualiser();
+  window.scrollTo(0, 0);
+  trouver("retour-services").focus();
+}
+function fermerService() {
+  const service = lireService(location.search);
+  sections.choisir("integrations");
+  trouver(service).closest("tr").querySelector("a").focus();
+}
+suivreSurPlace(trouver("retour-services"), fermerService);
+window.addEventListener("popstate", afficherService);
 // Texte réglé sur place : un clic remplace la valeur par son champ. Entrée l'enregistre, et Échap ou un clic ailleurs remet la valeur.
 function creerTexteReglable(service, nom, valeur, modifier) {
   const bouton = creerBoutonReglage(service, nom, valeur, () => {
@@ -331,6 +367,8 @@ relierIntegration("github", ({ compte, visibilite }, modifier) => [
     contenu: [titre], actif: valeur === visibilite, choisir: () => modifier({ visibilite: valeur }),
   }))))],
 ]);
+
+afficherService();
 
 async function afficherSauvegarde() {
   const { lieu, chemin, date } = await window.pont.lireSauvegarde();

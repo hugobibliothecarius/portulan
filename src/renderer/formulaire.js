@@ -168,50 +168,33 @@ function creerListeSaisie(saisie, nom, valeurs) {
   return [creerSaisieBouton(saisie, AJOUTER, "plus", ajouterSaisie), textes, resultat];
 }
 
-// Liste de valeurs : chacune se modifie sur place et se déplace par sa poignée. « Ajouter » place une rangée vide à la fin. valeurs : [{ nom, detail }].
-// Le champ caché contient [{ nom, rang, detail, choix }] en JSON, où rang est celui de la valeur à l'ouverture, ou undefined pour une valeur ajoutée. Une rangée ajoutée et restée vide est ignorée.
-// detail : facultatif, { titre, options, defaut }, second champ de chaque valeur, sous son titre de colonne : une liste parmi options, ou un texte sans options. Chaque valeur a alors la clé detail.
-// choix : facultatif, { titre, options, defaut }, troisième champ de chaque valeur, une liste parmi options. Chaque valeur a alors la clé choix.
-// numerotees : vrai si le rang d'une valeur est écrit dans les notes. Son numéro la précède, elle ne se déplace pas, et seule la dernière se retire.
-function creerListeValeurs(nom, libelle, valeurs, { detail, choix, numerotees = false } = {}) {
+// Valeurs d'un nouveau champ : chacune a son nom et un second texte, detail, sous son titre de colonne. Une valeur se déplace par sa poignée. « Ajouter » place une rangée vide à la fin.
+// Le champ caché contient [{ nom, detail }] en JSON. Une rangée restée vide est ignorée.
+function creerListeValeurs(nom, libelle, detail) {
   const entete = creer("div", "entete-valeurs");
   const bouton = creerBoutonAction({ titre: AJOUTER, signe: "plus" });
   bouton.id = `champ-${nom}`;
   bouton.ariaLabel = "Ajouter une valeur";
   entete.append(creer("p", "intitule", libelle), bouton);
-  const textes = creer("ul", numerotees ? "textes valeurs numerotees" : "textes valeurs");
+  const textes = creer("ul", "textes valeurs");
   const colonnes = creer("div", "colonnes-valeurs"); // chaque champ a déjà son nom pour un lecteur d'écran
   colonnes.ariaHidden = "true";
-  if (detail) colonnes.append(...(numerotees ? [creer("span", "numero")] : []), creer("span", "", "Nom"), creer("span", "detail", detail.titre), ...(choix ? [creer("span", "detail", choix.titre)] : []));
+  colonnes.append(creer("span", "", "Nom"), creer("span", "detail", detail));
   const resultat = creer("input", "");
   resultat.type = "hidden";
   resultat.name = nom;
-  const rangs = new Map(); // ligne → rang à l'ouverture
-  const lister = () => [...textes.children].filter((ligne) => rangs.has(ligne));
+  const lignes = new Set(); // sans le trait d'un déplacement
+  const lister = () => [...textes.children].filter((ligne) => lignes.has(ligne));
   const lire = (ligne) => ligne.querySelector("input").value.trim();
   function actualiser() {
-    const lignes = lister();
-    resultat.value = JSON.stringify(lignes.map((ligne) => {
-      const [premier, second] = [...ligne.querySelectorAll(".detail")].map(({ value }) => value.trim());
-      return { nom: lire(ligne), rang: rangs.get(ligne), detail: premier, choix: second };
-    }).filter((valeur) => valeur.nom || valeur.rang !== undefined));
-    if (numerotees) lignes.forEach((ligne, rang) => { ligne.querySelector(".numero").textContent = rang + 1; });
+    resultat.value = JSON.stringify(lister().map((ligne) => ({ nom: lire(ligne), detail: ligne.querySelector(".detail").value.trim() })).filter((valeur) => valeur.nom));
   }
-  function creerDetail({ titre, options }, suite, contenu) {
-    const champ = options ? creerListeDeroulante(options) : creer("input", "");
-    champ.classList.add("detail");
-    champ.value = contenu;
-    champ.ariaLabel = `${titre}${suite}`;
-    champ.addEventListener("input", actualiser);
-    return champ;
-  }
-  function ajouter(valeur = "", rang, contenu = detail?.defaut, choisi = choix?.defaut) {
+  function ajouter() {
     const ligne = creer("li", "");
-    const suite = valeur ? ` de « ${valeur} »` : " de la nouvelle valeur";
-    const champ = creer("input", "");
-    champ.value = valeur;
-    champ.ariaLabel = valeur ? `Valeur « ${valeur} »` : "Nouvelle valeur";
-    champ.addEventListener("input", actualiser);
+    const [champ, precision] = [creer("input", ""), creer("input", "detail")];
+    champ.ariaLabel = "Nouvelle valeur";
+    precision.ariaLabel = `${detail} de la nouvelle valeur`;
+    for (const saisie of [champ, precision]) saisie.addEventListener("input", actualiser);
     champ.addEventListener("keydown", (evenement) => {
       // Entrée dans la dernière valeur en ajoute une autre. Cmd+Entrée, ou Entrée dans une rangée vide, enregistre le formulaire.
       if (evenement.key !== "Enter" || evenement.metaKey || evenement.ctrlKey || evenement.isComposing || !champ.value.trim() || lister().at(-1) !== ligne) return;
@@ -219,40 +202,36 @@ function creerListeValeurs(nom, libelle, valeurs, { detail, choix, numerotees = 
       ajouterVide();
     });
     const croix = creerBouton("button", "retirer-texte", "");
-    croix.ariaLabel = valeur ? `Retirer « ${valeur} »` : "Retirer la nouvelle valeur";
+    croix.ariaLabel = "Retirer la nouvelle valeur";
     croix.dataset.infobulle = "Retirer";
     croix.append(creerSigne("retrait"));
     croix.addEventListener("click", () => {
-      rangs.delete(ligne);
+      lignes.delete(ligne);
       ligne.remove();
       actualiser();
       bouton.focus();
     });
-    ligne.append(...(numerotees ? [creer("span", "numero")] : []), champ, ...(detail ? [creerDetail(detail, suite, contenu)] : []), ...(choix ? [creerDetail(choix, suite, choisi)] : []), croix);
-    if (!numerotees) {
-      ajouterPoignee(ligne, valeur || "Nouvelle valeur", (nouveau) => {
-        const autres = lister().filter((autre) => autre !== ligne);
-        if (nouveau < autres.length) autres[nouveau].before(ligne);
-        else autres.at(-1).after(ligne);
-        actualiser();
-        ligne.querySelector(".poignee").focus();
-      });
-    }
-    rangs.set(ligne, rang);
+    ligne.append(champ, precision, croix);
+    ajouterPoignee(ligne, "Nouvelle valeur", (nouveau) => {
+      const autres = lister().filter((autre) => autre !== ligne);
+      if (nouveau < autres.length) autres[nouveau].before(ligne);
+      else autres.at(-1).after(ligne);
+      actualiser();
+      ligne.querySelector(".poignee").focus();
+    });
+    lignes.add(ligne);
     textes.append(ligne);
     return champ;
   }
   function ajouterVide() {
-    const vide = lister().find((ligne) => !lire(ligne) && rangs.get(ligne) === undefined); // une seule rangée vide à la fois
-    const champ = vide?.querySelector("input") ?? ajouter();
+    const champ = lister().find((ligne) => !lire(ligne))?.querySelector("input") ?? ajouter(); // une seule rangée vide à la fois
     actualiser();
     champ.focus();
   }
-  valeurs.forEach((valeur, rang) => ajouter(valeur.nom, rang, valeur.detail, valeur.choix));
-  if (valeurs.length === 0) ajouter();
+  ajouter();
   bouton.addEventListener("click", ajouterVide);
   actualiser();
-  return [entete, ...(detail ? [colonnes] : []), textes, resultat];
+  return [entete, colonnes, textes, resultat];
 }
 
 // Champ de recherche parmi options, pour relier ce qui existe : un nom inconnu n'ajoute rien, sauf dans un champ libre, qui offre
@@ -450,7 +429,7 @@ function creerOption({ options = [], inactif, ...option }) {
 // « coche », dont la valeur est vraie ou fausse, et qui est absent des valeurs s'il n'est pas coché,
 // « cases », un groupe de cases sous un même libellé (replie : voir creerCases),
 // ou « liens », dont la valeur est une liste de valeurs parmi options : [{ valeur, titre, precision, etiquettes, fixe }]. precision : voir creerTexteRetirable. fixe : l'élément relié reste. vide : texte affiché si rien ne correspond. libre, unique, accepter, autre, image, reglage et exclure : voir creerListeLiens. texte : celui du champ à l'ouverture.
-// ou « valeurs », dont la valeur est une liste de { nom, detail, choix } (detail, choix et numerotees : voir creerListeValeurs). fige : vrai pour une liste « choix » qui ne change plus.
+// ou « valeurs », une liste de nouvelles valeurs, { nom, detail } (voir creerListeValeurs). fige : vrai pour une coche qui ne change plus.
 // ou « element », dont element est affiché tel quel, sans libellé : l'appelant lit lui-même ce que la personne y fait.
 // ou « fichier ». choisir() : ouvre la fenêtre du système, et retourne la promesse de { nom, apercu }, où apercu contient les éléments à afficher sous le nom du fichier, ou undefined si la personne annule.
 // lecture : vrai pour un champ dont le texte se lit sans se modifier.
@@ -460,7 +439,7 @@ function creerOption({ options = [], inactif, ...option }) {
 // visible(valeurs) : facultatif, dit si le champ est affiché, selon les autres champs.
 // dessous : vrai pour un champ qui complète celui du dessus. Il en est rapproché, et son libellé est seulement lu par un lecteur d'écran : indication le montre.
 // Un champ vide ne contient aucun texte, sauf un format à respecter : son libellé suffit pour le comprendre.
-export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = false, options = [], vide, libre = false, unique = false, texte = "", accepter = () => false, lecture = false, fige = false, choisir, element, autre, image, reglage, exclure, surAjout, detail, choix, numerotees, decrire, seule = false, replie = false, indication = "", completer, dessous = false }) {
+export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = false, options = [], vide, libre = false, unique = false, texte = "", accepter = () => false, lecture = false, fige = false, choisir, element, autre, image, reglage, exclure, surAjout, detail, decrire, seule = false, replie = false, indication = "", completer, dessous = false }) {
   if (type === "coche") {
     const champ = creer("div", "champ champ-coche");
     const saisie = creer("input", "case");
@@ -499,7 +478,7 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
   }
   if (type === "valeurs") {
     const champ = creer("div", "champ");
-    champ.append(...creerListeValeurs(nom, libelle, valeur || [], { detail, choix, numerotees }));
+    champ.append(...creerListeValeurs(nom, libelle, detail));
     return champ;
   }
   const champ = creer("div", "champ");
@@ -531,7 +510,6 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
   saisie.value = valeur;
   saisie.readOnly = lecture;
   if (indication) saisie.placeholder = indication;
-  if (fige) saisie.disabled = true;
   champ.append(type === "date" ? ajouterCalendrier(saisie) : saisie, ...(completer?.(saisie) ?? []));
   return champ;
 }
@@ -602,16 +580,15 @@ const lireChamps = (formulaire) => Object.fromEntries([...new FormData(formulair
 // Confirmation, la même forme partout : objet, puis effets(valeurs), puis les champs de type « case ».
 // objet : { signe, nom }, l'élément touché, ou une liste s'il y en a plusieurs. effets : liste de { signe, texte }, une par conséquence, où texte est une liste de chaînes et de fort(chaîne) (voir effets.js). signe : icône d'un problème à corriger, absente pour une conséquence.
 // avertissement : phrase d'une bannière rouge, seulement pour une action sans retour possible.
-// large : vrai pour la largeur « xlarge » de Dialog, dans Primer.
 // manquer(valeurs) : facultatif, motif d'un choix obligatoire parmi plusieurs champs, ou undefined (voir champs-requis.js).
 // surAnnulation : facultative, appelée si la fenêtre est fermée sans enregistrer.
 // enregistrer(valeurs) : reçoit le texte de chaque champ, et retourne un message, ou la promesse d'un message, si la modification est impossible.
-export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, objet, avertissement, effets, manquer, bouton = "Enregistrer", danger = false, large = false }) {
+export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, objet, avertissement, effets, manquer, bouton = "Enregistrer", danger = false }) {
   ouvert?.fermer();
   document.querySelector(".liste-ouverte:popover-open")?.hidePopover(); // par exemple « Mentions »
   const texte = ancre.closest(".cm-content"); // lien dans le texte d'une note
   const retrouverPlace = texte ? () => texte.focus() : retenirPlace(ancre.closest("ul, dl, aside > section") ?? document.body, ancre);
-  const fenetre = creer("dialog", large ? "fenetre large" : "fenetre");
+  const fenetre = creer("dialog", "fenetre");
   fenetre.ariaLabel = titre;
   const formulaire = creer("form", "formulaire");
   const { entete, croix } = creerEntete(titre);

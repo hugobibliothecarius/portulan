@@ -4,7 +4,7 @@
 import { creer } from "./commun.js";
 import { mesurerHaut } from "./entete-fixe.js";
 import { ouvrirChoix } from "./formulaire.js";
-import { adresserAutreSection, choisirSection, lireSection } from "./section-affichee.js";
+import { adresserAutreSection, choisirSection, lireSection, suivreSurPlace } from "./section-affichee.js";
 import { creerValeurReglable } from "./tableau-reglages.js";
 
 const SECTIONS = "Sections";
@@ -50,11 +50,7 @@ export function disposerSections(elements, { estRecherche = () => false, surChoi
     const [ligne, lien] = [creer("li", ""), creer("a", "", nommer(section))];
     lien.href = adresserAutreSection(location.search, cle);
     lien.dataset.section = cle;
-    lien.addEventListener("click", (evenement) => {
-      if (evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return; // l'ouvrir ailleurs
-      evenement.preventDefault();
-      choisir(cle);
-    });
+    suivreSurPlace(lien, () => choisir(cle));
     ligne.append(lien);
     return ligne;
   }

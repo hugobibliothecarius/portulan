@@ -8,7 +8,7 @@ import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { creer } from "./commun.js";
 import { completer, corrigerReglages, corrigerTexte, listerDisposition, verifierReglages } from "../shared/listes-equipe.js";
 import { ACCES_MEMBRES, decrireNiveau, GROUPE, nommerNiveau } from "../shared/niveaux.js";
-import { adresserEspaceRegle } from "./section-affichee.js";
+import { adresserEspaceRegle, suivreSurPlace } from "./section-affichee.js";
 import { creerAbsence, creerTableauReglages } from "./tableau-reglages.js";
 import { AJOUTER, MODIFIER, nommerFenetre, SUPPRIMER } from "../shared/verbes.js";
 import { ECRITURE, NIVEAUX } from "../shared/visibilite.js";
@@ -68,11 +68,7 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
   function creerLien({ cle, nom }) {
     const lien = creer("a", "", nom);
     lien.href = adresserEspaceRegle(cle);
-    lien.addEventListener("click", (evenement) => {
-      if (evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return; // l'ouvrir ailleurs
-      evenement.preventDefault();
-      ouvrir(cle);
-    });
+    suivreSurPlace(lien, () => ouvrir(cle));
     return lien;
   }
   const tableau = creerTableauReglages({
