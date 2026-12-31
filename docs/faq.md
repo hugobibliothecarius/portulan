@@ -16,7 +16,7 @@ Yes. Create a group with yourself as the only member, then select **This device*
 
 You can invite members later. For the steps, see [Creating a group](usage.md#creating-a-group).
 
-### Can I use Portulan on a phone?
+### Can I use Portulan on a mobile device?
 
 No. Portulan runs on computers with macOS or Windows.
 
@@ -103,7 +103,7 @@ A Tailscale auth key is different. It's used to add a device without a browser, 
 
 Click **Update** when Portulan announces a new version. Then click **Restart** to install it, or close the app.
 
-If you built the app from the code, you won't get this notice. For the steps, see [App updates](usage.md#app-updates).
+If you built the app from the code, you won't get this notice. For the steps, see [Contributing](../CONTRIBUTING.md#setting-up-the-code).
 
 ### How do I update the server without losing data?
 

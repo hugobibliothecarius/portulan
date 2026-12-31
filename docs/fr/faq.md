@@ -16,7 +16,7 @@ Oui. Créez un groupe dont vous êtes le seul membre, puis choisissez **Cet appa
 
 Vous pouvez inviter des membres plus tard. Les étapes sont dans [« Création d'un groupe »](utilisation.md#création-dun-groupe).
 
-### Puis-je utiliser Portulan sur un téléphone ?
+### Puis-je utiliser Portulan sur un appareil mobile ?
 
 Non. Portulan fonctionne sur un ordinateur, sous macOS ou Windows.
 
@@ -103,7 +103,7 @@ La clé d'authentification (`Auth key`) de Tailscale est différente. Elle sert 
 
 Cliquez sur **Mettre à jour** quand Portulan annonce une nouvelle version. Cliquez ensuite sur **Redémarrer** pour l'installer, ou fermez l'application.
 
-Une application que vous avez créée à partir du code ne reçoit pas cet avis. Les étapes sont dans [« Mise à jour de l'application »](utilisation.md#mise-à-jour-de-lapplication).
+Une application que vous avez créée à partir du code ne reçoit pas cet avis. Les étapes sont dans [« Contribution »](CONTRIBUTING.md#préparation-du-code).
 
 ### Comment mettre à jour le serveur sans perdre de données ?
 

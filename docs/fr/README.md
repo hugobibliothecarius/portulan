@@ -9,6 +9,7 @@
 
 ![Licence : MIT](https://img.shields.io/badge/licence-MIT-c8372d)
 ![Systèmes : macOS et Windows](https://img.shields.io/badge/syst%C3%A8mes-macOS%20%7C%20Windows-5e5e5e)
+![Version](https://img.shields.io/github/v/release/portulan-org/portulan?label=version&color=5e5e5e)
 
 Portulan est un outil libre pour structurer les notes, les projets et les savoirs d'un groupe sur macOS et Windows. Ses membres travaillent ensemble en temps réel sur des fichiers locaux, hébergés sur leurs appareils et le serveur du groupe.
 
@@ -20,35 +21,24 @@ Portulan est un outil libre pour structurer les notes, les projets et les savoir
 ## Fonctionnement
 
 - Vos notes et vos projets sont réunis dans un groupe. Vous l'utilisez seul ou avec les membres que vous invitez.
-- Vos notes sont des fichiers Markdown (`.md`) sur votre ordinateur, lisibles avec un autre éditeur de texte.
+- Vos notes sont des fichiers Markdown (`.md`) sur votre appareil, lisibles avec un autre éditeur de texte.
 - Le serveur du groupe transmet les notes partagées aux membres. Il tourne directement dans l'application du propriétaire, ou en continu sur un ordinateur dédié.
 
 > [!WARNING]
-> Portulan est fourni sans garantie, selon sa [licence](../../LICENSE). Sa sécurité n'a fait l'objet d'aucun audit externe. Le propriétaire du groupe est responsable du serveur, des accès et des sauvegardes. Avant d'y conserver des renseignements personnels ou confidentiels, consultez [« Sécurité »](securite.md).
+> Portulan est fourni sans garantie, selon sa [licence](../../LICENSE). Sa sécurité n'a pas été vérifiée par un tiers. Le propriétaire du groupe est responsable du serveur, des accès et des sauvegardes. Avant d'y conserver des renseignements personnels ou confidentiels, consultez [« Sécurité »](securite.md).
 
 ## Prérequis
 
-- Un ordinateur sous macOS 13 (Ventura) ou Windows 10, ou une version plus récente. Portulan ne fonctionne pas sur un téléphone ni sur une tablette.
-- Node.js 26 ou une version plus récente, et Git. Ces deux outils gratuits servent à créer l'installateur.
+- Un Mac à puce Apple sous macOS 13 (Ventura), ou un ordinateur sous Windows 10, ou une version plus récente de ces systèmes. Portulan ne fonctionne pas sur les appareils mobiles.
 - Tailscale et un compte Tailscale, si vous utilisez Portulan sur plus d'un ordinateur. Tailscale relie vos ordinateurs par un réseau privé. Vous n'en avez pas besoin si votre serveur a déjà une autre adresse chiffrée.
 
 ## Installation rapide
 
-Ces étapes installent l'application sous macOS et sous Windows. Créez l'installateur de macOS sur un Mac et celui de Windows sous Windows. Il n'y a pas d'application pour Linux, mais un [serveur dédié](serveur.md) peut fonctionner sous Linux.
-
-1. Dans un terminal, récupérez le dépôt et créez l'installateur :
-
-   ```bash
-   git clone https://github.com/portulan-org/portulan.git
-   cd portulan
-   npm ci
-   npm run installateur
-   ```
-
-2. Ouvrez le fichier créé dans le dossier `installateurs` : `.dmg` sous macOS, `.exe` sous Windows.
+1. Sur la page [« Versions »](https://github.com/portulan-org/portulan/releases/latest), téléchargez le fichier `.dmg` pour macOS, ou le fichier `.exe` dont le nom commence par `Portulan-` pour Windows.
+2. Ouvrez le fichier. Sous macOS, glissez ensuite Portulan dans le dossier `Applications`.
 3. Ouvrez Portulan, puis créez un groupe ou rejoignez celui qui vous a invité.
 
-Si vous n'avez jamais utilisé un terminal, suivez le guide [« Installation »](installation.md), qui explique chaque étape.
+Le guide [« Installation »](installation.md) explique chaque étape, dont l'avertissement que Windows peut afficher. Il n'y a pas d'application pour Linux, mais un [serveur dédié](serveur.md) peut fonctionner sous Linux.
 
 ## Utilisation au quotidien
 
@@ -72,6 +62,7 @@ Si vous n'avez jamais utilisé un terminal, suivez le guide [« Installation �
 - [Sécurité](securite.md) : emplacement des notes, chiffrement, accès, responsabilités et limites.
 - [Dépannage](depannage.md) : messages affichés et solutions.
 - [Serveur dédié](serveur.md) : guide destiné à la personne qui gère le serveur du groupe.
+- [Notes de version](../../CHANGELOG.md) : changements de chaque version.
 
 ## Contribution
 

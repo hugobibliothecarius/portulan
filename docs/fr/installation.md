@@ -1,62 +1,56 @@
 # Installation
 
-L'installation de Portulan comprend l'application, Tailscale au besoin, puis l'entrée dans votre groupe.
+Pour installer Portulan, installez l'application, configurez Tailscale au besoin, puis créez ou rejoignez un groupe.
 
 ## Prérequis
 
 | Élément | Condition |
 | --- | --- |
-| Système | macOS 13 (Ventura) ou Windows 10, ou une version plus récente |
-| Outils | Node.js 26 ou une version plus récente, et Git |
+| Système | Mac à puce Apple sous macOS 13 (Ventura), ou ordinateur sous Windows 10, ou une version plus récente |
 | Réseau | Tailscale, si vous utilisez Portulan sur plus d'un appareil |
 
-Dans les guides, un appareil est un ordinateur. Portulan ne fonctionne pas sur un téléphone ni sur une tablette.
+Dans les guides, un appareil est un ordinateur. Portulan ne fonctionne pas sur les appareils mobiles.
 
 Il n'y a pas d'application pour Linux. Un [serveur dédié](serveur.md) peut toutefois fonctionner sous Linux.
 
 ## Application
 
-Portulan s'installe avec un fichier, l'installateur. Vous créez ce fichier sur votre ordinateur, à partir du code de Portulan. Créez celui de macOS sur un Mac et celui de Windows sous Windows.
+Portulan s'installe avec un fichier, l'installateur. Il se trouve sur la page [« Versions »](https://github.com/portulan-org/portulan/releases/latest) du dépôt GitHub. Vous avez besoin d'un seul fichier de cette page. Les autres servent au [serveur dédié](serveur.md) et à la mise à jour automatique.
 
-### Outils
+### macOS
 
-1. Installez Node.js à partir de la page Node.js, [« Télécharger Node.js »](https://nodejs.org/fr/download). Choisissez la version 26 ou une version plus récente.
-2. Installez Git à partir de la page Git, [« Installation de Git »](https://git-scm.com/book/fr/v2/D%C3%A9marrage-rapide-Installation-de-Git).
+1. Téléchargez le fichier dont le nom se termine par `mac-arm64.dmg`.
+2. Ouvrez le fichier, puis glissez Portulan dans le dossier `Applications`.
+3. Ouvrez Portulan à partir du dossier `Applications`.
 
-### Création de l'installateur
+### Windows
 
-Tapez les commandes suivantes dans un terminal, une fenêtre où vous donnez des instructions à l'ordinateur par écrit. Appuyez sur `Entrée` après chaque ligne, puis attendez la fin de la commande avant de taper la suivante.
+1. Téléchargez le fichier dont le nom commence par `Portulan-` et se termine par `win.exe`.
+2. Ouvrez le fichier. Windows peut afficher la fenêtre « Windows a protégé votre ordinateur », car il connaît encore peu cette application.
+3. Si cette fenêtre s'affiche, cliquez sur **Informations complémentaires**, puis lisez la ligne « Éditeur » :
+   - si elle contient le nom « Hugo Bernier », cliquez sur **Exécuter quand même** ;
+   - si elle contient un autre nom, cliquez sur **Ne pas exécuter**, puis supprimez le fichier.
 
-1. Ouvrez un terminal :
-   - sous macOS, ouvrez l'application Terminal, dans le dossier `Utilitaires` du dossier `Applications` ;
-   - sous Windows, ouvrez le menu Démarrer, tapez `cmd`, puis ouvrez **Invite de commandes**.
-2. Téléchargez le dépôt GitHub, le dossier qui contient le code de Portulan, sur votre ordinateur (`git clone`) :
+### Vérification de la signature
 
-   ```bash
-   git clone https://github.com/portulan-org/portulan.git
-   ```
+Les installateurs sont signés au nom de Hugo Bernier. La signature indique qui a créé le fichier et prouve qu'il n'a pas été modifié ensuite. Cette vérification est facultative.
 
-3. Ouvrez le dossier `portulan`, puis installez les bibliothèques, c'est-à-dire le code externe que Portulan utilise :
+Sous macOS, après l'installation, tapez ces deux commandes dans l'application Terminal :
 
-   ```bash
-   cd portulan
-   npm ci
-   ```
+```bash
+spctl --assess --type execute --verbose /Applications/Portulan.app
+codesign --display --verbose=2 /Applications/Portulan.app
+```
 
-4. Créez l'installateur :
+La première affiche `accepted` et `source=Notarized Developer ID`. La seconde affiche une ligne `Authority=Developer ID Application` qui contient le nom `HUGO BERNIER`.
 
-   ```bash
-   npm run installateur
-   ```
+Sous Windows, avant d'ouvrir le fichier, faites un clic droit sur l'installateur, puis cliquez sur **Propriétés**. L'onglet **Signatures numériques** contient le nom « Hugo Bernier ».
 
-Conservez le dossier `portulan` : il sert aussi à la [mise à jour](utilisation.md#mise-à-jour-de-lapplication).
+Si le résultat est différent, n'ouvrez pas Portulan, supprimez le fichier et signalez le problème selon la [« Politique de sécurité »](SECURITY.md).
 
-### Installation de l'application
+### Création à partir du code
 
-L'installateur est dans le dossier `installateurs`, à l'intérieur du dossier `portulan` :
-
-- sous macOS, ouvrez le fichier `.dmg`, puis glissez Portulan dans le dossier `Applications` ;
-- sous Windows, ouvrez le fichier `.exe`.
+L'installateur peut aussi être créé à partir du code, selon [« Contribution »](CONTRIBUTING.md#préparation-du-code).
 
 ## Tailscale
 

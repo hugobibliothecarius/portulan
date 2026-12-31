@@ -7,7 +7,7 @@ The security of your notes depends on Portulan, on the computer that runs the se
 The group chooses the computer that stores its shared notes. The Portulan project doesn't run any servers and never receives your notes. Group members are therefore responsible for protecting the server, devices, and backups.
 
 > [!WARNING]
-> Portulan is provided without warranty, under the terms of its [license](../LICENSE). Its security has not been independently audited.
+> Portulan is provided without warranty, under the terms of its [license](../LICENSE). Its security hasn't been independently audited.
 
 ## Where notes are stored
 

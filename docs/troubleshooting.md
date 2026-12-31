@@ -84,7 +84,7 @@ The group's server doesn't support workspaces yet. Follow [Updates](server.md#up
 
 ### The server isn't responding
 
-These steps are for the person who manages the server. Type the commands in a [terminal](installation.md#building-the-installer).
+These steps are for the person who manages the server. Type the commands in a [terminal](server.md#installation).
 
 If the server runs in the app, check that Portulan is open on the device that runs the server. Then follow these steps on that computer:
 

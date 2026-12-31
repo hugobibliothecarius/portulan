@@ -1,62 +1,56 @@
 # Installation
 
-To set up Portulan, install the app, install Tailscale if you need it, then join or create a group.
+To install Portulan, install the app, set up Tailscale if you need it, then create or join a group.
 
 ## Requirements
 
 | Item | Requirement |
 | --- | --- |
-| Operating system | macOS 13 (Ventura) or later, or Windows 10 or later |
-| Tools | Node.js 26 or later, and Git |
+| Operating system | Mac with Apple silicon running macOS 13 (Ventura) or later, or computer running Windows 10 or later |
 | Network | Tailscale, if you use Portulan on more than one device |
 
-In these guides, a device is a computer. Portulan doesn't run on phones or tablets.
+In these guides, a device is a computer. Portulan doesn't run on mobile devices.
 
 There's no Linux app. However, a [dedicated server](server.md) can run on Linux.
 
 ## App
 
-Portulan is installed from a single file, the installer. You build this file on your computer from Portulan's code. Build the macOS installer on a Mac and the Windows installer on Windows.
+Portulan is installed from a single file, the installer. It's on the [Releases](https://github.com/portulan-org/portulan/releases/latest) page of the GitHub repository. You need only one file from this page. The others are for the [dedicated server](server.md) and automatic updates.
 
-### Tools
+### macOS
 
-1. Install Node.js from the Node.js page [Download Node.js](https://nodejs.org/en/download). Select version 26 or later.
-2. Install Git from the Git page [Installing Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
+1. Download the file whose name ends with `mac-arm64.dmg`.
+2. Open the file, then drag Portulan to the `Applications` folder.
+3. Open Portulan from the `Applications` folder.
 
-### Building the installer
+### Windows
 
-Type the following commands in a terminal, a window where you give your computer written instructions. Press `Enter` after each line, then wait for the command to finish before you type the next one.
+1. Download the file whose name starts with `Portulan-` and ends with `win.exe`.
+2. Open the file. Windows may show the “Windows protected your PC” window, because it doesn't know this app well yet.
+3. If this window appears, click **More info**, then read the “Publisher” line:
+   - If it contains the name “Hugo Bernier”, click **Run anyway**.
+   - If it contains another name, click **Don't run**, then delete the file.
 
-1. Open a terminal:
-   - On macOS, open the Terminal app, in the `Utilities` folder of your `Applications` folder.
-   - On Windows, open the Start menu, type `cmd`, then open **Command Prompt**.
-2. Clone the repository, the directory that contains Portulan's code, to your computer:
+### Verifying the signature
 
-   ```bash
-   git clone https://github.com/portulan-org/portulan.git
-   ```
+The installers are signed in the name of Hugo Bernier. The signature shows who created the file and proves that it hasn't been modified since. This check is optional.
 
-3. Open the `portulan` directory, then install the dependencies, the external code that Portulan uses:
+On macOS, after the installation, type these two commands in the Terminal app:
 
-   ```bash
-   cd portulan
-   npm ci
-   ```
+```bash
+spctl --assess --type execute --verbose /Applications/Portulan.app
+codesign --display --verbose=2 /Applications/Portulan.app
+```
 
-4. Build the installer:
+The first one shows `accepted` and `source=Notarized Developer ID`. The second one shows an `Authority=Developer ID Application` line that contains the name `HUGO BERNIER`.
 
-   ```bash
-   npm run installateur
-   ```
+On Windows, before you open the file, right-click the installer, then click **Properties**. The **Digital Signatures** tab contains the name “Hugo Bernier”.
 
-Keep the `portulan` directory. You'll need it for [updates](usage.md#app-updates).
+If the result is different, don't open Portulan, delete the file, and report the problem as described in the [Security policy](../SECURITY.md).
 
-### Installing the app
+### Building from the code
 
-The installer is in the `installateurs` directory, inside the `portulan` directory:
-
-- On macOS, open the `.dmg` file, then drag Portulan to the `Applications` folder.
-- On Windows, open the `.exe` file.
+You can also build the installer from the code, as described in [Contributing](../CONTRIBUTING.md#setting-up-the-code).
 
 ## Tailscale
 

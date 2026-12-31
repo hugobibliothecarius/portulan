@@ -16,15 +16,19 @@ The server accepts connections only from its own computer, on port 4321. A port 
 
 ## Installation
 
-1. On a computer with the same operating system as the server, install Node.js and Git, clone the repository, and install the dependencies. Follow [Tools](installation.md#tools) and steps 1 to 3 of [Building the installer](installation.md#building-the-installer).
-2. Build the executable in the `executables` directory:
+A terminal is a window where you give your computer written instructions. On macOS, it's the Terminal app, in the `Utilities` folder of your `Applications` folder. Press `Enter` after each command.
+
+1. On the [Releases](https://github.com/portulan-org/portulan/releases/latest) page, download the file whose name starts with `portulan-serveur-` and ends with:
+   - `mac-arm64` for a Mac with Apple silicon.
+   - `linux-x64` for Linux, on a computer with a 64-bit Intel or AMD processor.
+2. Copy the file to the server, then rename it `portulan-serveur`.
+3. On the server, open a terminal in the file's directory, then make the file executable:
 
    ```bash
-   npm run executable
+   chmod +x portulan-serveur
    ```
 
-3. Copy the `executables/portulan-serveur` file to the server.
-4. On the server, open a terminal in the file's directory, then install the service. This also copies the `portulan-serveur` command to the system:
+4. Install the service. This also copies the `portulan-serveur` command to the system:
 
    ```bash
    sudo ./portulan-serveur install
@@ -40,6 +44,14 @@ The server accepts connections only from its own computer, on port 4321. A port 
    ```
 
 7. In Portulan, click **Create group**, select **Dedicated server**, then paste the link. The link is valid for 7 days.
+
+### Verifying the file
+
+This check is optional. It proves that the file is the one from the Releases page. It's useful on Linux, where the file has no system signature. GitHub's `gh` tool must be installed and signed in to your account. Before you rename the file, type this command with the version number and the file name:
+
+```bash
+gh release verify-asset v0.1.0 portulan-serveur-0.1.0-linux-x64 --repo portulan-org/portulan
+```
 
 ## Server address
 
@@ -102,16 +114,8 @@ The member follows [Invited member's devices](installation.md#invited-members-de
 
 An update replaces the executable and keeps the group's data, access, and backups. The owner and admins get a notice in Portulan when the server version is older than the app version.
 
-1. On the computer where you built the executable, open the `portulan` directory, pull the latest code, then build a new executable:
-
-   ```bash
-   git pull
-   npm ci
-   npm run executable
-   ```
-
-2. Copy the `executables/portulan-serveur` file to the server.
-3. On the server, run the installation from the new file:
+1. Download the new file, copy it to the server, and make it executable, as described in steps 1 to 3 of [Installation](#installation).
+2. Run the installation from the new file:
 
    ```bash
    sudo ./portulan-serveur install
@@ -189,6 +193,14 @@ sudo portulan-serveur link --owner
 ```
 
 Paste the link in **Join group**.
+
+## Licenses
+
+This command shows the license for Portulan and those for the components in the executable:
+
+```bash
+portulan-serveur licenses
+```
 
 ## Uninstalling
 

@@ -266,7 +266,7 @@ Importing copies notes from another app into Portulan.
 
 ### Markdown notes folder
 
-The import creates a note in Portulan for each note you select. It doesn't change the folder. This folder can be an Obsidian vault.
+The import creates a note in Portulan for each note you select. It doesn't change the folder.
 
 1. If your notes have attachments, first turn on OneDrive in the Connected apps section of your settings. Portulan copies the attachments there.
 
@@ -349,13 +349,4 @@ Portulan checks for a new version every 4 hours and shows a notice when one is a
 
 To see your version and get the same update, click your photo or initials, then click **About**.
 
-If you built the app from the code, you won't get this notice. To update it, open a [terminal](installation.md#building-the-installer), then pull the latest code and build a new installer:
-
-```bash
-cd portulan
-git pull
-npm ci
-npm run installateur
-```
-
-Close Portulan, then open the file created in the `installateurs` directory. Your notes are kept.
+If you built the app from the code, you won't get this notice. For the steps, see [Contributing](../CONTRIBUTING.md#setting-up-the-code).

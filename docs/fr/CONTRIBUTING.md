@@ -17,7 +17,21 @@ Une faille de sécurité est signalée en privé, selon la [« Politique de sé
 
 ## Développement
 
-Les sections [« Outils »](installation.md#outils) et [« Création de l'installateur »](installation.md#création-de-linstallateur), étapes 1 à 3, préparent le code. Les commandes suivantes sont ensuite disponibles :
+### Préparation du code
+
+1. Installez Node.js à partir de la page Node.js, [« Télécharger Node.js »](https://nodejs.org/fr/download). Choisissez la version 26 ou une version plus récente.
+2. Installez Git à partir de la page Git, [« Installation de Git »](https://git-scm.com/book/fr/v2/D%C3%A9marrage-rapide-Installation-de-Git).
+3. Dans un terminal, téléchargez le dépôt GitHub (`git clone`), puis installez les bibliothèques :
+
+   ```bash
+   git clone https://github.com/portulan-org/portulan.git
+   cd portulan
+   npm ci
+   ```
+
+Pour récupérer le nouveau code plus tard, tapez `git pull`, puis `npm ci`, dans le dossier `portulan`.
+
+### Commandes
 
 | Commande | Effet |
 | --- | --- |
@@ -29,6 +43,8 @@ Les sections [« Outils »](installation.md#outils) et [« Création de l'ins
 | `npm run site` | Crée le site portulan.org : l'accueil et la page des invitations |
 
 GitHub lance `npm run verification` et `npm test` à chaque envoi dans `main`.
+
+Créez l'installateur de macOS sur un Mac et celui de Windows sous Windows. L'exécutable du serveur fonctionne sur le système où il est créé. Une application créée à partir du code ne reçoit pas les mises à jour automatiques. Les fichiers créés sont dans les dossiers `installateurs` et `executables`.
 
 > [!CAUTION]
 > `npm run application` ouvre les mêmes notes que l'application installée. Fermez l'application installée avant de lancer cette commande.

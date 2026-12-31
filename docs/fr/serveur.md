@@ -16,15 +16,19 @@ Le serveur accepte seulement les connexions de son propre ordinateur, sur le por
 
 ## Installation
 
-1. Sur un ordinateur qui a le même système que le serveur, installez Node.js et Git, puis téléchargez le dépôt GitHub et installez les bibliothèques, selon les sections [« Outils »](installation.md#outils) et [« Création de l'installateur »](installation.md#création-de-linstallateur), étapes 1 à 3.
-2. Créez l'exécutable dans le dossier `executables` :
+Un terminal est une fenêtre où vous donnez des instructions à l'ordinateur par écrit. Sous macOS, c'est l'application Terminal, dans le dossier `Utilitaires` du dossier `Applications`. Appuyez sur `Entrée` après chaque commande.
+
+1. Sur la page [« Versions »](https://github.com/portulan-org/portulan/releases/latest), téléchargez le fichier dont le nom commence par `portulan-serveur-` et se termine par :
+   - `mac-arm64` pour un Mac à puce Apple ;
+   - `linux-x64` pour Linux, sur un ordinateur à processeur Intel ou AMD de 64 bits.
+2. Copiez le fichier sur le serveur, puis renommez-le `portulan-serveur`.
+3. Sur le serveur, ouvrez un terminal dans le dossier du fichier, puis autorisez son lancement :
 
    ```bash
-   npm run executable
+   chmod +x portulan-serveur
    ```
 
-3. Copiez le fichier `executables/portulan-serveur` sur le serveur.
-4. Sur le serveur, ouvrez un terminal dans le dossier du fichier, puis installez le service (l'installation copie ensuite la commande `portulan-serveur` dans le système) :
+4. Installez le service (l'installation copie ensuite la commande `portulan-serveur` dans le système) :
 
    ```bash
    sudo ./portulan-serveur installer
@@ -41,6 +45,14 @@ Le serveur accepte seulement les connexions de son propre ordinateur, sur le por
 
 7. Dans Portulan, cliquez sur **Créer un groupe**, choisissez **Serveur dédié**, puis collez le lien. Le lien est valide pendant 7 jours.
 
+### Vérification du fichier
+
+Cette vérification est facultative. Elle prouve que le fichier est celui de la page « Versions ». Elle est utile sous Linux, où le fichier n'a pas de signature du système. L'outil `gh` de GitHub doit être installé et connecté à votre compte. Avant de renommer le fichier, tapez cette commande, avec le numéro de la version et le nom du fichier :
+
+```bash
+gh release verify-asset v0.1.0 portulan-serveur-0.1.0-linux-x64 --repo portulan-org/portulan
+```
+
 ## Adresse du serveur
 
 L'adresse du serveur permet à vos appareils de joindre le groupe. Elle est chiffrée et commence par `https://` ou `wss://`.
@@ -53,7 +65,7 @@ Si votre serveur a déjà une autre adresse chiffrée, vous pouvez l'utiliser. C
 
 L'adresse que donne Tailscale est accessible seulement aux appareils de votre réseau privé et aux comptes avec lesquels vous partagez le serveur. Vous n'avez aucun port à ouvrir sur votre routeur.
 
-1. Installez Tailscale sur le serveur, puis connectez-vous à votre compte. Les fichiers sont dans la page Tailscale, [« Download »](https://tailscale.com/download).
+1. Installez Tailscale sur le serveur, puis connectez-vous à votre compte. Les fichiers se trouvent sur la page Tailscale, [« Download »](https://tailscale.com/download).
 2. Sur un Mac, activez la commande `tailscale` : dans les réglages (**Settings**) de Tailscale, trouvez la section de la ligne de commande (CLI), cliquez sur **Show me how**, puis sur **Install Now**.
 3. Reliez l'adresse au port du serveur :
 
@@ -102,16 +114,8 @@ Le membre suit la section [« Appareils d'un membre invité »](installation.m
 
 La mise à jour remplace l'exécutable et conserve les données, les accès et les sauvegardes du groupe. Le propriétaire et les administrateurs reçoivent un avis dans Portulan quand la version du serveur est antérieure à celle de l'application.
 
-1. Sur l'ordinateur où vous avez créé l'exécutable, ouvrez le dossier `portulan`, récupérez le nouveau code, puis créez un autre exécutable :
-
-   ```bash
-   git pull
-   npm ci
-   npm run executable
-   ```
-
-2. Copiez le fichier `executables/portulan-serveur` sur le serveur.
-3. Sur le serveur, lancez l'installation à partir du nouveau fichier :
+1. Téléchargez le nouveau fichier, copiez-le sur le serveur et autorisez son lancement, selon les étapes 1 à 3 de la section [« Installation »](#installation).
+2. Lancez l'installation à partir du nouveau fichier :
 
    ```bash
    sudo ./portulan-serveur installer
@@ -189,6 +193,14 @@ sudo portulan-serveur lien --proprietaire
 ```
 
 Collez le lien dans **Rejoindre un groupe**.
+
+## Licences
+
+La commande suivante affiche la licence de Portulan et celles des composants que contient l'exécutable :
+
+```bash
+portulan-serveur licences
+```
 
 ## Désinstallation
 

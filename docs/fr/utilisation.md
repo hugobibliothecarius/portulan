@@ -266,7 +266,7 @@ L'importation copie dans Portulan des notes que vous avez dans un autre logiciel
 
 ### Dossier de notes Markdown
 
-L'importation crée une note dans Portulan pour chaque note choisie. Elle ne modifie pas le dossier. Ce dossier peut être un coffre d'Obsidian.
+L'importation crée une note dans Portulan pour chaque note choisie. Elle ne modifie pas le dossier.
 
 1. Si vos notes ont des pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Portulan y copie les pièces jointes.
 
@@ -349,13 +349,4 @@ Portulan cherche une nouvelle version toutes les 4 heures et affiche un avis qua
 
 La commande **À propos**, dans le menu de votre photo ou de vos initiales, affiche votre version et propose la même mise à jour.
 
-Une application que vous avez créée à partir du code ne reçoit pas cet avis. Pour la mettre à jour, ouvrez un [terminal](installation.md#création-de-linstallateur), puis récupérez le nouveau code et créez un autre installateur :
-
-```bash
-cd portulan
-git pull
-npm ci
-npm run installateur
-```
-
-Fermez Portulan, puis ouvrez le fichier créé dans le dossier `installateurs`. Vos notes sont conservées.
+Une application que vous avez créée à partir du code ne reçoit pas cet avis. Les étapes sont dans [« Contribution »](CONTRIBUTING.md#préparation-du-code).

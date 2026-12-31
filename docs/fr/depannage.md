@@ -84,7 +84,7 @@ Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« 
 
 ### Le serveur ne répond pas
 
-Ces étapes sont destinées à la personne qui gère le serveur. Tapez les commandes dans un [terminal](installation.md#création-de-linstallateur).
+Ces étapes sont destinées à la personne qui gère le serveur. Tapez les commandes dans un [terminal](serveur.md#installation).
 
 Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'appareil qui sert de serveur. Suivez ensuite ces étapes sur cet ordinateur :
 

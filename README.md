@@ -9,41 +9,31 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-c8372d)
 ![Platforms: macOS and Windows](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows-5e5e5e)
+![Version](https://img.shields.io/github/v/release/portulan-org/portulan?label=version&color=5e5e5e)
 
 Portulan is an open-source tool for organizing a group's notes, projects, and knowledge on macOS and Windows. Members work together in real time on local files stored on their own devices and on the group's server.
 
 ## How it works
 
 - Your notes and projects are kept in a group. Use it on your own or with the members you invite.
-- Your notes are Markdown files (`.md`) on your computer. You can read them in any text editor.
+- Your notes are Markdown files (`.md`) on your device. You can read them in any text editor.
 - The group's server syncs shared notes to members. It runs inside the owner's app, or around the clock on a dedicated computer.
 
 > [!WARNING]
-> Portulan is provided without warranty, under its [license](LICENSE). Its security has not been independently audited. The group owner is responsible for the server, access, and backups. Before you store personal or confidential information, read [Security](docs/security.md).
+> Portulan is provided without warranty, under its [license](LICENSE). Its security hasn't been independently audited. The group owner is responsible for the server, access, and backups. Before you store personal or confidential information, read [Security](docs/security.md).
 
 ## Requirements
 
-- A computer running macOS 13 (Ventura) or later, or Windows 10 or later. Portulan doesn't run on phones or tablets.
-- Node.js 26 or later, and Git. You need these two free tools to build the installer.
+- A Mac with Apple silicon running macOS 13 (Ventura) or later, or a computer running Windows 10 or later. Portulan doesn't run on mobile devices.
 - Tailscale and a Tailscale account, if you use Portulan on more than one computer. Tailscale connects your computers through a private network. You don't need it if your server already has another encrypted address.
 
 ## Quick start
 
-These steps install the app on macOS and Windows. Build the macOS installer on a Mac and the Windows installer on Windows. There's no Linux app, but a [dedicated server](docs/server.md) can run on Linux.
-
-1. In a terminal, clone the repository and build the installer:
-
-   ```bash
-   git clone https://github.com/portulan-org/portulan.git
-   cd portulan
-   npm ci
-   npm run installateur
-   ```
-
-2. Open the file created in the `installateurs` directory: `.dmg` on macOS, `.exe` on Windows.
+1. On the [Releases](https://github.com/portulan-org/portulan/releases/latest) page, download the `.dmg` file for macOS, or the `.exe` file whose name starts with `Portulan-` for Windows.
+2. Open the file. On macOS, drag Portulan to the `Applications` folder.
 3. Open Portulan, then create a group or join the one you were invited to.
 
-If you've never used a terminal, follow the [Installation](docs/installation.md) guide, which explains each step.
+The [Installation](docs/installation.md) guide explains each step, including the warning that Windows may show. There's no Linux app, but a [dedicated server](docs/server.md) can run on Linux.
 
 ## Everyday use
 
@@ -67,6 +57,7 @@ If you've never used a terminal, follow the [Installation](docs/installation.md)
 - [Security](docs/security.md): where notes are stored, encryption, access, responsibilities, and limitations.
 - [Troubleshooting](docs/troubleshooting.md): messages and solutions.
 - [Dedicated server](docs/server.md): guide for the person who manages the group's server.
+- [Release notes](CHANGELOG.md): changes in each version.
 
 ## Contributing
 
