@@ -46,7 +46,7 @@ code { font: 0.9em var(--police-code); }
 .inverse { fill: var(--texte-principal); font-weight: var(--gras); }
 footer { margin-top: 56px; background: var(--fond-discret); }
 footer > div { padding-block: 24px 32px; }
-footer p { margin: 8px 0 0; color: var(--gris); font-size: 0.875rem; }
+footer p { max-width: none; margin: 8px 0 0; color: var(--gris); font-size: 0.875rem; }
 @media (max-width: 960px) {
   .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
