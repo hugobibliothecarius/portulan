@@ -1,8 +1,9 @@
-/* Première ouverture : le logo et le slogan, puis une rangée par choix. */
+/* Première ouverture : le logo, le slogan et son sous-titre, puis une rangée par choix. */
 body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
 main { width: min(640px, 100vw - 64px); }
 #marque { display: grid; gap: var(--espace-l); margin-bottom: 40px; }
 #marque img { display: block; height: 48px; }
+.sous-titre { margin-top: calc(var(--espace-xs) - var(--espace-l)); color: var(--texte-discret); font: var(--donnees); text-wrap: balance; } /* rapproché du slogan qu'il complète */
 section { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); padding: var(--espace-l) 0; border-top: 1px solid var(--bordure); }
 h1 { margin: 0; font: var(--corps); font-weight: var(--gras); }
 p { margin: 0; }
