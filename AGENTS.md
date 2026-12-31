@@ -55,7 +55,8 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 ## Serveur et installation
 
 - Le serveur écoute seulement sur `127.0.0.1`. Ne jamais le faire écouter sur `0.0.0.0` ni sur une autre adresse.
-- Le code n'appelle pas Tailscale : l'utilisateur lance `tailscale serve`. Ne jamais remplacer `serve` par `funnel`, qui rend le serveur accessible par Internet.
+- Le code n'appelle pas Tailscale : l'utilisateur lance `tailscale serve`, qui limite l'adresse au réseau privé. C'est le choix par défaut. `tailscale funnel` rend le serveur accessible par Internet : le présenter seulement comme un choix du propriétaire, après un avertissement.
+- Ne pas affaiblir les limites de `src/server/demandes-refusees.js` et de `src/server/connexions-en-attente.js`, qui protègent un serveur accessible par Internet.
 - Ne retirer aucune vérification d'accès du serveur, même sur un réseau privé.
 - Lancer un programme avec `execFile` et une liste d'arguments, jamais avec `exec` ni une commande assemblée en texte. Conserver les délais, les codes de sortie et la lecture des erreurs.
 - Ne pas retirer un champ reçu d'un programme externe parce que le code ne l'emploie pas.
