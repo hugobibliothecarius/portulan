@@ -7,8 +7,10 @@ import { A_JOUR, DISPONIBLE, ECHEC, EN_COURS, PRETE } from "../shared/nouvelle-v
 
 const TITRE = "À propos";
 const AUTEUR = { nom: "Hugo Bernier", adresse: "https://hugobernier.info" };
-const SLOGAN = "Le port d'attache de vos notes, vos projets et votre équipe";
-const DROITS = "© 2026 ";
+const SLOGAN = "Le port d'attache de vos notes, vos projets et votre équipe.";
+const DROITS = `© 2026 ${AUTEUR.nom}`;
+const IA = { nom: "Claude", adresse: "https://github.com/portulan-org/portulan/blob/main/DECLARATION-IA.md" };
+const REMERCIEMENTS = "Merci aux bibliothèques de l'Université de Montréal pour leur soutien lors des phases initiales d'exploration et d'expérimentation ayant inspiré ce projet.";
 
 // Logo et slogan. Le logo suit le thème, comme celui de la barre du haut.
 export function creerMarque() {
@@ -24,7 +26,7 @@ export function creerMarque() {
 }
 function creerIdentite() {
   const partie = creer("div", "partie identite-portulan");
-  partie.append(...creerMarque(), creerMentions());
+  partie.append(...creerMarque(), creerAttribution(), creer("p", "discret", DROITS));
   return partie;
 }
 
@@ -67,14 +69,14 @@ function creerVersion(version, miseAJour) {
   return partie;
 }
 
-// La mention des droits est sous le slogan : elle nomme l'auteur une seule fois.
-function creerMentions() {
-  const mentions = creer("p", "discret", DROITS);
-  mentions.append(creerLien(AUTEUR.nom, AUTEUR.adresse, "lien-discret"));
-  return mentions;
+// Sous le slogan, au-dessus de la mention des droits. « Claude » ouvre la déclaration d'utilisation de l'IA.
+function creerAttribution() {
+  const attribution = creer("p", "discret", "Conception et direction\u00a0: ");
+  attribution.append(creerLien(AUTEUR.nom, AUTEUR.adresse, "lien-discret"), " — Code généré par ", creerLien(IA.nom, IA.adresse, "lien-discret"), " sous sa supervision");
+  return attribution;
 }
 
-// Un nom ouvre une page dans le navigateur : le site de l'auteur, ou le code d'un logiciel.
+// Un nom ouvre une page dans le navigateur : le site de l'auteur, la déclaration d'IA ou le code d'un logiciel.
 function creerLien(nom, adresse, classe = "lien") {
   const lien = creer("a", classe, nom);
   lien.href = "#"; // l'adresse passe par le processus principal, qui la vérifie
@@ -117,6 +119,7 @@ export async function ouvrirAPropos(ancre) {
     creerRenseignement("Licence", licence, "partie"),
     creerRenseignement("Système", systeme, "partie"),
     creerRenseignement("Architecture", architecture, "partie"),
+    creerRenseignement("Remerciements", REMERCIEMENTS, "partie remerciements"),
     creerLogiciels(logiciels),
   );
   ouvrirPanneau({ ancre, titre: TITRE, contenu, classe: "a-propos" });

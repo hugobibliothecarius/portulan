@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/images/banniere-sombre.svg">
-  <img alt="Portulan : le port d'attache de vos notes, vos projets et votre équipe" src=".github/images/banniere.svg">
+  <img alt="Portulan : le port d'attache de vos notes, vos projets et votre équipe." src=".github/images/banniere.svg">
 </picture>
 
 ![Licence : MIT](https://img.shields.io/badge/licence-MIT-c8372d)

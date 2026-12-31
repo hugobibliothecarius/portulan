@@ -437,9 +437,10 @@ a.bouton { display: inline-grid; place-items: center; box-sizing: border-box; co
 /* Fenêtre « À propos », carrée. Comme dans les pages, aucun fond ni cadre : l'espace et les filets séparent les parties. La liste des logiciels défile. Dans une fenêtre basse, les parties défilent aussi. */
 .a-propos { width: 640px; height: 640px; outline: none; } /* elle reçoit le focus à l'ouverture */
 .a-propos[open] { flex-direction: column; }
-.parties { display: grid; flex: 1; grid-template: auto auto minmax(160px, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--espace-l); min-height: 0; overflow-y: auto; padding: var(--espace-l); font: var(--donnees); }
+.parties { display: grid; flex: 1; grid-template: auto auto auto minmax(160px, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--espace-l); min-height: 0; overflow-y: auto; padding: var(--espace-l); font: var(--donnees); }
 .partie { display: flex; flex-direction: column; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .identite-portulan { grid-column: 1 / -1; gap: var(--espace-m); padding-bottom: var(--espace-l); border-bottom: 1px solid var(--bordure-discrete); }
+.remerciements { grid-column: 1 / -1; }
 .logiciels { grid-column: 1 / -1; margin-right: calc(-1 * var(--espace-m)); padding-right: var(--espace-m); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bordure-forte) transparent; } /* la barre de défilement est dans la marge */
 .partie .discret { color: var(--texte-discret); }
 .lien-discret { color: inherit; text-decoration: underline 1px; text-underline-offset: 3px; } /* seul le soulignement distingue le lien du texte gris */
