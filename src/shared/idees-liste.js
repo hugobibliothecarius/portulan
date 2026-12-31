@@ -1,11 +1,12 @@
 // Idées de la page « Idées » : états, portée, filtres et tri.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, normaliser, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { estMienne } from "./espace.js";
 import { estArchiveSuivi, estPresent, listerEtats, trouverEtat, trouverPremierEtat } from "./listes-equipe.js";
 import { proposerNom } from "./notes.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // État d'une idée, sous son nom actuel. Une idée dont l'état est absent ou inconnu a le premier. Vide si le groupe a supprimé ce champ.
 export const lireEtatIdee = ({ etat }) => (estPresent("idees", "etat") ? trouverEtat("idees", etat)?.nom ?? trouverPremierEtat("idees") : "");
@@ -19,9 +20,9 @@ export const trouverRetenue = () => {
 
 // titre et nom : voir PORTEES (tableau.js). « Toutes » contient aussi les idées que les autres membres ont rendues visibles.
 export const PORTEES_IDEES = {
-  miennes: { titre: "Mes idées", nom: "Mes idées", retenir: (idee) => !estIdeeClose(idee) && estMienne(idee) },
-  toutes: { titre: "Toutes", nom: "Toutes les idées", retenir: (idee) => !estIdeeClose(idee) },
-  archives: { titre: "Archivées", nom: "Idées archivées", retenir: estIdeeClose },
+  miennes: { titre: t("Mes idées"), nom: t("Mes idées"), retenir: (idee) => !estIdeeClose(idee) && estMienne(idee) },
+  toutes: { titre: t("Toutes"), nom: t("Toutes les idées"), retenir: (idee) => !estIdeeClose(idee) },
+  archives: { titre: t("Archivées"), nom: t("Idées archivées"), retenir: estIdeeClose },
 };
 
 // Idée à afficher : son nom sans le sous-dossier, et son type, que la propriété « categorie » de Portulan contient.

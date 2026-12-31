@@ -1,4 +1,6 @@
 // Champs communs aux formulaires d'ajout et de modification : mandats et projets reliés, puis champs que l'équipe a choisis.
+import { restituerValeur } from "../shared/valeurs.js";
+import { t } from "../shared/langue.js";
 import { estPermise } from "../shared/liens.js";
 import { estDate } from "../shared/suivi.js";
 import { ajouterFiches, creerChampNoms } from "./champs-noms.js";
@@ -8,17 +10,17 @@ import { estMandatClos } from "../shared/mandats-liste.js";
 import { modifierListe, modifierPropriete } from "../shared/modification.js";
 import { creerSigne } from "./pictogrammes.js";
 
-const DATE_INVALIDE = "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29";
+const DATE_INVALIDE = t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29");
 // Valeurs d'un champ d'un formulaire, une par ligne.
 export const enLignes = (texte) => [...new Set(texte.split("\n").map((ligne) => ligne.trim()).filter(Boolean))];
 // Textes et icône des champs qui relient des projets ou des mandats (type « liens » de formulaire.js).
-export const CHAMP_PROJETS = { vide: "Aucun projet trouvé", autre: "Ajouter un autre projet", image: () => creerSigne("projets") };
-export const CHAMP_MANDATS = { vide: "Aucun mandat trouvé", autre: "Ajouter un autre mandat", image: () => creerSigne("mandats") };
+export const CHAMP_PROJETS = { vide: t("Aucun projet trouvé"), autre: t("Ajouter un autre projet"), image: () => creerSigne("projets") };
+export const CHAMP_MANDATS = { vide: t("Aucun mandat trouvé"), autre: t("Ajouter un autre mandat"), image: () => creerSigne("mandats") };
 
 // Champ « Mandat » d'un projet : relie des mandats existants, ou retire un lien. Un mandat est créé dans la page Mandats, et non ici.
 // mandats : [{ id, titre, estChoisi, etat }]. Un mandat inactif n'est offert que s'il est déjà choisi.
 export const creerChampMandat = (mandats) => ({
-  nom: "mandat", libelle: "Mandat", type: "liens", ...CHAMP_MANDATS,
+  nom: "mandat", libelle: t("Mandat"), type: "liens", ...CHAMP_MANDATS,
   valeur: mandats.filter(({ estChoisi }) => estChoisi).map(({ id }) => id),
   options: mandats.filter((mandat) => mandat.estChoisi || !estMandatClos(mandat)).map((mandat) => ({ valeur: mandat.id, titre: mandat.titre, precision: mandat.precision, etiquettes: [...creerPrecision(mandat.precision), ...creerArchive(estMandatClos(mandat))] })),
 });
@@ -28,21 +30,21 @@ export const creerChampMandat = (mandats) => ({
 export function creerChampEquipe(champ, textes, noms, attribution = "") {
   const { cle, nom, type, membres: requis = false } = champ;
   const commun = { nom: cle, libelle: nom, requis };
-  if (type === "Personne") return creerChampNoms(noms, textes, { ...commun, autre: "Ajouter un autre nom" });
+  if (type === "Personne") return creerChampNoms(noms, textes, { ...commun, autre: t("Ajouter un autre nom") });
   if (type === "Case à cocher") return { ...commun, type: "coche", valeur: textes[0] === "true" };
   if (estSelection(champ)) {
     const valeurs = [...new Set(textes.map((texte) => nommerValeur(champ, texte)))];
     const offertes = [...new Set([...champ.valeurs.map((valeur) => valeur.nom), ...valeurs])].map((valeur) => ({ valeur, titre: valeur })); // une valeur que l'équipe n'a plus reste choisie
-    if (type === "Sélection multiple" || valeurs.length > 1) return { ...commun, type: "liens", valeur: valeurs, options: offertes, vide: "Aucune valeur trouvée", autre: "Ajouter une autre valeur" };
-    return { ...commun, type: "choix", valeur: valeurs[0] ?? (requis ? attribution : ""), options: [{ valeur: "", titre: requis ? "" : "Aucune" }, ...offertes] };
+    if (type === "Sélection multiple" || valeurs.length > 1) return { ...commun, type: "liens", valeur: valeurs, options: offertes, vide: t("Aucune valeur trouvée"), autre: t("Ajouter une autre valeur") };
+    return { ...commun, type: "choix", valeur: valeurs[0] ?? (requis ? attribution : ""), options: [{ valeur: "", titre: requis ? "" : t("Aucune") }, ...offertes] };
   }
   if (textes.length > 1) return { ...commun, type: "liste", valeur: textes };
   return { ...commun, type: type === "Date" ? "date" : "text", valeur: textes[0] };
 }
 // Retourne un message si une valeur n'a pas la forme de son champ. textes : ceux du formulaire.
 export function verifierChamp({ nom, type }, textes) {
-  if (type === "Date" && !textes.every(estDate)) return `${nom} : ${DATE_INVALIDE.charAt(0).toLowerCase()}${DATE_INVALIDE.slice(1)}`;
-  if (type === "Adresse URL" && !textes.every(estPermise)) return `${nom} : utilisez une URL commençant par « https:// »`;
+  if (type === "Date" && !textes.every(estDate)) return t`${nom} : ${DATE_INVALIDE.charAt(0).toLowerCase()}${DATE_INVALIDE.slice(1)}`;
+  if (type === "Adresse URL" && !textes.every(estPermise)) return t`${nom} : utilisez une URL commençant par « https:// »`;
   return undefined;
 }
 // Écrit un champ dans la note, seulement s'il a changé : une valeur renommée par l'équipe conserve sa forme jusqu'au prochain choix.
@@ -55,7 +57,7 @@ export function ecrireChamp(texte, champ, textes, saisi) {
   const nouveaux = enLignes(saisi);
   const avant = estSelection(champ) ? [...new Set(textes.map((ecrit) => nommerValeur(champ, ecrit)))] : textes;
   if (nouveaux.join("\n") === avant.join("\n")) return texte;
-  const ecrits = estSelection(champ) ? nouveaux.map((nouveau) => textes.find((ecrit) => nommerValeur(champ, ecrit) === nouveau && nouveaux.length > 1) ?? nouveau) : nouveaux;
+  const ecrits = estSelection(champ) ? nouveaux.map((nouveau) => textes.find((ecrit) => nommerValeur(champ, ecrit) === nouveau && nouveaux.length > 1) ?? restituerValeur(champ, nouveau)) : nouveaux;
   return modifierListe(texte, cle, ecrits, type !== "Personne" && type !== "Sélection multiple");
 }
 

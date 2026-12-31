@@ -1,4 +1,5 @@
 // Champs d'une note de Journal ou d'une note de l'équipe, les mêmes à l'ajout et dans « Description » : projet, puis noms selon le type, sous le nom et dans l'ordre que le groupe a choisis. À l'ajout, la catégorie et les champs que le groupe a créés s'y joignent.
+import { t } from "../shared/langue.js";
 import { CHAMP_PROJETS, enLignes, preparerChampsAjout } from "./champs-equipe.js";
 import { ajouterFiches, creerChampNoms } from "./champs-noms.js";
 import { estPresent, listerCrees, listerDisposition } from "../shared/listes-equipe.js";
@@ -25,7 +26,7 @@ export function preparerChampsJournal(noms, projets, suivi) {
     : modifierListe(texte, propriete, choisis.map((nom) => (!avant.includes(nom) && estRelie(nom) ? `[[${nom}]]` : nom))));
   return {
     champs: [
-      { nom: "projet", libelle: "Projet", type: "liens", valeur: lies, options: reunir(lies, projets).map((nom) => ({ valeur: nom, titre: nom })), ...CHAMP_PROJETS },
+      { nom: "projet", libelle: t("Projet"), type: "liens", valeur: lies, options: reunir(lies, projets).map((nom) => ({ valeur: nom, titre: nom })), ...CHAMP_PROJETS },
       ...[...champsNoms, ...groupe.champs].sort((a, b) => placer(a) - placer(b)),
     ],
     verifier: groupe.verifier,

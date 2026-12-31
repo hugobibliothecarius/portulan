@@ -1,4 +1,5 @@
 // Menu d'une note, le même partout où elle apparaît : page « Projets », titre, fil d'Ariane, « Ressources », lien du texte et « Mentions ».
+import { lireLangue, t } from "../shared/langue.js";
 import { lireDossier } from "../shared/renommage.js";
 import { estLisible } from "../shared/visibilite.js";
 import { estHorsLigne, signalerCommande } from "./banniere.js";
@@ -30,7 +31,7 @@ export function decrireNote(projet, note) {
 }
 
 // Formulaire du titre et infobulle du titre affiché : les mêmes mots pour toutes les notes, note de projet et mandat compris.
-export const MODIFIER_NOTE = "Modifier la note";
+export const MODIFIER_NOTE = t("Modifier la note");
 
 // Le serveur crée la note de projet à la première demande.
 async function demanderId({ projet, note, nom }) {
@@ -48,7 +49,7 @@ export function ouvrirModification(ancre, decrite, surChangement) {
   ouvrirFormulaire({
     ancre,
     titre: nommerFenetre(MODIFIER_NOTE, titre),
-    champs: [{ nom: "titre", libelle: "Titre", valeur: fin, requis: true }],
+    champs: [{ nom: "titre", libelle: t("Titre"), valeur: fin, requis: true }],
     async enregistrer(saisie) {
       if (saisie.titre === fin) return undefined;
       const { id, erreur } = await demanderId(decrite);
@@ -70,10 +71,10 @@ async function ouvrirNomContact(ancre, { projet, note, titre }, surChangement) {
   ouvrirFormulaire({
     ancre,
     titre: nommerFenetre(MODIFIER_NOTE, titre),
-    champs: estPersonne ? [{ nom: "prenom", libelle: "Prénom", valeur: prenom, requis: true }, { nom: "nom", libelle: "Nom", valeur: nom, requis: true }]
-      : [{ nom: "titre", libelle: "Nom", valeur: titre, requis: true }],
+    champs: estPersonne ? [{ nom: "prenom", libelle: t("Prénom"), valeur: prenom, requis: true }, { nom: "nom", libelle: t("Nom"), valeur: nom, requis: true }]
+      : [{ nom: "titre", libelle: t("Nom"), valeur: titre, requis: true }],
     effets: (saisie) => (nombre === 0 || simplifier(reunir(saisie)) === simplifier(titre) ? []
-      : [{ texte: [fort(nombre > 1 ? `${nombre} projets` : "1 projet"), nombre > 1 ? " ne seront plus reliés à cette note." : " ne sera plus relié à cette note."] }]),
+      : [{ texte: [fort(nombre > 1 ? t`${nombre} projets` : t("1 projet")), nombre > 1 ? t(" ne seront plus reliés à cette note.") : t(" ne sera plus relié à cette note.")] }]),
     async enregistrer(saisie) {
       const refus = await (estPersonne ? window.pont.renommerPersonne({ projet: projet.id, id: note, ...saisie }) : window.pont.renommer(projet.id, note, saisie.titre));
       if (!refus) surChangement();
@@ -87,7 +88,7 @@ function listerNotesAFusionner({ projet, note, nom: conserve }) {
   const dossier = lireDossier(conserve);
   return projet.notes.filter(({ id, nom }) => id !== note && nom !== projet.nom && lireDossier(nom) === dossier && estDirigee({ projet, note: id }))
     .map(({ id: valeur, nom, type }) => ({ valeur, ...decrireTitre({ nom, type }) }))
-    .sort((a, b) => a.fin.localeCompare(b.fin, "fr"));
+    .sort((a, b) => a.fin.localeCompare(b.fin, lireLangue()));
 }
 
 // Vrai si la note est personnelle et que les membres de l'équipe en lisent le texte.
@@ -103,19 +104,19 @@ function ouvrirFusion(ancre, decrite, options, surChangement) {
   const { projet, note, titre, fin } = decrite;
   ouvrirFormulaire({
     ancre,
-    titre: nommerFenetre("Fusionner la note", titre),
+    titre: nommerFenetre(t("Fusionner la note"), titre),
     champs: [{
-      nom: "ajout", type: "choix", libelle: "Note à ajouter", requis: true,
+      nom: "ajout", type: "choix", libelle: t("Note à ajouter"), requis: true,
       options: [{ valeur: "", titre: "" }, ...options], valeur: options.find((option) => option.fin.replace(/ \d+$/, "") === fin)?.valeur,
     }],
     effets({ ajout }) {
       const choisie = options.find(({ valeur }) => valeur === ajout);
       return choisie ? [
-        { texte: ["La note «\u00a0", fort(choisie.titre), "\u00a0» sera ajoutée à la fin de cette note, puis retirée de la liste."] },
-        ...(estLue(projet, note) && !estLue(projet, ajout) ? [{ texte: ["Son texte sera visible par ", fort("les membres du groupe"), "."] }] : []),
+        { texte: [t("La note «\u00a0"), fort(choisie.titre), t("\u00a0» sera ajoutée à la fin de cette note, puis retirée de la liste.")] },
+        ...(estLue(projet, note) && !estLue(projet, ajout) ? [{ texte: [t("Son texte sera visible par "), fort(t("les membres du groupe")), "."] }] : []),
       ] : [];
     },
-    bouton: "Fusionner",
+    bouton: t("Fusionner"),
     async enregistrer({ ajout }) {
       const { id, erreur } = await demanderId(decrite);
       const refus = erreur ?? await window.pont.fusionner(projet.id, ajout, id);
@@ -129,8 +130,8 @@ function ouvrirFusion(ancre, decrite, options, surChangement) {
 function ouvrirExportation(ancre, { projet, note, titre }) {
   ouvrirFormulaire({
     ancre,
-    titre: nommerFenetre("Exporter la note", titre),
-    champs: [{ nom: "proprietes", type: "case", libelle: "Inclure les métadonnées" }],
+    titre: nommerFenetre(t("Exporter la note"), titre),
+    champs: [{ nom: "proprietes", type: "case", libelle: t("Inclure les métadonnées") }],
     bouton: EXPORTER,
     enregistrer: ({ proprietes }) => window.pont.exporterNote({ projet: projet.id, note, proprietes: Boolean(proprietes) }),
   });
@@ -166,7 +167,7 @@ function creerArchivage(decrite, suitNotes, horsLigne, surChangement) {
   if (!note || !(estLocale(projet.id) || estNotePartagee(projet)) || !estArchivable(nom)) return [];
   const estArchivee = estNoteArchivee(projet.notes.find(({ id }) => id === note));
   return [creerCommande(estArchivee ? "desarchiver" : "archiver", estArchivee ? DESARCHIVER : ARCHIVER, () => changerArchive(decrite, !estArchivee, surChangement),
-    horsLigne || (!estArchivee && suitNotes && "toutes ses notes sont archivées"))];
+    horsLigne || (!estArchivee && suitNotes && t("toutes ses notes sont archivées")))];
 }
 
 // Une commande indisponible reste à sa place, en gris, avec la raison. nom : celui de la commande dans le menu de l'application.
@@ -180,16 +181,16 @@ const creerCommande = (nom, titre, executer, raison) => ({ nom, titre: raison ? 
 export function creerMenuNote({ ancre, decrite, estAffichee = false, suite = [], suitNotes = false, surChangement }) {
   const { projet, note, titre, estProjet } = decrite;
   const ouverture = creerOuvertures((place) => window.pont.ouvrirAilleurs(place, projet.id, estProjet ? undefined : note));
-  const exportation = creerCommande("exporter", EXPORTER, () => ouvrirExportation(ancre, decrite), !note && "la note est vide"); // aussi en lecture seule et hors ligne
+  const exportation = creerCommande("exporter", EXPORTER, () => ouvrirExportation(ancre, decrite), !note && t("la note est vide")); // aussi en lecture seule et hors ligne
   if (lireDroitNote(projet, note) !== "modification") return { titre, commandes: [...ouverture, null, exportation] };
-  const horsLigne = estHorsLigne(projet.id) && "hors ligne";
+  const horsLigne = estHorsLigne(projet.id) && t("hors ligne");
   const options = listerNotesAFusionner(decrite);
   const archivage = estDirigee(decrite) ? creerArchivage(decrite, suitNotes, horsLigne, surChangement) : [];
   return { titre, commandes: [
     ...ouverture,
     null,
-    ...(!estAffichee && estDirigee(decrite) ? [creerCommande("modifier", "Modifier", () => ouvrirModification(ancre, decrite, surChangement), horsLigne)] : []),
-    creerCommande("fusionner", "Fusionner", () => ouvrirFusion(ancre, decrite, options, surChangement), horsLigne || (options.length === 0 && "aucune note dont vous êtes responsable")),
+    ...(!estAffichee && estDirigee(decrite) ? [creerCommande("modifier", t("Modifier"), () => ouvrirModification(ancre, decrite, surChangement), horsLigne)] : []),
+    creerCommande("fusionner", t("Fusionner"), () => ouvrirFusion(ancre, decrite, options, surChangement), horsLigne || (options.length === 0 && t("aucune note dont vous êtes responsable"))),
     exportation,
     ...(suite.length > 0 ? [null, ...suite] : []),
     ...(archivage.length > 0 ? [null, ...archivage] : []),

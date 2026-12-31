@@ -1,4 +1,5 @@
 // Formulaire « Ajouter une note » d'un espace que le groupe a ajouté : une note conservée sur l'ordinateur, avec ou sans serveur. Les membres la voient selon la politique de partage.
+import { t } from "../shared/langue.js";
 import { adresserNote } from "../shared/adresses.js";
 import { preparerChampsAjout } from "./champs-equipe.js";
 import { lireNoms } from "./champs-noms.js";
@@ -14,9 +15,9 @@ export async function ouvrirNouvelleNoteEspace(ancre, cle) {
   const groupe = preparerChampsAjout(listerChampsEspace(cle), noms);
   ouvrirFormulaire({
     ancre,
-    titre: `Ajouter une note dans «\u00a0${nommerSorte(cle)}\u00a0»`,
+    titre: t`Ajouter une note dans «\u00a0${nommerSorte(cle)}\u00a0»`,
     bouton: AJOUTER,
-    champs: [{ nom: "titre", libelle: "Titre", requis: true }, ...groupe.champs, ...integrations.champs],
+    champs: [{ nom: "titre", libelle: t("Titre"), requis: true }, ...groupe.champs, ...integrations.champs],
     async enregistrer(saisie) {
       const refus = groupe.verifier(saisie) ?? await integrations.verifier(saisie);
       if (refus) return refus;

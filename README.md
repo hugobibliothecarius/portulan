@@ -1,40 +1,37 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/images/banniere-sombre.svg">
-  <img alt="Portulan : le port d'attache de vos notes, vos projets et votre équipe." src=".github/images/banniere.svg">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/banner-dark.svg">
+  <img alt="Portulan: The home port for your notes, projects, and team." src=".github/images/banner.svg">
 </picture>
 
-<p align="center">L'espace libre et autonome pour piloter vos projets, structurer vos savoirs et appuyer la recherche.</p>
+<p align="center">The free, independent workspace to steer your projects, structure your knowledge, and support research.</p>
 
-![Licence : MIT](https://img.shields.io/badge/licence-MIT-c8372d)
-![Systèmes : macOS et Windows](https://img.shields.io/badge/syst%C3%A8mes-macOS%20%7C%20Windows-5e5e5e)
+<p align="center">English | <a href="docs/fr/README.md">Français</a></p>
 
-Portulan est un outil libre pour structurer les notes, les projets et les savoirs d'un groupe sur macOS et Windows. Ses membres travaillent ensemble en temps réel sur des fichiers locaux, hébergés sur leurs appareils et le serveur du groupe.
+![License: MIT](https://img.shields.io/badge/license-MIT-c8372d)
+![Platforms: macOS and Windows](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows-5e5e5e)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/images/capture-sombre.png">
-  <img alt="Page « Projets » de Portulan : liste de quatre projets avec leur état, leur échéance, leur priorité et leurs participants" src=".github/images/capture.png">
-</picture>
+Portulan is an open-source tool for organizing a group's notes, projects, and knowledge on macOS and Windows. Members work together in real time on local files stored on their own devices and on the group's server.
 
-## Fonctionnement
+## How it works
 
-- Vous travaillez dans un groupe, seul ou avec les membres que vous invitez.
-- Vos notes sont des fichiers Markdown (`.md`) sur votre ordinateur, lisibles avec un autre éditeur de texte.
-- Le serveur du groupe transmet les notes partagées aux membres. Il tourne directement dans l'application du propriétaire, ou en continu sur un ordinateur dédié.
+- Your notes and projects are kept in a group. Use it on your own or with the members you invite.
+- Your notes are Markdown files (`.md`) on your computer. You can read them in any text editor.
+- The group's server syncs shared notes to members. It runs inside the owner's app, or around the clock on a dedicated computer.
 
 > [!WARNING]
-> Portulan est fourni sans garantie, selon sa [licence](LICENSE). Aucune personne externe au projet n'a vérifié sa sécurité. Le propriétaire du groupe est responsable du serveur, des accès et des sauvegardes. Avant d'y conserver des renseignements personnels ou confidentiels, consultez [« Sécurité »](docs/securite.md).
+> Portulan is provided without warranty, under its [license](LICENSE). Its security has not been independently audited. The group owner is responsible for the server, access, and backups. Before you store personal or confidential information, read [Security](docs/security.md).
 
-## Prérequis
+## Requirements
 
-- Un ordinateur sous macOS 13 (Ventura) ou Windows 10, ou une version plus récente. Portulan ne fonctionne pas sur un téléphone ni sur une tablette.
-- Node.js 26 ou une version plus récente, et Git. Ces deux outils gratuits servent à créer l'installateur.
-- Tailscale et un compte Tailscale, si vous utilisez Portulan sur plus d'un ordinateur. Tailscale relie vos ordinateurs par un réseau privé. Vous n'en avez pas besoin si votre serveur a déjà une autre adresse chiffrée.
+- A computer running macOS 13 (Ventura) or later, or Windows 10 or later. Portulan doesn't run on phones or tablets.
+- Node.js 26 or later, and Git. You need these two free tools to build the installer.
+- Tailscale and a Tailscale account, if you use Portulan on more than one computer. Tailscale connects your computers through a private network. You don't need it if your server already has another encrypted address.
 
-## Installation rapide
+## Quick start
 
-Ces étapes installent l'application sous macOS et sous Windows. Créez l'installateur de macOS sur un Mac et celui de Windows sous Windows. Il n'y a pas d'application pour Linux, mais un [serveur dédié](docs/serveur.md) peut fonctionner sous Linux.
+These steps install the app on macOS and Windows. Build the macOS installer on a Mac and the Windows installer on Windows. There's no Linux app, but a [dedicated server](docs/server.md) can run on Linux.
 
-1. Dans un terminal, récupérez le dépôt et créez l'installateur :
+1. In a terminal, clone the repository and build the installer:
 
    ```bash
    git clone https://github.com/portulan-org/portulan.git
@@ -43,48 +40,48 @@ Ces étapes installent l'application sous macOS et sous Windows. Créez l'instal
    npm run installateur
    ```
 
-2. Ouvrez le fichier créé dans le dossier `installateurs` : `.dmg` sous macOS, `.exe` sous Windows.
-3. Ouvrez Portulan, puis créez un groupe ou rejoignez celui qui vous a invité.
+2. Open the file created in the `installateurs` directory: `.dmg` on macOS, `.exe` on Windows.
+3. Open Portulan, then create a group or join the one you were invited to.
 
-Si vous n'avez jamais utilisé un terminal, suivez le guide [« Installation »](docs/installation.md), qui explique chaque étape.
+If you've never used a terminal, follow the [Installation](docs/installation.md) guide, which explains each step.
 
-## Utilisation au quotidien
+## Everyday use
 
-- **+** crée une note, un projet, un mandat, une ressource, une idée ou un contact.
-- Les modifications et les commentaires des autres membres s'affichent en temps réel.
-- Sans connexion, vous continuez à travailler. Portulan synchronise vos modifications dès le retour de la connexion.
-- Vous définissez précisément qui peut consulter ou modifier vos notes et vos projets.
-- Le groupe peut créer ses propres espaces sur mesure, par exemple pour ses protocoles ou ses procédures.
+- Click **+** to create a note, project, area, resource, idea, or contact.
+- See other members' edits and comments in real time.
+- Keep working offline. Portulan syncs your changes as soon as you reconnect.
+- Control exactly who can view or edit your notes and projects.
+- Create custom workspaces for your group, such as protocols or procedures.
 
-## Sauvegarde et serveur
+## Backup and server
 
-- Portulan crée une sauvegarde chaque jour où vos notes sont modifiées et conserve les 30 dernières. Pour la placer sur un autre disque, consultez [« Sauvegarde »](docs/utilisation.md#sauvegarde).
-- Le serveur du groupe fonctionne dans l'application, sur l'ordinateur du propriétaire. Pour qu'il fonctionne même quand cet ordinateur est éteint, installez un [serveur dédié](docs/serveur.md).
-- L'application et le serveur dédié ont chacun leur mise à jour : consultez [« Mise à jour de l'application »](docs/utilisation.md#mise-à-jour-de-lapplication) et [« Mise à jour »](docs/serveur.md#mise-à-jour) du serveur.
+- Portulan creates a backup every day your notes change and keeps the last 30. To store backups on another drive, see [Backup](docs/usage.md#backup).
+- The group's server runs in the app, on the owner's computer. To keep it running when that computer is off, install a [dedicated server](docs/server.md).
+- The app and the dedicated server are updated separately. See [App updates](docs/usage.md#app-updates) and [Server updates](docs/server.md#updates).
 
 ## Guides
 
-- [Installation](docs/installation.md) : application, Tailscale, premier groupe et autres appareils.
-- [Utilisation](docs/utilisation.md) : notes, partage, groupe, réglages et sauvegarde.
-- [Questions fréquentes](docs/faq.md) : coût, sécurité, réseau, connexion et mises à jour.
-- [Sécurité](docs/securite.md) : emplacement des notes, chiffrement, accès, responsabilités et limites.
-- [Dépannage](docs/depannage.md) : messages affichés et solutions.
-- [Serveur dédié](docs/serveur.md) : guide destiné à la personne qui gère le serveur du groupe.
+- [Installation](docs/installation.md): app, Tailscale, first group, and other devices.
+- [Usage](docs/usage.md): notes, sharing, groups, settings, and backup.
+- [FAQ](docs/faq.md): cost, security, network, connection, and updates.
+- [Security](docs/security.md): where notes are stored, encryption, access, responsibilities, and limitations.
+- [Troubleshooting](docs/troubleshooting.md): messages and solutions.
+- [Dedicated server](docs/server.md): guide for the person who manages the group's server.
 
-## Contribution
+## Contributing
 
-Le signalement d'un bogue et les commandes de développement sont décrits dans [« Contribution »](CONTRIBUTING.md). Une faille de sécurité est signalée en privé, selon la [« Politique de sécurité »](SECURITY.md).
+To report a bug or find the development commands, see [Contributing](CONTRIBUTING.md). Report security vulnerabilities privately, as described in the [Security policy](SECURITY.md).
 
-## Crédits
+## Credits
 
-Conception et direction : Hugo Bernier — Code généré par [Claude](DECLARATION-IA.md) sous sa supervision
+Design, direction, and supervision: Hugo Bernier — Code generated by [Claude](AI-DISCLOSURE.md)
 
-Les composants externes et leurs licences sont présentés dans [« Licences des composants tiers »](LICENCES-TIERS.txt).
+Third-party components and their licenses are listed in [Third-party licenses](LICENCES-TIERS.txt).
 
-## Remerciements
+## Acknowledgments
 
-Merci aux bibliothèques de l'Université de Montréal pour leur soutien lors des phases initiales d'exploration et d'expérimentation ayant inspiré ce projet.
+Thanks to the Université de Montréal libraries for their support during the early exploration and experimentation that inspired this project.
 
-## Licence
+## License
 
-Portulan est gratuit et offert sous la [licence MIT](LICENSE). Vous pouvez utiliser, modifier et redistribuer le code, à condition de conserver l'avis de droit d'auteur.
+Portulan is free and available under the [MIT License](LICENSE). You can use, modify, and redistribute the code, as long as you keep the copyright notice.

@@ -1,4 +1,5 @@
 // Page d'un espace que le groupe a ajouté : une seule page pour tous ces espaces, que l'adresse désigne. Elle reprend la liste de la page « Idées », avec les champs que le groupe a choisis.
+import { t } from "../shared/langue.js";
 import { adresserEspace, lireEspaceAffiche } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
 import { creer, creerArchive, creerCelluleResponsables, creerMotsCles, creerNomNote, creerTitreNote, lireListe, relierAjouts, SANS_RESULTAT, suivreServeur, surligner, trouver } from "./commun.js";
@@ -65,7 +66,7 @@ function creerRangee(note) {
 // Un premier clic trie la colonne : les textes dans l'ordre alphabétique, la date de mise à jour à partir de la plus récente. Un deuxième inverse l'ordre.
 function creerEntetes() {
   const actif = document.activeElement?.closest("th")?.dataset.colonne;
-  const colonnes = [["nom", "Titre"], ...champs.slice(0, COLONNES).map((champ) => [champ.cle, champ.nom, "champ"]), ["responsable", "Responsable"], ["modification", "Mise à jour"]];
+  const colonnes = [["nom", t("Titre")], ...champs.slice(0, COLONNES).map((champ) => [champ.cle, champ.nom, "champ"]), ["responsable", t("Responsable")], ["modification", t("Mise à jour")]];
   table.tHead.rows[0].replaceChildren(...colonnes.map(([colonne, titre, classe = ""]) => {
     const entete = creer("th", classe);
     entete.scope = "col";
@@ -91,7 +92,7 @@ function preparerOutils() {
   employerChamps(champs.map((champ) => champ.cle));
   actualiserOutils = installerOutils({
     portees: [{
-      titre: "Notes affichées",
+      titre: t("Notes affichées"),
       // Sans partage, le bouton apparaît avec la première note archivée.
       estUtile: () => offreToutes || choix.portee === "archives" || notes.some(PORTEES_ESPACE.archives.retenir),
       lire: () => PORTEES_ESPACE[choix.portee].titre,
@@ -101,11 +102,11 @@ function preparerOutils() {
     noms: ["note", "notes"],
     proprietes: [
       ...champs.filter(estFiltrable).map((champ) => ({
-        cle: nommerFiltre(champ.cle), titre: champ.nom, vide: "Aucune note n'a ce champ.", champ: `Filtrer : ${champ.nom}`, lire: (note) => lireChamp(champ, note), ordre: champ.valeurs?.map(({ nom }) => nom),
+        cle: nommerFiltre(champ.cle), titre: champ.nom, vide: t("Aucune note n'a ce champ."), champ: t`Filtrer : ${champ.nom}`, lire: (note) => lireChamp(champ, note), ordre: champ.valeurs?.map(({ nom }) => nom),
         ...(champ.type === "Date" && { nommer: nommerDateEcrite }),
       })),
-      { cle: "responsables", titre: "Responsable", vide: "Aucune note", champ: "Filtrer les responsables", lire: ({ responsables }) => responsables },
-      { cle: "motsCles", titre: "Mots-clés", vide: "Aucune note n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+      { cle: "responsables", titre: t("Responsable"), vide: t("Aucune note"), champ: t("Filtrer les responsables"), lire: ({ responsables }) => responsables },
+      { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune note n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
     ],
     lireFiltre: () => choix.filtre,
     filtrer: (filtre) => filtrer(filtre),
@@ -133,11 +134,11 @@ function afficherNotes() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Aucune note dans cet espace", "Les notes ajoutées apparaîtront ici."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miennes: ["Aucune note dans « Mes notes »", "Pour voir les autres notes, choisissez « Toutes » ou « Archivées »."],
-  toutes: ["Aucune note active", "Pour voir les notes archivées, choisissez « Archivées »."],
-  archives: ["Aucune note archivée", "Une note que vous archivez apparaît ici."],
+  liste: [t("Aucune note dans cet espace"), t("Les notes ajoutées apparaîtront ici.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miennes: [t("Aucune note dans « Mes notes »"), t("Pour voir les autres notes, choisissez « Toutes » ou « Archivées ».")],
+  toutes: [t("Aucune note active"), t("Pour voir les notes archivées, choisissez « Archivées ».")],
+  archives: [t("Aucune note archivée"), t("Une note que vous archivez apparaît ici.")],
 };
 VIDES.seules = VIDES.toutes; // « Mes notes », si les autres membres n'ont aucune note active
 function trouverRaison() {
@@ -151,7 +152,7 @@ function afficherVide(raison) {
   const zone = trouver("vide");
   zone.hidden = !raison;
   zone.querySelector("h2").textContent = titre ?? "";
-  zone.querySelector("p").textContent = raison === "liste" && !estOffert() ? "Le groupe n'offre plus cet espace." : texte ?? "";
+  zone.querySelector("p").textContent = raison === "liste" && !estOffert() ? t("Le groupe n'offre plus cet espace.") : texte ?? "";
   trouver("premiere-note").hidden = raison !== "liste" || !estOffert();
   trouver("nouvelle-note").hidden = !estOffert();
 }

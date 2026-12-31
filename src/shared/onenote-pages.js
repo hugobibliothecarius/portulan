@@ -1,4 +1,5 @@
 // Règles des pages de OneNote à préparer : domaines, propriétés de chacun et ce qui reste à remplir. Communes à la page « Importation OneNote » et au processus principal.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
@@ -8,10 +9,10 @@ import { modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 
 // Choix offerts pour une page. espaces : ceux du groupe (voir composerEspaces, espace.js). Un contact est une personne ou une organisation : ses propriétés en dépendent.
-export const listerChoix = (espaces) => espaces.filter(({ retire }) => !retire).flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: `${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
+export const listerChoix = (espaces) => espaces.filter(({ retire }) => !retire).flatMap(({ sorte, nom }) => (sorte === CONTACTS ? [PERSONNE, ORGANISATION].map((genre) => ({ domaine: sorte, genre, texte: t`${nom} : ${genre.toLowerCase()}` })) : [{ domaine: sorte, texte: nom }]));
 export const estChoix = (choix, { domaine, type }) => choix.domaine === domaine && (!choix.genre || choix.genre === lireGenre({ type }));
 export const SANS_DOMAINE = "Aucun"; // sous-dossier et valeur affichée d'une page dont le domaine est à choisir
-export const SANS_TITRE = "Page sans titre";
+export const SANS_TITRE = t("Page sans titre");
 
 // Un projet ou un mandat du groupe est créé par le serveur, à partir de son formulaire habituel. Les autres pages passent directement dans les notes de la personne.
 export const estPartage = (domaine, offreMandats) => domaine === PROJETS || (domaine === MANDATS && offreMandats);
@@ -46,8 +47,8 @@ export const retirerEntete = (texte) => texte.replace(/^---\n(?:[\s\S]*?\n)??---
 // Ce qui manque à une page avant son importation. Les champs qu'un projet ou un mandat exige sont dans son formulaire.
 function listerManques({ titre, domaine, type, contact }) {
   return [
-    ...(new RegExp(`^${SANS_TITRE}( \\d+)?$`).test(titre) ? ["Titre"] : domaine === CONTACTS && lireGenre({ type }) === PERSONNE && !(contact?.prenom && contact.nom) ? ["Nom"] : []),
-    ...(domaine === SANS_DOMAINE ? ["Espace"] : []),
+    ...(/^(Page sans titre|Untitled page)( \d+)?$/.test(titre) ? [t("Titre")] : domaine === CONTACTS && lireGenre({ type }) === PERSONNE && !(contact?.prenom && contact.nom) ? [t("Nom")] : []),
+    ...(domaine === SANS_DOMAINE ? [t("Espace")] : []),
   ];
 }
 
@@ -62,8 +63,8 @@ export function retenirPages(pages, filtre) {
   const recherche = lireRecherche(filtre);
   return pages.filter(({ titre, domaine, section, manques, motsCles }) => correspond({ nom: titre, motsCles }, recherche) && retenirProprietes({ sections: [section], espaces: [nommerSorte(domaine)], etats: [manques.length > 0 ? A_REMPLIR : PRETE] }, recherche));
 }
-export const [TITRE_IMPORTATION, CHOISIR_FICHIERS] = ["Importation OneNote", "Choisir des fichiers"]; // page, et son action principale
-export const [A_REMPLIR, PRETE] = ["À remplir", "Prête"];
-const comparer = (a, b) => simplifier(a).localeCompare(simplifier(b), "fr", { numeric: true });
+export const [TITRE_IMPORTATION, CHOISIR_FICHIERS] = [t("Importation OneNote"), t("Choisir des fichiers")]; // page, et son action principale
+export const [A_REMPLIR, PRETE] = [t("À remplir"), t("Prête")];
+const comparer = (a, b) => simplifier(a).localeCompare(simplifier(b), lireLangue(), { numeric: true });
 const lireColonne = (page, colonne) => (colonne === "modification" ? page.modification.date : colonne === "manques" ? page.manques.join() : page[colonne]);
 export const trierPages = (pages, { colonne, croissant }) => pages.toSorted((a, b) => (croissant ? 1 : -1) * comparer(lireColonne(a, colonne), lireColonne(b, colonne)) || comparer(a.titre, b.titre));

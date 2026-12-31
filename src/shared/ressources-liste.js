@@ -1,5 +1,6 @@
 // Ressources de la page « Ressources » : les liens écrits dans la section « Ressources » des notes, et les notes des projets.
 // La page réunit ces liens, et une même adresse n'a qu'une ligne. Une note du dossier « Hors projets/Ressources » y est toujours, même si aucune autre note ne la contient.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { reduireAdresse } from "./liens.js";
 import { lireDossier } from "./renommage.js";
@@ -15,17 +16,17 @@ import { listerTitres } from "./sections.js";
 import { estClos, listerResponsables } from "./tableau.js";
 import { decrireTitre, nommerTitre } from "./types.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // titre et nom : voir PORTEES (tableau.js). Une ressource est archivée par une commande si elle est une note du domaine « Ressources », ou quand toutes les notes auxquelles elle est associée le sont. Une ressource non associée est active.
 // « Toutes » contient aussi les ressources des notes que les autres membres ont rendues visibles.
 export const PORTEES_RESSOURCES = {
-  miennes: { titre: "Mes ressources", nom: "Mes ressources", retenir: ({ archivee, estMienne }) => !archivee && estMienne },
-  toutes: { titre: "Toutes", nom: "Toutes les ressources", retenir: ({ archivee }) => !archivee },
-  archives: { titre: "Archivées", nom: "Ressources archivées", retenir: ({ archivee }) => archivee },
+  miennes: { titre: t("Mes ressources"), nom: t("Mes ressources"), retenir: ({ archivee, estMienne }) => !archivee && estMienne },
+  toutes: { titre: t("Toutes"), nom: t("Toutes les ressources"), retenir: ({ archivee }) => !archivee },
+  archives: { titre: t("Archivées"), nom: t("Ressources archivées"), retenir: ({ archivee }) => archivee },
 };
 
-export const ADRESSE_REFUSEE = "Utilisez une URL commençant par « https:// ».";
+export const ADRESSE_REFUSEE = t("Utilisez une URL commençant par « https:// ».");
 
 // --- Lecture des notes ---
 
@@ -154,7 +155,7 @@ export function reunirRessources(projets, notes, liens, personne = "") {
 // --- Liste ---
 
 // « oui » ou « non », comme dans une recherche.
-export const estAssociee = ({ associations }) => (associations.length > 0 ? "oui" : "non");
+export const estAssociee = ({ associations }) => (associations.length > 0 ? t("oui") : t("non"));
 const lireProprietes = ({ format, associations, responsables }) => ({
   responsables,
   types: [format.nom], associees: [estAssociee({ associations })], associations: associations.map(({ nom }) => nom), projets: associations.filter(({ estProjet, estMandat, estEquipe }) => estProjet && !estMandat && !estEquipe).map(({ nom }) => nom),
@@ -184,13 +185,13 @@ export function trierRessources(ressources, { colonne, croissant }) {
 
 const recentes = (notes) => notes.toSorted((a, b) => b.date.localeCompare(a.date)); // la plus récente en premier
 
-const nommerSorte = (projet) => (estMandatEquipe(projet) ? MANDATS : estEspaceEquipe(projet) ? NOM_EQUIPE : "Projet");
+const situerContenant = (projet) => (estMandatEquipe(projet) ? MANDATS : estEspaceEquipe(projet) ? NOM_EQUIPE : t("Projet")); // la page traduit une sorte quand elle l'affiche : voir nommerNature
 // Notes qui peuvent devenir une ressource : { projet, chemin, titre, origine, precision }. chemin : « projet/note ». origine : « Projet », nom du projet, titre du mandat et son responsable si deux mandats ont ce titre, ou sorte d'une note hors projet.
 // projet et note : ceux de la note qui reçoit la ressource, et qui n'est pas proposée. Les autres notes de son projet en font déjà partie.
 export const listerNotesReliables = ({ projets, projet, note }) => projets.map((source) => (estEspaceEquipe(source) ? retirerPrincipale(source) : source)).filter(({ id, sorte }) => id !== projet || id === ESPACE || estEspaceEquipe({ sorte })).flatMap(({ id, nom: titre, sorte, precision, notes }) => (id === ESPACE ? recentes(notes) : notes)
   .filter(({ nom }) => !(id === projet && nom === note))
   .map(({ nom, type }) => ({
-    projet: id, chemin: `${id}/${nom}`, titre: nommerTitre({ nom, type }), precision: decrireTitre({ nom, type }).precision, origine: id === ESPACE || estNotePartagee({ sorte }) ? nommerNature(lireSorte(nom)) : nom === titre ? nommerNature(nommerSorte({ sorte })) : [nommerProjet({ nom: titre, sorte }), precision].filter(Boolean).join(", "), ...(nom === titre && { precision }),
+    projet: id, chemin: `${id}/${nom}`, titre: nommerTitre({ nom, type }), precision: decrireTitre({ nom, type }).precision, origine: id === ESPACE || estNotePartagee({ sorte }) ? nommerNature(lireSorte(nom)) : nom === titre ? nommerNature(situerContenant({ sorte })) : [nommerProjet({ nom: titre, sorte }), precision].filter(Boolean).join(", "), ...(nom === titre && { precision }),
   })));
 
 const lireDroitAssociation = (projet, pourNote) => (pourNote ? projet.droit : lireDroitNote(projet, trouverNoteProjet(projet).id));
@@ -201,7 +202,7 @@ const lireDroitAssociation = (projet, pourNote) => (pourNote ? projet.droit : li
 // pourNote : la ressource est une note. Un membre en ajoute une au groupe même s'il ne modifie pas la liste de ses adresses URL, qui est écrite dans la note principale.
 export const listerAssociations = (projets, notes, actuels = [], pourNote = false) => [
   ...projets.filter((projet) => trouverNoteProjet(projet) && ((lireDroitAssociation(projet, pourNote) === "modification" && projet.participe !== false && !estProjetClos(projet)) || actuels.some((actuel) => actuel.projet === projet.id)))
-    .map((projet) => ({ projet: projet.id, note: trouverNoteProjet(projet).id, chemin: `${projet.id}/${projet.nom}`, nom: nommerProjet(projet), sorte: nommerSorte(projet), precision: projet.precision, fixe: lireDroitAssociation(projet, pourNote) !== "modification", estProjet: true })).sort((a, b) => comparer(a.nom, b.nom)),
+    .map((projet) => ({ projet: projet.id, note: trouverNoteProjet(projet).id, chemin: `${projet.id}/${projet.nom}`, nom: nommerProjet(projet), sorte: situerContenant(projet), precision: projet.precision, fixe: lireDroitAssociation(projet, pourNote) !== "modification", estProjet: true })).sort((a, b) => comparer(a.nom, b.nom)),
   ...projets.filter((projet) => !estNotePartagee(projet)).flatMap((projet) => listerNotesSources(projet).filter(({ id }) => lireDroitNote(projet, id) === "modification" || actuels.some(({ note }) => note === id)).map(({ id, nom }) => ({ projet: projet.id, note: id, chemin: `${projet.id}/${nom}`, nom, sorte: NOM_EQUIPE, fixe: lireDroitNote(projet, id) !== "modification", estProjet: false }))),
   ...projets.filter(estNotePartagee).flatMap((projet) => listerNotesSources(projet).filter((note) => (projet.droit === "modification" && !estArchivee(note)) || actuels.some((actuel) => actuel.note === note.id))
     .map(({ id, nom, type }) => ({ projet: projet.id, note: id, chemin: `${projet.id}/${nom}`, ...titrer({ nom, type }), sorte: lireSorte(nom), fixe: projet.droit !== "modification", estProjet: false }))),

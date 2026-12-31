@@ -1,4 +1,5 @@
 // Exportation d'une note en PDF. S'exécute dans le processus principal : la note est dessinée dans une page cachée (exportation.html).
+import { lireLangue, t } from "../shared/langue.js";
 import { app, BrowserWindow, dialog } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +19,7 @@ async function dessiner(note) {
   // Une session distincte : l'agrandissement des pages de l'application ne change pas la feuille.
   const fenetre = new BrowserWindow({ show: false, webPreferences: { partition: "exportation" } });
   try {
-    await fenetre.loadFile(PAGE);
+    await fenetre.loadFile(PAGE, { query: { langue: lireLangue() } });
     const erreur = await fenetre.webContents.executeJavaScript(`afficherNote(${JSON.stringify(note)})`);
     return erreur ? { erreur } : { pdf: await fenetre.webContents.printToPDF(FEUILLE) };
   } finally {
@@ -40,7 +41,7 @@ export function ouvrirExportation(chemin) {
   // Retourne la promesse d'un message, ou d'une chaîne vide.
   return async function exporter(fenetre, titre, lireNote) {
     const { filePath } = await dialog.showSaveDialog(fenetre, {
-      title: "Exporter la note", defaultPath: join(lireDossier(), `${titre.replace(/[\\/:*?"<>|]/g, "-")}.pdf`), filters: [{ name: "PDF", extensions: ["pdf"] }],
+      title: t("Exporter la note"), defaultPath: join(lireDossier(), `${titre.replace(/[\\/:*?"<>|]/g, "-")}.pdf`), filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
     if (!filePath) return "";
     try {
@@ -52,7 +53,7 @@ export function ouvrirExportation(chemin) {
       return "";
     } catch (erreur) {
       console.error(`Note « ${titre} » non exportée :`, erreur.message);
-      return erreur.syscall ? "La note n'est pas exportée : ce dossier refuse l'écriture, ou le fichier est ouvert dans un autre logiciel." : "La note n'est pas exportée. La page « Activité » donne accès aux erreurs.";
+      return erreur.syscall ? t("La note n'est pas exportée : ce dossier refuse l'écriture, ou le fichier est ouvert dans un autre logiciel.") : t("La note n'est pas exportée. La page « Activité » donne accès aux erreurs.");
     }
   };
 }

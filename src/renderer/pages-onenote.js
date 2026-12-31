@@ -1,4 +1,5 @@
 // Page « Importation OneNote » : la personne y choisit des fichiers de sauvegarde, prépare leurs pages, puis les importe dans ses notes. Aucune n'y entre sans son accord.
+import { t } from "../shared/langue.js";
 import { basculerValeur, contientTexte } from "../shared/chercher.js";
 import { compterMotsCles, contientMotsCles, epurerMotCle, estMotCle } from "../shared/mots-cles.js";
 import { adresserNote } from "../shared/adresses.js";
@@ -64,13 +65,13 @@ function ouvrirMotsClesPages(ancre, choisies) {
   };
   const connus = compterMotsCles([...connusAilleurs, ...pages.map(({ motsCles }) => motsCles)]).map(({ motCle }) => motCle);
   ouvrirSelecteur(ancre, {
-    titre: AJOUTER, libelle: `${AJOUTER} : Mots-clés`, choisisEnTete: true, champ: true, recherche: "Filtrer les mots-clés ou en écrire un nouveau",
+    titre: AJOUTER, libelle: t`${AJOUTER} : Mots-clés`, choisisEnTete: true, champ: true, recherche: t("Filtrer les mots-clés ou en écrire un nouveau"),
     lister(saisie) {
       const cherche = epurerMotCle(saisie);
       const tous = compterMotsCles([connus, ...lire().map(({ motsCles }) => motsCles)]).map(({ motCle }) => motCle);
       const offerts = tous.filter((motCle) => contientTexte(motCle, cherche)).map((motCle) => ({ texte: `#${motCle}`, actif: estCommun(motCle), choisir: basculer(motCle) }));
-      if (cherche === "" || contientMotsCles(tous, [cherche])) return [offerts.length > 0 ? { choix: offerts } : { message: "Écrivez un mot-clé." }];
-      return [{ choix: offerts }, estMotCle(cherche) ? { choix: [{ texte: `Ajouter « #${cherche} »`, choisir: basculer(cherche) }] } : { message: "Un mot-clé contient des lettres, des chiffres, « - », « _ » ou « / », sans espace." }];
+      if (cherche === "" || contientMotsCles(tous, [cherche])) return [offerts.length > 0 ? { choix: offerts } : { message: t("Écrivez un mot-clé.") }];
+      return [{ choix: offerts }, estMotCle(cherche) ? { choix: [{ texte: t`Ajouter « #${cherche} »`, choisir: basculer(cherche) }] } : { message: t("Un mot-clé contient des lettres, des chiffres, « - », « _ » ou « / », sans espace.") }];
     },
   });
 }
@@ -83,13 +84,13 @@ function creerRangee(page) {
   cellule.scope = "row";
   const lien = creer("a", "nom", titre);
   lien.href = adresserNote({ projet: ESPACE, id });
-  cellule.append(lien, ...(estDejaImportee ? [creer("span", "etiquette", "Déjà importée")] : []), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
+  cellule.append(lien, ...(estDejaImportee ? [creer("span", "etiquette", t("Déjà importée"))] : []), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
     evenement.preventDefault();
     modifierChoix({ filtre: basculerValeur(choix.filtre, "motsCles", motCle) });
   }));
   const place = creer("td", "");
   const bouton = creerValeurReglable(nommerSorte(domaine));
-  bouton.ariaLabel = `${nommerSorte(domaine)}, ${DOMAINE} : ${titre}`;
+  bouton.ariaLabel = t`${nommerSorte(domaine)}, ${DOMAINE} : ${titre}`;
   bouton.setAttribute("aria-haspopup", "true");
   bouton.addEventListener("click", () => ouvrirDomaines(bouton, page, attribuer([page])));
   place.append(bouton);
@@ -101,7 +102,7 @@ function creerRangee(page) {
     ...creerOuvertures((ailleurs) => window.pont.ouvrirAilleurs(ailleurs, ESPACE, id)),
     null,
     { titre: APPLIQUER_DOMAINE, executer: () => ouvrirDomaines(bouton, page, attribuer([page])) },
-    { titre: "Mots-clés", executer: () => ouvrirMotsClesPages(lien, [page]) },
+    { titre: t("Mots-clés"), executer: () => ouvrirMotsClesPages(lien, [page]) },
     { titre: raison ? `${IMPORTER} (${raison[0].toLowerCase()}${raison.slice(1)})` : IMPORTER, inactif: Boolean(raison), executer: () => importerPages(lien, [page]) },
     { titre: RETIRER, executer: () => retirer([page]) },
   ] }));
@@ -109,11 +110,11 @@ function creerRangee(page) {
 }
 
 const selection = installerSelection({
-  noms: ["page sélectionnée", "pages sélectionnées"],
+  noms: [t("page sélectionnée"), t("pages sélectionnées")],
   lister: listerAffichees,
   listerCommandes: (choisies) => [
     { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
-    { titre: "Mots-clés", signe: "mot-cle", executer: (bouton) => void ouvrirMotsClesPages(bouton, choisies) },
+    { titre: t("Mots-clés"), signe: "mot-cle", executer: (bouton) => void ouvrirMotsClesPages(bouton, choisies) },
     { titre: RETIRER, signe: "retrait", executer: () => retirer(choisies) },
     { titre: IMPORTER, signe: "importation", finale: true, raison: expliquer(choisies), executer: (bouton) => importerPages(bouton, choisies) },
   ],
@@ -123,10 +124,10 @@ const actualiserOutils = installerOutils({
   portees: [],
   noms: ["page", "pages"],
   proprietes: [
-    { cle: "sections", titre: "Section", vide: "Aucune page", champ: "Filtrer les sections", lire: ({ section }) => [section] },
-    { cle: "espaces", titre: DOMAINE, vide: "Aucune page", lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [SANS_DOMAINE, ...listerEspaces().map(({ nom }) => nom)]; } },
-    { cle: "etats", titre: "État", vide: "Aucune page", lire: ({ manques }) => [manques.length > 0 ? A_REMPLIR : PRETE], ordre: [A_REMPLIR, PRETE] },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucune page n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "sections", titre: t("Section"), vide: t("Aucune page"), champ: t("Filtrer les sections"), lire: ({ section }) => [section] },
+    { cle: "espaces", titre: DOMAINE, vide: t("Aucune page"), lire: ({ domaine }) => [nommerSorte(domaine)], get ordre() { return [SANS_DOMAINE, ...listerEspaces().map(({ nom }) => nom)]; } },
+    { cle: "etats", titre: t("État"), vide: t("Aucune page"), lire: ({ manques }) => [manques.length > 0 ? A_REMPLIR : PRETE], ordre: [A_REMPLIR, PRETE] },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune page n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => modifierChoix({ filtre }),
@@ -146,8 +147,8 @@ function afficherPages() {
   table.hidden = retenues.length === 0;
   const zone = trouver("vide");
   zone.hidden = retenues.length > 0;
-  zone.querySelector("h2").textContent = pages.length > 0 ? SANS_RESULTAT : "Aucune page à importer";
-  zone.querySelector("p").textContent = pages.length > 0 ? "Modifiez la requête." : "";
+  zone.querySelector("h2").textContent = pages.length > 0 ? SANS_RESULTAT : t("Aucune page à importer");
+  zone.querySelector("p").textContent = pages.length > 0 ? t("Modifiez la requête.") : "";
   zone.querySelector("button").hidden = pages.length > 0; // il est déjà au-dessus de la liste
 }
 function modifierChoix(nouveau) {
@@ -165,12 +166,12 @@ const choisirCopies = (sorte) => occuper(choixFichiers, async () => { // un long
   if (nombre > 0) modifierChoix({ filtre: "" }); // les pages ajoutées sont visibles
   await actualiser();
   if (erreur) signalerCommande(erreur);
-  else if (nombre === 0) signalerMessage("commande", total > 0 ? "Ces pages sont déjà dans la liste." : "Ces fichiers ne contiennent aucune page.", { information: true });
+  else if (nombre === 0) signalerMessage("commande", total > 0 ? t("Ces pages sont déjà dans la liste.") : t("Ces fichiers ne contiennent aucune page."), { information: true });
 });
 for (const bouton of choixFichiers) bouton.addEventListener("click", () => {
   if (bouton.ariaDisabled) return;
   if (window.pont.estMac) choisirCopies();
-  else ouvrirChoix(bouton, CHOISIR_FICHIERS, [{ contenu: ["Fichiers"], choisir: () => void choisirCopies("fichiers") }, { contenu: ["Dossier"], choisir: () => void choisirCopies("dossier") }]);
+  else ouvrirChoix(bouton, CHOISIR_FICHIERS, [{ contenu: [t("Fichiers")], choisir: () => void choisirCopies("fichiers") }, { contenu: [t("Dossier")], choisir: () => void choisirCopies("dossier") }]);
 });
 
 // Si rien n'a changé, la page ne change pas : le focus du clavier est conservé.

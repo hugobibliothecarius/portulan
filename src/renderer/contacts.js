@@ -1,4 +1,5 @@
 // Page « Contacts » : les personnes et les organisations que la personne a inscrites. Chacune a ses propres fiches, sur son ordinateur.
+import { t } from "../shared/langue.js";
 import { CONTACTS } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
 import { creer, creerArchive, creerCelluleResponsables, creerMotsCles, creerNomNote, creerTitreNote, lireListe, relierAjouts, SANS_RESULTAT, suivreServeur, surligner, trouver } from "./commun.js";
@@ -47,7 +48,7 @@ function creerRangee(fiche) {
   const cellule = creer("th", "");
   cellule.scope = "row";
   const image = creer("span", "genre");
-  image.append(creerSigne(SIGNES_GENRES[genre]), creer("span", "lecteur-ecran", `${genre} : `));
+  image.append(creerSigne(SIGNES_GENRES[genre]), creer("span", "lecteur-ecran", t`${genre} : `));
   const lien = creerTitreNote(fiche, affichage);
   cellule.append(image, ...creerNomNote(espace, lien, id), ...creerArchive(estNoteArchivee(fiche)), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
     evenement.preventDefault();
@@ -70,7 +71,7 @@ const listerPortees = () => Object.entries(PORTEES_CONTACTS).filter(([portee]) =
 
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Contacts affichés",
+    titre: t("Contacts affichés"),
     // Sans « Tous », le bouton apparaît avec le premier contact archivé.
     estUtile: () => offreTous || choix.portee === "archives" || contacts.some(PORTEES_CONTACTS.archives.retenir),
     lire: () => PORTEES_CONTACTS[choix.portee].titre,
@@ -79,10 +80,10 @@ const actualiserOutils = installerOutils({
   }],
   noms: ["contact", "contacts"],
   proprietes: [
-    { cle: "types", titre: "Type", vide: "Aucun contact", lire: ({ genre }) => [genre], ordre: [PERSONNE, ORGANISATION], noms: NOMS_GENRES, signe: "contacts", signes: SIGNES_GENRES },
-    { cle: "unites", get titre() { return nommerChamp("contacts", "unite"); }, estUtile: () => estAffichee("unite"), vide: "Aucun contact n'a d'unité.", champ: "Filtrer les unités", lire: ({ contact }) => [contact.unite] },
-    { cle: "organisations", get titre() { return nommerChamp("contacts", "organisation"); }, estUtile: () => estAffichee("organisation"), vide: "Aucun contact n'a d'organisation.", champ: "Filtrer les organisations", lire: ({ contact }) => [contact.organisation] },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucun contact n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "types", titre: t("Type"), vide: t("Aucun contact"), lire: ({ genre }) => [genre], ordre: [PERSONNE, ORGANISATION], noms: NOMS_GENRES, signe: "contacts", signes: SIGNES_GENRES },
+    { cle: "unites", get titre() { return nommerChamp("contacts", "unite"); }, estUtile: () => estAffichee("unite"), vide: t("Aucun contact n'a d'unité."), champ: t("Filtrer les unités"), lire: ({ contact }) => [contact.unite] },
+    { cle: "organisations", get titre() { return nommerChamp("contacts", "organisation"); }, estUtile: () => estAffichee("organisation"), vide: t("Aucun contact n'a d'organisation."), champ: t("Filtrer les organisations"), lire: ({ contact }) => [contact.organisation] },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucun contact n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => filtrer(filtre),
@@ -115,12 +116,12 @@ function afficherContacts() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Vos contacts apparaîtront ici", "Une fiche contact réunit les renseignements d'une personne ou d'une organisation et les projets qui la nomment."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miens: ["Aucun contact dans « Mes contacts »", "Pour voir les autres contacts, choisissez « Tous » ou « Archivés »."],
-  seuls: ["Aucun contact actif", "Pour voir les contacts archivés, choisissez « Archivés »."],
-  tous: ["Aucun contact actif", "Pour voir les contacts archivés, choisissez « Archivés »."],
-  archives: ["Aucun contact archivé", "Pour archiver un contact, cliquez dessus avec le bouton droit et choisissez « Archiver »."],
+  liste: [t("Vos contacts apparaîtront ici"), t("Une fiche contact réunit les renseignements d'une personne ou d'une organisation et les projets qui la nomment.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miens: [t("Aucun contact dans « Mes contacts »"), t("Pour voir les autres contacts, choisissez « Tous » ou « Archivés ».")],
+  seuls: [t("Aucun contact actif"), t("Pour voir les contacts archivés, choisissez « Archivés ».")],
+  tous: [t("Aucun contact actif"), t("Pour voir les contacts archivés, choisissez « Archivés ».")],
+  archives: [t("Aucun contact archivé"), t("Pour archiver un contact, cliquez dessus avec le bouton droit et choisissez « Archiver ».")],
 };
 function trouverRaison() {
   if (contacts.length === 0) return "liste";

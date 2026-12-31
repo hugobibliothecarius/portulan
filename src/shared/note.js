@@ -1,4 +1,5 @@
 // Lecture d'une note : texte libre, objectifs, ressources et jalons. La note n'est jamais modifiée ici : voir modification.js.
+import { lireLangue } from "./langue.js";
 import { lireSuivi } from "./suivi.js";
 import { listerCles } from "./listes-equipe.js";
 import { encoder } from "./notes.js";
@@ -181,13 +182,13 @@ const reduire = (nom) => nom.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase
 export function classerNotes(projets, { projet, note, cherche }) {
   const debuteAinsi = ({ titre, fin }) => [titre, fin].some((texte) => reduire(texte).startsWith(reduire(cherche)));
   return projets
-    .toSorted((a, b) => (b.id === projet) - (a.id === projet) || a.nom.localeCompare(b.nom, "fr"))
+    .toSorted((a, b) => (b.id === projet) - (a.id === projet) || a.nom.localeCompare(b.nom, lireLangue()))
     .map(({ id, nom: titre, notes }) => ({
       id,
       titre,
       notes: notes.map(({ nom, type }) => ({ nom, ...decrireTitre({ nom, type }) }))
         .filter(({ nom, cherche: texte }) => reduire(`${nom}\n${texte}`).includes(reduire(cherche)) && !(id === projet && nom === note))
-        .toSorted((a, b) => debuteAinsi(b) - debuteAinsi(a) || a.nom.localeCompare(b.nom, "fr")),
+        .toSorted((a, b) => debuteAinsi(b) - debuteAinsi(a) || a.nom.localeCompare(b.nom, lireLangue())),
     }))
     .filter(({ notes: trouvees }) => trouvees.length > 0);
 }

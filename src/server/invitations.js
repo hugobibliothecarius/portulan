@@ -3,6 +3,7 @@
 // role « proprietaire » : lien de création, sur un serveur qui n'a encore aucun membre. Il n'a ni nom, ni courriel, ni auteur.
 // code : partie secrète du lien. Il est conservé tel quel, car la personne qui invite peut copier le lien de nouveau. Il donne accès à l'équipe jusqu'à la date expire.
 // membres.json contient { identifiant: { nom, empreinte } }, comme les personnes d'acces.json, que le serveur ne modifie jamais (voir lireRegistre, acces.js).
+import { t } from "../shared/langue.js";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { calculerEmpreinte, lireInscrits, lireRegistre } from "./acces.js";
@@ -18,7 +19,7 @@ const DUREE = 7 * 24 * 60 * 60_000;
 const LONGUEUR = 100; // nombre maximal de caractères d'un nom
 export const ROLES_INVITES = ["administrateur", "membre"];
 const CREATION = "proprietaire";
-const PERIMEE = "Cette invitation n'est plus valide. Demandez un nouveau lien.";
+const PERIMEE = t("Cette invitation n'est plus valide. Demandez un nouveau lien.");
 
 const conserver = (donnees, registre, contenu) => remplacerFichier(situerRegistre(donnees, registre), `${JSON.stringify(contenu, null, 2)}\n`);
 const creerCode = () => randomBytes(16).toString("base64url");
@@ -36,11 +37,11 @@ export const decrireInvitations = (donnees, maintenant = Date.now()) => Object.e
 
 // Chaque fonction qui suit lance une erreur, dont le message est affiché à la personne, si l'action est impossible.
 function verifierNom(nom) {
-  if (nom === "") throw new Error("Le nom est vide.");
-  if (nom.length > LONGUEUR) throw new Error(`Le nom dépasse ${LONGUEUR} caractères.`);
+  if (nom === "") throw new Error(t("Le nom est vide."));
+  if (nom.length > LONGUEUR) throw new Error(t`Le nom dépasse ${LONGUEUR} caractères.`);
 }
 function trouver(invitations, id) {
-  if (!Object.hasOwn(invitations, id)) throw new Error("Cette invitation a été acceptée ou retirée.");
+  if (!Object.hasOwn(invitations, id)) throw new Error(t("Cette invitation a été acceptée ou retirée."));
   return invitations[id];
 }
 
@@ -50,11 +51,11 @@ export function ajouterInvitation(donnees, auteur, { nom, courriel, role = "memb
   verifierNom(nomCorrige);
   trouverPlaceMembre(donnees, nomCorrige);
   const adresse = courriel.trim();
-  const refus = adresse === "" ? "L'adresse de courriel est vide." : verifierCourriel(adresse);
+  const refus = adresse === "" ? t("L'adresse de courriel est vide.") : verifierCourriel(adresse);
   if (refus) throw new Error(refus);
   const invitations = lireInvitations(donnees);
   const connue = Object.values(invitations).find((autre) => simplifier(autre.nom) === simplifier(nomCorrige) || autre.courriel.toLowerCase() === adresse.toLowerCase());
-  if (connue) throw new Error(`${connue.nom} a déjà une invitation.`);
+  if (connue) throw new Error(t`${connue.nom} a déjà une invitation.`);
   const invitation = { code: creerCode(), nom: nomCorrige, courriel: adresse, role, auteur, expire: calculerFin(maintenant) };
   conserver(donnees, "invitations", { ...invitations, [randomBytes(6).toString("hex")]: invitation });
   return { code: invitation.code, expire: invitation.expire };
@@ -63,7 +64,7 @@ export function ajouterInvitation(donnees, auteur, { nom, courriel, role = "memb
 // Donne le code d'un lien de création : la personne qui l'accepte est la première du groupe, et sa propriétaire. Un nouveau code remplace le précédent.
 export function creerCodeCreation(donnees, maintenant = Date.now()) {
   creerRegistre(donnees);
-  if (Object.keys(lireRegistre(donnees).personnes).length > 0) throw new Error("Ce serveur a déjà un groupe. Un membre est ajouté par une invitation.");
+  if (Object.keys(lireRegistre(donnees).personnes).length > 0) throw new Error(t("Ce serveur a déjà un groupe. Un membre est ajouté par une invitation."));
   const code = creerCode();
   conserver(donnees, "invitations", { creation: { code, role: CREATION, expire: calculerFin(maintenant) } });
   oublierSuppression(donnees);
@@ -72,7 +73,7 @@ export function creerCodeCreation(donnees, maintenant = Date.now()) {
 
 export function lireCode(donnees, id, maintenant = Date.now()) {
   const invitation = trouver(lireInvitations(donnees), id);
-  if (estExpiree(invitation, maintenant)) throw new Error("Cette invitation a expiré.");
+  if (estExpiree(invitation, maintenant)) throw new Error(t("Cette invitation a expiré."));
   return { code: invitation.code, expire: invitation.expire };
 }
 

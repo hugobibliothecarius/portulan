@@ -2,6 +2,7 @@
 // Rien n'est copié sans ce choix. Une sauvegarde qui n'est pas chiffrée n'est jamais copiée. Ce fichier ne dépend pas d'Electron (voir principal.js).
 // Forme de copie-serveur.json : { dossier, chemin, source, date, archives, probleme }. dossier : celui que la personne a choisi. chemin : celui des archives. source : date de la sauvegarde copiée. date : celle de la copie.
 // archives : noms des fichiers créés dans ce chemin, du plus ancien au plus récent. Les autres fichiers ne sont jamais retirés.
+import { t } from "../shared/langue.js";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -54,7 +55,7 @@ export function ouvrirCopieServeur({ bases, demander, situer, estChiffree, surCh
     } finally {
       closeSync(fichier);
     }
-    if (calcul.digest("hex") !== empreinte) throw new Error("La copie reçue diffère de la sauvegarde.");
+    if (calcul.digest("hex") !== empreinte) throw new Error(t("La copie reçue diffère de la sauvegarde."));
     if (!estChiffree(cible)) throw signaler("lisible");
   }
 
@@ -68,7 +69,7 @@ export function ouvrirCopieServeur({ bases, demander, situer, estChiffree, surCh
     if (source.estLisible) throw signaler("lisible");
     const { probleme, ...precedent } = etat;
     if (!source.nom) return estPresente ? { ...precedent, dossier } : { dossier }; // la même, ou aucune
-    if (!NOM.test(source.nom)) throw new Error("Nom de fichier refusé.");
+    if (!NOM.test(source.nom)) throw new Error(t("Nom de fichier refusé."));
     mkdirSync(chemin, { recursive: true });
     const partielle = join(chemin, `${source.nom}.partiel`);
     try {

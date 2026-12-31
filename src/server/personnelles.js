@@ -2,6 +2,7 @@
 // Forme de notes/personnelles/personne/notes.json : { choix, revision, notes: { identifiant: { revision, nom, date } ou { revision, etat, definitive } } }. Le texte d'une note est dans « identifiant.md ».
 // definitive : vrai si la personne a supprimé définitivement la note. Ses autres ordinateurs effacent alors la leur, qui attend dans « Notes supprimées ».
 // revision : numéro du dernier changement, qui augmente toujours. etat : « supprimee ». choix : voir src/shared/choix-synchronisation.js. Il est absent tant que la personne n'a rien appliqué.
+import { t } from "../shared/langue.js";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { remplacerFichier } from "./conservation.js";
@@ -12,8 +13,8 @@ import { situerPersonnelles } from "./fichiers-serveur.js";
 
 export const SUPPRIMEE = "supprimee";
 const IDENTIFIANT = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
-const INCOMPLETE = { code: 400, contenu: { erreur: "Demande incomplète" } };
-const INACTIVE = { code: 400, contenu: { erreur: "Aucune note n'est synchronisée." } };
+const INCOMPLETE = { code: 400, contenu: { erreur: t("Demande incomplète") } };
+const INACTIVE = { code: 400, contenu: { erreur: t("Aucune note n'est synchronisée.") } };
 
 export const estIdentifiant = (id) => id === NON_ASSOCIEES || (typeof id === "string" && IDENTIFIANT.test(id));
 // Vrai si le nom est celui d'une note hors projet : « Journal/Rencontre », ou le fichier des ressources non associées. Les ordinateurs le vérifient aussi : ce nom devient celui d'un fichier.
@@ -47,7 +48,7 @@ export function reglerPersonnelles(donnees, personne, { choix: demande, preceden
   const choix = verifierChoix(demande, estIdentifiant);
   if (!choix) return INCOMPLETE;
   const registre = lirePersonnelles(donnees, personne);
-  if (precedent !== undefined && JSON.stringify(precedent) !== JSON.stringify(registre.choix ?? null)) return { code: 409, contenu: { erreur: "La sélection a changé sur un autre appareil" } };
+  if (precedent !== undefined && JSON.stringify(precedent) !== JSON.stringify(registre.choix ?? null)) return { code: 409, contenu: { erreur: t("La sélection a changé sur un autre appareil") } };
   const retirees = Object.keys(registre.notes).filter((id) => registre.notes[id].etat !== SUPPRIMEE && !(registre.notes[id].nom && estChoisie(choix, { id, nom: registre.notes[id].nom })));
   const notes = Object.fromEntries(Object.entries(registre.notes).filter(([id]) => !retirees.includes(id)));
   conserver(donnees, personne, { choix, revision: registre.revision + 1, notes });
@@ -58,7 +59,7 @@ export function reglerPersonnelles(donnees, personne, { choix: demande, preceden
 export function lirePersonnelle(donnees, personne, { id }) {
   if (!estIdentifiant(id)) return INCOMPLETE;
   const { notes } = lirePersonnelles(donnees, personne);
-  if (!Object.hasOwn(notes, id) || notes[id].etat) return { code: 404, contenu: { erreur: "Cette note n'existe pas" } };
+  if (!Object.hasOwn(notes, id) || notes[id].etat) return { code: 404, contenu: { erreur: t("Cette note n'existe pas") } };
   return { code: 200, contenu: { ...notes[id], texte: readFileSync(trouverTexte(donnees, personne, id), "utf8") } };
 }
 
@@ -70,9 +71,9 @@ export function ecrirePersonnelle(donnees, personne, { id, nom, texte, date, eta
   if (etat === undefined ? !estNomPersonnel(id, nom) || typeof texte !== "string" || Number.isNaN(Date.parse(date)) : etat !== SUPPRIMEE) return INCOMPLETE;
   const registre = lirePersonnelles(donnees, personne);
   if (!registre.choix) return INACTIVE;
-  if ((registre.notes[id]?.revision ?? 0) !== revision) return { code: 409, contenu: { erreur: "Cette note a changé sur un autre appareil" } };
+  if ((registre.notes[id]?.revision ?? 0) !== revision) return { code: 409, contenu: { erreur: t("Cette note a changé sur un autre appareil") } };
   if (etat === undefined && !estChoisie(registre.choix, { id, nom })) {
-    if (!registre.notes[id] || registre.notes[id].etat) return { code: 409, contenu: { erreur: "Cette note n'est pas synchronisée" } };
+    if (!registre.notes[id] || registre.notes[id].etat) return { code: 409, contenu: { erreur: t("Cette note n'est pas synchronisée") } };
     const domaine = trouverCle(id, nom);
     registre.choix[domaine] = [...(registre.choix[domaine] ?? []), id];
   }

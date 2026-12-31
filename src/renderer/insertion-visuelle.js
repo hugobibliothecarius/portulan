@@ -1,6 +1,7 @@
 // Insertion d'un lien vers une note ou une URL, dans Milkdown. La liste est celle de insertion.js. Elle s'ouvre de deux façons :
 // - « [[ », tapé dans le texte, est suivi du mot cherché, et le choix les remplace par un lien;
 // - la commande « Insérer un lien » cherche dans un champ, sous le passage sélectionné. Le texte de la note ne change qu'au choix. Dans un lien, elle change sa destination.
+import { t } from "../shared/langue.js";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -71,9 +72,9 @@ class Liste {
     this.liste = creer("ul");
     this.liste.id = "propositions-lien";
     this.liste.role = "listbox";
-    this.liste.ariaLabel = "Notes";
+    this.liste.ariaLabel = t("Notes");
     this.champ = creer("input");
-    Object.assign(this.champ, { type: "text", role: "combobox", placeholder: "Note ou URL", ariaLabel: "Note ou URL", ariaExpanded: "true", spellcheck: false, hidden: true });
+    Object.assign(this.champ, { type: "text", role: "combobox", placeholder: t("Note ou URL"), ariaLabel: t("Note ou URL"), ariaExpanded: "true", spellcheck: false, hidden: true });
     this.champ.setAttribute("aria-controls", this.liste.id);
     this.vide = creer("p", "", SANS_RESULTAT);
     this.vide.role = "status";

@@ -1,4 +1,5 @@
 // Section « Supprimer », au bas de la page « Réglages » d'une note : le seul endroit où l'on supprime une note, un projet ou un mandat.
+import { t } from "../shared/langue.js";
 import { adresserProjet, EQUIPE, PROJETS } from "../shared/adresses.js";
 import { annoncerDansPage } from "./banniere.js";
 import { creerChoixNotes } from "./choix-notes.js";
@@ -64,7 +65,7 @@ export function creerZoneDangereuse(decrite, offreProjet) {
   const entete = creer("header", "");
   const bouton = creerBoutonAction({ titre: SUPPRIMER, signe: "suppression", danger: true });
   bouton.ariaLabel = action;
-  const motif = decrite.estProjet && !offreProjet ? "Le serveur doit être mis à jour" : undefined;
+  const motif = decrite.estProjet && !offreProjet ? t("Le serveur doit être mis à jour") : undefined;
   if (!motif) bouton.addEventListener("click", () => ouvrirSuppression(bouton, decrite));
   entete.append(informer(creer("h2", "", SUPPRIMER), description));
   section.append(entete, creerRangeeDangereuse(action, bouton, motif));

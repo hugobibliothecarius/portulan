@@ -1,20 +1,21 @@
 // Raccourcis clavier affichés dans « Réglages ». Ceux du menu de l'application sont lus dans ce menu : ils ne sont écrits qu'à un seul endroit, menu.js.
 // Une personne peut changer ceux des commandes de Portulan (voir raccourcis-choisis.js). Les raccourcis des pages et du système sont fixes.
+import { dans, t } from "./langue.js";
 
 // Raccourcis que les pages reçoivent elles-mêmes, dans la notation du menu.
-export const RECHERCHER_PARTOUT = "Rechercher dans toutes les notes";
+export const RECHERCHER_PARTOUT = t("Rechercher dans toutes les notes");
 export const TOUCHE_RECHERCHE = "/"; // au départ : voir touche-recherche.js
 export const CLE_TOUCHE = "touche-recherche";
 const RACCOURCIS_PAGE = [
-  { cle: CLE_TOUCHE, commande: "Ouvrir la recherche, hors d'un texte", raccourci: TOUCHE_RECHERCHE },
-  { commande: "Enregistrer un formulaire", raccourci: "CmdOrCtrl+Enter" },
-  { commande: "Afficher le menu du clic droit", raccourci: "Shift+F10" },
+  { cle: CLE_TOUCHE, commande: t("Ouvrir la recherche, hors d'un texte"), raccourci: TOUCHE_RECHERCHE },
+  { commande: t("Enregistrer un formulaire"), raccourci: "CmdOrCtrl+Enter" },
+  { commande: t("Afficher le menu du clic droit"), raccourci: "Shift+F10" },
 ];
 
 // Touches, dans l'ordre où chaque système les écrit : [signe, nom].
-const MODIFICATEURS_MAC = { controle: ["⌃", "Contrôle"], option: ["⌥", "Option"], majuscule: ["⇧", "Majuscule"], commande: ["⌘", "Commande"] };
-const MODIFICATEURS = { controle: ["Ctrl", "Contrôle"], option: ["Alt", "Alt"], majuscule: ["Maj", "Majuscule"], commande: ["Win", "Windows"] };
-const TOUCHES = { left: ["←", "Flèche gauche"], right: ["→", "Flèche droite"], up: ["↑", "Flèche haut"], down: ["↓", "Flèche bas"], plus: ["+", "Plus"], "-": ["-", "Moins"], ",": [",", "Virgule"], ".": [".", "Point"], ";": [";", "Point-virgule"], "/": ["/", "Barre oblique"], enter: ["Entrée", "Entrée"], tab: ["Tab", "Tabulation"] };
+const MODIFICATEURS_MAC = { controle: ["⌃", t("Contrôle")], option: ["⌥", t("Option")], majuscule: ["⇧", t("Majuscule")], commande: ["⌘", t("Commande")] };
+const MODIFICATEURS = { controle: ["Ctrl", t("Contrôle")], option: ["Alt", "Alt"], majuscule: [t("Maj"), t("Majuscule")], commande: ["Win", "Windows"] };
+const TOUCHES = { left: ["←", t("Flèche gauche")], right: ["→", t("Flèche droite")], up: ["↑", t("Flèche haut")], down: ["↓", t("Flèche bas")], plus: ["+", dans("touche", "Plus")], "-": ["-", t("Moins")], ",": [",", t("Virgule")], ".": [".", t("Point")], ";": [";", t("Point-virgule")], "/": ["/", t("Barre oblique")], enter: [t("Entrée"), t("Entrée")], tab: ["Tab", t("Tabulation")] };
 
 function trouverModificateur(mot, mac) {
   if (["cmdorctrl", "commandorcontrol"].includes(mot)) return mac ? "commande" : "controle";
@@ -49,19 +50,19 @@ export function lireFrappe({ key, code, ctrl, option, majuscule, commande }) {
 // Raison de refuser un nouveau raccourci, ou undefined. Le raccourci de départ d'une commande est seulement comparé aux autres.
 // lignes : voir listerRaccourcis.
 export function refuserRaccourci({ cle, raccourci, estDepart = false }, lignes, mac) {
-  if (!raccourci) return "Utilisez une lettre, un chiffre, une flèche ou une touche de fonction.";
+  if (!raccourci) return t("Utilisez une lettre, un chiffre, une flèche ou une touche de fonction.");
   const voulu = normaliser(raccourci, mac);
   const [touche, ...modificateurs] = voulu.split(" ").reverse();
   const a = (nom) => modificateurs.includes((mac ? MODIFICATEURS_MAC : MODIFICATEURS)[nom][0]);
   if (!estDepart) {
-    if (!/^F\d+$/.test(touche) && !a("commande") && !a("controle") && !(!mac && a("option"))) return `Ajouter la touche ${mac ? "Commande ou Contrôle" : "Ctrl ou Alt"}.`;
-    if (!mac && a("commande")) return "La touche Windows est réservée au système.";
-    if (!mac && a("controle") && a("option")) return "Ctrl et Alt ensemble écrivent un caractère sur certains claviers."; // AltGr
-    const forts = modificateurs.filter((signe) => !["⇧", "Maj"].includes(signe));
-    if (/^[←→↑↓]$/.test(touche) && forts.length < 2 && !(!mac && a("option"))) return "Ces touches déplacent le curseur dans un texte.";
+    if (!/^F\d+$/.test(touche) && !a("commande") && !a("controle") && !(!mac && a("option"))) return t`Ajouter la touche ${mac ? t("Commande ou Contrôle") : t("Ctrl ou Alt")}.`;
+    if (!mac && a("commande")) return t("La touche Windows est réservée au système.");
+    if (!mac && a("controle") && a("option")) return t("Ctrl et Alt ensemble écrivent un caractère sur certains claviers."); // AltGr
+    const forts = modificateurs.filter((signe) => !["⇧", t("Maj")].includes(signe));
+    if (/^[←→↑↓]$/.test(touche) && forts.length < 2 && !(!mac && a("option"))) return t("Ces touches déplacent le curseur dans un texte.");
   }
   const autre = lignes.find((ligne) => ligne.cle !== cle && ligne.raccourcis.some((touches) => touches.map(([signe]) => signe).join(" ") === voulu));
-  if (autre) return `«\u00a0${autre.commande}\u00a0» emploie déjà ces touches.`;
+  if (autre) return t`«\u00a0${autre.commande}\u00a0» emploie déjà ces touches.`;
 }
 
 // elements : ceux du menu de l'application (MenuItem d'Electron). cle, depart et nom sont ajoutés par menu.js : une commande qui a une clé est modifiable, depart est son raccourci de départ,

@@ -1,5 +1,6 @@
 // Page « Réglages » de la personne : apparence de l'application, raccourcis clavier, sauvegarde automatique et notes synchronisées avec le serveur.
 // Les trois premiers sont conservés sur l'ordinateur, et changent aussi hors ligne. Le serveur conserve le dernier, qui vaut pour tous les ordinateurs de la personne.
+import { estAnglais, LANGUES, lireLangue, t } from "../shared/langue.js";
 import { contientTexte } from "../shared/chercher.js";
 import { relierAppareils } from "./appareils.js";
 import { APPARENCES, FORMATS_DATE, POLICES, TAILLE_DEPART, TAILLES, trouverFormatDate, trouverPolice, trouverTheme } from "../shared/apparence.js";
@@ -8,7 +9,7 @@ import { afficherFil } from "./barre.js"; // barre du haut
 import { estChoisie, estSynchronisable, trouverCle } from "../shared/choix-synchronisation.js";
 import { creer, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
 import { ecouterMenus, trouverMenu } from "./contexte.js";
-import { listerEspaces, NOM_EQUIPE, nommerCle } from "../shared/espace.js";
+import { listerEspaces, nommerCle, nommerGroupe } from "../shared/espace.js";
 import { rendreDeroulant } from "./deroulement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
@@ -43,26 +44,30 @@ function creerChoixApparence(place, titre, lister) {
     bouton.ariaLabel = `${valeur}, ${titre}`;
   };
 }
-const nommerTaille = (taille) => `${taille}\u00a0px${taille === TAILLE_DEPART ? " (par défaut)" : ""}`;
-const nommerTheme = creerChoixApparence("theme", "Thème", () => APPARENCES.flatMap(({ mode, themes }) => themes.map(({ cle, nom }, rang) => ({
+const nommerLangue = creerChoixApparence("langue", t("Langue"), () => LANGUES.map(({ cle, nom }) => ({
+  contenu: [nom], actif: cle === choisis.langue, choisir: () => window.pont.choisirLangue(cle), // le changement vaut au prochain lancement
+})));
+const nommerTaille = (taille) => `${taille}\u00a0px${taille === TAILLE_DEPART ? t(" (par défaut)") : ""}`;
+const nommerTheme = creerChoixApparence("theme", t("Thème"), () => APPARENCES.flatMap(({ mode, themes }) => themes.map(({ cle, nom }, rang) => ({
   ...(rang === 0 && { groupe: mode }), contenu: [nom], actif: cle === choisis.theme, choisir: () => window.pont.choisirApparence({ theme: cle }),
 }))));
-const nommerPolice = creerChoixApparence("police", "Police", () => POLICES.map(({ cle, nom, separe }) => ({
+const nommerPolice = creerChoixApparence("police", t("Police"), () => POLICES.map(({ cle, nom, separe }) => ({
   contenu: [nom], separe, actif: cle === choisis.police, choisir: () => window.pont.choisirApparence({ police: cle }),
 })));
-const nommerTailleChoisie = creerChoixApparence("taille", "Taille du texte", () => TAILLES.map((taille) => ({
+const nommerTailleChoisie = creerChoixApparence("taille", t("Taille du texte"), () => TAILLES.map((taille) => ({
   contenu: [nommerTaille(taille)], actif: taille === choisis.taille, choisir: () => window.pont.choisirApparence({ taille }),
 })));
 // Chaque format est montré par la date du jour.
-const nommerFormatDate = creerChoixApparence("dates", "Format des dates", () => FORMATS_DATE.map((format) => ({
+const nommerFormatDate = creerChoixApparence("dates", t("Format des dates"), () => FORMATS_DATE.map((format) => ({
   contenu: [ecrireDate(new Date(), format)], actif: format.cle === choisis.dates, choisir: () => window.pont.choisirApparence({ dates: format.cle }),
 })));
 // Les deux modes offrent les mêmes thèmes : la valeur nomme les deux, par exemple « Clair : monochrome ». « Système » est seul.
-function afficherApparence({ police, taille, dates, ...apparence }) {
-  choisis = { theme: trouverTheme(apparence), police, taille, dates };
+function afficherApparence({ police, taille, dates, langue = lireLangue(), ...apparence }) {
+  choisis = { theme: trouverTheme(apparence), police, taille, dates, langue };
+  nommerLangue(LANGUES.find(({ cle }) => cle === langue).nom);
   const { mode, themes } = APPARENCES.find(({ themes }) => themes.some(({ cle }) => cle === choisis.theme));
   const { nom } = themes.find(({ cle }) => cle === choisis.theme);
-  nommerTheme(mode ? `${mode}\u00a0: ${nom.toLowerCase()}` : nom);
+  nommerTheme(mode ? t`${mode}\u00a0: ${nom.toLowerCase()}` : nom);
   nommerPolice(trouverPolice(police).nom);
   nommerTailleChoisie(nommerTaille(taille));
   nommerFormatDate(ecrireDate(new Date(), trouverFormatDate(dates)));
@@ -87,23 +92,23 @@ async function changerRaccourci(cle, raccourci) {
 }
 const modifierRaccourci = (ancre, { cle, commande }) => ouvrirFormulaire({
   ancre, titre: nommerFenetre(MODIFIER, commande),
-  champs: [{ nom: "touches", type: "touches", libelle: cle === CLE_TOUCHE ? "Touche" : "Touches", requis: true, seule: cle === CLE_TOUCHE, decrire: ecrireTouches }],
+  champs: [{ nom: "touches", type: "touches", libelle: cle === CLE_TOUCHE ? t("Touche") : t("Touches"), requis: true, seule: cle === CLE_TOUCHE, decrire: ecrireTouches }],
   enregistrer: ({ touches }) => changerRaccourci(cle, touches),
 });
-const AUCUNE = "Aucune"; // aucune touche ou note
-const FIXE = "Raccourci fixe"; // il appartient au système ou à une page
+const AUCUNE = t("Aucune"); // aucune touche ou note
+const FIXE = t("Raccourci fixe"); // il appartient au système ou à une page
 function creerBoutonRaccourci(ligne) {
   const { cle, commande, estModifie } = ligne;
   const bouton = creerValeurReglable(...(ligne.raccourcis.length > 0 ? ligne.raccourcis.map(creerRaccourci) : [AUCUNE]));
   if (cle) bouton.dataset.cle = cle;
   reglerMotif(bouton, cle ? undefined : FIXE);
-  const touches = ligne.raccourcis.map((groupe) => groupe.map(([, nom]) => nom).join(", ")).join(" ou ");
-  bouton.ariaLabel = `${touches || AUCUNE}, ${MODIFIER} : ${commande}`;
+  const touches = ligne.raccourcis.map((groupe) => groupe.map(([, nom]) => nom).join(", ")).join(t(" ou "));
+  bouton.ariaLabel = t`${touches || AUCUNE}, ${MODIFIER} : ${commande}`;
   if (cle) bouton.setAttribute("aria-haspopup", "true");
   if (cle) bouton.addEventListener("click", () => ouvrirChoix(bouton, commande, [
     { contenu: [MODIFIER], choisir: () => modifierRaccourci(bouton, ligne) },
     ...(estModifie ? [{ contenu: [RETABLIR], choisir: async () => signalerCommande(await changerRaccourci(cle)) }] : []),
-    ...(ligne.raccourcis.length > 0 ? [{ contenu: ["Retirer"], choisir: async () => signalerCommande(await changerRaccourci(cle, null)) }] : []),
+    ...(ligne.raccourcis.length > 0 ? [{ contenu: [t("Retirer")], choisir: async () => signalerCommande(await changerRaccourci(cle, null)) }] : []),
   ]));
   return bouton;
 }
@@ -223,7 +228,7 @@ async function modifierSauvegarde() {
   if (choisi) signalerCommande(await reglerSauvegarde(choisi.dossier));
 }
 const activationSauvegarde = relierActivation({
-  nom: "Sauvegarde automatique", place: trouver("destination"), lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
+  nom: t("Sauvegarde automatique"), place: trouver("destination"), lire: async () => ({ estActif: Boolean((await window.pont.lireSauvegarde()).dossier) }),
   activer: async () => signalerCommande(await reglerSauvegarde(REPRISE)), desactiver: async () => signalerCommande(await reglerSauvegarde(ARRET)),
 });
 
@@ -232,7 +237,7 @@ const pagesServices = {}; // service → contenu du tableau de sa page
 // Bouton d'un réglage : la valeur, puis le menu ou le champ. nom : celui du réglage, lu avec sa valeur.
 function creerBoutonReglage(service, nom, valeur, choisir) {
   const bouton = creerValeurReglable(valeur || AUCUNE);
-  bouton.ariaLabel = `${valeur || AUCUNE}, ${nom} : ${SERVICES[service].titre}`;
+  bouton.ariaLabel = t`${valeur || AUCUNE}, ${nom} : ${SERVICES[service].titre}`;
   bouton.addEventListener("click", () => choisir(bouton));
   return bouton;
 }
@@ -248,7 +253,7 @@ function relierIntegration(service, listerReglages = () => []) {
     ligne.append(intitule, cellule);
     return ligne;
   }
-  const rangeeEtat = creerRangeeReglage("État");
+  const rangeeEtat = creerRangeeReglage(t("État"));
   page.append(rangeeEtat);
   const etats = [trouver(service), rangeeEtat.cells[1]].map((place) => relierActivation({
     nom: titre, place, activer: () => executer(() => activerService(service)), desactiver: () => executer(desactiver),
@@ -269,7 +274,7 @@ function relierIntegration(service, listerReglages = () => []) {
     const nommer = ({ titre: nom, compte, absence }) => [absence || service === "github" ? undefined : comptes.size > 1 ? `${titre}, ${compte}` : titre, nom].filter(Boolean).join(" / ");
     const actuel = offerts.find((offert) => offert.dossier === dossier);
     const emplacement = creerEmplacement({
-      lieu: nommer(actuel), chemin: actuel.chemin, nom: `Emplacement : ${titre}`,
+      lieu: nommer(actuel), chemin: actuel.chemin, nom: t`Emplacement : ${titre}`,
       async modifier() {
         const choisi = await choisirDossier();
         if (choisi) modifier({ dossier: choisi.dossier });
@@ -289,7 +294,7 @@ function relierIntegration(service, listerReglages = () => []) {
     await Promise.all(etats.map((etat) => etat.afficher()));
     const etat = await lire();
     const modifier = (valeurs) => executer(() => activer({ dossier: etat.dossier, compte: etat.compte, visibilite: etat.visibilite, ...valeurs }));
-    const reglages = etat.dossier ? [["Emplacement", creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : [];
+    const reglages = etat.dossier ? [[t("Emplacement"), creerDossier(etat, modifier)], ...listerReglages(etat, modifier, executer)] : [];
     rangee.dataset.recherche = reglages.map(([nom, valeur]) => `${nom} ${valeur.textContent}`).join(" "); // la recherche trouve aussi ce qui est dans la page du service
     while (rangeeEtat.nextSibling) rangeeEtat.nextSibling.remove(); // la rangée de l'état conserve le focus du clavier
     rangeeEtat.after(...reglages.map(([nom, valeur]) => creerRangeeReglage(nom, valeur)));
@@ -326,7 +331,7 @@ function creerTexteReglable(service, nom, valeur, modifier) {
     const formulaire = creer("form", "champ-direct");
     const champ = creer("input", "");
     Object.assign(champ, { value: valeur ?? "", ariaLabel: bouton.ariaLabel });
-    const enregistrer = creer("button", "bouton principal", "Enregistrer");
+    const enregistrer = creer("button", "bouton principal", t("Enregistrer"));
     enregistrer.hidden = true;
     champ.addEventListener("input", () => { enregistrer.hidden = champ.value.trim() === (valeur ?? ""); });
     const fermer = () => {
@@ -362,8 +367,8 @@ relierIntegration("onedrive", ({ adresse, estLue, protege }, modifier, executer)
 relierIntegration("icloud");
 relierIntegration("things");
 relierIntegration("github", ({ compte, visibilite }, modifier) => [
-  ["Compte", creerTexteReglable("github", "Compte", compte, (saisie) => modifier({ compte: saisie }))],
-  ["Visibilité", creerBoutonReglage("github", "Visibilité", VISIBILITES[visibilite], (ancre) => ouvrirChoix(ancre, "Visibilité", listerVisibilites().map(({ valeur, titre }) => ({
+  [t("Compte"), creerTexteReglable("github", t("Compte"), compte, (saisie) => modifier({ compte: saisie }))],
+  [t("Visibilité"), creerBoutonReglage("github", t("Visibilité"), VISIBILITES[visibilite], (ancre) => ouvrirChoix(ancre, t("Visibilité"), listerVisibilites().map(({ valeur, titre }) => ({
     contenu: [titre], actif: valeur === visibilite, choisir: () => modifier({ visibilite: valeur }),
   }))))],
 ]);
@@ -375,10 +380,10 @@ async function afficherSauvegarde() {
   activationSauvegarde.afficher();
   trouver("emplacement").closest("tr").hidden = !lieu; // comme le dossier d'une intégration désactivée
   trouver("emplacement").replaceChildren(...(lieu ? [creerEmplacement({
-    lieu, chemin, nom: "Emplacement de la sauvegarde", modifier: modifierSauvegarde,
+    lieu, chemin, nom: t("Emplacement de la sauvegarde"), modifier: modifierSauvegarde,
     ouvrir: date && (() => window.pont.ouvrirArchives()), // le dossier est créé avec la première archive
   })] : []));
-  trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : "Aucune sauvegarde";
+  trouver("derniere-sauvegarde").firstElementChild.textContent = date ? nommerDate(`${date}T12:00`) : t("Aucune sauvegarde");
 }
 
 // Date et heure de la dernière synchronisation réussie de cet ordinateur, par exemple « Aujourd'hui à 14 h 10 ».
@@ -392,8 +397,8 @@ const afficherAppareils = relierAppareils(nommerMoment);
 
 // Synchronisation : la page affiche un choix par espace. Un choix ouvre une fenêtre qui en dit les conséquences : rien ne va sur le serveur avant que la personne confirme.
 // Un serveur plus ancien ne connaît pas ce choix : la section est alors absente.
-const PARTAGEE = "Partagée"; // une note qui a des participants est déjà sur le serveur
-const listerLignes = () => [...listerEspaces().map(({ cle, nom }) => [cle, nom]), ["equipe", NOM_EQUIPE]];
+const PARTAGEE = t("Partagée"); // une note qui a des participants est déjà sur le serveur
+const listerLignes = () => [...listerEspaces().map(({ cle, nom }) => [cle, nom]), ["equipe", nommerGroupe()]];
 let synchronisation = {}; // { etat, date, acces, estProprietaire, notes, partagees }, voir principal.js
 let modifie; // choix que la personne n'a pas encore confirmé
 
@@ -408,14 +413,14 @@ const estChange = (domaine) => decrireChoix(lireChoix()[domaine]) !== decrireCho
 const retenirDomaine = (notes, domaine) => notes.filter(({ id, nom }) => trouverCle(id, nom) === domaine);
 // Notes d'un espace, partagées comprises : [{ id, titre, estPartagee, choisie }].
 const listerNotes = (domaine) => [...retenirDomaine(synchronisation.notes, domaine), ...retenirDomaine(synchronisation.partagees, domaine).map((note) => ({ ...note, estPartagee: true }))]
-  .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }))
+  .sort((a, b) => a.nom.localeCompare(b.nom, lireLangue(), { numeric: true }))
   .map(({ id, nom, type, estPartagee = false }) => ({ id, titre: nommerTitreComplet({ nom, type }), estPartagee, choisie: estPartagee || estChoisie(lireChoix(), { id, nom }) }));
-const [SELECTIONNEES, TOUTES] = ["Sélectionnées", "Toutes"];
+const [SELECTIONNEES, TOUTES] = [t("Sélectionnées"), t("Toutes")];
 const compter = (domaine) => listerNotes(domaine).filter(({ choisie }) => choisie).length;
 function nommerChoix(domaine) {
   if (estGere(domaine) || lireChoix()[domaine] === true) return TOUTES;
   const nombre = compter(domaine);
-  return nombre === 0 ? AUCUNE : `${SELECTIONNEES} (${nombre} sur ${listerNotes(domaine).length})`;
+  return nombre === 0 ? AUCUNE : t`${SELECTIONNEES} (${nombre} sur ${listerNotes(domaine).length})`;
 }
 
 // Coche ou décoche des notes d'un espace. Si toutes ses notes sont cochées, les prochaines le sont aussi, comme l'indique « Toutes ».
@@ -439,14 +444,14 @@ function choisirDomaine(ancre, domaine, choix) {
 
 const ouvrirDomaine = (ancre, domaine) => ouvrirSelecteur(ancre, {
   titre: SELECTION,
-  libelle: `${SELECTION} : ${nommerCle(domaine)}`,
+  libelle: t`${SELECTION} : ${nommerCle(domaine)}`,
   champ: true,
-  recherche: "Filtrer les notes",
+  recherche: t("Filtrer les notes"),
   surFermeture: () => confirmerDomaine(ancre, domaine), // une seule fenêtre pour toutes les coches
   basculerTout: (lignes, estCochee) => cocher(domaine, lignes.map(({ id }) => id), estCochee),
   lister(saisie) {
     const notes = listerNotes(domaine);
-    if (notes.length === 0) return [{ message: "Aucune note" }];
+    if (notes.length === 0) return [{ message: t("Aucune note") }];
     return [{
       choix: notes.filter(({ titre }) => contientTexte(titre, saisie)).map(({ id, titre, estPartagee, choisie }) => ({
         id, texte: titre, actif: choisie, inactif: estPartagee,
@@ -464,9 +469,9 @@ function listerValeurs(ancre, domaine) {
   const estPartage = notes.some(({ estPartagee }) => estPartagee);
   const estImpose = estPartageDomaine(domaine);
   return [
-    { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur." : "Les notes demeurent sur cet appareil.", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
-    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste." : "Aucune note dans cet espace.", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
-    { contenu: [TOUTES], precision: "Les notes actuelles et à venir", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
+    { contenu: [AUCUNE], precision: estPartage ? t("Sauf les notes partagées, déjà sur le serveur.") : t("Les notes demeurent sur cet appareil."), inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
+    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? t("Seulement les notes choisies dans une liste.") : t("Aucune note dans cet espace."), inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
+    { contenu: [TOUTES], precision: t("Les notes actuelles et à venir"), actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
   ];
 }
 
@@ -478,8 +483,8 @@ function creerLigneDomaine([domaine, nom]) {
   const choisies = creer("span", "");
   const bouton = creerValeurReglable(choisies);
   bouton.setAttribute("aria-haspopup", "true");
-  bouton.addEventListener("click", () => { if (!estGere(domaine)) ouvrirChoix(bouton, `Notes : ${nom}`, listerValeurs(bouton, domaine)); });
-  const mention = creer("span", "etiquette", "Toujours synchronisées");
+  bouton.addEventListener("click", () => { if (!estGere(domaine)) ouvrirChoix(bouton, t`Notes : ${nom}`, listerValeurs(bouton, domaine)); });
+  const mention = creer("span", "etiquette", t("Toujours synchronisées"));
   const valeur = creer("td", "");
   valeur.append(bouton, mention);
   ligne.append(titre, valeur);
@@ -514,7 +519,7 @@ async function afficherSynchronisation() {
   trouver("synchronisation").hidden = !etat;
   if (!etat) return;
   trouver("section-appareils").hidden = false; // hors ligne, la liste des appareils peut manquer
-  trouver("derniere-synchronisation").firstElementChild.textContent = date ? nommerMoment(date) : "Aucune synchronisation";
+  trouver("derniere-synchronisation").firstElementChild.textContent = date ? nommerMoment(date) : t("Aucune synchronisation");
   afficherDomaines();
 }
 
@@ -538,45 +543,45 @@ function confirmerDomaine(ancre, domaine) {
     if (refus) abandonner();
     signalerCommande(refus);
   });
-  const compterNotes = (nombre) => (nombre === 1 ? "1 note" : `${nombre} notes`);
-  const decrire = (autre, contenu) => ({ signe: autre, nom: `${nommerCle(autre)} : ${contenu}` });
+  const compterNotes = (nombre) => (nombre === 1 ? t("1 note") : t`${nombre} notes`);
+  const decrire = (autre, contenu) => ({ signe: autre, nom: t`${nommerCle(autre)} : ${contenu}` });
   const estRetrait = ajoutes.length === 0;
   ouvrirFormulaire({
-    ancre, titre: estRetrait ? "Retirer du serveur" : "Synchroniser avec le serveur", champs: [], bouton: estRetrait ? "Retirer" : "Synchroniser", danger: estRetrait, enregistrer, surAnnulation: abandonner,
-    objet: estRetrait ? [decrire(domaine, compterNotes(retirees.length))] : ajoutes.map((autre) => decrire(autre, choix[autre] === true ? "toutes les notes" : compterNotes(compter(autre)))),
+    ancre, titre: estRetrait ? t("Retirer du serveur") : t("Synchroniser avec le serveur"), champs: [], bouton: estRetrait ? t("Retirer") : t("Synchroniser"), danger: estRetrait, enregistrer, surAnnulation: abandonner,
+    objet: estRetrait ? [decrire(domaine, compterNotes(retirees.length))] : ajoutes.map((autre) => decrire(autre, choix[autre] === true ? t("toutes les notes") : compterNotes(compter(autre)))),
     effets: () => [
-      ...(retirees.length === 0 ? [] : [{ texte: estRetrait ? ["Elles demeureront sur vos ", fort("appareils"), "."] : ["Les notes retirées de la sélection seront supprimées du ", fort("serveur"), ", et demeureront sur vos ", fort("appareils"), "."] }]),
+      ...(retirees.length === 0 ? [] : [{ texte: estRetrait ? [t("Elles demeureront sur vos "), fort(t("appareils")), "."] : [t("Les notes retirées de la sélection seront supprimées du "), fort(t("serveur")), t(", et demeureront sur vos "), fort(t("appareils")), "."] }]),
     ],
   });
 }
 
 // Activité : synchronisations et sauvegardes de cet appareil (voir activites.js), déroulées sous la rangée de la dernière. Une erreur a sa raison, et une commande pour la résoudre.
 const [APERCU, TITRES] = [5, 3]; // lignes affichées au départ, et titres affichés par ligne
-const accorder = (nombre, suite) => `${nombre} ${nombre > 1 ? "notes" : "note"} ${suite}${nombre > 1 ? "s" : ""}`;
+const accorder = (nombre, suite) => `${nombre} ${t(nombre > 1 ? "notes" : "note")} ${suite}${nombre > 1 && !estAnglais() ? "s" : ""}`;
 const RESULTATS = {
-  envoyees: (nombre) => accorder(nombre, "envoyée"),
-  recues: (nombre) => accorder(nombre, "reçue"),
-  "retirees-serveur": (nombre) => `${accorder(nombre, "supprimée")} du serveur`,
-  "retirees-appareil": (nombre) => `${accorder(nombre, "supprimée")} de cet appareil`,
-  archive: () => "Sauvegarde créée",
-  resolue: () => "Résolu",
+  envoyees: (nombre) => accorder(nombre, t("envoyée")),
+  recues: (nombre) => accorder(nombre, t("reçue")),
+  "retirees-serveur": (nombre) => t`${accorder(nombre, t("supprimée"))} du serveur`,
+  "retirees-appareil": (nombre) => t`${accorder(nombre, t("supprimée"))} de cet appareil`,
+  archive: () => t("Sauvegarde créée"),
+  resolue: () => t("Résolu"),
 };
 const TYPES = {
   synchronisation: {
-    suite: " Un nouvel essai aura lieu automatiquement.",
-    echec: (nombre) => (nombre > 0 ? accorder(nombre, "non synchronisée") : "Notes non synchronisées"),
+    suite: t(" Un nouvel essai aura lieu automatiquement."),
+    echec: (nombre) => (nombre > 0 ? accorder(nombre, t("non synchronisée")) : t("Notes non synchronisées")),
     resoudre: () => window.pont.reessayerSynchronisation(),
   },
   sauvegarde: {
     suite: "",
-    echec: () => "Aucune sauvegarde créée",
+    echec: () => t("Aucune sauvegarde créée"),
     resoudre: modifierSauvegarde,
   },
 };
 
-const enumerer = (elements) => elements.slice(0, TITRES).join(", ") + (elements.length > TITRES ? ` et ${elements.length - TITRES} ${elements.length - TITRES > 1 ? "autres" : "autre"}` : "");
+const enumerer = (elements) => elements.slice(0, TITRES).join(", ") + (elements.length > TITRES ? t` et ${elements.length - TITRES} ${elements.length - TITRES > 1 ? "autres" : "autre"}` : "");
 const finirPhrase = (texte) => texte.replace(/\.?$/, ".");
-const decrireRaisons = (raisons, suite) => raisons.map(({ raison, elements }) => `${elements.length > 0 ? `${enumerer(elements)} : ` : ""}${finirPhrase(raison)}`).join(" ") + suite;
+const decrireRaisons = (raisons, suite) => raisons.map(({ raison, elements }) => `${elements.length > 0 ? t`${enumerer(elements)} : ` : ""}${finirPhrase(raison)}`).join(" ") + suite;
 
 function creerLigneActivite({ date, type, action, elements, raisons }) {
   const { suite, echec, resoudre } = TYPES[type];
@@ -616,7 +621,7 @@ function relierActivite(type) {
     if (aFocus) bouton.focus(); // l'élément qui avait le focus a été remplacé
   }
   function creerSuite() {
-    const [ligne, valeur, suite] = [creer("tr", "activite"), creer("td", ""), creer("button", "suite", `Afficher les ${activites.length}`)];
+    const [ligne, valeur, suite] = [creer("tr", "activite"), creer("td", ""), creer("button", "suite", t`Afficher les ${activites.length}`)];
     suite.type = "button";
     suite.addEventListener("click", () => {
       toutAfficher = true;
@@ -647,7 +652,7 @@ async function afficherActivites() {
 }
 surCoupure(afficherActivites); // un nouvel essai demande le serveur
 
-afficherFil([{ titre: "Réglages" }]);
+afficherFil([{ titre: t("Réglages") }]);
 await Promise.all([lireListe().then(afficherSynchronisation), window.pont.lireTheme().then(afficherApparence), afficherRaccourcis(), afficherSauvegarde(), afficherActivites(), afficherAppareils()]); // la liste donne la pastille de la personne, le nom de l'équipe et l'état de la synchronisation
 chercher();
 trouver("contenu").hidden = false;

@@ -1,102 +1,102 @@
 # Installation
 
-L'installation de Portulan comprend l'application, Tailscale au besoin, puis l'entrée dans votre groupe.
+To set up Portulan, install the app, install Tailscale if you need it, then join or create a group.
 
-## Prérequis
+## Requirements
 
-| Élément | Condition |
+| Item | Requirement |
 | --- | --- |
-| Système | macOS 13 (Ventura) ou Windows 10, ou une version plus récente |
-| Outils | Node.js 26 ou une version plus récente, et Git |
-| Réseau | Tailscale, si vous utilisez Portulan sur plus d'un appareil |
+| Operating system | macOS 13 (Ventura) or later, or Windows 10 or later |
+| Tools | Node.js 26 or later, and Git |
+| Network | Tailscale, if you use Portulan on more than one device |
 
-Dans les guides, un appareil est un ordinateur. Portulan ne fonctionne pas sur un téléphone ni sur une tablette.
+In these guides, a device is a computer. Portulan doesn't run on phones or tablets.
 
-Il n'y a pas d'application pour Linux. Un [serveur dédié](serveur.md) peut toutefois fonctionner sous Linux.
+There's no Linux app. However, a [dedicated server](server.md) can run on Linux.
 
-## Application
+## App
 
-Portulan s'installe avec un fichier, l'installateur. Vous créez ce fichier sur votre ordinateur, à partir du code de Portulan. Créez celui de macOS sur un Mac et celui de Windows sous Windows.
+Portulan is installed from a single file, the installer. You build this file on your computer from Portulan's code. Build the macOS installer on a Mac and the Windows installer on Windows.
 
-### Outils
+### Tools
 
-1. Installez Node.js à partir de la page Node.js, [« Télécharger Node.js »](https://nodejs.org/fr/download). Choisissez la version 26 ou une version plus récente.
-2. Installez Git à partir de la page Git, [« Installation de Git »](https://git-scm.com/book/fr/v2/D%C3%A9marrage-rapide-Installation-de-Git).
+1. Install Node.js from the Node.js page [Download Node.js](https://nodejs.org/en/download). Select version 26 or later.
+2. Install Git from the Git page [Installing Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
 
-### Création de l'installateur
+### Building the installer
 
-Les commandes suivantes sont à taper dans un terminal, une fenêtre où vous donnez des instructions à l'ordinateur par écrit. Appuyez sur `Entrée` après chaque ligne, puis attendez la fin de la commande avant de taper la suivante.
+Type the following commands in a terminal, a window where you give your computer written instructions. Press `Enter` after each line, then wait for the command to finish before you type the next one.
 
-1. Ouvrez un terminal :
-   - sous macOS, ouvrez l'application Terminal, dans le dossier `Utilitaires` du dossier `Applications` ;
-   - sous Windows, ouvrez le menu Démarrer, tapez `cmd`, puis ouvrez **Invite de commandes**.
-2. Téléchargez le dépôt GitHub, le dossier qui contient le code de Portulan, sur votre ordinateur (`git clone`) :
+1. Open a terminal:
+   - On macOS, open the Terminal app, in the `Utilities` folder of your `Applications` folder.
+   - On Windows, open the Start menu, type `cmd`, then open **Command Prompt**.
+2. Clone the repository, the directory that contains Portulan's code, to your computer:
 
    ```bash
    git clone https://github.com/portulan-org/portulan.git
    ```
 
-3. Ouvrez le dossier `portulan`, puis installez les bibliothèques, c'est-à-dire le code externe que Portulan utilise :
+3. Open the `portulan` directory, then install the dependencies, the external code that Portulan uses:
 
    ```bash
    cd portulan
    npm ci
    ```
 
-4. Créez l'installateur :
+4. Build the installer:
 
    ```bash
    npm run installateur
    ```
 
-Conservez le dossier `portulan` : il sert aussi à la [mise à jour](utilisation.md#mise-à-jour-de-lapplication).
+Keep the `portulan` directory. You'll need it for [updates](usage.md#app-updates).
 
-### Installation de l'application
+### Installing the app
 
-L'installateur est dans le dossier `installateurs`, à l'intérieur du dossier `portulan` :
+The installer is in the `installateurs` directory, inside the `portulan` directory:
 
-- sous macOS, ouvrez le fichier `.dmg`, puis glissez Portulan dans le dossier `Applications` ;
-- sous Windows, ouvrez le fichier `.exe`.
+- On macOS, open the `.dmg` file, then drag Portulan to the `Applications` folder.
+- On Windows, open the `.exe` file.
 
 ## Tailscale
 
-Tailscale est une application distincte de Portulan. Elle crée un réseau privé entre vos appareils, même s'ils sont dans des lieux différents. Dès que vous utilisez Portulan sur plus d'un appareil, installez Tailscale sur l'ordinateur qui sert de serveur et sur chaque appareil qui s'y connecte.
+Tailscale is a separate app. It creates a private network between your devices, even when they're in different places. If you use Portulan on more than one device, install Tailscale on the computer that runs the server and on every device that connects to it.
 
-Vous n'avez pas besoin de Tailscale dans deux cas :
+You don't need Tailscale if:
 
-- vous utilisez Portulan sur un seul appareil ;
-- votre serveur a déjà une autre adresse chiffrée.
+- You use Portulan on a single device.
+- Your server already has another encrypted address.
 
-### Appareils d'un membre invité
+### Invited member's devices
 
-Vous utilisez votre propre compte Tailscale. Le propriétaire du groupe vous transmet deux liens : le lien de partage du serveur, pour Tailscale, et le lien d'invitation, pour Portulan.
+You use your own Tailscale account. The group owner sends you two links: a server share link for Tailscale and an invite link for Portulan.
 
-1. Installez Tailscale à partir de la page Tailscale, [« Download »](https://tailscale.com/download).
-2. Connectez-vous à votre compte Tailscale, ou créez-en un.
-3. Ouvrez le lien de partage du serveur, puis acceptez le partage.
-4. Sur vos autres appareils, installez Tailscale et connectez-vous au même compte.
+1. Install Tailscale from the Tailscale page [Download](https://tailscale.com/download).
+2. Sign in to your Tailscale account, or create one.
+3. Open the server share link, then accept the share.
+4. On your other devices, install Tailscale and sign in to the same account.
 
-### Ordinateur qui sert de serveur
+### Computer that runs the server
 
-Si vous créez le groupe, votre serveur a besoin d'une adresse pour que les autres appareils le trouvent. Suivez la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
+If you're creating the group, your server needs an address so that other devices can find it. Follow [Setting up Tailscale](server.md#setting-up-tailscale).
 
-Pour donner accès au serveur à un membre, suivez la section [« Accès d'un membre »](serveur.md#accès-dun-membre).
+To give a member access to the server, follow [Giving a member access](server.md#giving-a-member-access).
 
-### Vos autres appareils
+### Your other devices
 
-1. Installez Tailscale à partir de la page Tailscale, [« Download »](https://tailscale.com/download).
-2. Connectez-vous au même compte Tailscale que sur le serveur.
+1. Install Tailscale from the Tailscale page [Download](https://tailscale.com/download).
+2. Sign in to the same Tailscale account as on the server.
 
-## Premier groupe
+## First group
 
-Avant de créer ou de rejoindre un groupe, consultez [« Sécurité »](securite.md) pour savoir où sont conservées vos notes, qui peut les lire et ce que vous devez protéger.
+Before you create or join a group, read [Security](security.md) to learn where your notes are stored, who can read them, and what you need to protect.
 
-À la première ouverture, Portulan vous propose trois commandes :
+When you first open Portulan, you have three options:
 
-- **Rejoindre un groupe** : vous avez reçu une invitation. Suivez la section [« Entrée dans un groupe »](utilisation.md#entrée-dans-un-groupe).
-- **Créer un groupe** : vous commencez un nouveau groupe, pour vous seul ou pour y inviter des membres. Suivez la section [« Création d'un groupe »](utilisation.md#création-dun-groupe).
-- **Récupérer un groupe** : vous êtes propriétaire d'un groupe et vous avez perdu votre appareil ou votre serveur. Suivez la section [« Récupération d'un groupe »](utilisation.md#récupération-dun-groupe).
+- **Join group**: You received an invite. Follow [Joining a group](usage.md#joining-a-group).
+- **Create group**: You're starting a new group, just for yourself or with other members. Follow [Creating a group](usage.md#creating-a-group).
+- **Recover group**: You own a group and lost your device or server. Follow [Recovering a group](usage.md#recovering-a-group).
 
-## Deuxième appareil
+## Second device
 
-Installez Portulan et, au besoin, Tailscale sur le deuxième appareil. Liez-le ensuite à votre profil, selon la section [« Ajout d'un appareil »](utilisation.md#ajout-dun-appareil).
+Install Portulan on your second device, along with Tailscale if you need it. Then link the device to your profile by following [Adding a device](usage.md#adding-a-device).

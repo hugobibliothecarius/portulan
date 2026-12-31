@@ -1,6 +1,7 @@
 // Copie d'avance des notes : chaque note des projets de la personne est conservée sur l'ordinateur, sans être ouverte.
 // Dans l'autre sens, le texte écrit sans serveur, ou dans un autre logiciel, est envoyé.
 // Une note ouverte est laissée à sa fenêtre : deux liens vers un même fichier .md se nuiraient.
+import { t } from "../shared/langue.js";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
@@ -29,9 +30,9 @@ const contient = (document, etat) => Y.snapshotContainsUpdate(Y.snapshot(documen
 // Attend qu'une condition soit remplie. Vérifiée à chaque évènement de la connexion.
 function attendre(connexion, evenements, estRemplie) {
   return new Promise((resoudre, rejeter) => {
-    const minuterie = setTimeout(() => finir(rejeter, new Error("Serveur sans réponse")), DELAI);
+    const minuterie = setTimeout(() => finir(rejeter, new Error(t("Serveur sans réponse"))), DELAI);
     const verifier = () => estRemplie() && finir(resoudre);
-    const refuser = () => finir(rejeter, new Error("Accès refusé"));
+    const refuser = () => finir(rejeter, new Error(t("Accès refusé")));
     function finir(action, valeur) {
       clearTimeout(minuterie);
       for (const evenement of evenements) connexion.off(evenement, verifier);
@@ -161,15 +162,15 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
   async function retirerDisparues(projets) {
     let change = false;
     const disparues = projets.flatMap(({ fusions = [], suppressions = [] }) => [
-      ...fusions.map((fusion) => ({ ...fusion, raison: "a été fusionnée avec une autre" })),
-      ...suppressions.map((suppression) => ({ ...suppression, raison: "a été supprimée" })),
+      ...fusions.map((fusion) => ({ ...fusion, raison: t("a été fusionnée avec une autre") })),
+      ...suppressions.map((suppression) => ({ ...suppression, raison: t("a été supprimée") })),
     ]);
     for (const { id, empreinte, raison } of disparues) {
       const note = noms.lireNom(id);
       if (!note || estOuverte(id)) continue;
       const { copie } = await retirerNote(id, [empreinte, suivi[id]?.empreinte]);
       if (!copie) continue;
-      annonces.push(`La note « ${dossiers.nommer(note)} » ${raison}. Votre texte qui n'a pas été envoyé est conservé dans « ${dossiers.nommer(copie)}.md ».`);
+      annonces.push(t`La note « ${dossiers.nommer(note)} » ${raison}. Votre texte qui n'a pas été envoyé est conservé dans « ${dossiers.nommer(copie)}.md ».`);
       change = true;
     }
     return change;
@@ -186,7 +187,7 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
     for (const id of ids) {
       if (estOuverte(id)) continue; // à la prochaine vérification
       const { copie, jetee } = await retirerNote(id, [empreintes[id], suivi[id]?.empreinte], sorte === VISIBLES);
-      if (copie) conservees.push(`« ${dossiers.nommer(copie)}.md »`);
+      if (copie) conservees.push(t`« ${dossiers.nommer(copie)}.md »`);
       if (jetee) jetees += 1;
     }
     try {
@@ -197,9 +198,9 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
     if (((depart || estSupprime) && conservees.length === 0) || sorte === VISIBLES) return true; // personne n'a perdu un accès : un autre membre ne montre plus ses notes
     const estSeule = sorte === PARTAGEE || (sorte === MANDAT && jetees <= 1); // un mandat contient parfois des ressources, et une note partagée est seule dans son espace
     const annonce = [
-      estSupprime ? `Le ${sorte} « ${nom} » a été supprimé.` : sorte === EQUIPE ? "Vous n'avez plus accès aux notes du groupe." : sorte === PARTAGEE ? `Vous n'avez plus accès à la note « ${titres[0]} ».` : `Vous n'avez plus accès au ${sorte} « ${nom} ».`,
-      ...(jetees > 0 && !estSupprime ? [`${estSeule ? "Son texte est supprimé" : "Ses notes sont supprimées"} de cet appareil${depart === "groupe" ? "" : `, mais ${estSeule ? "demeure" : "demeurent"} sur le serveur`}.`] : []),
-      ...(conservees.length > 0 ? [`Votre texte qui n'a pas été envoyé est conservé dans ${conservees.join(", ")}.`] : []),
+      estSupprime ? t`Le ${sorte} « ${nom} » a été supprimé.` : sorte === EQUIPE ? t("Vous n'avez plus accès aux notes du groupe.") : sorte === PARTAGEE ? t`Vous n'avez plus accès à la note « ${titres[0]} ».` : t`Vous n'avez plus accès au ${sorte} « ${nom} ».`,
+      ...(jetees > 0 && !estSupprime ? [t`${estSeule ? t("Son texte est supprimé") : t("Ses notes sont supprimées")} de cet appareil${depart === "groupe" ? "" : t`, mais ${estSeule ? "demeure" : "demeurent"} sur le serveur`}.`] : []),
+      ...(conservees.length > 0 ? [t`Votre texte qui n'a pas été envoyé est conservé dans ${conservees.join(", ")}.`] : []),
     ].join(" ");
     if (!annonces.includes(annonce)) annonces.push(annonce); // une note ouverte est retirée plus tard que les autres
     return true;
@@ -211,7 +212,7 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
     const copie = noms.mettreDeCote(note);
     rmSync(lireFichiers(copie).yjs, { force: true });
     noms.oublier(id);
-    annonces.push(`Le serveur a refusé la nouvelle note « ${dossiers.nommer(note)} ». Son texte est conservé dans « ${dossiers.nommer(copie)}.md ».`);
+    annonces.push(t`Le serveur a refusé la nouvelle note « ${dossiers.nommer(note)} ». Son texte est conservé dans « ${dossiers.nommer(copie)}.md ».`);
   }
 
   // Vérifie toutes les notes. projets : liste reçue du serveur. connus : chaque projet de la liste précédente, d'après son identifiant : { nom, sorte, estSupprime }, où sorte est absente, « mandat », « equipe » ou « partagee ».
@@ -232,7 +233,7 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
       for (const id of ids.filter((note) => !estOuverte(note))) {
         const note = noms.lireNom(id);
         const { copie } = await retirerNote(id, [suivi[id]?.empreinte], estEspaceVisible(projet));
-        if (copie && !estEspaceVisible(projet)) annonces.push(`Vous ne participez plus au projet « ${projet.nom} ». Votre texte de « ${dossiers.nommer(note)} », qui n'a pas été envoyé, est conservé dans « ${dossiers.nommer(copie)}.md ».`);
+        if (copie && !estEspaceVisible(projet)) annonces.push(t`Vous ne participez plus au projet « ${projet.nom} ». Votre texte de « ${dossiers.nommer(note)} », qui n'a pas été envoyé, est conservé dans « ${dossiers.nommer(copie)}.md ».`);
         change = true;
       }
     }
@@ -241,7 +242,7 @@ export function ouvrirCopies({ dossiers, bases, serveur, lireAdresse = () => ser
       for (const id of inaccessibles.filter((autre) => noms.lireNom(autre) && !estOuverte(autre))) {
         const note = noms.lireNom(id);
         const { copie } = await retirerNote(id, [suivi[id]?.empreinte], true);
-        if (copie) annonces.push(`Vous n'avez plus accès à la note « ${dossiers.nommer(note)} ». Votre texte qui n'a pas été envoyé est conservé dans « ${dossiers.nommer(copie)}.md ».`);
+        if (copie) annonces.push(t`Vous n'avez plus accès à la note « ${dossiers.nommer(note)} ». Votre texte qui n'a pas été envoyé est conservé dans « ${dossiers.nommer(copie)}.md ».`);
         change = true;
       }
     }

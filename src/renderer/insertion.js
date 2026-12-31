@@ -1,4 +1,5 @@
 // Insertion d'un lien vers une note. « [[ » ou Cmd+K ouvre la liste des notes, et le choix écrit un lien Markdown.
+import { t } from "../shared/langue.js";
 import { acceptCompletion, autocompletion, closeCompletion, completionStatus, pickedCompletion, startCompletion } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState, Prec } from "@codemirror/state";
@@ -103,5 +104,5 @@ function abandonner(vue) {
 export const insertion = (lireNotes) => [
   Prec.highest(keymap.of([{ key: "Escape", run: abandonner }, { key: "Tab", run: acceptCompletion }])), // avant celles du module
   autocompletion({ override: [proposer(lireNotes)], icons: false }),
-  EditorState.phrases.of({ Completions: "Notes" }),
+  EditorState.phrases.of({ Completions: t("Notes") }),
 ];

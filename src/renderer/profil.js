@@ -1,4 +1,5 @@
 // Page « Profil » d'un membre de l'équipe : son rôle, ses projets et ses mandats actifs, et ce qu'il écrit à son sujet. Lui seul modifie sa photo et ses renseignements.
+import { lireLangue, t } from "../shared/langue.js";
 import { adresserProjet } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
@@ -14,17 +15,17 @@ import { listerParticipations } from "./profil-liste.js";
 import { estAccessible } from "../shared/tableau.js";
 import { MODIFIER } from "../shared/verbes.js";
 
-const TITRE = "Profil";
-const LIBELLES = { fonction: "Fonction", unite: "Unité", organisation: "Organisation", courriel: "Courriel", presentation: "Présentation" };
-const PHOTO = "Photo";
-const COMPLETER = "Compléter";
-const ILLISIBLE = "Cette photo ne peut pas être lue. Les formats acceptés sont JPEG, PNG et WebP.";
+const TITRE = t("Profil");
+const LIBELLES = { fonction: t("Fonction"), unite: t("Unité"), organisation: t("Organisation"), courriel: t("Courriel"), presentation: t("Présentation") };
+const PHOTO = t("Photo");
+const COMPLETER = t("Compléter");
+const ILLISIBLE = t("Cette photo ne peut pas être lue. Les formats acceptés sont JPEG, PNG et WebP.");
 const VIDES = {
-  absent: ["Profil indisponible", "Cette personne n'est plus membre du groupe."],
-  ancien: ["Profil indisponible", "Le serveur doit être mis à jour."],
+  absent: [t("Profil indisponible"), t("Cette personne n'est plus membre du groupe.")],
+  ancien: [t("Profil indisponible"), t("Le serveur doit être mis à jour.")],
   expire: ACCES_EXPIRE,
-  refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
-  horsLigne: ["Le profil n'est pas disponible hors ligne", "Il apparaîtra dès que le serveur sera disponible."],
+  refus: [t("Accès refusé"), t("Le serveur ne reconnaît pas le jeton de cet appareil.")],
+  horsLigne: [t("Le profil n'est pas disponible hors ligne"), t("Il apparaîtra dès que le serveur sera disponible.")],
 };
 const RANGEES_VISIBLES = 5; // par section, avant « Afficher les 38 »
 const deroulees = new Set(); // sections dont toutes les rangées sont affichées
@@ -50,13 +51,13 @@ fichier.addEventListener("change", async () => {
   signalerCommande(estLue ? "" : ILLISIBLE);
 });
 const ouvrirPhoto = (ancre, profil) => ouvrirChoix(ancre, PHOTO, [
-  { contenu: ["Choisir une photo"], choisir: () => fichier.click() },
-  ...(profil.photo ? [{ contenu: ["Retirer"], danger: true, choisir: async () => signalerCommande(await terminer(await window.pont.modifierPhoto({ photo: null }))) }] : []),
+  { contenu: [t("Choisir une photo")], choisir: () => fichier.click() },
+  ...(profil.photo ? [{ contenu: [t("Retirer")], danger: true, choisir: async () => signalerCommande(await terminer(await window.pont.modifierPhoto({ photo: null }))) }] : []),
 ]);
 
 const ouvrirModification = (ancre, profil) => ouvrirFormulaire({
   ancre,
-  titre: "Modifier le profil",
+  titre: t("Modifier le profil"),
   champs: Object.entries(LIBELLES).map(([nom, libelle]) => ({ nom, libelle, valeur: profil[nom] ?? "", type: nom === "presentation" ? "texte" : "text" })),
   enregistrer: async (saisie) => terminer(await window.pont.modifierProfil(saisie)),
 });
@@ -99,8 +100,8 @@ function creerSection(cle, titre, elements) {
   const visibles = deroulees.has(cle) ? elements : elements.slice(0, RANGEES_VISIBLES);
   corps.append(...visibles.map(creerRangee));
   table.append(corps);
-  section.append(intitule, elements.length > 0 ? table : creer("p", "vide", "Aucun"));
-  if (elements.length > visibles.length) section.append(creerSuite(`Afficher les ${elements.length}`, () => {
+  section.append(intitule, elements.length > 0 ? table : creer("p", "vide", t("Aucun")));
+  if (elements.length > visibles.length) section.append(creerSuite(t`Afficher les ${elements.length}`, () => {
     deroulees.add(cle);
     const complete = creerSection(cle, titre, elements);
     section.replaceWith(complete);
@@ -127,7 +128,7 @@ function creerCourriel(adresse) {
 function afficherRenseignements(membre, estSoi) {
   const { profil } = membre;
   const attribution = nommerAttribution(membre) ?? "";
-  const estRepetee = profil.fonction?.trim().localeCompare(attribution, "fr", { sensitivity: "accent" }) === 0; // l'attribution est déjà sur la ligne du rôle
+  const estRepetee = profil.fonction?.trim().localeCompare(attribution, lireLangue(), { sensitivity: "accent" }) === 0; // l'attribution est déjà sur la ligne du rôle
   const valeurs = [estRepetee ? "" : profil.fonction, profil.unite, profil.organisation].filter(Boolean);
   if (profil.courriel) valeurs.push(creerCourriel(profil.courriel));
   const ligne = trouver("renseignements");
@@ -141,7 +142,7 @@ function afficherRenseignements(membre, estSoi) {
   bouton.hidden = !estSoi;
   bouton.className = estVide ? "bouton principal" : "bouton";
   bouton.textContent = estVide ? COMPLETER : MODIFIER;
-  bouton.ariaLabel = `${bouton.textContent} le profil`;
+  bouton.ariaLabel = t`${bouton.textContent} le profil`;
   bouton.onclick = () => ouvrirModification(bouton, profil);
 }
 
@@ -171,8 +172,8 @@ function afficher(liste) {
   const retrouverPlace = zone.contains(document.activeElement) ? retenirPlace(zone, document.activeElement) : () => {};
   trouver("vignette").replaceChildren(creerVignette(membre, estSoi));
   document.title = trouver("titre").textContent = membre.nom;
-  trouver("role").textContent = [nommerAttribution(membre), `${ROLES_EQUIPE[membre.role]} du groupe`].filter(Boolean).join(" · ");
-  trouver("participations").replaceChildren(creerSection("projet", "Projets", participations.projets), creerSection("mandat", "Mandats", participations.mandats));
+  trouver("role").textContent = [nommerAttribution(membre), t`${ROLES_EQUIPE[membre.role]} du groupe`].filter(Boolean).join(" · ");
+  trouver("participations").replaceChildren(creerSection("projet", t("Projets"), participations.projets), creerSection("mandat", t("Mandats"), participations.mandats));
   afficherRenseignements(membre, estSoi);
   reglerBoutons();
   retrouverPlace();

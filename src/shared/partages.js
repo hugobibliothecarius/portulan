@@ -1,4 +1,5 @@
 // Notes dont la personne confirme le partage : le propriétaire de l'équipe a donné aux membres un accès plus ouvert à un espace, et chaque auteur confirme pour les siennes. Ce module est sans interface : les tests le lisent.
+import { lireLangue, t } from "./langue.js";
 import { INVISIBLE } from "./visibilite.js";
 import { estAjoute, FOURNIS, lireSorte, MANDATS, nommerCle, offreMandats, trouverType } from "./espace.js";
 import { estAConfirmer } from "./niveaux.js";
@@ -26,7 +27,7 @@ export function listerPartages(liste, locales) {
     ...listerServeur(liste.notesPartagees?.filter((note) => note.type === type && note.notes.length > 0)), // une note déjà partagée avec des participants a son accès sur le serveur, comme un projet
   ];
   return [...FOURNIS.map(({ cle }) => cle), ...Object.keys(acces).filter(estAjoute)].map((type) => ({
-    type, niveau: acces[type], notes: (lireNotes[type]?.() ?? lirePersonnelles(type)).sort((a, b) => a.titre.localeCompare(b.titre, "fr", { numeric: true })),
+    type, niveau: acces[type], notes: (lireNotes[type]?.() ?? lirePersonnelles(type)).sort((a, b) => a.titre.localeCompare(b.titre, lireLangue(), { numeric: true })),
   })).filter(({ notes }) => notes.length > 0);
 }
 
@@ -36,6 +37,6 @@ export const retenirOuverts = (partages, fermes) => partages.filter(({ type, niv
 // Un seul avis nomme tous les espaces. estProprietaire : la personne qui lit l'avis est celle qui a activé le partage.
 export function decrirePartages(partages, estProprietaire = false) {
   if (partages.length === 0) return "";
-  const noms = partages.map(({ type }) => `«\u00a0${nommerCle(type)}\u00a0»`);
-  return `${estProprietaire ? "Vous avez" : "Le propriétaire du groupe a"} activé le partage des notes ${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0]}. Confirmez le partage de vos notes.`;
+  const noms = partages.map(({ type }) => t`«\u00a0${nommerCle(type)}\u00a0»`);
+  return t`${estProprietaire ? t("Vous avez") : t("Le propriétaire du groupe a")} activé le partage des notes ${noms.length > 1 ? t`${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0]}. Confirmez le partage de vos notes.`;
 }

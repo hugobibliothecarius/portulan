@@ -1,4 +1,5 @@
 // Liens de OneDrive. « Ouvrir sur le web », dans le menu d'une adresse de OneDrive : un clic ouvre le document de l'ordinateur, s'il y est (voir onedrive.js).
+import { t } from "../shared/langue.js";
 import { situerAdresse } from "../shared/adresses-onedrive.js";
 import { signalerCommande } from "./banniere.js";
 import { relierDossier } from "./dossier-appareil.js";
@@ -16,4 +17,4 @@ export const { ouvrirLien: ouvrirLienOneDrive, creerCommandes: creerCommandesOne
 
 // Commande du menu, en liste : aucune pour une autre adresse, car « Ouvrir » mène déjà au Web.
 export const creerCommandeWeb = (adresse) => (situerAdresse(onedrive.adresse, adresse)
-  ? [{ titre: "Ouvrir sur le web", executer: async () => signalerCommande(await window.pont.ouvrirSurWeb(adresse)) }] : []);
+  ? [{ titre: t("Ouvrir sur le web"), executer: async () => signalerCommande(await window.pont.ouvrirSurWeb(adresse)) }] : []);

@@ -1,4 +1,5 @@
 // Formulaire « Ajouter un projet ». Le serveur crée le projet.
+import { lireLangue, t } from "../shared/langue.js";
 import { estDate } from "../shared/suivi.js";
 import { adresserProjet } from "../shared/adresses.js";
 import { preparerCreation } from "./champs-creation.js";
@@ -19,7 +20,7 @@ import { AJOUTER } from "../shared/verbes.js";
 // intitule : titre du formulaire. bouton : libellé du bouton principal. effets : facultatifs, conséquences affichées (voir ouvrirFormulaire) au-dessus des boutons.
 // avecMandat : faux si le projet est créé à partir d'un mandat, qui le classe lui-même.
 const FOURNIS = ["responsable", "attribution", "etat", "echeance", "priorite"]; // le mandat les suit
-export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCreation, page = {}, intitule = "Ajouter un projet", bouton = AJOUTER, effets = () => [], avecMandat = true } = {}) {
+export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCreation, page = {}, intitule = t("Ajouter un projet"), bouton = AJOUTER, effets = () => [], avecMandat = true } = {}) {
   const noms = await lireNoms();
   const mandats = avecMandat ? await lireMandats() : [];
   let definis = [];
@@ -45,12 +46,12 @@ export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCrea
     effets: (saisie) => [...creation.effets(saisie), ...effets()],
     bouton,
     champs: [
-      { nom: "titre", libelle: "Titre", valeur: titre, requis: true },
+      { nom: "titre", libelle: t("Titre"), valeur: titre, requis: true },
       ...creation.champs.toSpliced(rangMandat, 0, ...(mandats.length > 0 ? [creerChampMandat(mandats)] : [])),
       ...integrations.champs,
     ],
     async enregistrer(saisie) {
-      if (saisie.echeance && !estDate(saisie.echeance)) return "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29";
+      if (saisie.echeance && !estDate(saisie.echeance)) return t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29");
       const refus = definis.map((champ) => verifierChamp(champ, enLignes(saisie[champ.cle] ?? ""))).find(Boolean) ?? await integrations.verifier(saisie);
       if (refus) return refus;
       const { responsable, nomResponsable = personne, attribution, etat } = creation.lire(saisie);
@@ -75,5 +76,5 @@ export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCrea
 async function lireMandats() {
   const [liste, espace] = await Promise.all([window.pont.liste(), window.pont.lireEspace()]);
   return reunirMandats(liste, espace).filter((mandat) => estMandatModifiable(mandat) && !estMandatClos(mandat))
-    .map((mandat) => ({ ...mandat, estChoisi: false })).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+    .map((mandat) => ({ ...mandat, estChoisi: false })).sort((a, b) => a.titre.localeCompare(b.titre, lireLangue()));
 }

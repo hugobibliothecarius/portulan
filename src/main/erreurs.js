@@ -1,6 +1,7 @@
 // Erreurs de l'application, conservées sur l'ordinateur : un fichier par jour, pendant 14 jours. Rien n'est envoyé.
 // Chaque erreur commence par sa date et son heure. Les lignes en retrait disent où elle s'est produite dans le code.
 // Le texte des notes et les jetons ne sont pas écrits. Le titre d'une note peut l'être.
+import { t } from "../shared/langue.js";
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
@@ -18,7 +19,7 @@ function decouper(date) {
 }
 
 // Première ligne seulement : les suivantes, et l'extrait d'un message de JSON.parse, peuvent citer le contenu d'un fichier.
-const resumer = (texte) => String(texte).split("\n")[0].replace(/,? ?(\.\.\.)?".*"(\.\.\.)? is not valid JSON/, " : JSON invalide").trim();
+const resumer = (texte) => String(texte).split("\n")[0].replace(/,? ?(\.\.\.)?".*"(\.\.\.)? is not valid JSON/, t(" : JSON invalide")).trim();
 function decrire(element) {
   if (!(element instanceof Error)) return { texte: resumer(typeof element === "object" ? "" : element), appels: [] };
   return { texte: resumer(element.message || element.name), appels: (element.stack ?? "").split("\n").filter((ligne) => /^\s+at /.test(ligne)) };
@@ -60,6 +61,6 @@ export function suivreErreurs(erreurs) {
     afficher(...elements);
     erreurs.noter(...elements);
   };
-  process.on("uncaughtExceptionMonitor", (erreur) => erreurs.noter("Erreur non prévue :", erreur)); // sans changer ce que fait Electron ensuite
+  process.on("uncaughtExceptionMonitor", (erreur) => erreurs.noter(t("Erreur non prévue :"), erreur)); // sans changer ce que fait Electron ensuite
   process.on("unhandledRejection", (erreur) => console.error("Erreur non prévue :", erreur));
 }

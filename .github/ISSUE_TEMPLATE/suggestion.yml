@@ -1,16 +1,16 @@
 name: Suggestion
-description: Proposer une fonction ou un changement
+description: Suggest a feature or a change
 labels: [enhancement]
 body:
   - type: textarea
     id: besoin
     attributes:
-      label: Besoin
-      description: Ce que l'application ne permet pas de faire, ou ce qu'elle rend compliqué
+      label: Need
+      description: What the app doesn't let you do, or makes complicated
     validations:
       required: true
   - type: textarea
     id: proposition
     attributes:
-      label: Proposition
-      description: Facultatif
+      label: Proposal
+      description: Optional

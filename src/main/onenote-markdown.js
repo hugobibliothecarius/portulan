@@ -1,8 +1,9 @@
 // Met en Markdown une page de OneNote, telle que la décrit lecteur-onenote/src/lib.rs.
 // Le texte seul est conservé : une mention remplace une image, un dessin ou un fichier joint. Les couleurs, le soulignement et la place des blocs ne sont pas repris.
+import { t } from "../shared/langue.js";
 
-const MENTIONS = { image: "Image non importée", encre: "Écriture manuscrite non importée", inconnu: "Contenu non importé" };
-const mentionner = (contenu) => `*${contenu.type === "fichier" ? `Fichier non importé\u00a0: ${proteger(contenu.nom || "sans nom")}` : MENTIONS[contenu.type]}*`;
+const MENTIONS = { image: t("Image non importée"), encre: t("Écriture manuscrite non importée"), inconnu: t("Contenu non importé") };
+const mentionner = (contenu) => `*${contenu.type === "fichier" ? t`Fichier non importé\u00a0: ${proteger(contenu.nom || t("sans nom"))}` : MENTIONS[contenu.type]}*`;
 
 // Signes que Markdown interpréterait. Au début d'une ligne, « 1. », « - », « + » et « # » en font aussi partie : voir protegerDebut.
 // Une adresse écrite dans le texte ne change pas : elle demeure un lien.

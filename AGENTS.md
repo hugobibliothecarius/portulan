@@ -1,6 +1,6 @@
 # Consignes pour les agents IA
 
-Portulan est une application Electron et un serveur Node.js, écrits en JavaScript sans TypeScript. Les commandes et les dossiers sont décrits dans [« Contribution »](CONTRIBUTING.md).
+Portulan est une application Electron et un serveur Node.js, écrits en JavaScript sans TypeScript. Les commandes et les dossiers sont décrits dans [« Contribution »](docs/fr/CONTRIBUTING.md).
 
 ## Architecture
 
@@ -17,6 +17,10 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - Un commentaire explique une raison ou une contrainte, non ce que le code fait.
 - Le mot affiché est « groupe ». Le code emploie `equipe` pour la même notion.
 - Les libellés communs sont dans `src/shared/libelles.js` et `src/shared/verbes.js`. Les réutiliser avant d'en créer.
+- Le code contient les textes français. `src/shared/anglais.js` contient leur traduction, dont la clé est le texte français. Écrire chaque texte affiché avec `t("Fermer")`, ou avec `t` devant un gabarit s'il contient une valeur, puis ajouter sa traduction. Employer `dans("menu", "Annuler")` si le même mot a deux traductions.
+- Une valeur, une propriété, un nom de section ou de dossier écrits dans une note ou dans un registre ne sont jamais traduits. Un nom fourni par Portulan est traduit seulement à l'écran (`src/shared/valeurs.js`). Un nom créé par un groupe demeure tel quel.
+- La langue de l'écran est lue au lancement. Le serveur répond dans la langue de chaque demande.
+- L'anglais est américain, avec une majuscule au premier mot seulement. Reprendre les termes déjà présents dans `anglais.js`.
 - Un même élément a le même style et le même comportement dans toutes les pages.
 
 ## Modifications
@@ -25,7 +29,7 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - Ajouter un test dans `tests/` pour chaque comportement modifié.
 - Lancer `npm test` et `npm run verification` avant de remettre un changement.
 - Tester avec des données fictives. Ne jamais lire ni modifier les notes d'un utilisateur.
-- Mettre à jour `docs/` quand un libellé, une commande ou un emplacement change.
+- Mettre à jour la documentation anglaise (racine et `docs/`) et la documentation française (`docs/fr/`) quand un libellé, une commande ou un emplacement change.
 
 ## Portée d'un changement
 
@@ -66,14 +70,14 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 
 ## Documentation
 
-Ces règles s'appliquent à `README.md` et à `docs/`, non aux textes de l'interface.
+Ces règles s'appliquent aux deux langues, non aux textes de l'interface. L'anglais est à la racine et dans `docs/`. Le français est dans `docs/fr/`, avec le même contenu.
 
 - Écrire pour un utilisateur ordinaire, et non seulement pour un développeur. Expliquer chaque notion sans supposer que le lecteur connaît les réseaux ou le terminal.
 - Employer un ton direct, serviable et naturel, avec le vouvoiement, la voix active et des phrases courtes.
 - N'employer ni formule de remplissage (« Dans ce guide complet... », « N'hésitez pas à... », « Il est important de noter que... »), ni ton publicitaire, ni surplus d'émojis.
-- Mettre une espace insécable avant « ; », « : », « ! » et « ? », et à l'intérieur des guillemets.
+- En français, mettre une espace insécable avant « ; », « : », « ! » et « ? », et à l'intérieur des guillemets.
 - Employer toujours les mêmes termes français. Ajouter le libellé anglais entre parenthèses seulement s'il est utile, par exemple « clé d'authentification (`Auth key`) ».
 - Ne jamais inventer une fonction, une option de commande ni un libellé absents du code.
-- Mettre à jour `README.md` et `docs/` dans le même changement que l'installation, une option, un port, l'emploi de Tailscale ou un message d'erreur.
-- Suivre cet ordre dans `README.md` : résumé en deux phrases, avec le public visé; prérequis et installation; utilisation courante, sauvegarde et serveur; liens vers `docs/installation.md`, `docs/faq.md` et `docs/depannage.md`.
-- Dans `docs/faq.md`, poser la question d'un utilisateur, comme « Mes notes sont-elles accessibles sur internet ? ». Répondre dans la première phrase, puis donner deux ou trois étapes courtes si un dépannage est nécessaire.
+- Mettre à jour les deux `README.md`, `docs/` et `docs/fr/` dans le même changement que l'installation, une option, un port, l'emploi de Tailscale ou un message d'erreur.
+- Suivre cet ordre dans les deux `README.md` : résumé en deux phrases, avec le public visé; prérequis et installation; utilisation courante, sauvegarde et serveur; liens vers les guides d'installation, de questions et de dépannage.
+- Dans `docs/faq.md` et `docs/fr/faq.md`, poser la question d'un utilisateur, comme « Mes notes sont-elles accessibles sur internet ? ». Répondre dans la première phrase, puis donner deux ou trois étapes courtes si un dépannage est nécessaire.

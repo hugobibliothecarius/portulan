@@ -1,4 +1,6 @@
 // Processus principal d'Electron : ouvre une fenêtre pour chaque personne et relie ses pages au serveur et aux fichiers .md.
+import { DONNEES } from "./langue.js"; // en premier : les autres modules lisent leurs textes au chargement
+import { lireLangue, t } from "../shared/langue.js";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, safeStorage, screen, shell, utilityProcess, webContents } from "electron";
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -93,10 +95,9 @@ const ACCUEIL = join(import.meta.dirname, "..", "renderer", "accueil.html");
 const PROJET = join(import.meta.dirname, "..", "renderer", "projet.html");
 const PONT = join(import.meta.dirname, "..", "preload", "pont.cjs");
 const { PORTULAN_DOSSIER } = process.env; // dossier de test, qui remplace le dossier d'utilisateur et celui des données de l'application
-const DONNEES = join(PORTULAN_DOSSIER ?? app.getPath("appData"), "Portulan", "donnees");
 const VERSION = lireAPropos().version;
-const SUPPRIMEE = "Cette note a été supprimée";
-const REFUS = "Le titre de cette note n'est pas accepté sur cet appareil";
+const SUPPRIMEE = t("Cette note a été supprimée");
+const REFUS = t("Le titre de cette note n'est pas accepté sur cet appareil");
 
 // Une seule application installée à la fois : une deuxième transmet ses arguments à la première (voir recevoirLien).
 if (app.isPackaged && !app.requestSingleInstanceLock()) app.exit();
@@ -120,7 +121,7 @@ function lireDonnees(lire) {
     return lire();
   } catch (erreur) {
     console.error("Données non lues :", erreur);
-    dialog.showErrorBox("Portulan ne peut pas s'ouvrir", `Les données de l'application n'ont pas pu être lues. Vos notes n'ont pas changé. L'erreur est notée dans le dossier « ${JOURNAUX} ».`);
+    dialog.showErrorBox(t("Portulan ne peut pas s'ouvrir"), t`Les données de l'application n'ont pas pu être lues. Vos notes n'ont pas changé. L'erreur est notée dans le dossier « ${JOURNAUX} ».`);
     process.exit(1);
   }
 }
@@ -327,7 +328,7 @@ function parcourir(page, sens) {
 // Menu « Aide ». Le dossier s'ouvre sans la page, qui est peut-être celle qui a un problème.
 async function ouvrirDossierErreurs() {
   const refus = await ouvrirDossier(erreurs.preparer());
-  if (refus) dialog.showErrorBox("Dossier des erreurs", refus);
+  if (refus) dialog.showErrorBox(t("Dossier des erreurs"), refus);
 }
 const COMMANDES = { basculerSource, parcourir, ouvrirVide: (fenetre) => ouvrirVide(fenetre), ouvrirErreurs: ouvrirDossierErreurs };
 
@@ -362,7 +363,7 @@ async function retirerVierges(personne) {
 function preparerPage(personne, page) {
   const { id } = page;
   contextes.set(id, { personne });
-  page.on("console-message", ({ level, message, sourceId, lineNumber }) => { if (level === "error") erreurs.noter("Page :", `${message.split("\n")[0]} (${basename(sourceId)}, ligne ${lineNumber})`); });
+  page.on("console-message", ({ level, message, sourceId, lineNumber }) => { if (level === "error") erreurs.noter(t("Page :"), `${message.split("\n")[0]} (${basename(sourceId)}, ligne ${lineNumber})`); });
   // Un lien de l'application, avec Cmd, Ctrl, Majuscule ou le bouton du milieu : un onglet, sans quitter la page, ou une fenêtre. Toute autre ouverture est refusée.
   page.setWindowOpenHandler(({ url, disposition }) => {
     if (estPageApplication(url)) ouvrirPage(page, disposition === "new-window" ? "fenetre" : "onglet", (nouvelle) => nouvelle.loadURL(url), { auFond: disposition === "background-tab" });
@@ -481,12 +482,12 @@ function prevenirGroupes({ dossier }) {
 // Invitation que désigne un lien : { groupe, auteur, nom }, ou { erreur }.
 async function lireInvitation(personne, lien) {
   const adresse = lireLien(lien);
-  if (!adresse) return { erreur: "Ce lien n'est pas celui d'une invitation." };
-  if (estJoint(personne, adresse.serveur)) return { erreur: "Ce groupe est déjà sur cet appareil." };
+  if (!adresse) return { erreur: t("Ce lien n'est pas celui d'une invitation.") };
+  if (estJoint(personne, adresse.serveur)) return { erreur: t("Ce groupe est déjà sur cet appareil.") };
   const { estExpiree, estCreation, ...invitation } = await demanderInvitation(adresse.serveur, adresse.code);
-  if (estCreation) return { erreur: "Ce lien est celui d'un nouveau serveur. Choisissez «\u00a0Créer un groupe\u00a0»." };
-  if (estExpiree && invitation.estAppareil) return { erreur: "Le lien a expiré. Ajoutez de nouveau l'appareil." };
-  return estExpiree ? { erreur: `L'invitation a expiré.${invitation.auteur ? ` ${invitation.auteur} peut la renouveler.` : ""}` } : invitation;
+  if (estCreation) return { erreur: t("Ce lien est celui d'un nouveau serveur. Choisissez «\u00a0Créer un groupe\u00a0».") };
+  if (estExpiree && invitation.estAppareil) return { erreur: t("Le lien a expiré. Ajoutez de nouveau l'appareil.") };
+  return estExpiree ? { erreur: t`L'invitation a expiré.${invitation.auteur ? t` ${invitation.auteur} peut la renouveler.` : ""}` } : invitation;
 }
 const trouverJoint = ({ dossier }, serveur) => PERSONNES.find((autre) => autre.dossier === dossier && [autre.serveur, adresses.trouver(autre.serveur)].includes(serveur));
 // Un groupe dont le serveur refuse l'accès peut être joint de nouveau.
@@ -554,7 +555,7 @@ function ajouterGroupe(sender, { serveur: adresse, jeton, nom, local, cle }) {
 // estInaccessible : la personne sait que le serveur ne répond pas. Le groupe est alors retiré de cet appareil seulement.
 async function quitterGroupe(sender, estInaccessible) {
   const { personne } = contextes.get(sender.id);
-  if (groupesAppareil.estHote(personne.dossier, personne.serveur, adresses.trouver(personne.serveur))) return "Le serveur du groupe est sur cet appareil.";
+  if (groupesAppareil.estHote(personne.dossier, personne.serveur, adresses.trouver(personne.serveur))) return t("Le serveur du groupe est sur cet appareil.");
   const refus = await demanderDepart(personne.serveur, personne.jeton);
   if (refus && !(refus === HORS_LIGNE && estInaccessible)) return refus;
   for (const id of personne.noms.lister()) personne.fichiers.retirer(id); // une note affichée dans un autre onglet est retirée aussi
@@ -570,7 +571,7 @@ async function supprimerGroupe(sender, nom) {
   const hotes = groupesAppareil.listerHotes(personne.dossier, personne.serveur);
   if (hotes.some(({ adresse }) => adresse === adresses.trouver(personne.serveur))) {
     const { equipe } = await demanderProjets(personne.serveur, personne.jeton);
-    if (equipe?.membres.length !== 1 || equipe.role !== "proprietaire" || nom !== equipe.nom) return "Ce groupe ne peut pas être supprimé à partir de cet appareil.";
+    if (equipe?.membres.length !== 1 || equipe.role !== "proprietaire" || nom !== equipe.nom) return t("Ce groupe ne peut pas être supprimé à partir de cet appareil.");
   } else {
     personne.estEnSuppression = true; // le dossier des notes demeure sur cet appareil : une liste reçue entre-temps ne le vide pas
     const refus = await demanderSuppression(personne.serveur, personne.jeton, nom);
@@ -585,7 +586,7 @@ async function supprimerGroupe(sender, nom) {
   } catch (erreur) {
     console.error("Groupe non supprimé :", erreur);
     await Promise.all(hotes.filter(({ id }) => existsSync(situerServeur(DONNEES, id))).map(demarrerLocal));
-    return "Le groupe n'est pas supprimé : la corbeille de cet appareil n'est pas disponible.";
+    return t("Le groupe n'est pas supprimé : la corbeille de cet appareil n'est pas disponible.");
   }
   emplacements.oublier(personne.dossier, personne.serveur);
   adresses.oublier(personne.serveur);
@@ -642,13 +643,13 @@ async function creerGroupe(sender, { groupe, nom, courriel, lien }) {
   if (erreur) return erreur;
   if (lien === undefined) return creerGroupeLocal(sender, { groupe, nom, courriel });
   const adresse = lireLien(lien);
-  if (!adresse) return "Ce lien n'est pas celui d'un serveur.";
-  if (estJoint(contextes.get(sender.id).personne, adresse.serveur)) return "Ce serveur a déjà un groupe sur cet appareil.";
+  if (!adresse) return t("Ce lien n'est pas celui d'un serveur.");
+  if (estJoint(contextes.get(sender.id).personne, adresse.serveur)) return t("Ce serveur a déjà un groupe sur cet appareil.");
   if (!jetonsProposes.has(adresse.code)) {
     const { erreur: refus, estExpiree, estCreation } = await demanderInvitation(adresse.serveur, adresse.code);
     if (refus) return refus;
-    if (!estCreation) return "Ce lien est une invitation. Choisissez «\u00a0Rejoindre un groupe\u00a0».";
-    if (estExpiree) return "Ce lien a expiré. Demandez un nouveau lien au serveur.";
+    if (!estCreation) return t("Ce lien est une invitation. Choisissez «\u00a0Rejoindre un groupe\u00a0».");
+    if (estExpiree) return t("Ce lien a expiré. Demandez un nouveau lien au serveur.");
   }
   return fonderGroupe(sender, { ...adresse, groupe, nom, courriel });
 }
@@ -667,7 +668,7 @@ function proposerCle(sender) {
     return { cle };
   } catch (erreur) {
     console.error("Clé de récupération non conservée :", erreur);
-    return { erreur: "La clé n'a pas pu être créée. L'erreur est notée dans « Activité »." };
+    return { erreur: t("La clé n'a pas pu être créée. L'erreur est notée dans « Activité ».") };
   }
 }
 async function confirmerCle(sender, cle) {
@@ -689,7 +690,7 @@ function prendreCleAConserver(sender) {
 // Sauvegarde que la personne choisit dans une fenêtre du système. La page ne peut pas en désigner une autre.
 const archivesChoisies = new Map(); // identifiant de la page → chemin
 async function choisirArchive(sender) {
-  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: "Sauvegarde du groupe", buttonLabel: "Choisir", properties: ["openFile"], filters: [{ name: "Sauvegarde", extensions: ["zip"] }] });
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: t("Sauvegarde du groupe"), buttonLabel: t("Choisir"), properties: ["openFile"], filters: [{ name: t("Sauvegarde"), extensions: ["zip"] }] });
   if (!chemin) return undefined;
   archivesChoisies.set(sender.id, chemin);
   try {
@@ -697,21 +698,21 @@ async function choisirArchive(sender) {
   } catch (erreur) {
     console.error("Sauvegarde illisible :", erreur.message);
     archivesChoisies.delete(sender.id);
-    return { nom: basename(chemin), erreur: "Ce fichier n'est pas la sauvegarde d'un groupe." };
+    return { nom: basename(chemin), erreur: t("Ce fichier n'est pas la sauvegarde d'un groupe.") };
   }
 }
 
 // Redonne un groupe à son propriétaire, dont les anciens appareils perdent l'accès. adresse : celle d'un serveur dédié, ou undefined pour la sauvegarde choisie. Retourne un message si c'est impossible.
 async function recupererGroupe(sender, { adresse, cle: texte }) {
   const cle = texte ? corrigerCle(texte) : undefined;
-  if (cle === null) return "Une clé de récupération compte 32 lettres et chiffres.";
+  if (cle === null) return t("Une clé de récupération compte 32 lettres et chiffres.");
   return adresse === undefined ? retablirSauvegarde(sender, cle) : reprendreServeur(sender, adresse, cle);
 }
 async function reprendreServeur(sender, texte, cle) {
   const serveur = corrigerAdresse(texte) ?? (estAdresseServeur(texte) ? new URL(texte).origin : null);
   if (!serveur) return ADRESSE_PUBLIQUE_REFUSEE;
-  if (!cle) return "La clé de récupération est vide.";
-  if (estJoint(contextes.get(sender.id).personne, serveur)) return "Ce groupe est déjà sur cet appareil.";
+  if (!cle) return t("La clé de récupération est vide.");
+  if (estJoint(contextes.get(sender.id).personne, serveur)) return t("Ce groupe est déjà sur cet appareil.");
   const { defi, erreur } = await reprendreAcces(serveur, { action: "defi" });
   if (erreur) return erreur;
   if (!jetonsProposes.has(serveur)) jetonsProposes.set(serveur, randomBytes(32).toString("hex"));
@@ -723,7 +724,7 @@ async function reprendreServeur(sender, texte, cle) {
 // Le groupe revient sur cet appareil, avec un nouveau serveur. Son adresse publique est conservée : quand elle mène ici, les membres retrouvent le groupe.
 async function retablirSauvegarde(sender, cle) {
   const archive = archivesChoisies.get(sender.id);
-  if (!archive) return "Choisissez une sauvegarde.";
+  if (!archive) return t("Choisissez une sauvegarde.");
   const id = randomUUID();
   const donnees = situerServeur(DONNEES, id);
   const jeton = randomBytes(32).toString("hex");
@@ -731,7 +732,7 @@ async function retablirSauvegarde(sender, cle) {
   try {
     extraireDonnees(archive, donnees, cle);
     const { nom, proprietaire } = lireRegistre(donnees).equipe;
-    if (!proprietaire) throw new Error("Ce groupe n'a pas de propriétaire.");
+    if (!proprietaire) throw new Error(t("Ce groupe n'a pas de propriétaire."));
     remplacerAppareils(donnees, proprietaire, { nom: nommerOrdinateur(), jeton });
     const port = await choisirPortGroupe();
     if (await serveursLocaux.demarrer({ id, port })) {
@@ -739,10 +740,10 @@ async function retablirSauvegarde(sender, cle) {
       ajouterGroupe(sender, { serveur: nommerAdresse(port), jeton, nom, local: id, cle });
       return undefined;
     }
-    refus = "Le serveur n'a pas pu démarrer sur cet appareil.";
+    refus = t("Le serveur n'a pas pu démarrer sur cet appareil.");
   } catch (erreur) {
     console.error("Groupe non récupéré :", erreur);
-    refus = erreur.code ? "Le groupe n'a pas pu être récupéré. L'erreur est notée dans « Activité »." : erreur.message;
+    refus = erreur.code ? t("Le groupe n'a pas pu être récupéré. L'erreur est notée dans « Activité ».") : erreur.message;
   }
   await serveursLocaux.arreter(id);
   rmSync(donnees, { recursive: true, force: true }); // la sauvegarde choisie demeure intacte
@@ -756,10 +757,10 @@ async function creerGroupeLocal(sender, { groupe, nom, courriel }) {
   try {
     const port = await choisirPortGroupe();
     const code = creerCodeCreation(donnees);
-    refus = await serveursLocaux.demarrer({ id, port }) ? await fonderGroupe(sender, { serveur: nommerAdresse(port), code, groupe, nom, courriel, local: id }) : "Le serveur n'a pas pu démarrer sur cet appareil.";
+    refus = await serveursLocaux.demarrer({ id, port }) ? await fonderGroupe(sender, { serveur: nommerAdresse(port), code, groupe, nom, courriel, local: id }) : t("Le serveur n'a pas pu démarrer sur cet appareil.");
   } catch (erreur) {
     console.error("Groupe non créé :", erreur);
-    refus = "Le groupe n'a pas pu être créé. L'erreur est notée dans « Activité ».";
+    refus = t("Le groupe n'a pas pu être créé. L'erreur est notée dans « Activité ».");
   }
   if (!refus) return undefined;
   await serveursLocaux.arreter(id);
@@ -772,11 +773,11 @@ async function deplacerServeur(sender, lien) {
   const { personne } = contextes.get(sender.id);
   if (lien === undefined) return deplacerIci(personne);
   const adresse = lireLien(lien);
-  if (!adresse) return "Ce lien n'est pas celui d'un serveur.";
+  if (!adresse) return t("Ce lien n'est pas celui d'un serveur.");
   const { erreur, estExpiree, estCreation } = await demanderInvitation(adresse.serveur, adresse.code);
   if (erreur) return erreur;
-  if (!estCreation) return "Ce lien est une invitation, non celui d'un nouveau serveur.";
-  if (estExpiree) return "Ce lien a expiré. Demandez un nouveau lien au serveur.";
+  if (!estCreation) return t("Ce lien est une invitation, non celui d'un nouveau serveur.");
+  if (estExpiree) return t("Ce lien a expiré. Demandez un nouveau lien au serveur.");
   return deplacerVers(personne, adresse, false);
 }
 // Vrai si ce serveur est celui que le groupe emploie : il contient alors ses données.
@@ -791,10 +792,10 @@ async function deplacerIci(personne) {
       groupesAppareil.ajouterHote(personne.dossier, hote); // avant la copie : un arrêt pendant celle-ci ne laisse pas le groupe sans serveur
       refus = await deplacerVers(personne, { serveur: hote.adresse, code }, true);
       if (!refus) return undefined;
-    } else refus = "Le serveur n'a pas pu démarrer sur cet appareil.";
+    } else refus = t("Le serveur n'a pas pu démarrer sur cet appareil.");
   } catch (erreur) {
     console.error("Serveur non déplacé :", erreur);
-    refus = "Le serveur n'a pas pu être déplacé. L'erreur est notée dans « Activité ».";
+    refus = t("Le serveur n'a pas pu être déplacé. L'erreur est notée dans « Activité ».");
   }
   if (!adresses.lire(personne.serveur).enCours && !estAdresseDe(personne, id)) await retirerServeurLocal(personne.dossier, id);
   return refus;
@@ -802,7 +803,7 @@ async function deplacerIci(personne) {
 const deplacementsActifs = new Set(); // premières adresses des groupes que l'application déplace en ce moment
 async function deplacerVers(personne, nouveau, estLocale) {
   const { serveur, jeton } = personne;
-  if (deplacementsActifs.has(serveur)) return "Le serveur est déjà en déplacement.";
+  if (deplacementsActifs.has(serveur)) return t("Le serveur est déjà en déplacement.");
   const precedente = adresses.trouver(serveur);
   deplacementsActifs.add(serveur);
   try {
@@ -899,7 +900,7 @@ async function changerEquipe(sender, demande) {
   if (!demande.adresse) return modifierEquipe(serveur, jeton, demande);
   const adresse = corrigerAdresse(demande.adresse);
   if (!adresse) return ADRESSE_PUBLIQUE_REFUSEE;
-  if (!await repond(adresse)) return "Aucun serveur Portulan ne répond à cette adresse.";
+  if (!await repond(adresse)) return t("Aucun serveur Portulan ne répond à cette adresse.");
   return modifierEquipe(serveur, jeton, { adresse });
 }
 
@@ -1028,10 +1029,10 @@ function deposerTexte(personne, id, chemin, texte) {
 
 // Crée une note de l'équipe, au nom de la personne, qui en est responsable. Retourne { projet, id }, ou { erreur }.
 async function creerNoteEquipe(personne, { titre, type, date, entete }) {
-  if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
-  if (!estTexte(titre) || !Object.hasOwn(TYPES, type)) return { erreur: "Demande incomplète" };
+  if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+  if (!estTexte(titre) || !Object.hasOwn(TYPES, type)) return { erreur: t("Demande incomplète") };
   const { nom: responsable, espaceEquipe: espace } = completer(personne, personne.liste.lire());
-  if (!espace) return { erreur: "La note n'est pas créée : le serveur doit être mis à jour." };
+  if (!espace) return { erreur: t("La note n'est pas créée : le serveur doit être mis à jour.") };
   const demande = titre.normalize("NFC");
   const refus = verifierNouveauNom(demande, []);
   if (refus) return { erreur: refus };
@@ -1066,7 +1067,7 @@ function renommerLocale(personne, { id, nom }) {
 }
 async function fusionnerLocales(personne, { id, cible }) {
   // Le dernier texte écrit dans une fenêtre n'est pas encore dans le fichier : la note à retirer doit être fermée.
-  if (estOuverte(personne, id)) return "La note à ajouter est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis fusionnez les notes.";
+  if (estOuverte(personne, id)) return t("La note à ajouter est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis fusionnez les notes.");
   suivreVisibles(personne);
   return personne.locales.fusionner(id, cible);
 }
@@ -1096,13 +1097,13 @@ async function supprimerPartagee(personne, { projet, id, liens = false, entier =
 function classerNoteEquipe(personne, { id, estRessource }) {
   const { espaceEquipe: espace } = completer(personne, personne.liste.lire());
   const note = espace && retirerPrincipale(espace).notes.find((autre) => autre.id === id);
-  if (!note) return "Cette note n'existe plus";
+  if (!note) return t("Cette note n'existe plus");
   if ((note.type === RESSOURCE) === estRessource) return "";
-  if (estRessource && nommerType(note.nom, note.type) !== NOTE_SIMPLE) return "Seule une note de type « Note » peut devenir une ressource"; // une rencontre reste dans le Journal des membres
+  if (estRessource && nommerType(note.nom, note.type) !== NOTE_SIMPLE) return t("Seule une note de type « Note » peut devenir une ressource"); // une rencontre reste dans le Journal des membres
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet: espace.id, note: id });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "type", estRessource ? RESSOURCE : null);
-  if (texte === null) return "Corrigez les métadonnées de cette note en mode source";
+  if (texte === null) return t("Corrigez les métadonnées de cette note en mode source");
   ecrire(texte);
   personne.classements.noter(note, estRessource ? RESSOURCE : "");
   if (!estOuverte(personne, id)) actualiserProjets(personne); // la copie part au serveur
@@ -1115,11 +1116,11 @@ function archiverNote(personne, { projet, note, archive, estFerme }) {
   const espace = estLocale(projet) ? lireEspace(personne) : lireAccessibles(personne).find((autre) => autre.id === projet && !estEspaceEquipe(autre));
   const trouvee = espace?.notes.find(({ id }) => id === note);
   const estFiche = trouvee && (estLocale(projet) ? lireSorte(trouvee.nom) === MANDATS : !estNotePartagee(espace) && trouvee.nom === espace.nom); // note d'un projet ou d'un mandat
-  if (!trouvee || !(estFiche || (estLocale(projet) || estNotePartagee(espace)) && (estArchivable(trouvee.nom) || lireSorte(trouvee.nom) === IDEES))) return "Cette note n'existe plus";
+  if (!trouvee || !(estFiche || (estLocale(projet) || estNotePartagee(espace)) && (estArchivable(trouvee.nom) || lireSorte(trouvee.nom) === IDEES))) return t("Cette note n'existe plus");
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet, note });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "archive", archive ? true : estFerme === true ? false : null);
-  if (texte === null) return "Corrigez les métadonnées de cette note en mode source";
+  if (texte === null) return t("Corrigez les métadonnées de cette note en mode source");
   if (texte === actuel) return "";
   ecrire(texte, { conserverDate: true });
   personne.dossiers.suivre(undefined, personne.fichiers.suspendre); // le fichier va dans « Archives », ou en revient, sans attendre la prochaine liste
@@ -1151,7 +1152,7 @@ async function effacer(personne, { projet, id, entier = false }) {
 // Crée un mandat dans l'équipe. Un serveur plus ancien ne conserve pas les mandats : la note est alors hors projet. Retourne { projet, id }, où id est absent pour un mandat de l'équipe, ou { erreur }.
 // id : facultatif, pour qu'une demande reprise ne crée pas un deuxième mandat. corps et motsCles : facultatifs, ceux d'une page de OneNote.
 async function ajouterMandat({ serveur, jeton, liste, locales }, { id: demande = randomUUID(), nom, date, responsable, attribution, etat, corps, motsCles }) {
-  if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
+  if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
   if (offreMandats(liste.lireConservee())) return creerMandat(serveur, jeton, { id: demande, nom, texte: joindreCorps(composerMandat({ date, etat, attribution }), { corps, motsCles }), responsable });
   const { id, erreur } = locales.creerMandat({ nom, date, etat });
   return erreur ? { erreur } : { projet: ESPACE, id };
@@ -1162,10 +1163,10 @@ function inscrireAcces({ locales }, { type, niveau, notes }) {
   const refusees = [];
   for (const { id, nom, type: genre } of locales.lister().filter((note) => notes.includes(note.id) && trouverType(lireSorte(note.nom)) === type)) {
     const texte = modifierPropriete(locales.lireTexte(id), "visibilite", ecrireNiveau(type, niveau));
-    if (texte === null) refusees.push(`« ${nommerTitreComplet({ nom, type: genre })} »`);
+    if (texte === null) refusees.push(t`« ${nommerTitreComplet({ nom, type: genre })} »`);
     else locales.ecrireTexte(id, texte, { conserverDate: true });
   }
-  return refusees.length > 0 ? `Corrigez les métadonnées de ${refusees.join(", ")} en mode source` : "";
+  return refusees.length > 0 ? t`Corrigez les métadonnées de ${refusees.join(", ")} en mode source` : "";
 }
 
 // Confirme le partage des notes que l'avis nomme. demandes : [{ type, niveau, notes }], où niveau est l'accès affiché à la personne et notes, des identifiants. page : celle qui fait la demande.
@@ -1179,7 +1180,7 @@ async function confirmerPartages(personne, page, demandes) {
     const partage = partages.find((autre) => autre.type === type);
     if (!partage) continue; // déjà confirmé dans une autre fenêtre
     if (partage.niveau !== niveau) {
-      refus.push(`${estProprietaire(personne) ? "Vous avez" : "Le propriétaire a"} changé l'accès entre-temps. Fermez cette fenêtre, puis réessayez.`);
+      refus.push(t`${estProprietaire(personne) ? t("Vous avez") : t("Le propriétaire a")} changé l'accès entre-temps. Fermez cette fenêtre, puis réessayez.`);
       continue;
     }
     const lister = (source) => partage.notes.filter((note) => note.source === source && notes.includes(note.id)).map(({ id }) => id);
@@ -1201,7 +1202,7 @@ async function confirmerPartages(personne, page, demandes) {
 // page : celle qui fait la demande, et qui ouvre ensuite la note partagée. Un envoi interrompu peut être repris. Retourne { projet, id }, ou { erreur }.
 async function partagerPersonnelle(personne, page, { id, participants }) {
   const { fichiers } = personne;
-  if (fichiers.listerPages(id).some((autre) => autre !== page)) return { erreur: "Cette note est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis partagez la note." };
+  if (fichiers.listerPages(id).some((autre) => autre !== page)) return { erreur: t("Cette note est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis partagez la note.") };
   const partage = await placerSurServeur(personne, id, participants);
   if (partage.erreur) return partage;
   await actualiserProjets(personne);
@@ -1210,7 +1211,7 @@ async function partagerPersonnelle(personne, page, { id, participants }) {
 }
 async function placerSurServeur({ serveur, jeton, locales, fichiers }, id, participants) {
   const nom = locales.lireNom(id);
-  if (!nom) return { erreur: "Cette note n'est plus sur cet appareil" };
+  if (!nom) return { erreur: t("Cette note n'est plus sur cet appareil") };
   const dossier = lireDossier(nom);
   const type = trouverType(lireSorte(nom));
   const { visibilite } = locales.lister().find((note) => note.id === id);
@@ -1254,13 +1255,13 @@ async function partagerMandats(personne, page, mandats) {
     const chemin = locales.lireNom(id);
     if (!chemin) continue;
     const nom = chemin.slice(lireDossier(chemin).length);
-    if (fichiers.listerPages(id).some((autre) => autre !== page)) return `La note « ${nom} » est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis partagez les notes.`;
+    if (fichiers.listerPages(id).some((autre) => autre !== page)) return t`La note « ${nom} » est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis partagez les notes.`;
     const { projet, nom: titre, erreur } = await creerMandat(serveur, jeton, { id, nom, texte: locales.lirePartage(id), numero: true });
-    if (erreur) return `« ${nom} » : ${erreur}`;
+    if (erreur) return t`« ${nom} » : ${erreur}`;
     const pages = fichiers.retirer(id);
     const refus = await locales.partager(id, { projet, titre });
     prevenirNote(pages, id); // la page qui affiche le mandat ouvre celui du serveur
-    if (refus) return `« ${nom} » : ${refus}`;
+    if (refus) return t`« ${nom} » : ${refus}`;
   }
   return "";
 }
@@ -1281,7 +1282,7 @@ function relierLocale(sender, { personne: { locales, fichiers } }, id) {
   if (remise && remise !== id) return { remplacante: remise };
   const nom = locales.lireNom(id);
   if (!nom && locales.estSupprimee(id)) return { erreur: SUPPRIMEE, supprimee: true };
-  if (!nom) return { erreur: "Cette note n'est plus sur cet appareil" };
+  if (!nom) return { erreur: t("Cette note n'est plus sur cet appareil") };
   const chemin = `${ESPACE}/${nom}`;
   if (!fichiers.estReliee(id, sender.id, chemin)) {
     fichiers.relier(id, chemin, sender.id, (resultat) => {
@@ -1442,10 +1443,10 @@ async function trouverNote({ noms, serveur, jeton, liste, locales }, chemin) {
   if (estLocale(projet)) {
     const nom = chemin.slice(separation + 1);
     const id = locales.trouver(nom);
-    return id ? { projet, id, estProjet: false } : { erreur: locales.estNomSupprime(nom) ? SUPPRIMEE : "Cette note n'existe pas" };
+    return id ? { projet, id, estProjet: false } : { erreur: locales.estNomSupprime(nom) ? SUPPRIMEE : t("Cette note n'existe pas") };
   }
   const { id, erreur } = noms.trouverCopie(chemin) ?? await demanderNote(serveur, jeton, { projet, nom: chemin.slice(separation + 1) });
-  if (erreur === HORS_LIGNE) return { erreur: "Cette note n'est pas disponible hors ligne" };
+  if (erreur === HORS_LIGNE) return { erreur: t("Cette note n'est pas disponible hors ligne") };
   return erreur ? { erreur } : { projet, id, estProjet: liste.estNoteProjet(chemin) };
 }
 
@@ -1510,9 +1511,9 @@ const lireRessources = (personne) => listerLiens(lireAccessibles(personne), pers
 function lireNoteExportee(personne, { projet, note, proprietes }) {
   const espace = estLocale(projet) ? lireEspace(personne) : lireAccessibles(personne).find(({ id }) => id === projet);
   const trouvee = espace?.notes.find(({ id }) => id === note);
-  if (!trouvee) return { erreur: "Cette note n'existe plus" };
+  if (!trouvee) return { erreur: t("Cette note n'existe plus") };
   const texte = estLocale(projet) ? personne.locales.lireTexte(note) : personne.copies.lire(note);
-  if (texte === null) return { erreur: "Cette note n'est pas encore sur cet appareil. Ouvrez-la, puis exportez-la." };
+  if (texte === null) return { erreur: t("Cette note n'est pas encore sur cet appareil. Ouvrez-la, puis exportez-la.") };
   const estPrincipale = trouvee.nom === espace.nom; // note d'un projet ou d'un mandat de l'équipe : ses participants sont ceux du serveur
   const sorte = estPrincipale ? (estMandatEquipe(espace) ? MANDATS : SORTE_PROJET)
     : estEspaceEquipe(espace) ? (trouvee.type === RESSOURCE ? RESSOURCES : JOURNAL) : lireSorte(trouvee.nom);
@@ -1532,17 +1533,17 @@ async function exporterNote(sender, demande) {
 function ouvrirTexte(personne, { projet, note }) {
   const { liste, noms, copies, locales } = personne;
   if (estLocale(projet)) {
-    if (note !== NON_ASSOCIEES && !locales.lireNom(note)) return { erreur: "Cette note n'existe plus" };
+    if (note !== NON_ASSOCIEES && !locales.lireNom(note)) return { erreur: t("Cette note n'existe plus") };
     return { texte: locales.lireTexte(note), ecrire: (texte, options) => locales.ecrireTexte(note, texte, options) };
   }
   const nommer = () => {
     const trouve = lireAccessibles(personne).find(({ id }) => id === projet);
-    return trouve ? `« ${trouve.nom} »` : "Cette note";
+    return trouve ? t`« ${trouve.nom} »` : t("Cette note");
   };
-  if (liste.trouverDroit(projet, note) !== "modification") return { erreur: `${nommer()} est en lecture seule` };
+  if (liste.trouverDroit(projet, note) !== "modification") return { erreur: t`${nommer()} est en lecture seule` };
   const chemin = noms.lireNom(note);
   const texte = chemin?.startsWith(`${projet}/`) && existsSync(trouverBase(personne, chemin)) ? copies.lire(note) : null; // sans version commune, le texte modifié deviendrait une copie datée
-  if (texte === null) return { erreur: `${nommer()} n'est pas encore sur cet appareil. Ouvrez cette note, puis enregistrez la ressource.` };
+  if (texte === null) return { erreur: t`${nommer()} n'est pas encore sur cet appareil. Ouvrez cette note, puis enregistrez la ressource.` };
   return { texte, ecrire: (nouveau) => personne.dossiers.ecrire(chemin, nouveau) };
 }
 
@@ -1592,7 +1593,7 @@ function suivreDossiers(personne) {
   onedrive.suivreGroupe(notes, preparer);
   onedrive.suivreNotes(notes, preparer);
   onedrive.completer(notes, ({ contenues: [note] }, adresse) => {
-    const preparee = note ? preparerNote(personne, note) : { erreur: "Cette note n'est pas encore dans la liste" };
+    const preparee = note ? preparerNote(personne, note) : { erreur: t("Cette note n'est pas encore dans la liste") };
     const connues = preparee.erreur ? [] : listerAdresses(preparee.texte);
     const texte = preparee.erreur ? null : connues.includes(adresse) ? preparee.texte : modifierAdresses(preparee.texte, [...connues, adresse]);
     if (texte === null) return false;
@@ -1609,7 +1610,7 @@ function listerProjetsThings(personne) {
   const sources = [
     ...mandats.filter((mandat) => estAccessible(mandat) && estParticipant(mandat)).map(({ nom, suivi }) => ({ titre: nom, suivi })),
     ...personne.locales.lister().filter(({ nom }) => lireSorte(nom) === MANDATS).map((note) => ({ titre: note.nom.split("/").at(-1), suivi: note })),
-  ].filter(({ suivi }) => suivi && !estArchive(MANDATS, suivi, listes)).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+  ].filter(({ suivi }) => suivi && !estArchive(MANDATS, suivi, listes)).sort((a, b) => a.titre.localeCompare(b.titre, lireLangue()));
   return decrireProjets(projets, sources.map(({ titre, suivi }) => ({ titre, projets: suivi.projets ?? [] })), listes);
 }
 
@@ -1628,11 +1629,11 @@ async function creerIntegrations(personne, { projet, id }, services) {
   };
   const titres = { onedrive: "OneDrive", icloud: "iCloud Drive", things: "Things", github: "GitHub" };
   const reponses = await Promise.all(services.filter((service) => Object.hasOwn(creations, service)).map(async (service) => ({ service, ...await creations[service]() })));
-  const refus = reponses.filter(({ erreur, avis }) => erreur || avis).map(({ service, erreur, avis }) => `${titres[service]}\u00a0: ${erreur || avis}`);
+  const refus = reponses.filter(({ erreur, avis }) => erreur || avis).map(({ service, erreur, avis }) => t`${titres[service]}\u00a0: ${erreur || avis}`);
   const adresses = reponses.map(({ adresse }) => adresse).filter(Boolean);
   if (adresses.length > 0) {
     const erreur = await inscrireEmplacements(personne, { projet, note: id ?? dossiers.find((autre) => autre.cle === cle)?.contenues[0]?.note }, adresses);
-    if (erreur) refus.push(`${erreur} Vous pouvez ajouter ${adresses.length > 1 ? "ces adresses" : "cette adresse"} dans «\u00a0Emplacements\u00a0»\u00a0: ${adresses.join(", ")}`);
+    if (erreur) refus.push(t`${erreur} Vous pouvez ajouter ${adresses.length > 1 ? t("ces adresses") : t("cette adresse")} dans «\u00a0Emplacements\u00a0»\u00a0: ${adresses.join(", ")}`);
   }
   return refus.map((texte) => texte.replace(/\.?$/, ".")).join(" ");
 }
@@ -1661,7 +1662,7 @@ async function inscrireEmplacements(personne, note, adresses, { estEnLot = false
     preparee = preparerNote(personne, note);
   }
   const texte = preparee.erreur ? null : modifierAdresses(preparee.texte, [...new Set([...listerAdresses(preparee.texte), ...adresses])]);
-  if (texte === null) return "Le lien n'a pas pu être écrit dans la note.";
+  if (texte === null) return t("Le lien n'a pas pu être écrit dans la note.");
   preparee.ecrire(texte);
   if (!estLocale(note.projet) && !estEnLot) await actualiserProjets(personne); // la copie part au serveur
   return "";
@@ -1683,18 +1684,18 @@ const NOTE_NON_ASSOCIEES = { projet: ESPACE, note: NON_ASSOCIEES };
 // associations : notes qui contiendront la ressource, [{ projet, note }]. Sans association, elle va dans le fichier des ressources non associées.
 // Toutes les modifications sont préparées avant la première écriture : un refus laisse toutes les notes intactes.
 function enregistrerRessource(personne, ancienne, nouvelle) {
-  if (![ancienne, nouvelle].filter(Boolean).every(estRessource) || !(ancienne || nouvelle)) return "Demande incomplète";
-  if (nouvelle && !(Array.isArray(nouvelle.associations) && nouvelle.associations.every(({ projet, note }) => estTexte(projet) && estTexte(note)))) return "Demande incomplète";
+  if (![ancienne, nouvelle].filter(Boolean).every(estRessource) || !(ancienne || nouvelle)) return t("Demande incomplète");
+  if (nouvelle && !(Array.isArray(nouvelle.associations) && nouvelle.associations.every(({ projet, note }) => estTexte(projet) && estTexte(note)))) return t("Demande incomplète");
   if (nouvelle && !estPermise(nouvelle.adresse)) return ADRESSE_REFUSEE;
   const trouver = (cherchee) => lireRessources(personne).flatMap(({ projet, note, liens }) =>
     liens.filter(({ adresse }) => estMemeAdresse(adresse, cherchee)).slice(0, 1).map(({ description }) => ({ projet, note, description })));
   const actuelles = ancienne ? trouver(ancienne.adresse) : [];
-  if (ancienne && actuelles.length === 0) return "Cette ressource n'est plus dans la liste";
-  if (!nouvelle && actuelles.some(({ note }) => note !== NON_ASSOCIEES)) return "Cette ressource est associée à une note";
+  if (ancienne && actuelles.length === 0) return t("Cette ressource n'est plus dans la liste");
+  if (!nouvelle && actuelles.some(({ note }) => note !== NON_ASSOCIEES)) return t("Cette ressource est associée à une note");
   const choisies = nouvelle?.associations.length === 0 ? [NOTE_NON_ASSOCIEES] : nouvelle?.associations ?? [];
   const estNouvelleAdresse = nouvelle && !(ancienne && estMemeAdresse(ancienne.adresse, nouvelle.adresse));
   const existantes = estNouvelleAdresse ? trouver(nouvelle.adresse) : [];
-  if (existantes.length > 0 && (ancienne || choisies.includes(NOTE_NON_ASSOCIEES))) return "Cette ressource est déjà dans la liste";
+  if (existantes.length > 0 && (ancienne || choisies.includes(NOTE_NON_ASSOCIEES))) return t("Cette ressource est déjà dans la liste");
 
   // Une ressource qui reçoit une première note quitte le fichier des ressources non associées.
   const enTrop = existantes.filter(({ note }) => note === NON_ASSOCIEES).map((source) => ({ ...source, retiree: nouvelle }));
@@ -1756,7 +1757,7 @@ async function enregistrerNoteRessource(personne, { id, titre, projet, notes, se
   const { locales, noms, fichiers } = personne;
   if (seulsLiens) {
     const chemin = noms.lireNom(id);
-    if (!chemin || !estTexte(titre) || !Array.isArray(notes)) return { erreur: "Cette note n'existe plus" };
+    if (!chemin || !estTexte(titre) || !Array.isArray(notes)) return { erreur: t("Cette note n'existe plus") };
     const { erreur: refus } = locales.preparerAssociation({ chemin, titre }, notes);
     if (refus) return { erreur: refus };
     if (projet) {
@@ -1773,9 +1774,9 @@ async function enregistrerNoteRessource(personne, { id, titre, projet, notes, se
     return { projet: projet ?? chemin.split("/")[0], id };
   }
   const ancien = id === undefined ? undefined : locales.lireNom(id);
-  if (!estTexte(titre) || !Array.isArray(notes) || !(projet === undefined || estTexte(projet))) return { erreur: "Demande incomplète" };
-  if (id !== undefined && (!ancien || lireSorte(ancien) !== RESSOURCES)) return { erreur: "Cette note n'existe plus" };
-  if (ancien && projet && fichiers.listerPages(id).some((autre) => autre !== page)) return { erreur: "Cette note est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis enregistrez la ressource." };
+  if (!estTexte(titre) || !Array.isArray(notes) || !(projet === undefined || estTexte(projet))) return { erreur: t("Demande incomplète") };
+  if (id !== undefined && (!ancien || lireSorte(ancien) !== RESSOURCES)) return { erreur: t("Cette note n'existe plus") };
+  if (ancien && projet && fichiers.listerPages(id).some((autre) => autre !== page)) return { erreur: t("Cette note est ouverte ailleurs. Fermez l'autre onglet ou l'autre fenêtre, puis enregistrez la ressource.") };
   const demande = titre.normalize("NFC");
   const nouveau = projet ? `${projet}/${demande}` : `${ESPACE}/${RESSOURCES}/${demande}`;
   // Un refus d'une note à relier laisse toutes les notes intactes.
@@ -1810,12 +1811,12 @@ async function enregistrerNoteRessource(personne, { id, titre, projet, notes, se
 async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }) {
   const { personne } = contextes.get(sender.id);
   const { serveur, jeton, noms, liste, copies, creations, fichiers } = personne;
-  if (!new URL(senderFrame.url).pathname.endsWith("/projet.html")) return { erreur: "Accès refusé" };
+  if (!new URL(senderFrame.url).pathname.endsWith("/projet.html")) return { erreur: t("Accès refusé") };
   if (estLocale(projet)) return relierLocale(sender, contextes.get(sender.id), id);
 
   const { url } = senderFrame;
   if (creations.lire(id)) await envoyerCreations(personne);
-  if (refusees.has(id)) return { erreur: "Accès refusé", refus: true };
+  if (refusees.has(id)) return { erreur: t("Accès refusé"), refus: true };
   const aCreer = creations.lire(id) !== undefined; // le serveur ne connaît pas encore cette note
   const cherche = id === undefined ? `${projet}/${nom}` : noms.lireNom(id);
   const trouvee = cherche?.startsWith(`${projet}/`) ? noms.trouverCopie(cherche) : undefined;
@@ -1824,7 +1825,7 @@ async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }
   if (sender.isDestroyed() || sender.getURL() !== url) return { erreur: "" }; // la fenêtre affiche une autre page
   if (reponse.erreur === HORS_LIGNE) {
     personne.veille.verifier();
-    return { erreur: "Cette note s'ouvrira dès que le serveur sera disponible.", attente: true };
+    return { erreur: t("Cette note s'ouvrira dès que le serveur sera disponible."), attente: true };
   }
   if (reponse.erreur) return { erreur: reponse.erreur, refus: reponse.refus, supprimee: reponse.supprimee };
   if (reponse.projet !== undefined && reponse.projet !== projet) return { remplacante: reponse.id, projet: reponse.projet }; // la note a changé de projet
@@ -1837,11 +1838,11 @@ async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }
   if (fichiers.estReliee(reponse.id, sender.id, chemin)) return description; // rien n'a changé
   try {
     const autre = noms.trouverAutre(reponse.id, chemin);
-    if (autre && estOuverte(personne, autre)) throw new Error("une page ouverte emploie encore ce nom");
+    if (autre && estOuverte(personne, autre)) throw new Error(t("une page ouverte emploie encore ce nom"));
     suivreNom(personne, reponse.id, chemin);
   } catch (erreur) {
     console.error("Fichier non renommé :", erreur.message);
-    return { erreur: "Le fichier de cette note n'est pas encore renommé", attente: true };
+    return { erreur: t("Le fichier de cette note n'est pas encore renommé"), attente: true };
   }
   fichiers.relier(reponse.id, chemin, sender.id, (resultat) => {
     if (!sender.isDestroyed()) sender.send("modification", reponse.id, resultat);
@@ -1854,13 +1855,13 @@ async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }
 
 // Ouvre une adresse dans le logiciel prévu. Seules les adresses permises sont ouvertes. personne : facultative, pour ouvrir plutôt un document de son OneDrive dans son application.
 async function ouvrirAdresse(adresse, personne) {
-  if (!estPermise(adresse)) return "Cette URL ne peut pas être ouverte";
+  if (!estPermise(adresse)) return t("Cette URL ne peut pas être ouverte");
   const local = personne?.onedrive.trouverLocal(adresse);
   if (local && !(await shell.openPath(local))) return undefined; // openPath retourne un message en cas d'échec : l'adresse s'ouvre alors sur le Web
   try {
     await shell.openExternal(adresse);
   } catch {
-    return "Aucun logiciel n'ouvre cette URL sur cet appareil";
+    return t("Aucun logiciel n'ouvre cette URL sur cet appareil");
   }
 }
 
@@ -1965,7 +1966,7 @@ ipcMain.handle("creer-idee", (evenement, demande) => creerLocale(evenement, (loc
 // Le nom de l'espace est celui que le serveur a envoyé : la note n'est pas créée dans un espace que le groupe n'offre plus.
 ipcMain.handle("creer-note-espace", (evenement, { cle, ...demande }) => {
   const espace = composerEspaces(contextes.get(evenement.sender.id).personne.liste.lireConservee().equipe?.reglages).find((autre) => autre.cle === cle && !autre.retire);
-  return espace ? creerLocale(evenement, (locales) => locales.creerNote({ ...demande, espace })) : { erreur: "Le groupe n'offre plus cet espace" };
+  return espace ? creerLocale(evenement, (locales) => locales.creerNote({ ...demande, espace })) : { erreur: t("Le groupe n'offre plus cet espace") };
 });
 ipcMain.handle("ressources", ({ sender }) => lireRessources(contextes.get(sender.id).personne));
 ipcMain.handle("detacher-ressource", ({ sender }, demande) => detacherRessource(contextes.get(sender.id).personne, demande));
@@ -2010,6 +2011,19 @@ ipcMain.on("redemarrer", async () => {
 ipcMain.handle("theme", () => theme.lire());
 ipcMain.handle("choisir-apparence", (_, choix) => theme.choisir(choix));
 ipcMain.on("couleurs", (evenement) => { evenement.returnValue = theme.lire(); });
+ipcMain.on("langue", (evenement) => { evenement.returnValue = lireLangue(); });
+// La langue choisie vaut au prochain lancement. La personne peut redémarrer Portulan tout de suite.
+ipcMain.handle("choisir-langue", async ({ sender }, langue) => {
+  theme.choisir({ langue });
+  if ((theme.lire().langue ?? lireLangue()) === lireLangue()) return;
+  const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(sender), {
+    type: "info", title: "Portulan", message: t("Le changement de langue prendra effet au prochain lancement de Portulan."),
+    buttons: [t("Redémarrer"), t("Plus tard")], defaultId: 0, cancelId: 1, noLink: true,
+  });
+  if (response !== 0) return;
+  app.relaunch();
+  app.quit();
+});
 // Synchronisation, dans « Réglages ». etat : { choix, revision }, ou undefined si le serveur ne connaît pas ce choix. Le serveur le conserve, et il vaut pour tous les ordinateurs de la personne.
 // partagees : notes dont la personne est responsable et qui ont des participants. Elles sont déjà sur le serveur. acces : accès de chaque domaine, choisi par le propriétaire de l'équipe.
 ipcMain.handle("synchronisation", ({ sender }) => {
@@ -2021,7 +2035,7 @@ ipcMain.handle("synchronisation", ({ sender }) => {
     partagees: notesPartagees.filter(({ responsable }) => responsable === nom).flatMap(({ notes }) => notes.map((note) => ({ id: note.id, nom: note.nom }))),
   };
 });
-const ouvrirDossier = async (chemin) => (await shell.openPath(chemin) ? "Le dossier n'a pas pu être ouvert." : ""); // openPath retourne un message en cas d'échec
+const ouvrirDossier = async (chemin) => (await shell.openPath(chemin) ? t("Le dossier n'a pas pu être ouvert.") : ""); // openPath retourne un message en cas d'échec
 ipcMain.handle("activites", ({ sender }) => contextes.get(sender.id).personne.activites.lire());
 ipcMain.handle("reessayer-synchronisation", ({ sender }) => contextes.get(sender.id).personne.synchronisation.reessayer());
 ipcMain.handle("regler-synchronisation", async ({ sender }, demande) => {
@@ -2059,11 +2073,11 @@ ipcMain.handle("terminer-importation", async ({ sender }, id, creation) => {
 // Dossier que la personne choisit dans une fenêtre du système. La page ne peut pas en désigner un autre : seuls ceux-ci et ceux que l'application a trouvés sont acceptés.
 const dossiersChoisis = new Set();
 async function demanderDossier(sender, depart) {
-  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: "Emplacement", buttonLabel: "Choisir", ...(depart && { defaultPath: depart }), properties: ["openDirectory", "createDirectory"] });
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: t("Emplacement"), buttonLabel: t("Choisir"), ...(depart && { defaultPath: depart }), properties: ["openDirectory", "createDirectory"] });
   if (chemin) dossiersChoisis.add(chemin);
   return chemin && { dossier: chemin, titre: basename(chemin) }; // undefined : fenêtre fermée sans choix
 }
-const DOSSIER_REFUSE = "Cet emplacement n'est pas disponible";
+const DOSSIER_REFUSE = t("Cet emplacement n'est pas disponible");
 // Copies de OneNote que la personne choisit dans une fenêtre du système, et qui sont lues une seule fois. Rien n'est lu avant ce choix, ni ensuite.
 // macOS offre les fichiers et les dossiers dans une même fenêtre. Ailleurs, sorte dit quoi offrir : « fichiers » ou « dossier ». Sur un Mac, aucun fichier n'est en gris : un fichier d'une autre sorte est refusé ensuite.
 // Retourne { nombre, total, erreur } (voir ajouter, onenote.js), ou undefined si la personne ferme la fenêtre.
@@ -2071,11 +2085,11 @@ ipcMain.handle("choisir-copies", async ({ sender }, sorte) => {
   const { onenote } = contextes.get(sender.id).personne;
   const defaut = listerDossiersOneNote().find((chemin) => existsSync(chemin)); // la fenêtre s'ouvre dans ce dossier
   const reglages = process.platform === "darwin" ? { properties: ["openFile", "openDirectory", "multiSelections"] }
-    : sorte === "dossier" ? { properties: ["openDirectory"] } : { properties: ["openFile", "multiSelections"], filters: [{ name: "Fichiers de OneNote", extensions: ["one"] }] };
-  const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_FICHIERS, buttonLabel: "Choisir", ...(defaut && { defaultPath: defaut }), ...reglages });
+    : sorte === "dossier" ? { properties: ["openDirectory"] } : { properties: ["openFile", "multiSelections"], filters: [{ name: t("Fichiers de OneNote"), extensions: ["one"] }] };
+  const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_FICHIERS, buttonLabel: t("Choisir"), ...(defaut && { defaultPath: defaut }), ...reglages });
   if (filePaths.length === 0) return undefined;
   const chemins = filePaths.filter((chemin) => estCopie(chemin) || statSync(chemin, { throwIfNoEntry: false })?.isDirectory());
-  return chemins.length > 0 ? onenote.ajouter(chemins) : { nombre: 0, erreur: "Seuls les fichiers .one peuvent être importés." };
+  return chemins.length > 0 ? onenote.ajouter(chemins) : { nombre: 0, erreur: t("Seuls les fichiers .one peuvent être importés.") };
 });
 
 // Importation d'un coffre d'Obsidian (voir obsidian.js). Retourne un message, une chaîne vide, ou undefined si la personne ferme la fenêtre.
@@ -2085,7 +2099,7 @@ ipcMain.handle("attribuer-domaine-coffre", ({ sender }, ids, choix) => contextes
 ipcMain.handle("associer-metadonnees", ({ sender }, choix) => contextes.get(sender.id).personne.obsidian.associerMetadonnees(choix));
 ipcMain.handle("choisir-coffre", async ({ sender }) => {
   const { obsidian } = contextes.get(sender.id).personne;
-  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_COFFRE, buttonLabel: "Choisir", properties: ["openDirectory"] });
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: CHOISIR_COFFRE, buttonLabel: t("Choisir"), properties: ["openDirectory"] });
   return chemin && obsidian.choisir(chemin);
 });
 ipcMain.handle("importer-coffre", async ({ sender }, ids) => {
@@ -2174,22 +2188,22 @@ ipcMain.handle("adresser-dossier-onedrive", ({ sender }, cle) => {
 ipcMain.handle("retirer-dossier-onedrive", ({ sender }, cle) => contextes.get(sender.id).personne.onedrive.retirer(cle));
 ipcMain.handle("ouvrir-dossier-onedrive", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.onedrive.trouverDossier(cle);
-  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans OneDrive." : "";
+  return !chemin || (await shell.openPath(chemin)) ? t("Ce dossier est introuvable dans OneDrive.") : "";
 });
 // Fenêtre du système où la personne choisit un dossier de ce service. Retourne undefined si elle la ferme sans choix.
 async function choisirDossier(sender, service, titre) {
   const { dossier, racine } = service.lire();
-  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: titre, buttonLabel: "Choisir", defaultPath: dossier ?? racine, properties: ["openDirectory", "createDirectory"] });
+  const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title: titre, buttonLabel: t("Choisir"), defaultPath: dossier ?? racine, properties: ["openDirectory", "createDirectory"] });
   return chemin && { dossier: chemin, titre: service.nommer(chemin) };
 }
-ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, "Dossier OneDrive"));
+ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.onedrive, t("Dossier OneDrive")));
 // Fenêtre du système, déjà ouverte au dossier des réglages de OneDrive : la personne en autorise la lecture. Retourne { estAnnulee, erreur }.
 ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
   const { onedrive } = contextes.get(sender.id).personne;
   const { protege } = onedrive.lire();
-  if (!protege) return { erreur: "L'URL est introuvable sur cet appareil." };
+  if (!protege) return { erreur: t("L'URL est introuvable sur cet appareil.") };
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), {
-    title: "URL de OneDrive", message: "Autorisez Portulan à lire ce dossier. Il contient l'URL de votre OneDrive.", buttonLabel: "Autoriser",
+    title: t("URL de OneDrive"), message: t("Autorisez Portulan à lire ce dossier. Il contient l'URL de votre OneDrive."), buttonLabel: t("Autoriser"),
     defaultPath: protege, properties: ["openDirectory", "showHiddenFiles"],
   });
   return chemin ? { erreur: await onedrive.trouverAdresse(chemin) } : { estAnnulee: true };
@@ -2198,7 +2212,7 @@ ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
 ipcMain.handle("icloud", ({ sender }) => decrireService(contextes.get(sender.id).personne.icloud));
 ipcMain.handle("activer-icloud", ({ sender }, demande) => contextes.get(sender.id).personne.icloud.activer(demande));
 ipcMain.handle("desactiver-icloud", ({ sender }) => contextes.get(sender.id).personne.icloud.desactiver());
-ipcMain.handle("choisir-dossier-icloud", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.icloud, "Dossier iCloud Drive"));
+ipcMain.handle("choisir-dossier-icloud", ({ sender }) => choisirDossier(sender, contextes.get(sender.id).personne.icloud, t("Dossier iCloud Drive")));
 ipcMain.handle("creer-dossier-icloud", ({ sender }, cle) => {
   const { personne } = contextes.get(sender.id);
   return personne.icloud.creer(cle, listerDossiers(personne));
@@ -2206,7 +2220,7 @@ ipcMain.handle("creer-dossier-icloud", ({ sender }, cle) => {
 ipcMain.handle("retirer-dossier-icloud", ({ sender }, cle) => contextes.get(sender.id).personne.icloud.retirer(cle));
 ipcMain.handle("ouvrir-dossier-icloud", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.icloud.trouverLocal(cle);
-  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans iCloud Drive." : "";
+  return !chemin || (await shell.openPath(chemin)) ? t("Ce dossier est introuvable dans iCloud Drive.") : "";
 });
 // Things (voir things.js). La page n'envoie que l'identifiant du projet : elle ne choisit ni l'adresse ouverte ni le texte transmis.
 ipcMain.handle("things", ({ sender }) => contextes.get(sender.id).personne.things.lire());
@@ -2218,12 +2232,12 @@ ipcMain.handle("creer-projet-things", ({ sender }, projet) => {
 ipcMain.handle("retirer-projet-things", ({ sender }, projet) => contextes.get(sender.id).personne.things.retirer(projet));
 ipcMain.handle("ouvrir-projet-things", async ({ sender }, projet) => {
   const adresse = contextes.get(sender.id).personne.things.adresser(projet);
-  if (!adresse) return "Ce projet Things est introuvable.";
+  if (!adresse) return t("Ce projet Things est introuvable.");
   try {
     await shell.openExternal(adresse);
     return "";
   } catch {
-    return "Things n'est pas installé sur cet appareil.";
+    return t("Things n'est pas installé sur cet appareil.");
   }
 });
 ipcMain.handle("creer-integrations", ({ sender }, note, services) => creerIntegrations(contextes.get(sender.id).personne, note, services));
@@ -2262,7 +2276,7 @@ ipcMain.handle("usages", async (evenement) => {
   return usages?.espaces ? { ...usages, espaces: { ...Object.fromEntries(listerOccupes(evenement).map((cle) => [cle, 1])), ...usages.espaces } } : usages;
 });
 // Profil d'équipe (voir profil-equipe.js) : la personne choisit elle-même le fichier à écrire ou à lire.
-const PROFIL = { filters: [{ name: "Profil de groupe", extensions: ["yaml", "yml"] }] };
+const PROFIL = { filters: [{ name: t("Profil de groupe"), extensions: ["yaml", "yml"] }] };
 ipcMain.handle("exporter-profil", async ({ sender }, { nom, texte }) => {
   const { filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(sender), { ...PROFIL, defaultPath: join(app.getPath("documents"), `Profil - ${nom.replace(/[\\/:*?"<>|]/g, "-")}.yaml`) });
   if (!filePath) return undefined;
@@ -2270,7 +2284,7 @@ ipcMain.handle("exporter-profil", async ({ sender }, { nom, texte }) => {
     writeFileSync(filePath, texte);
   } catch (erreur) {
     console.error("Profil non exporté :", erreur.message);
-    return "Le profil n'est pas exporté : ce dossier refuse l'écriture.";
+    return t("Le profil n'est pas exporté : ce dossier refuse l'écriture.");
   }
 });
 ipcMain.handle("choisir-profil", async ({ sender }) => {
@@ -2278,10 +2292,10 @@ ipcMain.handle("choisir-profil", async ({ sender }) => {
   if (!chemin) return undefined;
   const nom = basename(chemin);
   try {
-    return statSync(chemin).size > 1_000_000 ? { nom, erreur: "Ce fichier est trop volumineux pour un profil de groupe." } : { nom, texte: readFileSync(chemin, "utf8") };
+    return statSync(chemin).size > 1_000_000 ? { nom, erreur: t("Ce fichier est trop volumineux pour un profil de groupe.") } : { nom, texte: readFileSync(chemin, "utf8") };
   } catch (erreur) {
     console.error("Profil illisible :", erreur.message);
-    return { nom, erreur: "Le fichier est illisible." };
+    return { nom, erreur: t("Le fichier est illisible.") };
   }
 });
 ipcMain.handle("modifier-visibilite", ({ sender }, demande) => modifierVisibilite(...lireConnexion(sender), demande));
@@ -2427,8 +2441,8 @@ function suivrePersonne(personne) {
 const estDerniere = (fenetre) => BrowserWindow.getAllWindows().every((autre) => autre === fenetre);
 async function demanderFermeture() {
   const { response } = await dialog.showMessageBox(...[BrowserWindow.getFocusedWindow()].filter(Boolean), {
-    type: "warning", title: "Portulan", message: "Une importation est en cours.", detail: "Si vous fermez Portulan, choisissez de nouveau le dossier de notes pour la terminer.",
-    buttons: ["Poursuivre", "Fermer"], defaultId: 0, cancelId: 0, noLink: true,
+    type: "warning", title: "Portulan", message: t("Une importation est en cours."), detail: t("Si vous fermez Portulan, choisissez de nouveau le dossier de notes pour la terminer."),
+    buttons: [t("Poursuivre"), t("Fermer")], defaultId: 0, cancelId: 0, noLink: true,
   });
   return response === 1;
 }

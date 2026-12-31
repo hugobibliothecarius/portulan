@@ -1,4 +1,5 @@
 // Conséquences de la suppression d'une note, à lire avant de confirmer.
+import { lireLangue, t } from "../shared/langue.js";
 import { lireDossier } from "../shared/renommage.js";
 import { estPresent, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { fort } from "./effets.js";
@@ -32,21 +33,21 @@ export function compterMentions({ projet, note, nom, estProjet }, toutes, projet
 
 // Section « Supprimer » d'une note : { action, description }. action : début du titre de la fenêtre, et texte de la rangée.
 export function decrireZone({ projet, estProjet }) {
-  const delai = `pendant ${DELAI_RESTAURATION} jours.`;
-  if (!estProjet) return { action: "Supprimer la note", description: `La note peut être restaurée ${delai}` };
+  const delai = t`pendant ${DELAI_RESTAURATION} jours.`;
+  if (!estProjet) return { action: t("Supprimer la note"), description: t`La note peut être restaurée ${delai}` };
   const nature = estMandatEquipe(projet) ? "mandat" : "projet";
-  return { action: `Supprimer le ${nature}`, description: `Le ${nature} peut être restauré ${delai} Ses notes peuvent être conservées.` };
+  return { action: t`Supprimer le ${nature}`, description: t`Le ${nature} peut être restauré ${delai} Ses notes peuvent être conservées.` };
 }
 
 // Notes d'un projet ou d'un mandat que la personne choisit de supprimer avec lui, en ordre alphabétique : [{ id, titre }]. La note principale est toujours supprimée.
-export const listerNotesProjet = ({ nom, notes }) => notes.filter((autre) => autre.nom !== nom).map(({ id, nom: titre }) => ({ id, titre })).sort((a, b) => a.titre.localeCompare(b.titre, "fr", { numeric: true }));
+export const listerNotesProjet = ({ nom, notes }) => notes.filter((autre) => autre.nom !== nom).map(({ id, nom: titre }) => ({ id, titre })).sort((a, b) => a.titre.localeCompare(b.titre, lireLangue(), { numeric: true }));
 
 // Autres projets qui mentionnent une note, pour l'aider à choisir : « Mentionnée dans « Atlas » et 2 autres », ou undefined. mentions : voir compterMentions. Journal n'aide pas à choisir : presque toute note y est mentionnée.
 export function decrireUsage(mentions, projet) {
   const noms = [...new Set(mentions.filter((mention) => mention.projet.id !== projet && mention.projet.nom !== JOURNAL).map((mention) => nommerSorte(mention.projet.nom)))];
   if (noms.length === 0) return undefined;
   const autres = noms.length - 1;
-  return `Mentionnée dans «\u00a0${noms[0]}\u00a0»${autres === 0 ? "" : autres === 1 ? " et 1 autre" : ` et ${autres} autres`}`;
+  return t`Mentionnée dans «\u00a0${noms[0]}\u00a0»${autres === 0 ? "" : autres === 1 ? t(" et 1 autre") : t` et ${autres} autres`}`;
 }
 
 // Conséquences de la suppression.
@@ -57,22 +58,22 @@ export function annoncerSuppression({ projet, note, nom, estProjet }, { estResta
   const locale = estLocale(projet.id);
   const { sorte = "projet", membres = [], participe = true, suivi } = projet;
   const estPartagee = !locale && membres.length > (participe ? 1 : 0); // le propriétaire du groupe n'est pas toujours participant
-  const pour = !estPartagee ? undefined : estEspaceEquipe(projet) ? "tous les membres du groupe" : "tous les participants";
+  const pour = !estPartagee ? undefined : estEspaceEquipe(projet) ? t("tous les membres du groupe") : t("tous les participants");
   const nombre = estProjet ? listerNotesProjet(projet).length : 0;
   const choisies = estProjet ? supprimees ?? nombre : 0;
-  const sujet = !estProjet ? "La note" : choisies === 0 ? `Le ${sorte}` : `Le ${sorte} et ${choisies > 1 ? `${choisies} notes` : "1 note"}`;
+  const sujet = !estProjet ? t("La note") : choisies === 0 ? t`Le ${sorte}` : t`Le ${sorte} et ${choisies > 1 ? t`${choisies} notes` : t("1 note")}`;
   const [pluriel, e] = [choisies > 0, estProjet ? "" : "e"];
   const relies = estProjet ? (estMandatEquipe(projet) ? suivi?.projets?.length ?? 0 : 0) : locale && [MANDATS, IDEES].includes(lireSorte(nom)) ? projets.length : 0;
-  const delai = fort(`${DELAI_RESTAURATION} jours`);
-  const restaurer = pluriel ? "pourront être restaurés" : `pourra être restauré${e}`;
+  const delai = fort(t`${DELAI_RESTAURATION} jours`);
+  const restaurer = pluriel ? t("pourront être restaurés") : t`pourra être restauré${e}`;
   return [
-    ...(pour ? [{ texte: [`${sujet} ${pluriel ? "seront supprimés" : `sera supprimé${e}`} pour `, fort(pour), "."] }] : []),
-    { texte: !estRestaurable ? ["La note ne pourra pas être restaurée."] : pour ? [`${pluriel ? "Ils" : estProjet ? "Il" : "Elle"} ${restaurer} pendant `, delai, "."] : [`${sujet} ${restaurer} pendant `, delai, "."] },
-    ...(relies === 0 ? [] : [{ texte: [relies > 1 ? `Ses ${relies} projets seront conservés.` : "Son projet sera conservé."] }]),
+    ...(pour ? [{ texte: [t`${sujet} ${pluriel ? t("seront supprimés") : t`sera supprimé${e}`} pour `, fort(pour), "."] }] : []),
+    { texte: !estRestaurable ? [t("La note ne pourra pas être restaurée.")] : pour ? [t`${pluriel ? t("Ils") : estProjet ? t("Il") : t("Elle")} ${restaurer} pendant `, delai, "."] : [t`${sujet} ${restaurer} pendant `, delai, "."] },
+    ...(relies === 0 ? [] : [{ texte: [relies > 1 ? t`Ses ${relies} projets seront conservés.` : t("Son projet sera conservé.")] }]),
   ];
 }
 
 // Choix de supprimer les rétroliens, soit les liens des autres notes vers celle-ci, ou aucun si aucune note que la personne peut modifier n'en contient.
 export const proposerRetrait = ({ retirables }) => (!retirables ? [] : [{
-  nom: "liens", type: "case", libelle: "Supprimer les rétroliens", aide: `Dans ${retirables > 1 ? `${retirables} notes` : "1 note"}. Le texte des liens demeurera.`,
+  nom: "liens", type: "case", libelle: t("Supprimer les rétroliens"), aide: t`Dans ${retirables > 1 ? t`${retirables} notes` : t("1 note")}. Le texte des liens demeurera.`,
 }]);

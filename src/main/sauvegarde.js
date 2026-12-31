@@ -3,6 +3,7 @@
 // Emplacement : « dossier choisi/Portulan/nom de l'ordinateur/nom du groupe 2026-12-24.zip ». Deux ordinateurs, ou deux groupes, ne remplacent pas leurs archives.
 // Forme de sauvegarde.json : { dossier, precedent, ordinateur, empreinte, archive, date }. dossier : absent si la personne n'a rien choisi,
 // et null si elle ne veut pas de sauvegarde. precedent : celui d'avant cet arrêt.
+import { t } from "../shared/langue.js";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir, hostname } from "node:os";
@@ -17,7 +18,7 @@ import { lireRegistre } from "./registres.js";
 import { nommerDateEcrite } from "../shared/tableau.js";
 
 const ONEDRIVE = "OneDrive"; // celui de la personne. Le nom d'une organisation suit celui des autres
-const LOCAL = "Cet appareil";
+const LOCAL = t("Cet appareil");
 const SEPARATEUR = " / ";
 const DOSSIER = "Portulan"; // créé dans l'emplacement choisi
 const TYPE = "sauvegarde"; // dans la liste des activités
@@ -91,7 +92,7 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
 
   // Crée l'archive du jour dans ce dossier, si une note a changé depuis la dernière. Retourne un message, ou une chaîne vide.
   async function deposer(dossier) {
-    if (!existsSync(dossier)) return "l'emplacement choisi est introuvable.";
+    if (!existsSync(dossier)) return t("l'emplacement choisi est introuvable.");
     const ordinateur = lireOrdinateur();
     try {
       const fichiers = lister();
@@ -105,7 +106,7 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
       return "";
     } catch (erreur) {
       console.error("Sauvegarde non créée :", erreur.message);
-      return "la sauvegarde n'a pas pu être enregistrée à l'emplacement choisi.";
+      return t("la sauvegarde n'a pas pu être enregistrée à l'emplacement choisi.");
     }
   }
 
@@ -118,7 +119,7 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
     const erreur = await deposer(dossier);
     if (erreur) activites.signaler(TYPE, [{ raison: commencerPhrase(erreur), elements: [] }]);
     else activites.resoudre(TYPE);
-    annoncer(erreur && `Sauvegarde automatique : ${erreur} ${reglages.date ? `La dernière sauvegarde date du ${nommerDateEcrite(reglages.date)}.` : "Aucune sauvegarde n'a été créée."}`);
+    annoncer(erreur && t`Sauvegarde automatique : ${erreur} ${reglages.date ? t`La dernière sauvegarde date du ${nommerDateEcrite(reglages.date)}.` : t("Aucune sauvegarde n'a été créée.")}`);
   });
 
   // Une archive est créée immédiatement : un dossier où l'application ne peut pas écrire est refusé dans le formulaire.

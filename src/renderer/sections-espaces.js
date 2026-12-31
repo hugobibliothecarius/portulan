@@ -1,9 +1,11 @@
 // Section « Espaces » de la page « Réglages » du groupe : les notes du groupe, puis les espaces que Portulan fournit et ceux que le groupe ajoute, dans l'ordre des onglets. Chacun a sa page, avec son nom, son niveau d'accès et ses champs. Le propriétaire et les administrateurs les modifient.
 // Le serveur conserve la liste au complet, espaces supprimés compris : leurs notes demeurent, et un espace supprimé peut être ajouté de nouveau (voir composerEspaces, espace.js). Un espace ajouté qui n'a aucune note est supprimé définitivement.
+import { traduireListes } from "../shared/valeurs.js";
+import { t } from "../shared/langue.js";
 import { associerMenu } from "./contexte.js";
 import { ajouterPoignee } from "./deplacement.js";
 import { fort } from "./effets.js";
-import { abregerEspaces, estAjoute, listerReglables, NOM_EQUIPE } from "../shared/espace.js";
+import { abregerEspaces, estAjoute, listerReglables, nommerGroupe } from "../shared/espace.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { creer } from "./commun.js";
 import { completer, corrigerReglages, corrigerTexte, listerDisposition, verifierReglages } from "../shared/listes-equipe.js";
@@ -19,7 +21,7 @@ const creerCleEspace = () => `espace-${crypto.randomUUID().slice(0, 8)}`;
 // equipe, signaler et estInactif : comme dans creerListes. changer(reglages, niveaux) : enregistre tous les réglages, et retourne la promesse d'un message si le serveur refuse. creerNiveau(type, nom) : niveau d'accès d'un espace, à afficher. ouvrir(cle) : affiche la page d'un espace.
 export function creerEspaces({ equipe, changer, signaler, estInactif, creerNiveau, ouvrir }) {
   const espaces = listerReglables(equipe.reglages);
-  const completes = completer(equipe.reglages);
+  const completes = traduireListes(completer(equipe.reglages));
   const [presents, retires] = [false, true].map((voulu) => espaces.filter(({ retire }) => retire === voulu));
   const estModifiable = equipe.role !== "membre";
 
@@ -32,9 +34,9 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
 
   // Le niveau se modifie ensuite dans le tableau, ou dans la page de l'espace.
   const ouvrirNouveau = (ancre) => ouvrirFormulaire({
-    ancre, titre: "Ajouter un espace", bouton: AJOUTER,
+    ancre, titre: t("Ajouter un espace"), bouton: AJOUTER,
     champs: [
-      { nom: "nom", libelle: "Nom", requis: true },
+      { nom: "nom", libelle: t("Nom"), requis: true },
       { nom: "niveau", libelle: ACCES_MEMBRES, type: "choix", valeur: ECRITURE, options: NIVEAUX.map((niveau) => ({ valeur: niveau, titre: nommerNiveau(niveau), precision: decrireNiveau(undefined, niveau) })) },
     ],
     enregistrer({ nom, niveau }) {
@@ -48,10 +50,10 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     const nombres = estAjoute(espace.cle) ? (await window.pont.demanderUsages())?.espaces : undefined;
     const estVide = nombres !== undefined && !nombres[espace.cle];
     ouvrirFormulaire({
-      ancre, titre: nommerFenetre("Supprimer l'espace", espace.nom), bouton: SUPPRIMER, danger: true, champs: [],
+      ancre, titre: nommerFenetre(t("Supprimer l'espace"), espace.nom), bouton: SUPPRIMER, danger: true, champs: [],
       effets: () => [
-        { texte: estVide ? ["Cet espace sera ", fort("supprimé définitivement"), ", avec ses métadonnées."] : ["Les notes de cet espace ", fort("demeureront"), "."] },
-        { texte: ["L'onglet demeurera pour les membres qui y ont ", fort("encore des notes"), "."] },
+        { texte: estVide ? [t("Cet espace sera "), fort(t("supprimé définitivement")), t(", avec ses métadonnées.")] : [t("Les notes de cet espace "), fort(t("demeureront")), "."] },
+        { texte: [t("L'onglet demeurera pour les membres qui y ont "), fort(t("encore des notes")), "."] },
       ],
       enregistrer: () => enregistrer(remplacer(espace, { retire: true })),
     });
@@ -62,7 +64,7 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     if (retires.length === 0) return ouvrirNouveau(ancre);
     const [ajoutes, fournis] = [true, false].map((voulu) => retires.filter(({ cle }) => estAjoute(cle) === voulu));
     const lister = (choix, groupe) => choix.map((espace, rang) => ({ contenu: [espace.nom], groupe: rang === 0 ? groupe : undefined, choisir: () => reprendre(espace) }));
-    return ouvrirChoix(ancre, AJOUTER, [{ contenu: ["Nouveau"], choisir: () => ouvrirNouveau(ancre) }, ...lister(fournis, "Prédéfinis"), ...lister(ajoutes, "Supprimés")]);
+    return ouvrirChoix(ancre, AJOUTER, [{ contenu: [t("Nouveau")], choisir: () => ouvrirNouveau(ancre) }, ...lister(fournis, t("Prédéfinis")), ...lister(ajoutes, t("Supprimés"))]);
   }
 
   function creerLien({ cle, nom }) {
@@ -72,12 +74,12 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     return lien;
   }
   const tableau = creerTableauReglages({
-    titre: "titre-espaces", colonnes: ["Nom", ACCES_MEMBRES, "Métadonnées"], classe: "espaces",
+    titre: "titre-espaces", colonnes: [t("Nom"), ACCES_MEMBRES, t("Métadonnées")], classe: "espaces",
     rangees: [
-      { nom: NOM_EQUIPE, cellules: [creerNiveau(GROUPE, NOM_EQUIPE), creerAbsence("Aucune")] }, // les notes du groupe : ni espace, ni champ
+      { nom: nommerGroupe(), cellules: [creerNiveau(GROUPE, nommerGroupe()), creerAbsence(t("Aucune"))] }, // les notes du groupe : ni espace, ni champ
       ...presents.map((espace) => ({
         nom: espace.nom, contenu: [creerLien(espace)],
-        cellules: [creerNiveau(espace.cle, espace.nom), listerDisposition(espace.cle, completes).map(({ nom }) => nom).join(", ") || creerAbsence("Aucune")],
+        cellules: [creerNiveau(espace.cle, espace.nom), listerDisposition(espace.cle, completes).map(({ nom }) => nom).join(", ") || creerAbsence(t("Aucune"))],
         ...(estModifiable && { commandes: () => [] }), // remplacées ci-dessous, avec les déplacements
       })),
     ],
@@ -98,7 +100,7 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
       const inactif = estInactif();
       const creerCommande = (titre, agir) => ({ titre, inactif, executer: () => agir(ligne.querySelector(".actions"), espace) });
       const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === presents.length - 1), placer("Déplacer en haut", 0, rang === 0)] }];
+      const deplacements = [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === presents.length - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
       return { titre: espace.nom, commandes: [{ titre: MODIFIER, executer: () => ouvrir(espace.cle) }, ...(estDeplacable ? deplacements : []), ...(espace.cle === "journal" ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
     });
   });

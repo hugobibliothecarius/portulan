@@ -1,4 +1,6 @@
 // Page cachée d'où une note est enregistrée en PDF (voir exportation-pdf.js). Elle a l'apparence de la note dans Portulan, en lecture seule.
+import "./langue-page.js";
+import { t } from "../shared/langue.js";
 import { defaultValueCtx, editorViewOptionsCtx, rootCtx } from "@milkdown/kit/core";
 import { estPermise } from "../shared/liens.js";
 import { lireSuivi } from "../shared/suivi.js";
@@ -49,7 +51,7 @@ window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, da
   employerListes(reglages);
   reglerFormatDate(dates);
   const suivi = lireSuivi(texte, listerCles());
-  if (suivi.erreur) return "Corrigez les métadonnées de cette note en mode source";
+  if (suivi.erreur) return t("Corrigez les métadonnées de cette note en mode source");
   document.title = titre; // aussi le titre du fichier PDF
   ajouter(document.body, "h1", "titre", titre);
   const proprietes = avecProprietes ? listerProprietes({ titre, suivi, sorte, ...details }) : [];

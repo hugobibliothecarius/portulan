@@ -1,5 +1,6 @@
 // Modification d'une note par la page : objectifs, jalons, ressources et valeurs de l'entête.
 // Chaque fonction reçoit le texte de la note et retourne le nouveau texte, ou null si la modification est impossible.
+import { t } from "./langue.js";
 import { isMap, isScalar, isSeq, parseDocument, stringify } from "yaml";
 import { choisirPropriete, estMemeAdresse, PROPRIETES_LIENS } from "./liens.js";
 import { contientMotsCles, epurerMotCle, estMasque } from "./mots-cles.js";
@@ -8,7 +9,7 @@ import { ajouterNotes, partagerNote, rattacherAttentes, trouverSection } from ".
 
 // --- Objectifs, jalons et ressources ---
 
-export const NON_FERME = "Un crochet ou une parenthèse n'est pas fermé";
+export const NON_FERME = t("Un crochet ou une parenthèse n'est pas fermé");
 
 // Une espace insécable précède le deux-points, comme dans Portulan.
 function ecrireJalon({ texte, date, termine, attentes = [] }, portulan) {
@@ -91,7 +92,7 @@ export function ajouterElement(texte, nom, nouveau, enTete = nom === "Ressources
   return `${texte}${"\n".repeat(Math.max(0, 2 - sauts))}## ${nom}\n\n${ecrire(nom, nouveau, false)}\n`;
 }
 
-export const DEJA_ASSOCIEE = "Cette ressource est déjà associée à cette note";
+export const DEJA_ASSOCIEE = t("Cette ressource est déjà associée à cette note");
 export const estAssociee = (texte, adresse) => trouverSection(texte, "Ressources")?.elements.some((element) => element.adresse === adresse) ?? false;
 
 // Associe une ressource à une note, à partir d'une autre page. Retourne { texte }, ou { erreur }.

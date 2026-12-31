@@ -1,4 +1,5 @@
 // Lecture d'un coffre d'Obsidian que la personne choisit. Rien n'y est écrit, et il n'est pas surveillé ensuite.
+import { t } from "../shared/langue.js";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -15,7 +16,7 @@ function lister(racine) {
     if (entree.name.startsWith(".") || (dossier === racine && entree.name === DOSSIER_PORTULAN)) continue;
     if (entree.isDirectory()) dossiers.push(chemin);
     else if (entree.isFile()) fichiers.push(chemin);
-    if (fichiers.length + dossiers.length > LIMITE) throw new Error("Ce dossier contient trop de fichiers.");
+    if (fichiers.length + dossiers.length > LIMITE) throw new Error(t("Ce dossier contient trop de fichiers."));
   }
   return fichiers;
 }
@@ -31,7 +32,7 @@ export async function lireCoffre(racine) {
   const notes = [];
   const fichiers = [];
   const chemins = lister(racine);
-  if (estAutre && !chemins.some(estNote)) throw new Error("Ce dossier ne contient aucune note Markdown.");
+  if (estAutre && !chemins.some(estNote)) throw new Error(t("Ce dossier ne contient aucune note Markdown."));
   for (const chemin of chemins) {
     if (!estNote(chemin)) {
       fichiers.push(situer(chemin));

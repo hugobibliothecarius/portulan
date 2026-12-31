@@ -1,4 +1,5 @@
 // Gestes et commandes d'un tableau dans Milkdown : clavier, collage et menus « Ligne » et « Colonne ». Les poignées et les « + » sont dans poignees-tableau.js.
+import { t } from "../shared/langue.js";
 import { DOMParser as Lecteur, Fragment } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
@@ -101,15 +102,15 @@ function creerCommandesLigne(ici) {
   const [lignes] = lireTaille(ici);
   const ajouter = (place) => () => changer(ici, (grille) => ajouterLignes(grille, place), place);
   return [
-    { titre: "Ajouter une ligne au-dessus", inactif: rang === 0, executer: ajouter(rang) }, // l'entête demeure la première ligne
-    { titre: "Ajouter une ligne au-dessous", executer: ajouter(rang + 1) },
+    { titre: t("Ajouter une ligne au-dessus"), inactif: rang === 0, executer: ajouter(rang) }, // l'entête demeure la première ligne
+    { titre: t("Ajouter une ligne au-dessous"), executer: ajouter(rang + 1) },
     null,
-    { titre: "Déplacer", commandes: [
-      { titre: "Monter", inactif: rang <= 1, executer: () => placerLigne(ici, rang - 1) },
-      { titre: "Descendre", inactif: rang === 0 || rang === lignes - 1, executer: () => placerLigne(ici, rang + 1) },
+    { titre: t("Déplacer"), commandes: [
+      { titre: t("Monter"), inactif: rang <= 1, executer: () => placerLigne(ici, rang - 1) },
+      { titre: t("Descendre"), inactif: rang === 0 || rang === lignes - 1, executer: () => placerLigne(ici, rang + 1) },
     ] },
     null,
-    { titre: "Supprimer la ligne", inactif: rang === 0 || lignes === 2, executer: () => changer(ici, (grille) => supprimerLigne(grille, rang), Math.min(rang, lignes - 2)) }, // Milkdown demande une ligne sous l'entête
+    { titre: t("Supprimer la ligne"), inactif: rang === 0 || lignes === 2, executer: () => changer(ici, (grille) => supprimerLigne(grille, rang), Math.min(rang, lignes - 2)) }, // Milkdown demande une ligne sous l'entête
   ];
 }
 
@@ -122,21 +123,21 @@ function creerCommandesColonne(ici) {
   const ajouter = (place) => () => changer(ici, (grille) => ajouterColonnes(grille, place), rang, place);
   const ordonner = (sens) => () => changer(ici, (grille) => trier(grille, colonne, sens));
   return [
-    { titre: "Ajouter une colonne à gauche", executer: ajouter(colonne) },
-    { titre: "Ajouter une colonne à droite", executer: ajouter(colonne + 1) },
+    { titre: t("Ajouter une colonne à gauche"), executer: ajouter(colonne) },
+    { titre: t("Ajouter une colonne à droite"), executer: ajouter(colonne + 1) },
     null,
-    { titre: "Déplacer", commandes: [
-      { titre: "Vers la gauche", inactif: colonne === 0, executer: () => placerColonne(ici, colonne - 1) },
-      { titre: "Vers la droite", inactif: colonne === colonnes - 1, executer: () => placerColonne(ici, colonne + 1) },
+    { titre: t("Déplacer"), commandes: [
+      { titre: t("Vers la gauche"), inactif: colonne === 0, executer: () => placerColonne(ici, colonne - 1) },
+      { titre: t("Vers la droite"), inactif: colonne === colonnes - 1, executer: () => placerColonne(ici, colonne + 1) },
     ] },
-    { titre: "Trier", commandes: [
-      { titre: "Ordre croissant", inactif: lignes < 3, executer: ordonner("croissant") },
-      { titre: "Ordre décroissant", inactif: lignes < 3, executer: ordonner("decroissant") },
+    { titre: t("Trier"), commandes: [
+      { titre: t("Ordre croissant"), inactif: lignes < 3, executer: ordonner("croissant") },
+      { titre: t("Ordre décroissant"), inactif: lignes < 3, executer: ordonner("decroissant") },
     ] },
-    { titre: "Aligner", commandes: Object.entries(SENS).map(([titre, sens]) => (
+    { titre: t("Aligner"), commandes: Object.entries(SENS).map(([titre, sens]) => (
       { titre, coche: (actuel === "left" ? null : actuel) === sens, executer: () => changer(ici, (grille) => aligner(grille, colonne, sens)) })) },
     null,
-    { titre: "Supprimer la colonne", executer: () => (colonnes === 1 ? supprimerTableau(ici) : changer(ici, (grille) => supprimerColonne(grille, colonne), rang, Math.min(colonne, colonnes - 2))) },
+    { titre: t("Supprimer la colonne"), executer: () => (colonnes === 1 ? supprimerTableau(ici) : changer(ici, (grille) => supprimerColonne(grille, colonne), rang, Math.min(colonne, colonnes - 2))) },
   ];
 }
 
@@ -145,9 +146,9 @@ export function creerCommandesTableau(element) {
   const { vue } = vues.get(element.closest(".ProseMirror")) ?? {};
   const ici = vue && (element === vue.dom ? trouverCellule(vue) : trouverCelluleAffichee(vue, element));
   return ici && [
-    { titre: "Ligne", commandes: creerCommandesLigne(ici) },
-    { titre: "Colonne", commandes: creerCommandesColonne(ici) },
-    { titre: "Supprimer le tableau", executer: () => supprimerTableau(ici) },
+    { titre: t("Ligne"), commandes: creerCommandesLigne(ici) },
+    { titre: t("Colonne"), commandes: creerCommandesColonne(ici) },
+    { titre: t("Supprimer le tableau"), executer: () => supprimerTableau(ici) },
   ];
 }
 

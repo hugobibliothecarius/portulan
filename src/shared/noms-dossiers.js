@@ -1,5 +1,6 @@
 // Noms des dossiers que Portulan crée : ceux des notes de l'ordinateur, et ceux d'un autre logiciel, comme OneDrive. La même règle s'applique partout.
 // Structure : groupe, espace, puis titre.
+import { t } from "./langue.js";
 import { estAjoute, estEspaceEquipe, estMandatEquipe, FOURNIS, JOURNAL, MANDATS, NOM_EQUIPE, PROJETS, RESSOURCES } from "./espace.js";
 import { simplifier } from "./notes.js";
 
@@ -24,7 +25,7 @@ export function situerDocuments(fichier, dossiers) {
 }
 
 // Nom de dossier permis par macOS, Windows et OneDrive. Windows réserve aussi quelques noms, comme « CON ». rechange : nom d'un dossier dont le titre est vide.
-export function nommerDossier(titre = "", rechange = "Sans titre") {
+export function nommerDossier(titre = "", rechange = t("Sans titre")) {
   const nom = titre.normalize("NFC").replace(/["*:<>?/\\|\p{Cc}]/gu, "-").slice(0, 100).replace(/^[\s.]+|[\s.]+$/gu, "");
   return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(nom) ? `${rechange} ${nom}` : nom || rechange;
 }

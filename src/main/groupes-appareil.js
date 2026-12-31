@@ -5,6 +5,7 @@
 // cles : clé de récupération de chaque groupe, que le propriétaire a créée ou employée sur cet appareil (voir recuperation.js). Un groupe ouvert par le fichier .env en a une aussi, sans être dans « serveurs ». estAConserver : la personne n'a pas encore confirmé qu'elle l'a conservée ailleurs.
 // proposee : { texte, chiffre, remplace, estNotee }, clé que le serveur n'a pas encore reçue (voir cles-groupe.js). Une version précédente écrivait la clé dans « serveurs », sous le nom « cle ».
 // chiffre : vrai si le système chiffre le jeton ou la clé, avec le trousseau de macOS ou son équivalent sous Windows. Un système sans trousseau conserve le jeton tel quel, dans un fichier que seule la personne peut lire.
+import { lireLangue } from "../shared/langue.js";
 import { chmodSync, existsSync, readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 
@@ -110,5 +111,5 @@ export function ouvrirGroupesAppareil(chemin, chiffrement) {
 export function decrireGroupes(groupes) {
   const nombres = Map.groupBy(groupes, ({ nom }) => nom);
   return groupes.map(({ serveur, ...groupe }) => ({ ...groupe, ...(nombres.get(groupe.nom).length > 1 && { serveur: URL.parse(serveur)?.host ?? serveur }) }))
-    .sort((a, b) => a.nom.localeCompare(b.nom, "fr-CA") || (a.serveur ?? "").localeCompare(b.serveur ?? ""));
+    .sort((a, b) => a.nom.localeCompare(b.nom, lireLangue()) || (a.serveur ?? "").localeCompare(b.serveur ?? ""));
 }

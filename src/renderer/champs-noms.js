@@ -1,5 +1,6 @@
 // Champ qui nomme des personnes ou des organisations, le même partout : il cherche dans les contacts, puis parmi les membres du groupe.
 // Un nom absent peut être ajouté comme personne ou comme organisation. Il reçoit alors sa fiche dans « Contacts » à l'enregistrement du formulaire, comme dans Portulan.
+import { lireLangue, t } from "../shared/langue.js";
 import { trouverMembres } from "./acces-note.js";
 import { creerPastilleMuette, lireDate } from "./commun.js";
 import { lireGenre, ORGANISATION, PERSONNE, separerNom } from "../shared/contacts-liste.js";
@@ -7,7 +8,7 @@ import { CONTACTS, listerFiches, reunirLisibles } from "../shared/espace.js";
 import { simplifier } from "../shared/notes.js";
 import { creerSigne } from "./pictogrammes.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr");
+const comparer = (a, b) => a.localeCompare(b, lireLangue());
 const estParmi = (noms, nom) => noms.some((autre) => simplifier(autre) === simplifier(nom));
 
 // Noms à offrir : { personnes, organisations, fiches }, où fiches sont ceux qui ont déjà une fiche. fiches : [{ titre, genre }].
@@ -34,8 +35,8 @@ export function creerChampNoms({ personnes, organisations }, inscrits, { avecOrg
     type: "liens",
     valeur: inscrits,
     options: [...inscrits, ...offerts.filter((nom) => !estParmi(inscrits, nom))].map((nom) => ({ valeur: nom, titre: nom })),
-    vide: "Aucun contact trouvé",
-    libre: avecOrganisations ? [{ genre: PERSONNE, precision: "comme personne" }, { genre: ORGANISATION, precision: "comme organisation" }] : [{ genre: PERSONNE }],
+    vide: t("Aucun contact trouvé"),
+    libre: avecOrganisations ? [{ genre: PERSONNE, precision: t("comme personne") }, { genre: ORGANISATION, precision: t("comme organisation") }] : [{ genre: PERSONNE }],
     surAjout: (nom, { genre }) => (genre === ORGANISATION ? nouvelles.add(nom) : nouvelles.delete(nom)),
     image: (nom) => (estOrganisation(nom) ? creerSigne("organisation") : creerPastilleMuette(nom)),
     estOrganisation,

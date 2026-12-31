@@ -2,6 +2,7 @@
 // Un fichier par note, « commentaires/identifiant.json » : { serveur, enregistrement, conversations }, comme la réponse du serveur.
 // Commentaires en attente, dans commentaires.json : { adresse du serveur: [{ projet, note, demande, date }] }.
 // Sans serveur, une personne commente et répond. Une modification, une suppression ou une résolution attend le serveur, qui vérifie chaque droit.
+import { t } from "../shared/langue.js";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { listerNommes } from "../shared/arobase.js";
@@ -66,7 +67,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
       if (!reponse.erreur) conserverCopie(note, reponse.conversations);
       if (estAttendu) formulaires.set(demande.id, reponse.erreur);
       else changees.add(note);
-      if (reponse.erreur && !estAttendu) annonces.push(`Votre commentaire dans « ${nommerNote(note) ?? "une note"} » n'a pas été envoyé (${reponse.erreur}). Son texte : « ${demande.texte} »`);
+      if (reponse.erreur && !estAttendu) annonces.push(t`Votre commentaire dans « ${nommerNote(note) ?? t("une note")} » n'a pas été envoyé (${reponse.erreur}). Son texte : « ${demande.texte} »`);
     }
     for (const note of changees) surChangement(note);
   }
@@ -75,7 +76,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
 
   // Commentaires d'une note pour sa page : { conversations, horsLigne }, ou { erreur }.
   async function demander({ projet, id }) {
-    if (!estIdentifiant(id)) return { erreur: "Demande incomplète" };
+    if (!estIdentifiant(id)) return { erreur: t("Demande incomplète") };
     const reponse = await demandes.lire({ projet, id });
     if (reponse.erreur === HORS_LIGNE) return { conversations: lire(id), horsLigne: true };
     if (reponse.erreur) return { erreur: reponse.erreur };
@@ -85,7 +86,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
 
   // Applique la demande d'une personne (voir commentaires.js). Retourne { conversations, horsLigne }, ou { erreur }.
   async function commenter({ projet, id: note, demande }) {
-    if (!estIdentifiant(note)) return { erreur: "Demande incomplète" };
+    if (!estIdentifiant(note)) return { erreur: t("Demande incomplète") };
     if (demande.action !== "ajouter") {
       const reponse = await demandes.commenter({ projet, id: note }, demande);
       if (reponse.erreur) return { erreur: reponse.erreur };

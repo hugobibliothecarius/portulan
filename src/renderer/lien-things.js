@@ -1,4 +1,5 @@
 // Lien du projet Things d'un projet. Il n'est pas écrit dans la note : cet appareil seulement le connaît (voir things.js).
+import { t } from "../shared/langue.js";
 import { signalerCommande } from "./banniere.js";
 import { activerService } from "./services.js";
 
@@ -18,9 +19,9 @@ export async function ajouterProjetThings(projet, surChangement) {
 }
 export const ouvrirLienThings = async (projet) => signalerCommande(await window.pont.ouvrirProjetThings(projet));
 export const creerCommandesThings = (projet, surChangement) => [
-  { titre: "Ouvrir", executer: () => ouvrirLienThings(projet) },
+  { titre: t("Ouvrir"), executer: () => ouvrirLienThings(projet) },
   null,
-  { titre: "Retirer", async executer() {
+  { titre: t("Retirer"), async executer() {
     signalerCommande(await window.pont.retirerProjetThings(projet));
     await chargerThings();
     surChangement();

@@ -1,16 +1,17 @@
 // Notes d'un espace que le groupe a ajouté : portée, champs, filtres et tri.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, nommerFiltre, retenirProprietes } from "./chercher.js";
 import { estMienne, estNoteArchivee } from "./espace.js";
 import { listerDisposition, nommerValeurs } from "./listes-equipe.js";
 import { lireDossier } from "./renommage.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // titre et nom : voir PORTEES (tableau.js). « Toutes » contient aussi les notes que les autres membres ont rendues visibles.
 export const PORTEES_ESPACE = {
-  miennes: { titre: "Mes notes", nom: "Mes notes", retenir: (note) => !estNoteArchivee(note) && estMienne(note) },
-  toutes: { titre: "Toutes", nom: "Toutes les notes", retenir: (note) => !estNoteArchivee(note) },
-  archives: { titre: "Archivées", nom: "Notes archivées", retenir: estNoteArchivee },
+  miennes: { titre: t("Mes notes"), nom: t("Mes notes"), retenir: (note) => !estNoteArchivee(note) && estMienne(note) },
+  toutes: { titre: t("Toutes"), nom: t("Toutes les notes"), retenir: (note) => !estNoteArchivee(note) },
+  archives: { titre: t("Archivées"), nom: t("Notes archivées"), retenir: estNoteArchivee },
 };
 
 // Champs que le groupe a choisis pour cet espace, dans l'ordre. Un texte et une adresse n'ont pas de menu : la recherche les trouve.

@@ -1,5 +1,6 @@
 // Commentaires de la note affichée, comme sur GitHub : une bulle à côté du passage, sa fenêtre, et la section « Commentaires » sous la note.
 // Le fichier .md n'en contient aucun. Le serveur décide des droits : la page montre seulement les commandes qu'il permet.
+import { t } from "../shared/langue.js";
 import { EditorView } from "@codemirror/view";
 import { couperNommes } from "../shared/arobase.js";
 import { estPermise, nommerAdresse } from "../shared/liens.js";
@@ -17,22 +18,22 @@ import { nommerMoment } from "../shared/tableau.js";
 import { completerNoms } from "./saisie-arobase.js";
 import { MODIFIER, nommerFenetre, RESOUDRE, SUPPRIMER } from "../shared/verbes.js";
 
-const COMMENTER = "Commenter";
-const REPONDRE = "Répondre";
-const REPONDRE_RESOUDRE = "Répondre et résoudre";
-const ROUVRIR = "Rouvrir";
-const [MASQUER, AFFICHER] = ["Masquer", "Afficher"]; // une conversation résolue, dans le texte seulement
-const ANCIEN_MEMBRE = "Ancien membre"; // une personne retirée de l'équipe n'a plus de nom
+const COMMENTER = t("Commenter");
+const REPONDRE = t("Répondre");
+const REPONDRE_RESOUDRE = t("Répondre et résoudre");
+const ROUVRIR = t("Rouvrir");
+const [MASQUER, AFFICHER] = [t("Masquer"), t("Afficher")]; // une conversation résolue, dans le texte seulement
+const ANCIEN_MEMBRE = t("Ancien membre"); // une personne retirée de l'équipe n'a plus de nom
 const INSTANT = 60_000;
 const RESOLUES_VISIBLES = 3; // les autres suivent « Afficher les »
 
-const citer = ({ citation }) => `«\u00a0${lireCitation(citation)}\u00a0»`;
-const compter = (nombre) => `${nombre} commentaire${nombre > 1 ? "s" : ""}`;
+const citer = ({ citation }) => t`«\u00a0${lireCitation(citation)}\u00a0»`;
+const compter = (nombre) => t`${nombre} commentaire${nombre > 1 ? "s" : ""}`;
 const compterVisibles = ({ commentaires }) => commentaires.filter(({ supprime }) => !supprime).length;
 // « à l'instant », « hier à 14 h 05 » ou « 2026-12-18 à 11 h 02 ».
 function decrireMoment(date) {
   const maintenant = new Date();
-  if (maintenant - new Date(date) < INSTANT) return "à l'instant";
+  if (maintenant - new Date(date) < INSTANT) return t("à l'instant");
   const moment = nommerMoment(date, maintenant);
   return moment[0].toLowerCase() + moment.slice(1);
 }
@@ -156,28 +157,28 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     const { participants, estEquipe } = decrire();
     return {
       nom, libelle, type: "texte", valeur, requis: true,
-      ...(participants.length > 0 && { indication: `@ pour s'adresser à un ${estEquipe ? "membre" : "participant"}`, completer: (saisie) => completerNoms(saisie, `${nom}-adresses`, participants, choisis) }),
+      ...(participants.length > 0 && { indication: t`@ pour s'adresser à un ${estEquipe ? "membre" : "participant"}`, completer: (saisie) => completerNoms(saisie, `${nom}-adresses`, participants, choisis) }),
     };
   }
   // Un nom seul n'est pas un commentaire. Retourne un message, ou undefined.
-  const verifier = (contenu) => (couperNommes(contenu, decrire().participants.map(({ nom }) => nom)).every(({ texte: partie, estNomme }) => estNomme || partie.trim() === "") ? "Le commentaire est vide" : undefined);
+  const verifier = (contenu) => (couperNommes(contenu, decrire().participants.map(({ nom }) => nom)).every(({ texte: partie, estNomme }) => estNomme || partie.trim() === "") ? t("Le commentaire est vide") : undefined);
   const lireAdresses = (valeur) => (valeur ?? "").split("\n").filter(Boolean);
 
   const modifier = ({ id, texte: actuel, adresses }, ancre) => ouvrirFormulaire({
-    ancre, titre: "Modifier le commentaire",
-    champs: [decrireTexte("texte", "Commentaire", actuel, adresses)],
+    ancre, titre: t("Modifier le commentaire"),
+    champs: [decrireTexte("texte", t("Commentaire"), actuel, adresses)],
     enregistrer: ({ texte: nouveau, "texte-adresses": choisies }) => verifier(nouveau) ?? envoyer({ action: "modifier", id, texte: nouveau, destinataires: lireAdresses(choisies) }),
   });
   const supprimer = ({ id, nom }, ancre) => ouvrirFormulaire({
-    ancre, titre: "Supprimer le commentaire", objet: { signe: "commentaire", nom: `Commentaire de ${nom ?? ANCIEN_MEMBRE}` }, bouton: SUPPRIMER, danger: true, champs: [],
-    effets: () => [{ texte: ["Il ne pourra pas être restauré."] }],
+    ancre, titre: t("Supprimer le commentaire"), objet: { signe: "commentaire", nom: t`Commentaire de ${nom ?? ANCIEN_MEMBRE}` }, bouton: SUPPRIMER, danger: true, champs: [],
+    effets: () => [{ texte: [t("Il ne pourra pas être restauré.")] }],
     enregistrer: () => envoyer({ action: "supprimer", id }),
   });
 
   function creerCommentaire(commentaire) {
     const ligne = creer("li", "commentaire");
     if (commentaire.supprime) {
-      ligne.append(creer("p", "vide", "Commentaire supprimé"));
+      ligne.append(creer("p", "vide", t("Commentaire supprimé")));
       return ligne;
     }
     const nom = commentaire.nom ?? ANCIEN_MEMBRE;
@@ -186,16 +187,16 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     const { destinataires = [], nommes = [] } = commentaire;
     const autres = destinataires.filter((_, rang) => !nommes[rang]); // ceux que le texte ne nomme pas : commentaire plus ancien
     if (autres.length > 0) {
-      entete.append(" à ", ...autres.flatMap((autre, rang) => [...(rang > 0 ? [", "] : []), creer("strong", "", autre ?? ANCIEN_MEMBRE)]));
+      entete.append(t(" à "), ...autres.flatMap((autre, rang) => [...(rang > 0 ? [", "] : []), creer("strong", "", autre ?? ANCIEN_MEMBRE)]));
     }
-    const moment = creer("time", "", commentaire.enAttente ? "en attente du serveur" : decrireMoment(commentaire.date));
+    const moment = creer("time", "", commentaire.enAttente ? t("en attente du serveur") : decrireMoment(commentaire.date));
     moment.dateTime = commentaire.date;
-    entete.append(" ", moment, ...(commentaire.modification ? [creer("span", "", ", modifié")] : []));
+    entete.append(" ", moment, ...(commentaire.modification ? [creer("span", "", t(", modifié"))] : []));
     const corps = creer("div", "");
     corps.append(entete, creerTexte(commentaire.texte, nommes));
     ligne.append(creerPastilleMuette(nom), corps);
     if (commentaire.modifiable || commentaire.supprimable) {
-      const actions = creerActions(`Commentaire de ${nom}`);
+      const actions = creerActions(t`Commentaire de ${nom}`);
       associerMenu(ligne, () => ({
         commandes: [
           ...(commentaire.modifiable ? [{ titre: MODIFIER, inactif: estHorsLigne(), executer: () => modifier(commentaire, actions) }] : []),
@@ -209,7 +210,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
 
   // Champ d'un commentaire, avec ses boutons. nomme : facultatif, participant que le texte nomme d'avance. ajouter({ texte, destinataires }, bouton) : retourne la promesse d'un message en cas de refus.
   // autre : facultatif, deuxième bouton d'envoi, { titre, inactif }. ajouter reçoit le bouton choisi, ou undefined pour le clavier.
-  function creerSaisie({ libelle = "Commentaire", bouton, autre, nomme, ajouter, fermer }) {
+  function creerSaisie({ libelle = t("Commentaire"), bouton, autre, nomme, ajouter, fermer }) {
     const nomTexte = `commentaire-${saisies += 1}`;
     const formulaire = creer("form", "saisie-commentaire");
     const champs = creer("div", "champs");
@@ -221,7 +222,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     const boutons = creer("div", "boutons");
     const second = autre && creer("button", "bouton", autre.titre);
     if (second) second.disabled = autre.inactif;
-    boutons.append(creerBouton("bouton annuler", "Annuler", fermer), ...(second ? [second] : []), principal);
+    boutons.append(creerBouton("bouton annuler", t("Annuler"), fermer), ...(second ? [second] : []), principal);
     formulaire.append(champs, boutons);
     formulaire.addEventListener("input", () => { message.textContent = ""; });
     formulaire.addEventListener("keydown", (evenement) => {
@@ -279,21 +280,21 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       const estRepliee = Boolean(resolution) && !dansVolet && !depliees.has(id);
       resume.hidden = mention.hidden = !resolution;
       if (resolution) {
-        mention.replaceChildren(creerSigne("coche"), `Résolue par ${resolution.nom ?? ANCIEN_MEMBRE}, ${decrireMoment(resolution.date)}`);
+        mention.replaceChildren(creerSigne("coche"), t`Résolue par ${resolution.nom ?? ANCIEN_MEMBRE}, ${decrireMoment(resolution.date)}`);
         resume.ariaExpanded = String(!estRepliee);
-        resume.dataset.infobulle = `Résolue ${decrireMoment(resolution.date)}`;
+        resume.dataset.infobulle = t`Résolue ${decrireMoment(resolution.date)}`;
         resume.replaceChildren(creerSigne("coche"), creer("span", "sujet", passage ? citer(passage) : conversation.commentaires.find(({ supprime }) => !supprime).texte),
-          creer("span", "precision", `Résolue par ${resolution.nom ?? ANCIEN_MEMBRE}, ${compter(compterVisibles(conversation))}`),
-          ...(estCachee(conversation) && place ? [creer("span", "etiquette", "Masquée")] : []), creerSigne(estRepliee ? "deplier" : "replier"));
+          creer("span", "precision", t`Résolue par ${resolution.nom ?? ANCIEN_MEMBRE}, ${compter(compterVisibles(conversation))}`),
+          ...(estCachee(conversation) && place ? [creer("span", "etiquette", t("Masquée"))] : []), creerSigne(estRepliee ? "deplier" : "replier"));
       }
       for (const partie of [liste, pied]) partie.hidden = estRepliee;
-      element.ariaLabel = `Conversation, ${compter(compterVisibles(conversation))}`;
+      element.ariaLabel = t`Conversation, ${compter(compterVisibles(conversation))}`;
       liste.replaceChildren(...conversation.commentaires.map(creerCommentaire));
       if (avecPassage) {
         citation.hidden = !passage || (Boolean(resolution) && !dansVolet);
         const extrait = passage && citer(passage);
         citation.replaceChildren(...(!passage ? [] : place && !dansVolet ? [creerBouton("lien-passage", extrait, () => ouvrirPassage(id))] : [creer("span", "", extrait)]),
-          ...(passage && !place ? [creer("span", "etiquette", "Passage effacé")] : []));
+          ...(passage && !place ? [creer("span", "etiquette", t("Passage effacé"))] : []));
       }
       if (saisie) return;
       const { resoluble } = conversation;
@@ -306,7 +307,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       });
       basculer.disabled = horsLigne;
       const masque = creerBouton("bouton", estCachee(conversation) ? AFFICHER : MASQUER, () => basculerMasque(id));
-      masque.dataset.infobulle = `${masque.textContent} dans le texte, pour vous seulement`;
+      masque.dataset.infobulle = t`${masque.textContent} dans le texte, pour vous seulement`;
       pied.replaceChildren(
         ...(!resolution && accepteReponse(conversation) ? [creerBouton("bouton", REPONDRE, repondre)] : []),
         ...(resoluble ? [basculer] : []),
@@ -322,7 +323,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     function repondre() {
       if (saisie) return viser(saisie); // le texte en cours d'écriture demeure
       saisie = creerSaisie({
-        libelle: "Réponse", bouton: REPONDRE, nomme: trouverExpediteur(),
+        libelle: t("Réponse"), bouton: REPONDRE, nomme: trouverExpediteur(),
         ...(conversations.find((autre) => autre.id === id).resoluble && { autre: { titre: REPONDRE_RESOUDRE, inactif: estHorsLigne() } }),
         async ajouter(contenu, estResolue) {
           const refus = await envoyer({ action: "ajouter", id: crypto.randomUUID(), conversation: id, ...contenu });
@@ -446,7 +447,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     if (connues.length === 0) return;
     // Plusieurs conversations : chacune cite déjà son passage.
     const extrait = connues.length === 1 && lireCitation(conversations.find((autre) => autre.id === connues[0]).passage.citation);
-    const ouvert = ouvrirVolet("Commentaires", extrait, () => situer(conversations.find((autre) => autre.id === connues[0]) ?? {}));
+    const ouvert = ouvrirVolet(t("Commentaires"), extrait, () => situer(conversations.find((autre) => autre.id === connues[0]) ?? {}));
     ouvert.ids = connues;
     ouvert.actives = listerActives(connues);
     ouvert.montrer = creerSuite(ouvert.corps, connues.length > 1, true);
@@ -507,7 +508,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
 
   // --- Section sous la note ---
 
-  const titre = creer("h2", "", "Commentaires");
+  const titre = creer("h2", "", t("Commentaires"));
   const compteur = creer("span", "compteur");
   titre.append(" ", compteur);
   const entete = creer("header", "");
@@ -563,7 +564,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     compteur.hidden = nombre === 0;
     montrerOuvertes(ouvertes);
     suite.hidden = resoluesVisibles || resolues.length <= RESOLUES_VISIBLES;
-    suite.textContent = `Afficher les ${resolues.length} conversations résolues`;
+    suite.textContent = t`Afficher les ${resolues.length} conversations résolues`;
     montrerResolues(resoluesVisibles ? resolues : resolues.slice(0, RESOLUES_VISIBLES));
   }
 

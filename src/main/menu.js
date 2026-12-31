@@ -1,4 +1,5 @@
 // Menus de l'application et du clic droit, en français. Electron écrit ses propres menus en anglais.
+import { dans, t } from "../shared/langue.js";
 import { app, BrowserWindow, Menu, systemPreferences } from "electron";
 import { INSERER, MENUS_TEXTE, METTRE_EN_FORME, PARAGRAPHE } from "../shared/commandes-texte.js";
 import { mesures } from "./disposition-onglets.js";
@@ -21,27 +22,27 @@ const mac = process.platform === "darwin";
 // À retirer quand Electron sera corrigé : la ligne avec le rôle suffira alors sur tous les systèmes.
 const basculerPleinEcran = (_, fenetre) => fenetre?.setFullScreen(!fenetre.isFullScreen());
 const PLEIN_ECRAN = mac ? [
-  { label: "Plein écran", click: basculerPleinEcran },
-  { label: "Plein écran", accelerator: "Ctrl+Cmd+F", visible: false, systeme: true, click: basculerPleinEcran },
-] : [{ label: "Plein écran", role: "togglefullscreen" }];
+  { label: t("Plein écran"), click: basculerPleinEcran },
+  { label: t("Plein écran"), accelerator: "Ctrl+Cmd+F", visible: false, systeme: true, click: basculerPleinEcran },
+] : [{ label: t("Plein écran"), role: "togglefullscreen" }];
 // Sans une ligne qui a ce rôle, macOS ajouterait la sienne. Ce réglage l'en empêche. Il vaut seulement pendant que Portulan est ouvert : rien n'est écrit dans les préférences de macOS.
 if (mac) systemPreferences.registerDefaults({ NSFullScreenMenuItemEverywhere: false });
 
 // Commandes d'un texte, dans le menu Édition et au clic droit.
 const ANNULATION = [
-  { label: "Annuler", accelerator: "CmdOrCtrl+Z", click: envoyer("undo") },
-  { label: "Rétablir", accelerator: mac ? "Shift+Cmd+Z" : "Ctrl+Y", click: envoyer("redo") },
+  { label: dans("menu", "Annuler"), accelerator: "CmdOrCtrl+Z", click: envoyer("undo") },
+  { label: dans("menu", "Rétablir"), accelerator: mac ? "Shift+Cmd+Z" : "Ctrl+Y", click: envoyer("redo") },
 ];
-const COUPER = { label: "Couper", role: "cut", signe: "couper" };
-const COPIER = { label: "Copier", role: "copy", signe: "copier" };
-const COLLER = { label: "Coller", role: "paste", signe: "coller" };
-const SELECTIONNER = { label: "Tout sélectionner", role: "selectAll" };
+const COUPER = { label: t("Couper"), role: "cut", signe: "couper" };
+const COPIER = { label: t("Copier"), role: "copy", signe: "copier" };
+const COLLER = { label: t("Coller"), role: "paste", signe: "coller" };
+const SELECTIONNER = { label: t("Tout sélectionner"), role: "selectAll" };
 
 // Les commandes d'une note sont désactivées dans une fenêtre sans note, et selon le droit de la personne (voir montrerMenu).
-const creerLien = (actif) => ({ id: "lien", cle: "lien", label: "Insérer un lien", signe: "lien", accelerator: "CmdOrCtrl+K", enabled: actif, click: envoyer("lien") });
+const creerLien = (actif) => ({ id: "lien", cle: "lien", label: t("Insérer un lien"), signe: "lien", accelerator: "CmdOrCtrl+K", enabled: actif, click: envoyer("lien") });
 // Au clic droit sur un lien, à la place d'« Insérer un lien ». La page change la destination du lien où se trouve le curseur.
-const creerLienVise = ({ estRetirable }) => [{ ...creerLien(true), label: "Modifier le lien" }, ...(estRetirable ? [{ label: "Retirer le lien", signe: "retrait", click: envoyer("retirer-lien") }] : [])];
-const COMMENTER = { label: "Commenter", signe: "commentaire", click: envoyer("commenter-ici") }; // au clic droit : le passage sélectionné, ou la ligne
+const creerLienVise = ({ estRetirable }) => [{ ...creerLien(true), label: t("Modifier le lien") }, ...(estRetirable ? [{ label: t("Retirer le lien"), signe: "retrait", click: envoyer("retirer-lien") }] : [])];
+const COMMENTER = { label: t("Commenter"), signe: "commentaire", click: envoyer("commenter-ici") }; // au clic droit : le passage sélectionné, ou la ligne
 // Sous-menu du texte d'une note (voir commandes-texte.js), au clic droit et dans le menu Édition. forme : celle du paragraphe, qui a une coche.
 const creerSousMenu = ({ titre, signe, choix, commandes }, actif, forme) => ({
   label: titre, signe, id: titre, enabled: actif,
@@ -52,28 +53,28 @@ const creerSousMenu = ({ titre, signe, choix, commandes }, actif, forme) => ({
   })),
 });
 const COMMANDES_TEXTE = MENUS_TEXTE.flatMap(({ titre, commandes }) => [titre, ...commandes.filter(Boolean).map(({ cle }) => cle)]); // identifiants dans le menu Édition
-const NOUVELLE = { cle: "note", label: "Ajouter une note", accelerator: "CmdOrCtrl+N", click: envoyer("nouvelle") };
+const NOUVELLE = { cle: "note", label: t("Ajouter une note"), accelerator: "CmdOrCtrl+N", click: envoyer("nouvelle") };
 
-const REGLAGES = { cle: "reglages", label: "Réglages", accelerator: "CmdOrCtrl+,", click: envoyer("reglages") }; // dans le menu de l'application sur macOS, et dans « Fichier » ailleurs
-const A_PROPOS = { label: "À propos de Portulan", click: envoyer("a-propos") }; // au même endroit que « Réglages »
-const NOUVEAU_PROJET = { cle: "projet", label: "Ajouter un projet", accelerator: "Shift+CmdOrCtrl+N", click: envoyer("projet") };
-const NOUVEAU_MANDAT = { cle: "mandat", label: "Ajouter un mandat", click: envoyer("mandat") };
-const NOUVELLE_PERSONNE = { cle: "personne", label: "Ajouter une personne", click: envoyer("personne") };
-const NOUVELLE_ORGANISATION = { cle: "organisation", label: "Ajouter une organisation", click: envoyer("organisation") };
-const NOUVELLE_IDEE = { cle: "idee", label: "Ajouter une idée", click: envoyer("idee") };
-const NOUVELLE_RESSOURCE = { cle: "ressource", label: "Ajouter une ressource", click: envoyer("ressource") };
+const REGLAGES = { cle: "reglages", label: t("Réglages"), accelerator: "CmdOrCtrl+,", click: envoyer("reglages") }; // dans le menu de l'application sur macOS, et dans « Fichier » ailleurs
+const A_PROPOS = { label: t("À propos de Portulan"), click: envoyer("a-propos") }; // au même endroit que « Réglages »
+const NOUVEAU_PROJET = { cle: "projet", label: t("Ajouter un projet"), accelerator: "Shift+CmdOrCtrl+N", click: envoyer("projet") };
+const NOUVEAU_MANDAT = { cle: "mandat", label: t("Ajouter un mandat"), click: envoyer("mandat") };
+const NOUVELLE_PERSONNE = { cle: "personne", label: t("Ajouter une personne"), click: envoyer("personne") };
+const NOUVELLE_ORGANISATION = { cle: "organisation", label: t("Ajouter une organisation"), click: envoyer("organisation") };
+const NOUVELLE_IDEE = { cle: "idee", label: t("Ajouter une idée"), click: envoyer("idee") };
+const NOUVELLE_RESSOURCE = { cle: "ressource", label: t("Ajouter une ressource"), click: envoyer("ressource") };
 
 // Menu « Note » : les commandes de la note affichée, comme dans son menu du clic droit.
 const COMMANDES_NOTE = [
   ...Object.entries(PLACES).map(([place, label]) => ({ id: place, cle: place, label, enabled: false, click: envoyer(place) })),
   SEPARATEUR,
-  { id: "fusionner", cle: "fusionner", nom: "Fusionner la note", label: "Fusionner", enabled: false, click: envoyer("fusionner") },
-  { id: "exporter", cle: "exporter", nom: "Exporter la note", label: EXPORTER, enabled: false, click: envoyer("exporter") },
+  { id: "fusionner", cle: "fusionner", nom: t("Fusionner la note"), label: t("Fusionner"), enabled: false, click: envoyer("fusionner") },
+  { id: "exporter", cle: "exporter", nom: t("Exporter la note"), label: EXPORTER, enabled: false, click: envoyer("exporter") },
   SEPARATEUR,
-  { id: "archiver", cle: "archiver", nom: "Archiver la note", label: ARCHIVER, enabled: false, click: envoyer("archiver") },
-  { id: "desarchiver", cle: "desarchiver", nom: "Désarchiver la note", label: DESARCHIVER, visible: false, click: envoyer("desarchiver") }, // remplace « Archiver » pour une note archivée
+  { id: "archiver", cle: "archiver", nom: t("Archiver la note"), label: ARCHIVER, enabled: false, click: envoyer("archiver") },
+  { id: "desarchiver", cle: "desarchiver", nom: t("Désarchiver la note"), label: DESARCHIVER, visible: false, click: envoyer("desarchiver") }, // remplace « Archiver » pour une note archivée
 ];
-const RECHERCHER = { id: "rechercher", cle: "rechercher", label: "Rechercher dans la note", accelerator: "CmdOrCtrl+F", enabled: false, click: envoyer("rechercher") };
+const RECHERCHER = { id: "rechercher", cle: "rechercher", label: t("Rechercher dans la note"), accelerator: "CmdOrCtrl+F", enabled: false, click: envoyer("rechercher") };
 
 const RECHERCHER_PARTOUT = { cle: "rechercher-partout", label: TITRE_RECHERCHE, accelerator: "Shift+CmdOrCtrl+F", click: envoyer("recherche") };
 
@@ -81,7 +82,7 @@ const RECHERCHER_PARTOUT = { cle: "rechercher-partout", label: TITRE_RECHERCHE, 
 const creerSource = (actif, basculer) => ({
   id: "source",
   cle: "source",
-  label: "Mode source",
+  label: t("Mode source"),
   type: "checkbox",
   accelerator: mac ? "Alt+Cmd+U" : "Ctrl+U", // « Code source de la page » dans Chrome
   enabled: actif !== undefined,
@@ -92,7 +93,7 @@ const creerSource = (actif, basculer) => ({
 const BARRE = {
   id: "barre-mise-en-forme",
   cle: "barre-mise-en-forme",
-  label: "Barre de mise en forme",
+  label: t("Barre de mise en forme"),
   type: "checkbox",
   accelerator: mac ? "Alt+Cmd+T" : "Ctrl+F1", // barre d'outils dans les applications d'Apple, ruban dans Word
   enabled: false,
@@ -103,7 +104,7 @@ const BARRE = {
 const COLONNE = {
   id: "colonne",
   cle: "colonne",
-  label: "Colonne de droite",
+  label: t("Colonne de droite"),
   type: "checkbox",
   accelerator: mac ? "Alt+Cmd+B" : "Ctrl+Shift+B", // ⌥⌘B : barre latérale de droite dans Visual Studio Code
   enabled: false,
@@ -141,7 +142,7 @@ export const lireRaccourcis = () => listerRaccourcis(Menu.getApplicationMenu().i
 // Change le raccourci d'une commande : null le retire, et undefined rétablit celui de départ. Retourne la raison d'un refus. Le menu est ensuite à installer de nouveau, car Electron ne change pas un raccourci en place.
 export function choisirRaccourci({ cle, raccourci }) {
   const element = listerElements().find((autre) => autre.cle === cle);
-  if (!element) return "Cette commande n'existe pas.";
+  if (!element) return t("Cette commande n'existe pas.");
   const estDepart = raccourci === undefined;
   const voulu = estDepart ? element.depart : raccourci;
   const refus = voulu === null || (estDepart && !voulu) ? undefined : refuserRaccourci({ cle, raccourci: voulu, estDepart }, lireRaccourcis(), mac);
@@ -165,15 +166,15 @@ export function traiterTouche(evenement, { type, key, code, control, alt, shift,
 }
 
 const MENU_MAC = [
-  { label: "Masquer Portulan", role: "hide" },
-  { label: "Masquer les autres", role: "hideOthers" },
-  { label: "Tout afficher", role: "unhide" },
+  { label: t("Masquer Portulan"), role: "hide" },
+  { label: t("Masquer les autres"), role: "hideOthers" },
+  { label: t("Tout afficher"), role: "unhide" },
   SEPARATEUR,
-  { label: "Quitter Portulan", role: "quit" },
+  { label: t("Quitter Portulan"), role: "quit" },
 ];
 
 // Sur macOS, le rôle « help » ajoute au menu le champ de recherche du système.
-const creerAide = (ouvrirErreurs) => ({ label: "Aide", role: "help", submenu: [{ label: "Ouvrir le dossier des journaux d'erreurs", click: () => ouvrirErreurs() }] });
+const creerAide = (ouvrirErreurs) => ({ label: t("Aide"), role: "help", submenu: [{ label: t("Ouvrir le dossier des journaux d'erreurs"), click: () => ouvrirErreurs() }] });
 
 // parcourir(page, sens) : affiche la page précédente ou suivante de la fenêtre. raccourcis : ceux que la personne a changés.
 // ouvrirVide(fenetre) : ajoute un onglet sans note. ouvrirErreurs() : ouvre le dossier des journaux d'erreurs.
@@ -185,35 +186,35 @@ export function installerMenu({ basculerSource, parcourir, ouvrirVide, ouvrirErr
   const creerVoisin = (label, pas, accelerator) => ({ label, accelerator, click: (_, fenetre) => changerOnglet(fenetre, pas) });
   const menus = [
     {
-      label: "Fichier",
-      submenu: [{ cle: "nouvel-onglet", label: "Nouvel onglet", accelerator: "CmdOrCtrl+T", click: (_, fenetre) => ouvrirVide(fenetre) }, SEPARATEUR, NOUVELLE, NOUVEAU_PROJET, NOUVEAU_MANDAT, NOUVELLE_RESSOURCE, NOUVELLE_IDEE, NOUVELLE_PERSONNE, NOUVELLE_ORGANISATION, SEPARATEUR, ...(mac ? [] : [REGLAGES, A_PROPOS, SEPARATEUR]), { label: "Fermer l'onglet", accelerator: "CmdOrCtrl+W", click: (_, fenetre) => fenetre && fermerOnglet(lirePage(fenetre)) }, { label: "Fermer la fenêtre", accelerator: "Shift+CmdOrCtrl+W", role: "close" }, ...(mac ? [] : [{ label: "Quitter", role: "quit" }])],
+      label: t("Fichier"),
+      submenu: [{ cle: "nouvel-onglet", label: t("Nouvel onglet"), accelerator: "CmdOrCtrl+T", click: (_, fenetre) => ouvrirVide(fenetre) }, SEPARATEUR, NOUVELLE, NOUVEAU_PROJET, NOUVEAU_MANDAT, NOUVELLE_RESSOURCE, NOUVELLE_IDEE, NOUVELLE_PERSONNE, NOUVELLE_ORGANISATION, SEPARATEUR, ...(mac ? [] : [REGLAGES, A_PROPOS, SEPARATEUR]), { label: t("Fermer l'onglet"), accelerator: "CmdOrCtrl+W", click: (_, fenetre) => fenetre && fermerOnglet(lirePage(fenetre)) }, { label: t("Fermer la fenêtre"), accelerator: "Shift+CmdOrCtrl+W", role: "close" }, ...(mac ? [] : [{ label: dans("menu", "Quitter"), role: "quit" }])],
     },
     {
-      label: "Édition",
+      label: t("Édition"),
       submenu: [...ANNULATION, SEPARATEUR, COUPER, COPIER, COLLER, SELECTIONNER, SEPARATEUR, RECHERCHER, RECHERCHER_PARTOUT, SEPARATEUR, creerLien(false), ...MENUS_TEXTE.map((menu) => creerSousMenu(menu, false)), SEPARATEUR,
-        { id: "commenter", cle: "commenter", label: "Commenter", accelerator: "Alt+CmdOrCtrl+M", enabled: false, click: envoyer("commenter") }],
+        { id: "commenter", cle: "commenter", label: t("Commenter"), accelerator: "Alt+CmdOrCtrl+M", enabled: false, click: envoyer("commenter") }],
     },
-    { label: "Note", submenu: COMMANDES_NOTE },
+    { label: t("Note"), submenu: COMMANDES_NOTE },
     {
-      label: "Affichage",
+      label: t("Affichage"),
       submenu: [
         creerSource(undefined, basculerSource),
         BARRE,
         COLONNE,
         SEPARATEUR,
-        { label: "Taille réelle", accelerator: "CmdOrCtrl+0", systeme: true, click: (_, fenetre) => lirePage(fenetre)?.setZoomFactor(mesures.agrandissement) },
-        { label: "Agrandir", role: "zoomIn" },
-        { label: "Réduire", role: "zoomOut" },
+        { label: t("Taille réelle"), accelerator: "CmdOrCtrl+0", systeme: true, click: (_, fenetre) => lirePage(fenetre)?.setZoomFactor(mesures.agrandissement) },
+        { label: t("Agrandir"), role: "zoomIn" },
+        { label: t("Réduire"), role: "zoomOut" },
         SEPARATEUR,
         ...PLEIN_ECRAN,
-        { label: "Outils de développement", role: "toggleDevTools" },
+        { label: t("Outils de développement"), role: "toggleDevTools" },
       ],
     },
     {
-      label: "Aller",
-      submenu: [creerParcours("Précédent", "precedent", "Left"), creerParcours("Suivant", "suivant", "Right"), SEPARATEUR, creerVoisin("Onglet suivant", 1, "Ctrl+Tab"), creerVoisin("Onglet précédent", -1, "Ctrl+Shift+Tab")],
+      label: t("Aller"),
+      submenu: [creerParcours(t("Précédent"), "precedent", "Left"), creerParcours(t("Suivant"), "suivant", "Right"), SEPARATEUR, creerVoisin(t("Onglet suivant"), 1, "Ctrl+Tab"), creerVoisin(t("Onglet précédent"), -1, "Ctrl+Shift+Tab")],
     },
-    { label: "Fenêtre", role: "windowMenu", submenu: [{ label: mac ? "Placer dans le Dock" : "Réduire la fenêtre", role: "minimize" }] },
+    { label: t("Fenêtre"), role: "windowMenu", submenu: [{ label: mac ? t("Placer dans le Dock") : t("Réduire la fenêtre"), role: "minimize" }] },
     creerAide(ouvrirErreurs),
   ];
   if (mac) menus.unshift({ label: app.name, submenu: [A_PROPOS, SEPARATEUR, REGLAGES, SEPARATEUR, ...MENU_MAC] });
@@ -222,18 +223,18 @@ export function installerMenu({ basculerSource, parcourir, ouvrirVide, ouvrirErr
 // Sans groupe, seulement ce qui sert à remplir une fenêtre et à quitter : sur macOS, « Coller » exige ce menu.
 export function installerMenuPremiere(ouvrirErreurs) {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ label: app.name, submenu: MENU_MAC }] : [{ label: "Fichier", submenu: [{ label: "Quitter", role: "quit" }] }]),
-    { label: "Édition", submenu: [COUPER, COPIER, COLLER, SELECTIONNER] },
+    ...(mac ? [{ label: app.name, submenu: MENU_MAC }] : [{ label: t("Fichier"), submenu: [{ label: dans("menu", "Quitter"), role: "quit" }] }]),
+    { label: t("Édition"), submenu: [COUPER, COPIER, COLLER, SELECTIONNER] },
     creerAide(ouvrirErreurs),
   ]));
 }
 
 // Ajouts à partir du texte sélectionné dans une note. La page lit la sélection, et la note reste affichée.
 const AJOUTS = {
-  label: "Ajouter", signe: "ajout", submenu: [
-    { label: "Idée", signe: "idee", click: envoyer("idee-texte") },
-    { label: "Personne", signe: "personne", click: envoyer("personne-texte") },
-    { label: "Organisation", signe: "organisation", click: envoyer("organisation-texte") },
+  label: t("Ajouter"), signe: "ajout", submenu: [
+    { label: t("Idée"), signe: "idee", click: envoyer("idee-texte") },
+    { label: t("Personne"), signe: "personne", click: envoyer("personne-texte") },
+    { label: t("Organisation"), signe: "organisation", click: envoyer("organisation-texte") },
   ],
 };
 
@@ -286,9 +287,9 @@ export function afficherMenuPage(page, { titre, commandes, texte, x, y }, { comm
 export function afficherMenuOnglet(page, id, position) {
   const places = listerPlaces(id).map((place) => (place === null ? SEPARATEUR : { label: place.titre, enabled: !place.inactif, click: place.executer }));
   afficher(page, creerTitre(lireTitre(id)), [
-    { label: "Déplacer", signe: "deplacer", submenu: places },
+    { label: t("Déplacer"), signe: "deplacer", submenu: places },
     SEPARATEUR,
-    { label: "Fermer l'onglet", signe: "retrait", click: () => fermer(id) },
+    { label: t("Fermer l'onglet"), signe: "retrait", click: () => fermer(id) },
   ], position);
 }
 

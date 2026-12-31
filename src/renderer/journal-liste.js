@@ -1,16 +1,17 @@
 // Notes des pages « Journal » et « Groupe » : période, filtres, tri et partage en mois.
+import { lireLangue, t } from "../shared/langue.js";
 import { correspond, estVide, lireRecherche, retenirProprietes } from "../shared/chercher.js";
 import { lireDossier } from "../shared/renommage.js";
 import { estDate } from "../shared/suivi.js";
 import { estMienne, RESSOURCE, retirerPrincipale } from "../shared/espace.js";
 import { decrireTitre, nommerType, RENCONTRE } from "../shared/types.js";
 
-const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const MOIS = [t("Janvier"), t("Février"), t("Mars"), t("Avril"), t("Mai"), t("Juin"), t("Juillet"), t("Août"), t("Septembre"), t("Octobre"), t("Novembre"), t("Décembre")];
 
 const lireAnnee = (date) => date.slice(0, 4);
 const lireMois = (date) => date.slice(0, 7);
 export const nommerMois = (mois) => MOIS[Number(mois.slice(5)) - 1];
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // Note à afficher : son titre (voir decrireTitre, types.js), le texte où la recherche le trouve, et le nom affiché de son type.
 export const decrire = (note) => {
@@ -28,8 +29,8 @@ function dater({ nom, date, creation, modification, enregistrement }) {
 export const decrireVisible = (note) => decrire({ ...note, date: dater({ ...note, nom: note.nom.slice(lireDossier(note.nom).length) }) });
 // titre et nom : voir PORTEES (tableau.js). « Toutes » contient aussi les notes que les autres membres ont rendues visibles. Les rencontres de l'équipe sont dans le Journal de chaque membre.
 export const PORTEES_JOURNAL = {
-  miennes: { titre: "Mes notes", nom: "Mes notes", retenir: estMienne },
-  toutes: { titre: "Toutes", nom: "Toutes les notes", retenir: () => true },
+  miennes: { titre: t("Mes notes"), nom: t("Mes notes"), retenir: estMienne },
+  toutes: { titre: t("Toutes"), nom: t("Toutes les notes"), retenir: () => true },
 };
 // Notes de l'équipe, sans ses ressources. projet : identifiant de leur espace. responsables : la personne qui a créé la note.
 // Celles dont la personne voit seulement les métadonnées y sont aussi, sans lien (voir estFermee, espace.js).

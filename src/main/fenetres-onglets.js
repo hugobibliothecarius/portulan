@@ -1,5 +1,6 @@
 // Fenêtres de l'application. Chaque onglet est une page complète, avec son fil d'Ariane, ses flèches et son défilement.
 // La page de la fenêtre elle-même est la barre des onglets, à la place de la barre de titre (voir barre-fenetre.js).
+import { t } from "../shared/langue.js";
 import { BrowserWindow, ipcMain, nativeTheme, screen, WebContentsView } from "electron";
 import { join } from "node:path";
 import { afficher, agrandir, ajouter, creerDisposition, deposer, lireAffiche, lireLargeurMinimale, listerAffiches, mesures, partager, placer, reglerTaille, retirer, trouverMoitie, trouverVoisin, trouverZone } from "./disposition-onglets.js";
@@ -12,7 +13,7 @@ const BARRE = join(import.meta.dirname, "..", "renderer", "barre-fenetre.html");
 const PONT_BARRE = join(import.meta.dirname, "..", "preload", "pont-barre.cjs");
 const APERCU = join(import.meta.dirname, "..", "renderer", "apercu-onglet.html");
 const lirePreferencesBarre = () => ({ preload: PONT_BARRE, partition: "barre", zoomFactor: mesures.agrandissement });
-const NOUVEL_ONGLET = "Nouvel onglet";
+const NOUVEL_ONGLET = t("Nouvel onglet");
 const TITRE_ATTENTE = "Portulan"; // titre d'une page qui n'a pas encore lu sa note
 
 // Couleurs du thème affiché : le fond des pages, celui de la fenêtre et les boutons que Windows dessine dans la barre.
@@ -339,7 +340,7 @@ function commencerGlissement(id) {
   finirGlissement();
   glisse = { id, carte: creerCarte(), voile: creerVoile() };
   const titre = etats.get(id).titres.get(id) ?? NOUVEL_ONGLET;
-  for (const [page, legende, forme] of [[glisse.carte.webContents, etats.get(id).vues.size === 1 ? "Déplacer la fenêtre" : PLACES.fenetre, "carte"], [glisse.voile.webContents, PLACES.droite, "voile"]]) {
+  for (const [page, legende, forme] of [[glisse.carte.webContents, etats.get(id).vues.size === 1 ? t("Déplacer la fenêtre") : PLACES.fenetre, "carte"], [glisse.voile.webContents, PLACES.droite, "voile"]]) {
     page.loadFile(APERCU);
     page.on("did-finish-load", () => page.send("apercu", { titre, legende, forme }));
   }
@@ -406,9 +407,9 @@ export function listerPartages(fenetre) {
     executer: () => fenetre.isDestroyed() || changerPartage(etat, gauche),
   });
   return [
-    creerChoix("Élargir la moitié gauche", width + cadre.width / 10),
-    creerChoix("Élargir la moitié droite", width - cadre.width / 10),
-    creerChoix("Moitiés égales", (cadre.width - mesures.filet) / 2),
+    creerChoix(t("Élargir la moitié gauche"), width + cadre.width / 10),
+    creerChoix(t("Élargir la moitié droite"), width - cadre.width / 10),
+    creerChoix(t("Moitiés égales"), (cadre.width - mesures.filet) / 2),
   ];
 }
 
@@ -422,12 +423,12 @@ export function listerPlaces(id) {
   const deplacer = (options) => () => etats.get(id) === etat && placerOnglet(id, etat, options);
   const autres = [...fenetres.values()].filter((autre) => autre !== etat && autre.personne === personne);
   return [
-    { titre: "Vers la gauche", inactif: place === 0, executer: deplacer({ moitie: rang, place: place - 1 }) },
-    { titre: "Vers la droite", inactif: place === onglets.length - 1, executer: deplacer({ moitie: rang, place: place + 2 }) },
+    { titre: t("Vers la gauche"), inactif: place === 0, executer: deplacer({ moitie: rang, place: place - 1 }) },
+    { titre: t("Vers la droite"), inactif: place === onglets.length - 1, executer: deplacer({ moitie: rang, place: place + 2 }) },
     null,
-    { titre: rang === 0 ? "Moitié droite" : "Moitié gauche", inactif: vues.size === 1 || (rang === 0 && disposition.moities.length === 1 && onglets.length === 1), executer: deplacer({ moitie: 1 - rang }) },
-    { titre: "Dans une nouvelle fenêtre", inactif: vues.size === 1, executer: () => etats.has(id) && detacher(id) },
-    ...autres.map((autre) => ({ titre: `Dans la fenêtre « ${autre.titres.get(lireAffiche(autre.disposition)) ?? TITRE_ATTENTE} »`, executer: () => etats.has(id) && !autre.fenetre.isDestroyed() && placerOnglet(id, autre) })),
+    { titre: rang === 0 ? t("Moitié droite") : t("Moitié gauche"), inactif: vues.size === 1 || (rang === 0 && disposition.moities.length === 1 && onglets.length === 1), executer: deplacer({ moitie: 1 - rang }) },
+    { titre: t("Dans une nouvelle fenêtre"), inactif: vues.size === 1, executer: () => etats.has(id) && detacher(id) },
+    ...autres.map((autre) => ({ titre: t`Dans la fenêtre « ${autre.titres.get(lireAffiche(autre.disposition)) ?? TITRE_ATTENTE} »`, executer: () => etats.has(id) && !autre.fenetre.isDestroyed() && placerOnglet(id, autre) })),
   ];
 }
 export const lireTitre = (id) => etats.get(id).titres.get(id) ?? NOUVEL_ONGLET;

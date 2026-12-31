@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("pont", {
+  langue: ipcRenderer.sendSync("langue"), // « fr » ou « en », la même jusqu'à la fermeture de l'application
   liste: () => ipcRenderer.invoke("liste"),
   lireGroupes: () => ipcRenderer.invoke("groupes"),
   afficherGroupe: (cle) => ipcRenderer.send("afficher-groupe", cle),
@@ -122,6 +123,7 @@ contextBridge.exposeInMainWorld("pont", {
   redemarrer: () => ipcRenderer.send("redemarrer"),
   surMiseAJour: (action) => ipcRenderer.on("mise-a-jour", (_, etat) => action(etat)),
   lireTheme: () => ipcRenderer.invoke("theme"),
+  choisirLangue: (langue) => ipcRenderer.invoke("choisir-langue", langue),
   choisirApparence: (choix) => ipcRenderer.invoke("choisir-apparence", choix),
   lireCouleurs: () => ipcRenderer.sendSync("couleurs"), // la page attend la réponse pour s'afficher
   surCouleurs: (action) => ipcRenderer.on("couleurs", (_, apparence) => action(apparence)),

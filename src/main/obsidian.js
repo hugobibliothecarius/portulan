@@ -4,6 +4,7 @@
 // estCommencee : la demande est partie, sans réponse encore. La même demande, reprise avec le même identifiant, ne crée pas une deuxième note.
 // pieces : { chemin dans le coffre: { nom, adresse } }, pièces jointes copiées dans le dossier OneDrive de la note. adresse : absente si la personne ne l'a pas inscrite.
 // champs : { propriété du coffre: clé du champ }, correspondance appliquée à la note. choix : celles que la personne a choisies, pour tout le coffre (voir coffre-champs.js).
+import { t } from "../shared/langue.js";
 import { createHash, randomUUID } from "node:crypto";
 import { constants, copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,13 +21,14 @@ import { remplacerFichier } from "../server/conservation.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
 import { lireCoffre } from "./coffre-lecture.js";
+import { traduireNom } from "../shared/valeurs.js";
 
 const calculerEmpreinte = (texte) => createHash("sha256").update(texte).digest("base64url").slice(0, 22);
-const REFUS = { EPERM: "L'appareil n'a pas donné accès à cet emplacement.", ENOENT: "Cet emplacement est introuvable." };
+const REFUS = { EPERM: t("L'appareil n'a pas donné accès à cet emplacement."), ENOENT: t("Cet emplacement est introuvable.") };
 REFUS.EACCES = REFUS.EPERM;
 const ACTIVITE = "importation";
 const [ESSAIS, DELAI] = [80, 250]; // attente du texte d'une note que le serveur vient de créer : 20 secondes
-const EN_COURS = "Une importation est déjà en cours.";
+const EN_COURS = t("Une importation est déjà en cours.");
 const ATTENTE_PROGRESSION = 500; // en millisecondes. Une importation plus courte n'affiche pas de progression
 const PAUSE = 50; // travail sans arrêt, en millisecondes. Une page affichée répond ainsi pendant une longue importation
 
@@ -118,7 +120,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   }
   // « Aucune » n'est conservé que si la personne a retiré un champ proposé : un champ que le groupe ajoute ensuite peut ainsi être proposé.
   function associerMetadonnees(choix) {
-    if (enCours) return "Les métadonnées ne peuvent pas être changées pendant une importation.";
+    if (enCours) return t("Les métadonnées ne peuvent pas être changées pendant une importation.");
     const { proprietes } = analyserChamps();
     const estProposee = ([nom, cle]) => cle === "" && registre.choix?.[nom] === undefined && proprietes.some((propriete) => propriete.nom === nom && propriete.choisi === "");
     registre.choix = { ...registre.choix, ...Object.fromEntries(Object.entries(choix).filter((entree) => !estProposee(entree))) };
@@ -138,12 +140,12 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       const connue = registre.notes[note.chemin];
       const place = connue && situer(connue, fiches);
       if (!place) {
-        if (!connue?.estCommencee && titres.has(`${note.domaine}/${simplifier(note.titre)}`)) return refuser("Ce titre existe déjà dans Portulan");
+        if (!connue?.estCommencee && titres.has(`${note.domaine}/${simplifier(note.titre)}`)) return refuser(t("Ce titre existe déjà dans Portulan"));
         const attribution = estPersonnelle(note) ? undefined : prevoir(note, choisirPour(note).champs);
-        return attribution && !attribution.valeur ? refuser(`${attribution.nom} à choisir dans les réglages du groupe`) : { note, portee: A_IMPORTER, attribution };
+        return attribution && !attribution.valeur ? refuser(t`${traduireNom("champs", attribution.nom)} à choisir dans les réglages du groupe`) : { note, portee: A_IMPORTER, attribution };
       }
       if (connue.source === calculerEmpreinte(note.texte)) return { note, portee: listerPiecesACopier(note).length > 0 || estAReclasser(connue, choisirPour(note).champs) ? A_IMPORTER : IMPORTEES, place };
-      return calculerEmpreinte(lireActuel(place) ?? "") === connue.copie ? { note, portee: A_IMPORTER, place } : refuser("Également modifiée dans Portulan");
+      return calculerEmpreinte(lireActuel(place) ?? "") === connue.copie ? { note, portee: A_IMPORTER, place } : refuser(t("Également modifiée dans Portulan"));
     });
   }
 
@@ -154,7 +156,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   const analyser = ({ notes, fichiers, estAutre }) => analyserCoffre({ notes, fichiers, estAutre, personne: lireNom(), domaines: registre.domaines, ajoutes: composerEspaces(lireReglages()).filter(({ cle, retire }) => estAjoute(cle) && !retire) });
   // Donne un domaine à des notes qui ne sont pas encore importées. ids : leurs chemins. choix : { domaine, genre }. Retourne un message, ou une chaîne vide.
   function attribuerDomaine(ids, { domaine, genre }) {
-    if (enCours) return "L'espace ne peut pas être changé pendant une importation.";
+    if (enCours) return t("L'espace ne peut pas être changé pendant une importation.");
     if (!coffre) return "";
     const libres = evaluer().filter(({ note, raison, place }) => ids.includes(note.chemin) && !raison && !place);
     registre.domaines = { ...registre.domaines, ...Object.fromEntries(libres.map(({ note }) => [note.chemin, { domaine, genre }])) };
@@ -173,7 +175,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       coffre = { racine, lu, fichiers: lu.fichiers, reels: lu.reels, ...analyser(lu) };
     } catch (erreur) {
       console.error("Coffre d'Obsidian non lu :", erreur.message);
-      return erreur.code ? REFUS[erreur.code] ?? "Cet emplacement n'a pas pu être lu." : erreur.message;
+      return erreur.code ? REFUS[erreur.code] ?? t("Cet emplacement n'a pas pu être lu.") : erreur.message;
     }
     enCours = true;
     const suivi = creerSuivi(surProgression);
@@ -213,7 +215,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   }
   function decrireFichier(fichier) {
     const titre = fichier.slice(fichier.lastIndexOf("/") + 1);
-    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau (.base)"] };
+    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [estPiece(titre) ? t("Pièce jointe") : "Tableau (.base)"] };
   }
   // Éléments du coffre pour la page, ou null si aucun coffre n'est choisi.
   // Une pièce jointe d'une note fait partie de cette note. Les autres sont dans la liste.
@@ -223,7 +225,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const jointes = new Set(aOneDrive() ? evaluees.flatMap(({ note, raison }) => (raison ? [] : note.pieces)) : []);
     return [
       ...evaluees.map(decrireNote(preparerChamps())), ...coffre.fichiers.filter((fichier) => !jointes.has(fichier)).map(decrireFichier),
-      ...(coffre.lu.estAutre ? [] : [{ id: DOSSIER_PORTULAN, titre: DOSSIER_PORTULAN, dossier: "", domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: ["Réglages et modèles"] }]),
+      ...(coffre.lu.estAutre ? [] : [{ id: DOSSIER_PORTULAN, titre: DOSSIER_PORTULAN, dossier: "", domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [t("Réglages et modèles")] }]),
     ];
   }
 
@@ -367,7 +369,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const connue = registre.notes[note.chemin];
     if (pieces.length === 0) return "";
     const { chemin: dossier, adresse, erreur } = await preparerPieces(place);
-    if (erreur || !dossier) return erreur || "le dossier OneDrive est introuvable";
+    if (erreur || !dossier) return erreur || t("le dossier OneDrive est introuvable");
     for (const piece of pieces) {
       const source = join(coffre.racine, ...coffre.reels.get(piece).split("/"));
       const [, debut, fin = ""] = piece.slice(piece.lastIndexOf("/") + 1).match(/^(.+?)(\.[^.]+)?$/);
@@ -380,7 +382,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
         connue.pieces = { ...connue.pieces, [piece]: { nom, ...(adresse && { adresse: adresserDossier(adresse, [nom]) }) } };
       } catch (echec) {
         console.error("Pièce jointe non copiée :", echec.message);
-        return `la pièce jointe « ${debut}${fin} » n'a pas pu être copiée dans OneDrive`;
+        return t`la pièce jointe « ${debut}${fin} » n'a pas pu être copiée dans OneDrive`;
       } finally {
         conserver();
       }
@@ -396,7 +398,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
     const importees = [];
     const pause = creerPauses();
     const { noter: noterFait, terminer } = creerSuivi(surProgression);
-    const noter = ({ titre }, raison) => refus.push(`« ${titre} » : ${raison}`);
+    const noter = ({ titre }, raison) => refus.push(t`« ${titre} » : ${raison}`);
     try {
       const demandees = evaluer().filter(({ note }) => ids.includes(note.chemin));
       const choisies = demandees.filter(({ portee }) => portee === A_IMPORTER);
@@ -423,14 +425,14 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       }
       await actualiser(); // les adresses écrites partent au serveur ensemble
       const attendues = await terminerLiens(intactes, (part) => noterFait((1 + part) / 2));
-      if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le dossier de notes pour terminer.");
+      if (attendues > 0) refus.push(t("Des liens ne sont pas encore convertis. Choisissez de nouveau le dossier de notes pour terminer."));
     } finally {
       enCours = estInterruptible = false;
       terminer();
     }
     activites.noter(ACTIVITE, "importees", importees);
     surChangement();
-    return { nombre: importees.length, erreur: refus.length > 1 ? `${refus[0]} ${refus.length - 1} autre${refus.length > 2 ? "s" : ""} avis.` : refus[0] ?? "" };
+    return { nombre: importees.length, erreur: refus.length > 1 ? `${refus[0]} ${refus.length > 2 ? t`${refus.length - 1} autres avis.` : t("1 autre avis.")}` : refus[0] ?? "" };
   }
 
   return { choisir, lister, importer, attribuerDomaine, listerMetadonnees, associerMetadonnees, estEnCours: () => estInterruptible };

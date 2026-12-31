@@ -1,5 +1,6 @@
 // Avis qui concernent toute l'application, et non la page affichée : l'état du groupe, le partage à confirmer, ce qui est arrivé aux copies des notes, les autres groupes dont la personne est retirée, et les versions de l'application et du serveur. Ils apparaissent dans toutes les pages.
 // Le processus principal les connaît et retient ceux que la personne a fermés : un avis fermé disparaît de tous les onglets et de toutes les fenêtres, jusqu'au prochain démarrage.
+import { t } from "../shared/langue.js";
 import { adresserSection, REGLAGES_EQUIPE } from "../shared/adresses.js";
 import { signalerMessage } from "./banniere.js";
 import { ouvrirPartage } from "./partage-notes.js";
@@ -18,7 +19,7 @@ function ajouterAdresse() {
   if (location.pathname.endsWith(REGLAGES_EQUIPE)) window.dispatchEvent(new Event("adresse-publique"));
   else location.href = `${adresserSection(REGLAGES_EQUIPE, "serveur")}#adresse-publique`;
 }
-const RETIRER = { titre: "Retirer de cet appareil", agir: () => window.pont.retirerGroupe() };
+const RETIRER = { titre: t("Retirer de cet appareil"), agir: () => window.pont.retirerGroupe() };
 const ACTIONS = { retire: RETIRER, appareil: RETIRER, groupe: RETIRER, sansAdresse: { titre: AJOUTER, agir: ajouterAdresse } };
 const TELECHARGER = { titre: METTRE_A_JOUR, agir: () => window.pont.telechargerVersion() };
 const ETAPES = { [DISPONIBLE]: TELECHARGER, [ECHEC]: TELECHARGER, [PRETE]: { titre: REDEMARRER, agir: () => window.pont.redemarrer() } };

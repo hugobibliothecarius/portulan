@@ -1,9 +1,11 @@
 // Espace des notes hors projet. Il a la forme d'un projet dans les pages, avec un sous-dossier par sorte de note.
 // Le nom du dossier contient une espace : aucun projet créé dans l'application ne peut avoir cet identifiant.
+import { t } from "./langue.js";
 import * as pages from "./adresses.js";
 import { lireDossier } from "./renommage.js";
 import { INVISIBLE, TITRE } from "./visibilite.js";
 import { simplifier } from "./notes.js";
+import { restituerNom, traduireEspaces, traduireNom } from "./valeurs.js";
 
 export const ESPACE = "Hors projets";
 // Sortes de notes : début de leur nom dans l'application et sur le serveur, « Idées/Carte sonore ». Ces valeurs sont dans les registres : elles ne changent jamais.
@@ -56,30 +58,30 @@ export function composerEspaces(reglages) {
 }
 
 // Forme conservée d'un espace dans les réglages du groupe : un espace fourni qui a son nom de départ n'en contient pas.
-const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== nom && { nom }), ...(retire && { retire }) });
+const abregerEspace = ({ cle, nom, retire }) => ({ cle, ...(FOURNIS.find((fourni) => fourni.cle === cle)?.nom !== restituerNom("espaces", nom) && { nom }), ...(retire && { retire }) });
 
 // Espaces que les réglages du groupe affichent : tous, sauf ceux qui sont effacés.
-export const listerReglables = (reglages) => composerEspaces(reglages).filter(({ efface }) => !efface);
+export const listerReglables = (reglages) => traduireEspaces(composerEspaces(reglages)).filter(({ efface }) => !efface);
 // Forme conservée de la liste que les réglages affichent. Un espace effacé y demeure, avec son nom inscrit.
 export const abregerEspaces = (espaces, reglages) => [...espaces.map(abregerEspace), ...(reglages?.espaces ?? []).filter(({ cle, efface }) => efface && !espaces.some((espace) => espace.cle === cle))];
 
 // Espaces que la page emploie : ceux de la dernière équipe reçue du serveur. Le processus principal, qui sert plusieurs groupes, et le serveur emploient composerEspaces.
-let actuels = composerEspaces();
+let actuels = traduireEspaces(composerEspaces());
 export function employerEspaces(reglages) {
-  actuels = composerEspaces(reglages);
+  actuels = traduireEspaces(composerEspaces(reglages));
 }
 export const listerTousEspaces = () => actuels;
 export const listerEspaces = () => actuels.filter(({ retire }) => !retire);
 export const listerAjoutes = () => listerEspaces().filter(({ cle }) => estAjoute(cle));
 // Nom d'un espace d'après sa clé, celle des réglages.
-export const nommerCle = (cle) => actuels.find((espace) => espace.cle === cle)?.nom ?? "Espace inconnu";
+export const nommerCle = (cle) => actuels.find((espace) => espace.cle === cle)?.nom ?? t("Espace inconnu");
 const trouverEspace = (sorte) => actuels.find((espace) => espace.sorte === sorte);
 // Icône d'une sorte de notes, qui a le nom de la clé de son espace (voir creerSigne, pictogrammes.js). undefined pour une autre valeur.
 export const trouverSigne = (sorte) => (estAjoute(sorte) ? sorte : FOURNIS.find((espace) => espace.sorte === sorte)?.cle);
 // Vrai pour la clé d'un espace de notes personnelles, fourni ou ajouté.
 export const estCible = (cle) => estAjoute(cle) || Object.hasOwn(PARTAGEABLES, cle);
 // Une autre valeur, comme « Groupe » ou « Aucun », est retournée telle quelle. Le nom d'un espace que cet appareil ne connaît pas encore arrive avec la prochaine liste.
-export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? "Espace inconnu" : sorte);
+export const nommerSorte = (sorte) => trouverEspace(sorte)?.nom ?? (estAjoute(sorte) ? t("Espace inconnu") : traduireNom("espaces", sorte));
 // Fichier des adresses URL qu'aucune note ne contient, à côté du dossier « Ressources » : « Hors projets/Ressources.md ». Son nom tient lieu d'identifiant.
 export const NON_ASSOCIEES = "Ressources";
 // Pages de OneNote à préparer, dans « Hors projets/Importation », avec un sous-dossier par domaine. Elles ne sont dans aucune liste avant leur importation (voir onenote.js).
@@ -94,10 +96,11 @@ export const estMandatEquipe = (projet) => projet?.sorte === MANDAT;
 // Notes de l'équipe : ses rencontres, ses notes et ses ressources. Elles sont sur le serveur, dans un espace qui a la forme d'un projet. Tous les membres de l'équipe y participent.
 // Sa note principale a le même nom que l'espace. Elle contient la section « Ressources » de l'équipe, et n'est jamais affichée.
 export const EQUIPE = "equipe";
-export const NOM_EQUIPE = "Groupe"; // nom affiché. Le code et les fichiers disent « equipe », le premier terme : les serveurs existants le contiennent
+export const NOM_EQUIPE = "Groupe"; // nommerGroupe() donne le nom affiché. Le code et les fichiers disent « equipe », le premier terme : les serveurs existants le contiennent
 export const NOM_ESPACE_EQUIPE = "Équipe"; // nom de l'espace dans les fichiers du serveur, jamais affiché
 export const estEspaceEquipe = (projet) => projet?.sorte === EQUIPE;
-export const nommerProjet = (projet) => (estEspaceEquipe(projet) ? NOM_EQUIPE : projet.nom);
+export const nommerGroupe = () => traduireNom("espaces", NOM_EQUIPE);
+export const nommerProjet = (projet) => (estEspaceEquipe(projet) ? nommerGroupe() : projet.nom);
 // Droit de la personne sur une note. Dans l'espace du groupe, le serveur le donne pour chaque note (voir la ligne « Groupe » de la politique de partage) : sinon, c'est celui du projet.
 export const lireDroitNote = ({ droit, notes = [], inaccessibles = [] }, note) => (droit !== "modification" ? droit : inaccessibles.includes(note) ? "lecture" : notes.find(({ id }) => id === note)?.droit ?? droit);
 export const RESSOURCE = "ressource"; // propriété « type » d'une note de l'équipe qui est une ressource. Les autres apparaissent dans la liste de la page « Groupe »
@@ -126,7 +129,7 @@ export const offreMandats = (liste) => liste?.mandats !== undefined;
 // lire(mandat) : retourne { nom, responsable }.
 export function distinguerMandats(mandats, lire = (mandat) => mandat) {
   const nombres = Map.groupBy(mandats, (mandat) => simplifier(lire(mandat).nom));
-  return mandats.map((mandat) => (nombres.get(simplifier(lire(mandat).nom)).length > 1 ? { ...mandat, precision: lire(mandat).responsable ?? "Aucun responsable" } : mandat));
+  return mandats.map((mandat) => (nombres.get(simplifier(lire(mandat).nom)).length > 1 ? { ...mandat, precision: lire(mandat).responsable ?? t("Aucun responsable") } : mandat));
 }
 
 // Projets et mandats que la personne peut ouvrir, puis l'espace de l'équipe et les notes personnelles auxquelles elle participe. Un serveur plus ancien n'envoie que les projets.

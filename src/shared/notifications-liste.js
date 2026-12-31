@@ -1,4 +1,5 @@
 // Contenu de la page « Notifications » : une ligne par conversation, avec son dernier commentaire, et une ligne par changement d'accès ou par projet supprimé ou restauré.
+import { t } from "./langue.js";
 import { contientTexte, lireRecherche, retenirProprietes } from "./chercher.js";
 import { adresserNote, adresserProjet, adresserReglages } from "./adresses.js";
 import { estEspaceEquipe, estNotePartagee, lireSorte, nommerProjet, nommerSorte, reunirAccessibles } from "./espace.js";
@@ -8,22 +9,22 @@ import { nommerTitre } from "./types.js";
 
 // Genres d'une notification, comme le serveur les nomme : titre, singulier et pluriel des totaux, icône.
 export const GENRES = {
-  commentaire: { titre: "Commentaire", noms: ["commentaire", "commentaires"], signe: "commentaire" },
-  reponse: { titre: "Réponse", noms: ["réponse", "réponses"], signe: "reponse" },
-  adresse: { titre: "Pour vous", noms: ["pour vous", "pour vous"], signe: "adresse" },
-  responsable: { titre: "Changement de responsable", noms: ["changement de responsable", "changements de responsable"], signe: "partage" },
-  retrait: { titre: "Accès retiré", noms: ["accès retiré", "accès retirés"], signe: "cadenas" },
-  suppression: { titre: "Suppression", noms: ["suppression", "suppressions"], signe: "suppression" },
-  restauration: { titre: "Accès rétabli", noms: ["accès rétabli", "accès rétablis"], signe: "restauration" },
+  commentaire: { titre: t("Commentaire"), noms: ["commentaire", "commentaires"], signe: "commentaire" },
+  reponse: { titre: t("Réponse"), noms: [t("réponse"), t("réponses")], signe: "reponse" },
+  adresse: { titre: t("Pour vous"), noms: [t("pour vous"), t("pour vous")], signe: "adresse" },
+  responsable: { titre: t("Changement de responsable"), noms: [t("changement de responsable"), t("changements de responsable")], signe: "partage" },
+  retrait: { titre: t("Accès retiré"), noms: [t("accès retiré"), t("accès retirés")], signe: "cadenas" },
+  suppression: { titre: t("Suppression"), noms: ["suppression", "suppressions"], signe: "suppression" },
+  restauration: { titre: t("Accès rétabli"), noms: [t("accès rétabli"), t("accès rétablis")], signe: "restauration" },
 };
 
 // La personne qui était responsable d'un projet ou d'un mandat a été remplacée, puis peut-être retirée. Elle ouvre la page des accès, sauf si elle n'y a plus accès : la ligne n'a alors pas de lien.
 // Les participants d'un projet supprimé n'y ont plus accès non plus. Un projet restauré s'ouvre.
 const EXTRAITS = {
-  responsable: ({ sorte, responsable }) => `${responsable ?? "Un ancien membre"} est maintenant responsable du ${sorte}.`,
-  retrait: ({ sorte, noms }) => `L'accès au ${sorte} a été retiré par ${noms[0] ?? "un ancien membre"}.`,
-  suppression: ({ sorte, noms }) => `Le ${sorte} a été supprimé par ${noms[0] ?? "un ancien membre"}.`,
-  restauration: ({ sorte, noms }) => `Le ${sorte} a été restauré par ${noms[0] ?? "un ancien membre"}.`,
+  responsable: ({ sorte, responsable }) => t`${responsable ?? t("Un ancien membre")} est maintenant responsable du ${sorte}.`,
+  retrait: ({ sorte, noms }) => t`L'accès au ${sorte} a été retiré par ${noms[0] ?? t("un ancien membre")}.`,
+  suppression: ({ sorte, noms }) => t`Le ${sorte} a été supprimé par ${noms[0] ?? t("un ancien membre")}.`,
+  restauration: ({ sorte, noms }) => t`Le ${sorte} a été restauré par ${noms[0] ?? t("un ancien membre")}.`,
 };
 const estAcces = ({ genre }) => Object.hasOwn(EXTRAITS, genre);
 function decrireAcces(notification, projet) {
@@ -37,9 +38,9 @@ function decrireAcces(notification, projet) {
 }
 
 export const PORTEES_NOTIFICATIONS = {
-  toutes: { titre: "Toutes", nom: "Notifications", retenir: () => true },
-  "non-lues": { titre: "Non lues", nom: "Notifications non lues", retenir: ({ lue }) => !lue },
-  lues: { titre: "Lues", nom: "Notifications lues", retenir: ({ lue }) => lue },
+  toutes: { titre: t("Toutes"), nom: t("Notifications"), retenir: () => true },
+  "non-lues": { titre: t("Non lues"), nom: t("Notifications non lues"), retenir: ({ lue }) => !lue },
+  lues: { titre: t("Lues"), nom: t("Notifications lues"), retenir: ({ lue }) => lue },
 };
 
 // Un serveur plus ancien n'envoie pas de notifications.
@@ -57,8 +58,8 @@ export function decrireNotifications(liste) {
     const titre = nommerTitre(note);
     const adresse = estPrincipale ? adresserProjet(projet.id) : adresserNote({ projet: projet.id, id: note.id });
     return [{
-      ...notification, espace: projet, origine: estNotePartagee(projet) ? nommerSorte(lireSorte(note.nom)) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estNotePartagee(projet) ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? "Commentaire",
-      extrait: `${notification.citation ? `«\u00a0${lireCitation(notification.citation)}\u00a0»\u00a0: ` : ""}${notification.texte.replace(/\s+/g, " ")}`,
+      ...notification, espace: projet, origine: estNotePartagee(projet) ? nommerSorte(lireSorte(note.nom)) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estNotePartagee(projet) ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? t("Commentaire"),
+      extrait: `${notification.citation ? t`«\u00a0${lireCitation(notification.citation)}\u00a0»\u00a0: ` : ""}${notification.texte.replace(/\s+/g, " ")}`,
       adresse: `${adresse}&commentaire=${encodeURIComponent(notification.id)}`,
     }];
   });
@@ -74,5 +75,5 @@ export function retenirNotifications(notifications, { portee, filtre }) {
 // « 11 h 02 » aujourd'hui, puis « hier » ou « 18 déc. 2026 ».
 export function nommerDate(date, maintenant) {
   const jour = nommerJour(date, maintenant);
-  return jour === "aujourd'hui" ? nommerHeure(date) : jour;
+  return jour === t("aujourd'hui") ? nommerHeure(date) : jour;
 }

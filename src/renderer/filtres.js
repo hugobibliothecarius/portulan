@@ -1,9 +1,10 @@
 // Règle commune des listes : ce que contient le menu d'une propriété, et les résultats hors de la portée.
 // La portée est ce que la liste affiche : « Mes projets », ou une année et un mois. Les filtres sont tous dans le champ.
+import { lireLangue } from "../shared/langue.js";
 import { basculerValeur, contientValeur, ecrireRecherche, lireRecherche, normaliser } from "../shared/chercher.js";
 import { reduireMotCle } from "../shared/mots-cles.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // Valeurs d'une propriété, avec le nombre de lignes de la liste qui ont chacune : [{ valeur, nombre, actif }].
 // propriete : { cle, lire, ordre }. lire(element) : valeurs d'un élément. ordre : valeurs à placer en premier.

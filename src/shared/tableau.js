@@ -1,5 +1,6 @@
 // Portée, suivi affiché, filtre et tri du tableau des projets.
 
+import { lireLangue, t } from "./langue.js";
 import { trouverFormatDate } from "./apparence.js";
 import { correspond, lireRecherche, retenirProjet, retenirProprietes } from "./chercher.js";
 import { estDate } from "./suivi.js";
@@ -29,9 +30,9 @@ export const estMien = (projet, nom) => estAccessible(projet)
 // Projets affichés : ceux de la personne, tous ceux de l'équipe, ou ceux qui sont terminés ou annulés.
 // titre : dans la page. Le premier choix nomme les projets, les autres non. nom : ailleurs, par exemple dans « Aussi dans ».
 export const PORTEES = {
-  miens: { titre: "Mes projets", nom: "Mes projets", retenir: (projet, nom) => !estClos(projet) && estMien(projet, nom) },
-  tous: { titre: "Tous", nom: "Tous les projets", retenir: (projet) => !estClos(projet) },
-  archives: { titre: "Archivés", nom: "Projets archivés", retenir: estClos },
+  miens: { titre: t("Mes projets"), nom: t("Mes projets"), retenir: (projet, nom) => !estClos(projet) && estMien(projet, nom) },
+  tous: { titre: t("Tous"), nom: t("Tous les projets"), retenir: (projet) => !estClos(projet) },
+  archives: { titre: t("Archivés"), nom: t("Projets archivés"), retenir: estClos },
 };
 
 // « jour » ou « retard » pour une date qui est arrivée ou passée, sinon un texte vide.
@@ -97,7 +98,7 @@ export function preparerProjets(projets, choix) {
   const { colonne, croissant, aujourdhui } = choix;
   const sens = croissant ? 1 : -1;
   const valeur = (projet) => COLONNES[colonne](projet, aujourdhui);
-  const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+  const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
   return retenirProjets(projets, choix)
     .sort((a, b) => {
       const [x, y] = [valeur(a), valeur(b)];
@@ -121,7 +122,7 @@ export function nommerJour(date, maintenant) {
   const jour = (d) => d.toLocaleDateString("sv-SE");
   const hier = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - 1);
   const quand = jour(new Date(date));
-  return quand === jour(maintenant) ? "aujourd'hui" : quand === jour(hier) ? "hier" : ecrireDate(new Date(date));
+  return quand === jour(maintenant) ? t("aujourd'hui") : quand === jour(hier) ? t("hier") : ecrireDate(new Date(date));
 }
 
 // Format choisi par la personne dans « Réglages » (voir FORMATS_DATE, dans apparence.js). Une seule valeur pour toute la page, et pour le processus principal.
@@ -139,27 +140,27 @@ export const estPartage = (membres = []) => membres.length > 1;
 export function nommerHeure(date) {
   const quand = new Date(date);
   const minutes = quand.getMinutes();
-  return `${quand.getHours()} h${minutes ? ` ${String(minutes).padStart(2, "0")}` : ""}`;
+  return t`${quand.getHours()} h${minutes ? ` ${String(minutes).padStart(2, "0")}` : ""}`;
 }
 
 // Date et heure d'une version : « Aujourd'hui à 14 h 05 », « Hier à 9 h » ou « 18 déc. 2026 à 11 h 02 ».
 export function nommerMoment(date, maintenant) {
   const jour = nommerJour(date, maintenant);
-  return `${jour[0].toUpperCase()}${jour.slice(1)} à ${nommerHeure(date)}`;
+  return t`${jour[0].toUpperCase()}${jour.slice(1)} à ${nommerHeure(date)}`;
 }
 
 // Phrase qui décrit une modification : « Modifié par Alice Martin, hier à 14 h 10 ».
 // maintenant : date et heure actuelles. Une date plus ancienne qu'hier est affichée sans l'heure.
 export function decrireModification({ nom, date }, maintenant) {
   const jour = nommerJour(date, maintenant);
-  const moment = /^\d/.test(jour) ? `le ${jour}` : `${jour} à ${nommerHeure(date)}`;
-  return nom ? `Modifié par ${nom}, ${moment}` : `Modifié ${moment}`;
+  const moment = [t("aujourd'hui"), t("hier")].includes(jour) ? t`${jour} à ${nommerHeure(date)}` : t`le ${jour}`;
+  return nom ? t`Modifié par ${nom}, ${moment}` : t`Modifié ${moment}`;
 }
 
 // Rôle affiché d'une personne : « Contributeur » est le droit « modification » du registre. Sans droit, son nom est seulement écrit dans la note. Le suivi nomme les responsables, mais ne donne aucun droit.
 export function nommerRole({ nom, droit }, responsables = []) {
-  if (responsables.includes(nom)) return droit === "lecture" ? "Responsable, lecteur" : "Responsable";
-  return ROLES_NOTES[droit] ?? "Aucun accès";
+  if (responsables.includes(nom)) return droit === "lecture" ? t("Responsable, lecteur") : t("Responsable");
+  return ROLES_NOTES[droit] ?? t("Aucun accès");
 }
 
 // Participants d'une note : les personnes qui y ont accès, puis les noms écrits dans sa propriété « participants ». Chaque personne est nommée une fois.
@@ -171,7 +172,7 @@ export const aAutresParticipants = (membres, moi) => membres.some(({ id, nom }) 
 // Personnes inscrites à un projet : les responsables, le rôle « Contributeur », « Lecteur », puis « Aucun accès », en ordre alphabétique.
 export function trierPersonnes(personnes, responsables = []) {
   const rang = ({ nom, droit }) => (responsables.includes(nom) ? 0 : { modification: 1, lecture: 2 }[droit] ?? 3);
-  return personnes.toSorted((a, b) => rang(a) - rang(b) || a.nom.localeCompare(b.nom, "fr"));
+  return personnes.toSorted((a, b) => rang(a) - rang(b) || a.nom.localeCompare(b.nom, lireLangue()));
 }
 
 // Formes possibles des initiales d'un nom, de la plus courte à la plus précise :
@@ -192,7 +193,7 @@ export function abregerNoms(noms) {
 }
 
 // Initiales d'un groupe, trois au plus : « Recherche et communication savante » donne « RCS ». Les articles, les prépositions et « et » ne comptent pas.
-const MOTS_OUTILS = new Set(["a", "au", "aux", "d", "dans", "de", "des", "du", "en", "et", "l", "la", "le", "les", "ou", "par", "pour", "sur", "un", "une"]);
+const MOTS_OUTILS = new Set(["a", "au", "aux", "d", "dans", "de", "des", "du", "en", "et", "l", "la", "le", "les", "ou", "par", "pour", "sur", "un", "une", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to"]);
 export function abregerGroupe(nom) {
   const mots = nom.normalize("NFC").match(/[\p{L}\p{N}]+/gu) ?? [];
   const retenus = mots.filter((mot) => !MOTS_OUTILS.has(mot.toLocaleLowerCase("fr").replace("à", "a")));

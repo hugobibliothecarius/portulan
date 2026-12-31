@@ -1,14 +1,15 @@
 // Services reliés à Portulan : OneDrive, iCloud Drive, Things et GitHub. « Réglages », « Emplacements » et les fenêtres d'ajout les activent de la même façon.
+import { t } from "../shared/langue.js";
 
 // titre : nom du service. absence : motif d'un service sans dossier sur l'appareil. lire(), activer(reglages) et desactiver() : fonctions de la page vers le processus principal.
 // choisirDossier : fenêtre du système. completer(etat) : facultatif, réglages à demander à un autre logiciel avant une activation, ou { erreur }.
 export const SERVICES = {
   onedrive: {
-    titre: "OneDrive", absence: "Aucun dossier OneDrive d'une organisation n'est synchronisé sur cet appareil.",
+    titre: "OneDrive", absence: t("Aucun dossier OneDrive d'une organisation n'est synchronisé sur cet appareil."),
     lire: () => window.pont.lireOneDrive(), activer: (reglages) => window.pont.activerOneDrive(reglages), desactiver: () => window.pont.desactiverOneDrive(), choisirDossier: () => window.pont.choisirDossierOneDrive(),
   },
   icloud: {
-    titre: "iCloud Drive", absence: "Aucun dossier iCloud Drive n'est synchronisé sur cet appareil.",
+    titre: "iCloud Drive", absence: t("Aucun dossier iCloud Drive n'est synchronisé sur cet appareil."),
     lire: () => window.pont.lireICloud(), activer: (reglages) => window.pont.activerICloud(reglages), desactiver: () => window.pont.desactiverICloud(), choisirDossier: () => window.pont.choisirDossierICloud(),
   },
   things: { titre: "Things", lire: () => window.pont.lireThings(), activer: () => window.pont.activerThings(true), desactiver: () => window.pont.activerThings(false) },
@@ -45,7 +46,7 @@ export async function preparerService(service) {
 export async function activerServices(services) {
   for (const { service, titre } of services) {
     const refus = await activerService(service);
-    if (refus) return `${titre}\u00a0: ${refus}`;
+    if (refus) return t`${titre}\u00a0: ${refus}`;
   }
   return "";
 }

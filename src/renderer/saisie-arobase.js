@@ -1,4 +1,5 @@
 // « @ » dans un champ de plusieurs lignes : la liste des participants s'ouvre près du curseur, comme dans GitHub, et chaque lettre la réduit.
+import { t } from "../shared/langue.js";
 import { listerNommes, lireSaisieNom } from "../shared/arobase.js";
 import { normaliser } from "../shared/chercher.js";
 import { creer, creerPastilleMuette } from "./commun.js";
@@ -80,7 +81,7 @@ export function completerNoms(saisie, nom, participants, choisis = []) {
     nouvelle.popover = "auto"; // Échap ou un clic ailleurs ferme la liste, et non la fenêtre
     nouvelle.id = `propositions-${nom}`;
     nouvelle.role = "listbox";
-    nouvelle.ariaLabel = "Participants";
+    nouvelle.ariaLabel = t("Participants");
     nouvelle.append(...trouves.map((participant, numero) => {
       const element = creer("div", "proposition");
       element.id = `proposition-${nom}-${numero}`;

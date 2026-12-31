@@ -1,4 +1,5 @@
 // Propriétés d'une note, en texte, pour son exportation en PDF : les mêmes, dans le même ordre, que dans la page de la note.
+import { t } from "../shared/langue.js";
 import { LIBELLES, SOURCE } from "../shared/suivi.js";
 import { lireGenre, listerProprietesContact } from "../shared/contacts-liste.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, RESSOURCES } from "../shared/espace.js";
@@ -22,9 +23,9 @@ const listerChamps = (cible, champs = {}) => listerChampsNote(cible, champs).fil
 // Retourne [{ libelle, texte }], sans les propriétés vides. Les objectifs, l'avancement, les ressources et les emplacements n'en font pas partie : ce sont des sections de la page.
 export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable, participants, aujourdhui }) {
   const { description = {}, champs, contact = {}, projets = [], mandats = [] } = suivi;
-  const creation = ["Création", suivi.creation && nommerDateEcrite(suivi.creation)];
+  const creation = [t("Création"), suivi.creation && nommerDateEcrite(suivi.creation)];
   const nommer = (noms) => noms.map((nom) => [LIBELLES[nom], ecrire({ cle: nom }, description[nom])]);
-  const relies = [[mandats.length > 1 ? "Mandats" : "Mandat", reunir(mandats)], [projets.length > 1 ? "Projets" : "Projet", reunir(projets)]];
+  const relies = [[mandats.length > 1 ? t("Mandats") : t("Mandat"), reunir(mandats)], [projets.length > 1 ? t("Projets") : t("Projet"), reunir(projets)]];
   // Lignes de « Description » d'un espace fourni. fournis : [clé, texte] d'un champ que l'application emploie elle-même, ou [clé, libellé, texte] d'un lien. Un champ que le groupe a supprimé n'y est pas.
   function decrire(cible, fournis) {
     const champsGroupe = reunirChamps(cible).filter(({ cle }) => cle !== "categorie" || cible !== "journal" || estDeType(nommerType(fin, suivi.type), EVENEMENT));
@@ -49,12 +50,12 @@ export function listerProprietes({ titre, fin = titre, suivi, sorte, responsable
       ...decrire("journal", [["type", nommerType(fin, suivi.type)], ["projet", ...relies[1]], ["formateur", reunir(suivi.formateurs)], ["organisateur", reunir(suivi.organisateurs)]]),
     ],
   }[sorte] ?? (estAjoute(sorte) ? () => [creation, ...nommer(SOURCE), ...listerChamps(sorte, champs), ...(champs?.commentaire ? [] : nommer(["commentaire"]))] : () => [
-    ["Date", suivi.date && nommerDateEcrite(suivi.date)], ["Type", suivi.type && suivi.type.charAt(0).toUpperCase() + suivi.type.slice(1)], ...nommer([...SOURCE, "commentaire"]),
+    [t("Date"), suivi.date && nommerDateEcrite(suivi.date)], [t("Type"), suivi.type && nommerType("", suivi.type)], ...nommer([...SOURCE, "commentaire"]),
   ]);
   return [
     ...propres(),
-    ["Mots-clés", reunir(suivi.motsCles?.map((mot) => `#${mot}`))],
-    ["Responsable", responsable ?? reunir(suivi.responsables)],
-    ["Participants", reunir(participants ?? suivi.participants)],
+    [t("Mots-clés"), reunir(suivi.motsCles?.map((mot) => `#${mot}`))],
+    [t("Responsable"), responsable ?? reunir(suivi.responsables)],
+    [t("Participants"), reunir(participants ?? suivi.participants)],
   ].filter(([, texte]) => texte).map(([libelle, texte]) => ({ libelle, texte }));
 }

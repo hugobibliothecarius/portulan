@@ -2,6 +2,7 @@
 // Une fenêtre reprend sa place d'origine à la réouverture : sa position n'est pas conservée.
 // Sans glisser (WCAG 2.2, critère 2.5.7) : le clic droit sur la barre de titre. Au clavier : Maj+F10 sur « × ».
 // https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { associerMenu } from "./contexte.js";
 
@@ -25,7 +26,7 @@ export function rendreDeplacable(fenetre, entete, replacer = () => {}) {
   entete.append(annonce);
   entete.classList.add("barre-titre");
   const croix = entete.querySelector("button");
-  croix.ariaDescription = "Maj+F10 pour déplacer la fenêtre";
+  croix.ariaDescription = t("Maj+F10 pour déplacer la fenêtre");
   croix.dataset.infobulleClavier = `${croix.dataset.infobulle} (${croix.ariaDescription})`;
 
   function ajuster() {
@@ -91,14 +92,14 @@ export function rendreDeplacable(fenetre, entete, replacer = () => {}) {
       },
     });
     return [
-      commander("Déplacer à gauche", "Fenêtre déplacée à gauche", { left: MARGE, top }),
-      commander("Déplacer à droite", "Fenêtre déplacée à droite", { left: droite, top }),
-      commander("Déplacer en haut", "Fenêtre déplacée en haut", { left, top: MARGE }),
-      commander("Déplacer en bas", "Fenêtre déplacée en bas", { left, top: bas }),
+      commander(t("Déplacer à gauche"), t("Fenêtre déplacée à gauche"), { left: MARGE, top }),
+      commander(t("Déplacer à droite"), t("Fenêtre déplacée à droite"), { left: droite, top }),
+      commander(t("Déplacer en haut"), t("Fenêtre déplacée en haut"), { left, top: MARGE }),
+      commander(t("Déplacer en bas"), t("Fenêtre déplacée en bas"), { left, top: bas }),
       null,
-      { titre: "Remettre à sa place", inactif: !estDeplacee(fenetre), executer() {
+      { titre: t("Remettre à sa place"), inactif: !estDeplacee(fenetre), executer() {
         remettre();
-        annonce.textContent = "Fenêtre remise à sa place";
+        annonce.textContent = t("Fenêtre remise à sa place");
       } },
     ];
   }

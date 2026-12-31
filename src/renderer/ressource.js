@@ -1,4 +1,5 @@
 // Une ressource d'une liste : son nom et son menu, les mêmes dans la page « Ressources » et dans la page « Groupe ».
+import { t } from "../shared/langue.js";
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { signalerCommande } from "./banniere.js";
 import { creer, creerSansLien, creerTitreNote } from "./commun.js";
@@ -32,9 +33,9 @@ export function creerNomRessource({ titre, adresse, note, description, projetCib
 
 // Menu d'une adresse URL. ancre : élément qui reçoit le focus à la fermeture d'un formulaire.
 export const creerMenuAdresse = (ancre, ressource) => ({ titre: ressource.titre, commandes: [
-  { titre: "Ouvrir", executer: () => ouvrirAdresse(ressource.adresse) },
+  { titre: t("Ouvrir"), executer: () => ouvrirAdresse(ressource.adresse) },
   ...creerCommandeWeb(ressource.adresse),
-  { titre: "Copier le lien", executer: () => window.pont.copier(ressource.adresse) },
-  ...(ressource.estMienne ? [null, { titre: "Modifier", executer: () => ouvrirModification(ancre, ressource) }] : []), // elle est seulement dans les notes d'autres membres
-  ...(ressource.associations.length > 0 ? [] : [null, { titre: "Supprimer", executer: () => ouvrirSuppression(ancre, ressource) }]), // une ressource associée est d'abord retirée de ses notes
+  { titre: t("Copier le lien"), executer: () => window.pont.copier(ressource.adresse) },
+  ...(ressource.estMienne ? [null, { titre: t("Modifier"), executer: () => ouvrirModification(ancre, ressource) }] : []), // elle est seulement dans les notes d'autres membres
+  ...(ressource.associations.length > 0 ? [] : [null, { titre: t("Supprimer"), executer: () => ouvrirSuppression(ancre, ressource) }]), // une ressource associée est d'abord retirée de ses notes
 ] });

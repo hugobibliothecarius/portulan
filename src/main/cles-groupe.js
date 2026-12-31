@@ -1,6 +1,7 @@
 // Clé de récupération d'un groupe, sur l'appareil de son propriétaire (voir recuperation.js). Ce fichier ne dépend pas d'Electron (voir principal.js).
 // Le serveur chiffre les sauvegardes dès qu'il connaît une clé : une clé que personne n'a les rendrait illisibles. La clé est donc conservée sur l'appareil, montrée, puis inscrite au serveur quand la personne confirme. Celle d'un nouveau groupe est inscrite avant d'être montrée : elle est déjà conservée, et la fenêtre revient à chaque lancement jusqu'à la confirmation.
 // Une clé proposée n'est pas encore celle du groupe, ou la réponse du serveur s'est perdue. Elle demeure sur l'appareil jusqu'à ce que le serveur la connaisse, et l'ancienne aussi.
+import { t } from "../shared/langue.js";
 import { creerCle, lirePubliques } from "../server/recuperation.js";
 
 const signer = (connue) => connue && lirePubliques(connue.cle).signature;
@@ -22,7 +23,7 @@ export function ouvrirCles(appareil, inscrire) {
     if (proposee?.remplace === signature) return proposee.cle;
     const cle = creerCle();
     appareil.proposerCle(dossier, serveur, { cle, remplace: signature });
-    if (appareil.lireProposee(dossier, serveur)?.cle !== cle) throw new Error("La clé de récupération conservée n'est pas lisible.");
+    if (appareil.lireProposee(dossier, serveur)?.cle !== cle) throw new Error(t("La clé de récupération conservée n'est pas lisible."));
     return cle;
   }
   async function inscrireProposee(personne, cle, estAConserver) {
@@ -42,7 +43,7 @@ export function ouvrirCles(appareil, inscrire) {
         appareil.proposerCle(dossier, serveur, { ...appareil.lireProposee(dossier, serveur), estNotee: true }); // si le serveur ne répond pas, la fenêtre reviendra
         return inscrireProposee(personne, cle, false);
       }
-      if (appareil.lireCle(dossier, serveur)?.cle !== cle) return "Cette clé n'est plus celle du groupe.";
+      if (appareil.lireCle(dossier, serveur)?.cle !== cle) return t("Cette clé n'est plus celle du groupe.");
       appareil.confirmerCle(dossier, serveur);
       return undefined;
     },

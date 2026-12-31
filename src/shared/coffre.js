@@ -1,8 +1,9 @@
 // Règles d'importation d'un coffre d'Obsidian : place de chaque note, liens convertis, et ce qui n'est pas importé. Les métadonnées sont dans coffre-champs.js.
 // Un coffre de Portulan pour Obsidian a ses propres types et ses propres dossiers. Pour tout autre coffre, le nom des dossiers donne le domaine proposé.
 // Le coffre est seulement lu. Les mêmes règles donnent l'aperçu et le texte des notes : l'aperçu annonce exactement ce que l'importation écrit.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
-import { lireGenre, ORGANISATION, PERSONNE, TYPES_CONTACT } from "./contacts-liste.js";
+import { lireGenre, ORGANISATION, PERSONNE, reprendreGenre, TYPES_CONTACT } from "./contacts-liste.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, nommerSorte, PROJETS, RESSOURCES } from "./espace.js";
 import { ecrireAdresse, ecrireTitre } from "./lien.js";
 import { lireTextes, modifierListe, modifierPropriete } from "./modification.js";
@@ -11,12 +12,13 @@ import { partagerNom } from "./onenote-pages.js";
 import { trouverBlocs } from "./renommage.js";
 import { estDate, lireNom, lireSuivi } from "./suivi.js";
 import { RENCONTRE, TYPES } from "./types.js";
+import { traduireNom } from "./valeurs.js";
 
-export const TITRE_COFFRE = "Importation Markdown";
-export const CHOISIR_COFFRE = "Choisir un dossier";
+export const TITRE_COFFRE = t("Importation Markdown");
+export const CHOISIR_COFFRE = t("Choisir un dossier");
 export const AUCUN = "Aucun"; // domaine d'un élément qui n'est pas importé
-export const RACINE = "Racine du dossier"; // dossier d'une note qui n'est dans aucun dossier
-export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = ["À importer", "Importées", "Non importées"];
+export const RACINE = t("Racine du dossier"); // dossier d'une note qui n'est dans aucun dossier
+export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = [t("À importer"), t("Importées"), t("Non importées")];
 
 // « Portulan » contient les réglages, les modèles, les données du groupe et la clé des duos : aucun de ses fichiers n'est ouvert.
 export const DOSSIER_PORTULAN = "Portulan";
@@ -86,7 +88,7 @@ const estAdresseWeb = (adresse) => /^[a-z][a-z\d+.-]*:/i.test(adresse) || adress
 function indexer(chemins) {
   const parChemin = new Map(chemins.map((chemin) => [simplifier(chemin), chemin]));
   const parNom = new Map();
-  for (const chemin of chemins.toSorted((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b, "fr"))) {
+  for (const chemin of chemins.toSorted((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b, lireLangue()))) {
     const nom = simplifier(decouper(chemin).fin);
     if (!parNom.has(nom)) parNom.set(nom, chemin);
   }
@@ -138,10 +140,10 @@ function placer({ chemin, suivi }, choix, estAutre, ajoutes) {
 }
 
 function expliquer({ titre, domaine, suivi, corps }, personne) {
-  if (suivi.erreur) return "Métadonnées illisibles";
-  if (suivi.proprietaire && simplifier(suivi.proprietaire) !== simplifier(personne)) return `Reçue de ${suivi.proprietaire}`;
-  if (domaine === JOURNAL && estDate(titre) && retirerCommandes(corps).replace(TITRES_VIDES, "").trim() === "") return "Carnet de bord vide";
-  return verifierNouveauNom(titre, []) ? "Titre non accepté" : "";
+  if (suivi.erreur) return t("Métadonnées illisibles");
+  if (suivi.proprietaire && simplifier(suivi.proprietaire) !== simplifier(personne)) return t`Reçue de ${suivi.proprietaire}`;
+  if (domaine === JOURNAL && estDate(titre) && retirerCommandes(corps).replace(TITRES_VIDES, "").trim() === "") return t("Carnet de bord vide");
+  return verifierNouveauNom(titre, []) ? t("Titre non accepté") : "";
 }
 
 // Un tableau d'Obsidian est une requête : il n'est pas une pièce jointe.
@@ -166,7 +168,7 @@ export function analyserCoffre({ notes: lues, fichiers = [], personne = "", doma
     const suivi = { ...lu, ...(proprietaire && { proprietaire }), ...(estDate(seance) && { seance }), ...(avec && { avec }) };
     const corps = texte.replace(ENTETE, "");
     const cle = dossier + fin;
-    const place = placer({ chemin: estAutre ? cle : chemin, suivi }, domaines[cle], estAutre, ajoutes);
+    const place = placer({ chemin: estAutre ? cle : chemin, suivi }, domaines[cle] && { ...domaines[cle], genre: reprendreGenre(domaines[cle].genre) }, estAutre, ajoutes);
     const archive = estAutre ? dossier.split("/").some((partie) => NOMS_ARCHIVES.includes(reduireDossier(partie))) : chemin.startsWith(`${ARCHIVES}/`);
     const note = { chemin: cle, titre: fin.normalize("NFC"), dossier, modification, texte, corps, suivi, ...place, archive, estAutre, estDossier: seuls.has(cle) };
     analysees.set(note.chemin, { ...note, raison: expliquer(note, personne) });
@@ -176,7 +178,7 @@ export function analyserCoffre({ notes: lues, fichiers = [], personne = "", doma
   for (const note of analysees.values()) {
     if (note.raison) continue;
     const cle = `${note.domaine}/${simplifier(note.titre)}`;
-    if (pris.has(cle)) note.raison = "Titre en double dans le dossier";
+    if (pris.has(cle)) note.raison = t("Titre en double dans le dossier");
     pris.add(cle);
   }
   const trouver = (ecrit, dossier) => analysees.get(trouverNote(ecrit, dossier));
@@ -321,9 +323,9 @@ export function listerManque(note, { avecOneDrive = false, absentes: sansChamp =
   const { perdus, pieces, absentes, type, suivi } = note;
   const estTypeRemplace = type !== undefined && suivi.type && !trouverPlace(suivi) && simplifier(suivi.type) !== simplifier(type ?? "");
   return [
-    ...(attribution?.perdues ?? []).map((valeur) => `${attribution.nom} «\u00a0${valeur}\u00a0»`), ...[...(estTypeRemplace ? ["type"] : []), ...sansChamp].map((nom) => `Propriété «\u00a0${nom}\u00a0»`),
-    ...(avecOneDrive ? [] : compter(pieces.length, "pièce jointe", "pièces jointes")), ...compter(absentes.length, "pièce jointe introuvable", "pièces jointes introuvables"),
-    ...compter(perdus.length, "lien sans note importée", "liens sans note importée"), ...compter(listerAssociations(note).length - 1, "autre association", "autres associations"),
+    ...(attribution?.perdues ?? []).map((valeur) => t`${traduireNom("champs", attribution.nom)} «\u00a0${valeur}\u00a0»`), ...[...(estTypeRemplace ? ["type"] : []), ...sansChamp].map((nom) => t`Propriété «\u00a0${nom}\u00a0»`),
+    ...(avecOneDrive ? [] : compter(pieces.length, t("pièce jointe"), t("pièces jointes"))), ...compter(absentes.length, t("pièce jointe introuvable"), t("pièces jointes introuvables")),
+    ...compter(perdus.length, t("lien sans note importée"), t("liens sans note importée")), ...compter(listerAssociations(note).length - 1, t("autre association"), t("autres associations")),
   ];
 }
 
@@ -334,6 +336,6 @@ export function retenirCoffre(elements, { portee, filtre }) {
 }
 // Lignes d'une note qui ont une métadonnée dans Portulan (voir decrireMetadonnees, coffre-champs.js).
 export const compterMetadonnees = ({ metadonnees }) => metadonnees.filter(({ metadonnee }) => metadonnee).length;
-const comparer = (a, b) => simplifier(a).localeCompare(simplifier(b), "fr", { numeric: true });
+const comparer = (a, b) => simplifier(a).localeCompare(simplifier(b), lireLangue(), { numeric: true });
 const lireColonne = (element, colonne) => (colonne === "metadonnees" ? String(compterMetadonnees(element)) : [element[colonne]].flat().join(", "));
 export const trierCoffre = (elements, { colonne, croissant }) => elements.toSorted((a, b) => (croissant ? 1 : -1) * comparer(lireColonne(a, colonne), lireColonne(b, colonne)) || comparer(a.titre, b.titre));

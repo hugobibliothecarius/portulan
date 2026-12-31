@@ -28,13 +28,11 @@ main > section { padding-block: 40px; }
 .entree .appels { margin-top: 28px; }
 .atouts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
 .atouts li { padding: 2px 12px; border-radius: 999px; background: var(--fond-discret); color: var(--gris); font-size: 0.875rem; }
-.entree .remarque { margin-top: 16px; color: var(--gris); font-size: 0.875rem; }
 .voilier img { display: block; width: 100%; }
 .appel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--texte); border-radius: var(--arrondi); background: var(--fond-principal); color: var(--texte-principal); font-size: 1rem; font-weight: var(--moyen); text-decoration: none; }
 .appel:hover { text-decoration: underline; }
 .capture img { display: block; width: 100%; height: auto; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); }
 section .capture { display: block; margin-top: 24px; }
-.legende { margin: 12px 0 0; color: var(--gris); font-size: 0.875rem; }
 .fonctions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; margin: 24px 0 0; padding: 0; list-style: none; }
 .paires { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fonctions li { padding-top: 16px; border-top: 1px solid var(--bordure); }

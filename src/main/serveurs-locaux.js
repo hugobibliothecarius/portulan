@@ -1,4 +1,5 @@
 // Serveurs des groupes créés sur cet appareil. Chacun fonctionne dans son propre processus, tant que Portulan est ouvert. Ce fichier ne dépend pas d'Electron (voir principal.js).
+import { t } from "../shared/langue.js";
 import { createServer } from "node:net";
 import { setTimeout as attendre } from "node:timers/promises";
 
@@ -19,7 +20,7 @@ export async function choisirPort(adresses) {
   for (let port = PORTS.premier; port < PORTS.premier + PORTS.nombre; port += 1) {
     if (!adresses.includes(nommerAdresse(port)) && await estLibre(port)) return port;
   }
-  throw new Error("Aucun port libre sur cet appareil.");
+  throw new Error(t("Aucun port libre sur cet appareil."));
 }
 
 // surPret(id) : le serveur répond, au premier départ et après une reprise.

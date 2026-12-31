@@ -1,39 +1,40 @@
 // Commandes d'un texte de note : une seule liste pour la barre, le clic droit, le menu Édition et la page, qui les exécute (voir commandes-visuelles.js).
 // cle : nom de l'action. nom : titre complet, dans la liste des raccourcis de « Réglages ». signe : icône (voir icones.js). null : séparateur.
+import { t } from "./langue.js";
 export const METTRE_EN_FORME = {
-  titre: "Mettre en forme", signe: "mise-en-forme", commandes: [
-    { cle: "gras", titre: "Gras", signe: "gras", raccourci: "CmdOrCtrl+B" },
-    { cle: "italique", titre: "Italique", signe: "italique", raccourci: "CmdOrCtrl+I" },
-    { cle: "barre", titre: "Barré", signe: "barre" },
-    { cle: "surligne", titre: "Surligné", signe: "surligne" },
+  titre: t("Mettre en forme"), signe: "mise-en-forme", commandes: [
+    { cle: "gras", titre: t("Gras"), signe: "gras", raccourci: "CmdOrCtrl+B" },
+    { cle: "italique", titre: t("Italique"), signe: "italique", raccourci: "CmdOrCtrl+I" },
+    { cle: "barre", titre: t("Barré"), signe: "barre" },
+    { cle: "surligne", titre: t("Surligné"), signe: "surligne" },
     { cle: "code", titre: "Code", signe: "code" },
     null,
-    { cle: "sans-style", titre: "Retirer la mise en forme", signe: "sans-style" },
+    { cle: "sans-style", titre: t("Retirer la mise en forme"), signe: "sans-style" },
   ],
 };
 // Une coche montre la forme actuelle : ces lignes n'ont pas d'icône.
 export const PARAGRAPHE = {
-  titre: "Paragraphe", signe: "paragraphe", choix: true, commandes: [
-    { cle: "texte", titre: "Texte", nom: "Paragraphe : texte" },
-    { cle: "titre-1", titre: "Titre 1" },
-    { cle: "titre-2", titre: "Titre 2" },
-    { cle: "titre-3", titre: "Titre 3" },
-    { cle: "titre-4", titre: "Titre 4" },
+  titre: t("Paragraphe"), signe: "paragraphe", choix: true, commandes: [
+    { cle: "texte", titre: t("Texte"), nom: t("Paragraphe : texte") },
+    { cle: "titre-1", titre: t("Titre 1") },
+    { cle: "titre-2", titre: t("Titre 2") },
+    { cle: "titre-3", titre: t("Titre 3") },
+    { cle: "titre-4", titre: t("Titre 4") },
     null,
-    { cle: "puces", titre: "Liste à puces" },
-    { cle: "numeros", titre: "Liste numérotée" },
-    { cle: "taches", titre: "Liste de tâches" },
+    { cle: "puces", titre: t("Liste à puces") },
+    { cle: "numeros", titre: t("Liste numérotée") },
+    { cle: "taches", titre: t("Liste de tâches") },
     null,
-    { cle: "citation", titre: "Citation" },
+    { cle: "citation", titre: t("Citation") },
   ],
 };
 export const INSERER = {
-  titre: "Insérer", signe: "insertion", commandes: [
-    { cle: "tableau", titre: "Tableau", nom: "Insérer un tableau", signe: "tableau" },
-    { cle: "encadre", titre: "Encadré", nom: "Insérer un encadré", signe: "encadre" },
-    { cle: "bloc-code", titre: "Bloc de code", nom: "Insérer un bloc de code", signe: "bloc-code" },
-    { cle: "note-de-bas", titre: "Note de bas de page", nom: "Insérer une note de bas de page", signe: "note-de-bas" },
-    { cle: "filet", titre: "Ligne horizontale", nom: "Insérer une ligne horizontale", signe: "filet" },
+  titre: t("Insérer"), signe: "insertion", commandes: [
+    { cle: "tableau", titre: t("Tableau"), nom: t("Insérer un tableau"), signe: "tableau" },
+    { cle: "encadre", titre: t("Encadré"), nom: t("Insérer un encadré"), signe: "encadre" },
+    { cle: "bloc-code", titre: t("Bloc de code"), nom: t("Insérer un bloc de code"), signe: "bloc-code" },
+    { cle: "note-de-bas", titre: t("Note de bas de page"), nom: t("Insérer une note de bas de page"), signe: "note-de-bas" },
+    { cle: "filet", titre: t("Ligne horizontale"), nom: t("Insérer une ligne horizontale"), signe: "filet" },
   ],
 };
 export const MENUS_TEXTE = [METTRE_EN_FORME, PARAGRAPHE, INSERER];

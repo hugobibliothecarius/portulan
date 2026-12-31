@@ -1,6 +1,7 @@
 // Page « Réglages » d'une note : ses participants, leur rôle et le choix d'un autre responsable. Elle remplace le texte de la note.
 // Toute personne qui a accès à la note l'ouvre. Le responsable et le propriétaire de l'équipe la modifient, avec le serveur, qui vérifie chaque changement.
 // Les accès sont ceux du projet : dans une autre note du projet, la page les montre sans les modifier.
+import { lireLangue, t } from "../shared/langue.js";
 import { ECRITURE, estLisible, NOTE, TITRE } from "../shared/visibilite.js";
 import { adresserProjet, adresserReglages, REGLAGES_EQUIPE } from "../shared/adresses.js";
 import { estHorsLigne, signalerCommande } from "./banniere.js";
@@ -17,21 +18,21 @@ import { nommerAttribution, trouverAttribution } from "../shared/listes-equipe.j
 import { listerResponsables, nommerRole, trierPersonnes } from "../shared/tableau.js";
 import { AJOUTER, nommerFenetre, PARTAGER } from "../shared/verbes.js";
 
-const ACCES = "Accès";
-const PROPRIETAIRE = "Propriétaire du groupe";
+const ACCES = t("Accès");
+const PROPRIETAIRE = t("Propriétaire du groupe");
 const ROLES = Object.entries(ROLES_NOTES).map(([valeur, titre]) => ({ valeur, titre }));
 
 // Pourquoi un rôle ne se change pas : texte affiché au survol.
-const MOTIF_RESPONSABLE = "Pour changer le responsable, choisissez ce rôle pour un autre participant.";
-const MOTIF_PROPRIETAIRE = "Accès à tous les projets et mandats du groupe";
-const MOTIF_EQUIPE = "Accès contrôlés par le propriétaire";
-const MOTIF_REGLAGES = "Accès contrôlés dans les réglages du groupe"; // le même motif, pour le propriétaire
+const MOTIF_RESPONSABLE = t("Pour changer le responsable, choisissez ce rôle pour un autre participant.");
+const MOTIF_PROPRIETAIRE = t("Accès à tous les projets et mandats du groupe");
+const MOTIF_EQUIPE = t("Accès contrôlés par le propriétaire");
+const MOTIF_REGLAGES = t("Accès contrôlés dans les réglages du groupe"); // le même motif, pour le propriétaire
 
 // Ce qu'un ancien participant voit encore, comme les autres membres de l'équipe.
 const ACCES_RETIRE = {
-  [TITRE]: (nom) => [fort(nom), " verra seulement les ", fort("métadonnées"), " de la note."],
-  [NOTE]: (nom) => [fort(nom), " pourra encore ", fort("consulter"), " la note."],
-  [ECRITURE]: (nom) => [fort(nom), " pourra encore ", fort("modifier"), " le contenu de la note."],
+  [TITRE]: (nom) => [fort(nom), t(" verra seulement les "), fort(t("métadonnées")), t(" de la note.")],
+  [NOTE]: (nom) => [fort(nom), t(" pourra encore "), fort(t("consulter")), t(" la note.")],
+  [ECRITURE]: (nom) => [fort(nom), t(" pourra encore "), fort(t("modifier")), t(" le contenu de la note.")],
 };
 
 // Chaque participant ajouté a son rôle, dans un champ à son nom.
@@ -39,7 +40,7 @@ const nommerChampRole = (id) => `role-${id}`;
 function creerChoixRole(id, nom) {
   const liste = creerListeDeroulante(ROLES.map((role) => ({ ...role, precision: DROITS_NOTES[role.valeur] })));
   liste.name = nommerChampRole(id);
-  liste.ariaLabel = `Rôle de ${nom}`;
+  liste.ariaLabel = t`Rôle de ${nom}`;
   return liste;
 }
 
@@ -57,7 +58,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
   const estAuteur = ({ id, nom }) => nom === projet.createur || equipe.membres.some((membre) => membre.id === id && membre.role === "proprietaire");
   const membres = estLimite ? projet.membres.filter((membre) => !membre.droit || estAuteur(membre)) : projet.membres;
   const estPersonnelle = estLocale(projet.id) || estNotePartagee(projet);
-  const nommerObjet = (article) => (estPersonnelle ? { au: "à la note", du: "de la note" } : estMandatEquipe(projet) ? { au: "au mandat", du: "du mandat" } : { au: "au projet", du: "du projet" })[article];
+  const nommerObjet = (article) => (estPersonnelle ? { au: t("à la note"), du: t("de la note") } : estMandatEquipe(projet) ? { au: t("au mandat"), du: t("du mandat") } : { au: t("au projet"), du: t("du projet") })[article];
 
   // Le propriétaire de l'équipe a les droits du responsable dans ses projets et ses mandats, même s'il n'y participe pas. La page le montre. Un serveur plus ancien ne donne pas les rôles.
   const proprietaire = estPersonnelle || pourEquipe ? undefined : equipe.membres.find(({ role }) => role === "proprietaire");
@@ -86,12 +87,12 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
     const estNomme = ({ nom }) => membres.some((membre) => membre.nom === nom);
     ouvrirFormulaire({
       ancre,
-      titre: nommerFenetre(`${PARTAGER} la note`, projet.nom),
+      titre: nommerFenetre(t`${PARTAGER} la note`, projet.nom),
       bouton: PARTAGER,
       champs: [
-        { nom: "personnes", libelle: "Participants", type: "liens", requis: true, valeur: [], autre: "Partager avec un autre membre", image: (_, nom) => creerPastilleMuette(nom), reglage: creerChoixRole,
-          vide: absents.length > 0 ? "Aucun membre trouvé dans le groupe" : `Tous les membres du groupe participent déjà ${nommerObjet("au")}.`,
-          options: absents.toSorted((a, b) => estNomme(b) - estNomme(a) || a.nom.localeCompare(b.nom, "fr")).map(({ id, nom }) => ({ valeur: id, titre: nom })) },
+        { nom: "personnes", libelle: t("Participants"), type: "liens", requis: true, valeur: [], autre: t("Partager avec un autre membre"), image: (_, nom) => creerPastilleMuette(nom), reglage: creerChoixRole,
+          vide: absents.length > 0 ? t("Aucun membre trouvé dans le groupe") : t`Tous les membres du groupe participent déjà ${nommerObjet("au")}.`,
+          options: absents.toSorted((a, b) => estNomme(b) - estNomme(a) || a.nom.localeCompare(b.nom, lireLangue())).map(({ id, nom }) => ({ valeur: id, titre: nom })) },
       ],
       enregistrer: ({ personnes, ...saisie }) => ajouter(personnes.split("\n"), saisie),
     });
@@ -99,12 +100,12 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
 
   const ouvrirRetrait = ({ id, nom, droit }, ancre) => ouvrirFormulaire({
     ancre,
-    titre: "Retirer le participant",
-    bouton: "Retirer",
+    titre: t("Retirer le participant"),
+    bouton: t("Retirer"),
     danger: true,
     champs: [],
-    effets: () => [{ texte: !droit ? ["Le nom ", fort(nom), " sera retiré de la note."]
-      : (estPersonnelle && ACCES_RETIRE[projet.visibilite]?.(nom)) || [fort(nom), " n'aura ", fort("plus accès"), estPersonnelle ? " à la note." : ` aux notes ${nommerObjet("du")}.`] },
+    effets: () => [{ texte: !droit ? [t("Le nom "), fort(nom), t(" sera retiré de la note.")]
+      : (estPersonnelle && ACCES_RETIRE[projet.visibilite]?.(nom)) || [fort(nom), t(" n'aura "), fort(t("plus accès")), estPersonnelle ? t(" à la note.") : t` aux notes ${nommerObjet("du")}.`] },
     ...(droit && !estPersonnelle && estLisible(projet.visibilite) ? [{ texte: ACCES_RETIRE[projet.visibilite](nom) }] : [])],
     enregistrer: () => (droit ? changer([id], null) : retirerNom(nom)),
   });
@@ -112,16 +113,16 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
   // Un clic ne suffit pas : l'ancien responsable ne peut pas reprendre ce rôle de sa propre initiative.
   const ouvrirResponsable = ({ id, nom }, ancre) => ouvrirFormulaire({
     ancre,
-    titre: "Changer le responsable",
-    bouton: "Changer",
+    titre: t("Changer le responsable"),
+    bouton: t("Changer"),
     champs: [],
-    effets: () => [{ texte: projet.responsable ? [fort(nom), " remplacera ", fort(projet.responsable), `, qui aura le rôle «\u00a0${ROLES_NOTES.modification}\u00a0».`]
-      : [fort(nom), ` sera responsable ${nommerObjet("du")}.`] }],
+    effets: () => [{ texte: projet.responsable ? [fort(nom), t(" remplacera "), fort(projet.responsable), t`, qui aura le rôle «\u00a0${ROLES_NOTES.modification}\u00a0».`]
+      : [fort(nom), t` sera responsable ${nommerObjet("du")}.`] }],
     enregistrer: async () => terminer(await window.pont.nommerResponsable({ projet: projet.id, responsable: id })),
   });
 
   const listerRoles = (membre) => (ancre) => [
-    { contenu: ["Responsable"], precision: DROITS_NOTES.responsable, actif: false, choisir: () => ouvrirResponsable(membre, ancre) },
+    { contenu: [t("Responsable")], precision: DROITS_NOTES.responsable, actif: false, choisir: () => ouvrirResponsable(membre, ancre) },
     ...ROLES.map(({ valeur, titre }) => ({
       contenu: [titre],
       precision: DROITS_NOTES[valeur],
@@ -129,7 +130,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
       choisir: async () => { if (valeur !== membre.droit) signalerCommande(await changer([membre.id], valeur)); },
     })),
   ];
-  const creerRetrait = (membre) => (ancre) => ({ titre: `Retirer ${nommerObjet("du")}`, inactif: estHorsLigne(), executer: () => ouvrirRetrait(membre, ancre) });
+  const creerRetrait = (membre) => (ancre) => ({ titre: t`Retirer ${nommerObjet("du")}`, inactif: estHorsLigne(), executer: () => ouvrirRetrait(membre, ancre) });
 
   const lireAttribution = (id) => nommerAttribution(equipe.membres.find((membre) => membre.id === id)) ?? "";
   const section = creer("section", "");
@@ -137,17 +138,17 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
   const entete = creer("header", "");
   const titre = creer("h2", "", ACCES);
   titre.id = "titre-acces";
-  entete.append(informer(titre, estNote && !pourEquipe ? `Personnes autorisées sur la note et leur rôle, comme dans les réglages ${nommerObjet("du")}.` : "Personnes autorisées sur la note et leur rôle."));
+  entete.append(informer(titre, estNote && !pourEquipe ? t`Personnes autorisées sur la note et leur rôle, comme dans les réglages ${nommerObjet("du")}.` : t("Personnes autorisées sur la note et leur rôle.")));
   if (estNote) {
     const lien = creer("a", "reglage");
-    lien.ariaLabel = lien.dataset.infobulle = pourEquipe ? "Réglages du groupe" : `Réglages ${nommerObjet("du")}`;
+    lien.ariaLabel = lien.dataset.infobulle = pourEquipe ? t("Réglages du groupe") : t`Réglages ${nommerObjet("du")}`;
     lien.append(creerSigne("engrenage"));
     lien.href = pourEquipe ? REGLAGES_EQUIPE : adresserReglages(adresserProjet(projet.id));
     entete.append(lien);
   } else if (projet.estResponsable && estPartageable) {
     const bouton = creer("button", "bouton", AJOUTER);
     bouton.type = "button";
-    bouton.ariaLabel = "Ajouter un participant";
+    bouton.ariaLabel = t("Ajouter un participant");
     marquerAjout(bouton);
     bouton.addEventListener("click", () => ouvrirAjout(bouton));
     entete.append(bouton);
@@ -167,7 +168,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
         regleAcces && { motif: MOTIF_RESPONSABLE }),
     })),
     ...(proprietaire && !membres.some(estProprietaire) ? [{ id: proprietaire.id, nom: proprietaire.nom, titre: PROPRIETAIRE, attribution: lireAttribution(proprietaire.id), role: PROPRIETAIRE, ...(regleAcces && { motif: MOTIF_PROPRIETAIRE }) }] : []),
-    ...(aAutresMembres ? [{ signe: "equipe", nom: "Autres membres du groupe", role: nommerNiveau(niveauGroupe ?? projet.visibilite), ...(regleAcces && { motif: equipe.role === "proprietaire" ? MOTIF_REGLAGES : MOTIF_EQUIPE }) }] : []),
+    ...(aAutresMembres ? [{ signe: "equipe", nom: t("Autres membres du groupe"), role: nommerNiveau(niveauGroupe ?? projet.visibilite), ...(regleAcces && { motif: equipe.role === "proprietaire" ? MOTIF_REGLAGES : MOTIF_EQUIPE }) }] : []),
   ], trouverAttribution() && { attribution: trouverAttribution().nom }));
   return [section];
 }

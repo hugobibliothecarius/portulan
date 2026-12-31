@@ -1,8 +1,9 @@
 // Fenêtre « Rejoindre un groupe » : le lien d'une invitation, puis le nom que verront les membres. Le serveur du groupe répond avant que la personne accepte.
+import { t } from "../shared/langue.js";
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-const JOINDRE = "Rejoindre un groupe";
+const JOINDRE = t("Rejoindre un groupe");
 
 // recu : lien que la page Web de l'invitation a transmis. Il est alors dans le champ, et la personne confirme.
 export function ouvrirJoindre(ancre, recu) {
@@ -13,16 +14,16 @@ export function ouvrirJoindre(ancre, recu) {
     if (!invitation) return [];
     const { erreur, auteur, groupe, estAppareil, nom } = invitation;
     if (erreur) return [{ signe: "avertissement", texte: [erreur] }];
-    if (estAppareil) return [{ texte: ["Profil\u00a0: ", fort(nom)] }, { texte: ["Groupe\u00a0: ", fort(groupe)] }, { texte: ["Les notes seront synchronisées sur cet appareil."] }];
-    return [{ texte: auteur ? [`${auteur} vous invite à rejoindre le groupe `, fort(groupe), "."] : ["Invitation à rejoindre le groupe ", fort(groupe), "."] }];
+    if (estAppareil) return [{ texte: [t("Profil\u00a0: "), fort(nom)] }, { texte: [t("Groupe\u00a0: "), fort(groupe)] }, { texte: [t("Les notes seront synchronisées sur cet appareil.")] }];
+    return [{ texte: auteur ? [t`${auteur} vous invite à rejoindre le groupe `, fort(groupe), "."] : [t("Invitation à rejoindre le groupe "), fort(groupe), "."] }];
   };
   ouvrirFormulaire({
     ancre,
     titre: JOINDRE,
-    bouton: "Rejoindre",
+    bouton: t("Rejoindre"),
     champs: [
-      { nom: "lien", libelle: "Lien d'invitation", requis: true, preciser: preciserLien },
-      { nom: "nom", libelle: "Nom affiché", requis: true, visible: () => estValide() && !invitation.estAppareil, preciser: () => [{ texte: ["Votre nom et votre courriel seront affichés aux membres du groupe."] }] },
+      { nom: "lien", libelle: t("Lien d'invitation"), requis: true, preciser: preciserLien },
+      { nom: "nom", libelle: t("Nom affiché"), requis: true, visible: () => estValide() && !invitation.estAppareil, preciser: () => [{ texte: [t("Votre nom et votre courriel seront affichés aux membres du groupe.")] }] },
     ],
     enregistrer: ({ lien, nom }) => window.pont.joindreGroupe({ lien, nom }), // la page du groupe remplace celle-ci
   });
@@ -33,7 +34,7 @@ export function ouvrirJoindre(ancre, recu) {
     if (lien === lu) return;
     lu = lien;
     invitation = undefined;
-    champ.setCustomValidity(lien && "Le lien est en cours de vérification.");
+    champ.setCustomValidity(lien && t("Le lien est en cours de vérification."));
     if (!lien) return;
     const reponse = await window.pont.lireInvitation(lien);
     if (lien !== lu) return; // un autre lien l'a remplacé

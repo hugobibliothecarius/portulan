@@ -1,16 +1,17 @@
 // Thèmes offerts dans « Réglages », réunis par mode. Le premier, « Système », est celui du départ et n'a pas de mode. Les couleurs sont dans commun.css.
 // apparence : forme de reglages.json. « theme » a les valeurs d'Electron (nativeTheme.themeSource) : l'application suit le système, ou demeure claire ou sombre.
+import { lireRegion, t } from "./langue.js";
 export const APPARENCES = [
   { themes: [
-    { cle: "systeme", nom: "Système", apparence: { theme: "system", clair: "blanc", sombre: "noir" } },
+    { cle: "systeme", nom: t("Système"), apparence: { theme: "system", clair: "blanc", sombre: "noir" } },
   ] },
-  { mode: "Clair", themes: [
-    { cle: "clair", nom: "Monochrome", apparence: { theme: "light", clair: "blanc", sombre: "noir" } },
-    { cle: "clair-papier", nom: "Papier et encre", apparence: { theme: "light", clair: "papier", sombre: "papier" } },
+  { mode: t("Clair"), themes: [
+    { cle: "clair", nom: t("Monochrome"), apparence: { theme: "light", clair: "blanc", sombre: "noir" } },
+    { cle: "clair-papier", nom: t("Papier et encre"), apparence: { theme: "light", clair: "papier", sombre: "papier" } },
   ] },
-  { mode: "Sombre", themes: [
-    { cle: "sombre", nom: "Monochrome", apparence: { theme: "dark", clair: "blanc", sombre: "noir" } },
-    { cle: "sombre-papier", nom: "Papier et encre", apparence: { theme: "dark", clair: "papier", sombre: "papier" } },
+  { mode: t("Sombre"), themes: [
+    { cle: "sombre", nom: t("Monochrome"), apparence: { theme: "dark", clair: "blanc", sombre: "noir" } },
+    { cle: "sombre-papier", nom: t("Papier et encre"), apparence: { theme: "dark", clair: "papier", sombre: "papier" } },
   ] },
 ];
 const THEMES = APPARENCES.flatMap(({ themes }) => themes);
@@ -26,7 +27,7 @@ export function trouverTheme({ theme, clair, sombre } = {}) {
 
 // Polices offertes. La première, celle du départ, est celle du système. Les autres sont déjà sur macOS et sous Windows : Portulan n'inclut aucune police. Leurs styles sont dans commun.css. separe : un filet la précède dans le menu.
 export const POLICES = [
-  { cle: "systeme", nom: "Système" },
+  { cle: "systeme", nom: t("Système") },
   { cle: "arial", nom: "Arial", separe: true },
   { cle: "verdana", nom: "Verdana" },
   { cle: "trebuchet", nom: "Trebuchet MS" },
@@ -42,8 +43,8 @@ export const trouverTaille = (taille) => (TAILLES.includes(taille) ? taille : TA
 
 // Formats des dates affichées. Le premier est celui du départ. langue et options : ceux de toLocaleDateString. La Suède écrit AAAA-MM-JJ.
 export const FORMATS_DATE = [
-  { cle: "abrege", langue: "fr-CA", options: { day: "numeric", month: "short", year: "numeric" } },
-  { cle: "long", langue: "fr-CA", options: { day: "numeric", month: "long", year: "numeric" } },
+  { cle: "abrege", get langue() { return lireRegion(); }, options: { day: "numeric", month: "short", year: "numeric" } },
+  { cle: "long", get langue() { return lireRegion(); }, options: { day: "numeric", month: "long", year: "numeric" } },
   { cle: "chiffres", langue: "sv-SE" },
 ];
 export const trouverFormatDate = (cle) => FORMATS_DATE.find((format) => format.cle === cle) ?? FORMATS_DATE[0];

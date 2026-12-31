@@ -1,4 +1,5 @@
 // Section « Applications connectées » d'une fenêtre d'ajout : une case par service, décochée au départ. Elle est repliée à l'ouverture, et absente si aucun de ses services n'est activé. Dès qu'un service l'est, les autres peuvent l'être ici. Le processus principal crée ce qui est coché, une fois la note créée.
+import { t } from "../shared/langue.js";
 import { annoncerRefus, signalerCommande } from "./banniere.js";
 import { AUCUN_NUAGE, INFONUAGIQUE } from "../shared/libelles.js";
 import { activerServices, choisirPremier, preparerService } from "./services.js";
@@ -14,13 +15,13 @@ export async function preparerIntegrations(avecProjet = false) {
   const autres = services.filter(({ service, absence }) => !NUAGES.includes(service) && !(service === "things" && absence)); // Things n'existe pas sur tous les appareils
   const premier = choisirPremier(nuages.filter(({ absence }) => !absence));
   const options = [
-    { nom: NUAGE, libelle: INFONUAGIQUE, ...(premier ? { options: nuages.map(({ service, option }) => ({ ...option, valeur: service === premier })) } : { inactif: "Aucun dossier OneDrive ou iCloud Drive n'est synchronisé sur cet appareil." }) },
+    { nom: NUAGE, libelle: INFONUAGIQUE, ...(premier ? { options: nuages.map(({ service, option }) => ({ ...option, valeur: service === premier })) } : { inactif: t("Aucun dossier OneDrive ou iCloud Drive n'est synchronisé sur cet appareil.") }) },
     ...autres.map(({ option }) => option),
   ];
   const estUtile = services.some(({ estActif, absence }) => estActif && !absence);
   const retenir = (saisie) => services.filter(({ service }) => saisie[service] && (saisie[NUAGE] || !NUAGES.includes(service)));
   return {
-    champs: estUtile ? [{ type: "cases", libelle: "Applications connectées", options, replie: true }] : [],
+    champs: estUtile ? [{ type: "cases", libelle: t("Applications connectées"), options, replie: true }] : [],
     async verifier(saisie) {
       const retenus = retenir(saisie);
       if (saisie[NUAGE] && !retenus.some((service) => nuages.includes(service))) return AUCUN_NUAGE;

@@ -1,4 +1,6 @@
 // Serveur de partage : relie les fenêtres ouvertes sur une même note.
+import { choisirLangue, lireRegion, suivreLangue, t } from "../shared/langue.js";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, watchFile } from "node:fs";
 import { join } from "node:path";
@@ -243,7 +245,7 @@ function lireSuiviProjet({ id, nom }, cles) {
     return lireSuivi(lireTexteNote(note), cles);
   } catch (erreur) {
     console.error(`${id}/${nom} :`, erreur);
-    return { erreur: "Métadonnées illisibles" }; // les autres projets restent affichés
+    return { erreur: t("Métadonnées illisibles") }; // les autres projets restent affichés
   }
 }
 
@@ -311,7 +313,7 @@ const listerProjetsSupprimes = (personne) => Object.entries(registre.supprimes).
   .map(([id, { nom, sorte, supprime }]) => {
     const titres = listerIdentifiants(identifiants, id).filter((note) => existe(note) && note !== trouverIdentifiant(identifiants, id, nom))
       .map((note) => ({ id: note, titre: identifiants[note].nom.slice(lireDossier(identifiants[note].nom).length) }))
-      .sort((a, b) => a.titre.localeCompare(b.titre, "fr", { numeric: true }));
+      .sort((a, b) => a.titre.localeCompare(b.titre, lireRegion(), { numeric: true }));
     return {
       id, nom, ...(sorte && { sorte }), notes: titres.length, titres,
       motsCles: lireSuiviProjet({ id, nom }).motsCles ?? [],
@@ -324,11 +326,11 @@ const peutRestaurer = (personne, projet) => estProjetSupprime(registre, projet) 
 const avaitAcces = (personne, projet) => estProjetSupprime(registre, projet) && trouverDroit(lireSupprimes(registre), personne, `${projet}/note`) !== null;
 
 // Chaque réponse a la forme { code, contenu }.
-const REFUS = { code: 403, contenu: { erreur: "Accès refusé" } };
+const REFUS = { code: 403, contenu: { erreur: t("Accès refusé") } };
 
 const FAIT = { code: 200, contenu: {} };
-const SUPPRIMEE = { code: 410, contenu: { erreur: "Cette note a été supprimée" } };
-const annoncerSupprime = (projet) => ({ code: 410, contenu: { erreur: `Ce ${registre.supprimes[projet].sorte ?? "projet"} a été supprimé` } });
+const SUPPRIMEE = { code: 410, contenu: { erreur: t("Cette note a été supprimée") } };
+const annoncerSupprime = (projet) => ({ code: 410, contenu: { erreur: t`Ce ${registre.supprimes[projet].sorte ?? "projet"} a été supprimé` } });
 
 // Ce qu'une liste affiche d'un projet. Pour une personne qui n'y participe pas, le serveur n'envoie rien d'autre : ni objectifs, ni liens, ni notes.
 const choisirAffiche = ({ erreur, etat, archive, echeance, priorite, demandeurs, responsables, motsCles }) => ({ erreur, etat, archive, echeance, priorite, demandeurs, responsables, motsCles });
@@ -463,15 +465,15 @@ const repondreNotifications = (personne) => ({ code: 200, contenu: { notificatio
 // Change l'état de ses notifications (voir reglerNotifications), puis les retourne.
 function changerNotifications(personne, demande) {
   const change = reglerNotifications(notifications, personne, demande);
-  if (change === undefined) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (change === undefined) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (change) conserverNotifications(NOTIFICATIONS, notifications);
   return repondreNotifications(personne);
 }
 
 // Le propriétaire et les administrateurs modifient le nom de l'équipe, ou l'adresse publique du serveur. Une adresse vide est retirée.
 function changerEquipe(personne, { nom, adresse }) {
-  if (typeof (adresse ?? nom) !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent modifier le groupe." } };
+  if (typeof (adresse ?? nom) !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent modifier le groupe.") } };
   if (adresse !== undefined) {
     if (adresse && corrigerAdresse(adresse) !== adresse) return { code: 400, contenu: { erreur: ADRESSE_REFUSEE } };
     changerAdresse(DONNEES, adresse);
@@ -491,16 +493,16 @@ function changerEquipe(personne, { nom, adresse }) {
 // niveaux : facultatif, accès des membres aux notes de chaque espace que la demande ajoute. Ensuite, seul le propriétaire le change (voir nommerVisibilite).
 // occupes : clés des espaces ajoutés dont l'appareil a des notes, que le serveur ne connaît pas toutes. Une version précédente de Portulan ne l'envoie pas : aucun espace n'est alors effacé.
 function changerListes(personne, { avant, reglages, niveaux = {}, occupes }) {
-  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent modifier les réglages du groupe." } };
+  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent modifier les réglages du groupe.") } };
   const recus = corrigerReglages(reglages);
-  if (!recus || typeof niveaux !== "object" || niveaux === null) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (!recus || typeof niveaux !== "object" || niveaux === null) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const actuels = registre.equipe.reglages ?? {};
-  if (!isDeepStrictEqual(avant, actuels)) return { code: 409, contenu: { erreur: "Une autre personne vient de modifier les réglages. Fermez cette fenêtre, puis réessayez." } };
+  if (!isDeepStrictEqual(avant, actuels)) return { code: 409, contenu: { erreur: t("Une autre personne vient de modifier les réglages. Fermez cette fenêtre, puis réessayez.") } };
   const conserves = conserverEspaces(recus, actuels);
   const utilises = Array.isArray(occupes) && conserves.espaces?.some(({ cle, retire, efface }) => estAjoute(cle) && retire && !efface) ? compterNotesEspaces() : undefined;
   const corriges = effacerEspaces(conserves, (cle) => utilises !== undefined && !utilises[cle] && !occupes.includes(cle));
   const estNouveau = (cle) => estAjoute(cle) && corriges.espaces?.some((espace) => espace.cle === cle) && !actuels.espaces?.some((espace) => espace.cle === cle);
-  if (Object.entries(niveaux).some(([cle, niveau]) => !estNouveau(cle) || !estNiveau(cle, niveau))) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (Object.entries(niveaux).some(([cle, niveau]) => !estNouveau(cle) || !estNiveau(cle, niveau))) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const erreur = verifierReglages(corriges, actuels);
   if (erreur) return { code: 400, contenu: { erreur } };
   changerReglages(DONNEES, corriges, niveaux);
@@ -536,7 +538,7 @@ function compterNotesEspaces() {
 
 // Nombre de projets et de mandats qui emploient chaque champ, valeur, état et priorité, d'après leurs notes : l'aperçu d'une importation l'affiche. espaces : nombre de notes de chaque espace ajouté, affiché avant sa suppression.
 function compterUsages(personne) {
-  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent modifier les réglages du groupe." } };
+  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent modifier les réglages du groupe.") } };
   const creerComptes = () => ({ champs: {}, valeurs: {}, etats: {}, priorites: {} });
   const usages = { projets: creerComptes(), mandats: creerComptes() };
   const compter = (comptes, nom) => { comptes[nom] = (Object.hasOwn(comptes, nom) ? comptes[nom] : 0) + 1; };
@@ -557,10 +559,10 @@ function compterUsages(personne) {
 
 // Le propriétaire donne un rôle à un membre. Un autre propriétaire le remplace : les fenêtres des deux personnes se reconnectent avec leur nouveau droit.
 function nommerRole(personne, { id, role }) {
-  if (typeof id !== "string" || !ROLES.includes(role)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire peut modifier les rôles." } };
-  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: "Cette personne n'est plus membre du groupe." } };
-  if (id === personne) return role === "proprietaire" ? FAIT : { code: 400, contenu: { erreur: "Nommez d'abord un autre propriétaire." } };
+  if (typeof id !== "string" || !ROLES.includes(role)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier les rôles.") } };
+  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
+  if (id === personne) return role === "proprietaire" ? FAIT : { code: 400, contenu: { erreur: t("Nommez d'abord un autre propriétaire.") } };
   changerRole(DONNEES, id, role);
   relireRegistre();
   fermerConnexionsPerimees();
@@ -572,7 +574,7 @@ function nommerRole(personne, { id, role }) {
 // Le propriétaire seul attribue les rôles : un administrateur n'invite que des membres.
 function changerInvitations(personne, { action, id, nom, courriel, role }) {
   const sien = trouverRole(registre, personne);
-  if (sien === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent inviter un membre." } };
+  if (sien === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent inviter un membre.") } };
   const actions = {
     ajouter: () => typeof nom === "string" && typeof courriel === "string" && ajouterInvitation(DONNEES, personne, { nom, courriel }),
     lire: () => typeof id === "string" && lireCode(DONNEES, id),
@@ -580,7 +582,7 @@ function changerInvitations(personne, { action, id, nom, courriel, role }) {
     retirer: () => typeof id === "string" && (retirerInvitation(DONNEES, id) ?? {}),
     attribuer: () => typeof id === "string" && ROLES_INVITES.includes(role) && (changerRoleInvite(DONNEES, id, role) ?? {}),
   };
-  if (action === "attribuer" && sien !== "proprietaire") return { code: 403, contenu: { erreur: "Seul le propriétaire peut modifier les rôles." } };
+  if (action === "attribuer" && sien !== "proprietaire") return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier les rôles.") } };
   return tenter(() => Object.hasOwn(actions, action) && actions[action]());
 }
 
@@ -594,7 +596,7 @@ function changerAppareils(personne, { action, id, nom }, jeton) {
     nommer: () => typeof id === "string" && typeof nom === "string" && (nommerAppareil(DONNEES, personne, { id, nom }) ?? {}),
     retirer: () => typeof id === "string" && (retirerAppareil(DONNEES, personne, { id }, jeton) ?? {}),
   };
-  if (action === "ajouter-membre" && trouverRole(registre, personne) !== "proprietaire") return { code: 403, contenu: { erreur: "Seul le propriétaire peut ajouter un appareil à un membre." } };
+  if (action === "ajouter-membre" && trouverRole(registre, personne) !== "proprietaire") return { code: 403, contenu: { erreur: t("Seul le propriétaire peut ajouter un appareil à un membre.") } };
   const resultat = tenter(() => Object.hasOwn(actions, action) && actions[action]());
   if (action === "ajouter-membre" && resultat.code === 200) console.log(`${id} : lien d'appareil créé par ${personne}`);
   if (action === "retirer") {
@@ -615,7 +617,7 @@ const decrireRecuperation = (personne) => ({ signature: lireSienne(personne)?.si
 
 // L'application a créé une clé, et n'en donne que les parties publiques.
 function changerRecuperation(personne, { chiffrement, signature }) {
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire a la clé de récupération." } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire a la clé de récupération.") } };
   const resultat = tenter(() => conserverRecuperation(DONNEES, personne, { chiffrement, signature }) ?? {});
   if (resultat.code === 200) {
     console.log(`Clé de récupération créée par ${personne}`);
@@ -628,11 +630,11 @@ function changerRecuperation(personne, { chiffrement, signature }) {
 const defis = ouvrirDefis();
 function reprendreAcces({ action, defi, hote, nom, jeton, preuve }, nomme) {
   if (action === "defi") return { code: 200, contenu: { defi: defis.creer() } };
-  if (action !== "prouver" || ![defi, hote, nom, jeton, preuve].every((texte) => typeof texte === "string") || !/^[0-9a-f]{64}$/.test(jeton)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (![nomme, URL.parse(registre.equipe.adresse ?? "")?.host].includes(hote)) return { code: 400, contenu: { erreur: "Cette adresse n'est pas celle du serveur." } };
+  if (action !== "prouver" || ![defi, hote, nom, jeton, preuve].every((texte) => typeof texte === "string") || !/^[0-9a-f]{64}$/.test(jeton)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (![nomme, URL.parse(registre.equipe.adresse ?? "")?.host].includes(hote)) return { code: 400, contenu: { erreur: t("Cette adresse n'est pas celle du serveur.") } };
   const { proprietaire, nom: groupe } = registre.equipe;
   const cle = proprietaire && lireSienne(proprietaire);
-  if (!defis.estValide(defi) || !cle || !verifierPreuve(cle.signature, { defi, hote, jeton }, preuve)) return { code: 403, contenu: { erreur: "Cette clé n'est pas celle du groupe." } };
+  if (!defis.estValide(defi) || !cle || !verifierPreuve(cle.signature, { defi, hote, jeton }, preuve)) return { code: 403, contenu: { erreur: t("Cette clé n'est pas celle du groupe.") } };
   // Si la réponse se perd, la même demande réussit de nouveau.
   if (trouverPersonne(registre, jeton) !== proprietaire) {
     remplacerAppareils(DONNEES, proprietaire, { nom, jeton });
@@ -647,7 +649,7 @@ function reprendreAcces({ action, defi, hote, nom, jeton, preuve }, nomme) {
 function tenter(action) {
   try {
     const contenu = action();
-    return contenu ? { code: 200, contenu } : { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return contenu ? { code: 200, contenu } : { code: 400, contenu: { erreur: t("Demande incomplète") } };
   } catch (erreur) {
     if (erreur.code) throw erreur; // un fichier, et non la demande
     return { code: 400, contenu: { erreur: erreur.message } };
@@ -663,10 +665,10 @@ const estFerme = () => deplacement !== undefined || suspension !== undefined || 
 
 // Un appareil reçoit la nouvelle adresse. Tant qu'elle n'est pas connue, il se comporte comme sans serveur, et conserve ce que la personne écrit.
 function envoyerFermeture(reponse) {
-  if (estSupprime(DONNEES)) return envoyerReponse(reponse, { code: 410, contenu: { erreur: "Ce groupe a été supprimé.", groupeSupprime: true } });
+  if (estSupprime(DONNEES)) return envoyerReponse(reponse, { code: 410, contenu: { erreur: t("Ce groupe a été supprimé."), groupeSupprime: true } });
   if (deplacement?.adresse) reponse.setHeader("Adresse-Serveur", deplacement.adresse);
   else if (deplacement) reponse.setHeader("Serveur-Deplace", "oui"); // l'application le dit à la personne : le propriétaire doit ajouter une adresse
-  envoyerReponse(reponse, { code: deplacement?.adresse ? 410 : 503, contenu: { erreur: "Le serveur du groupe a été déplacé." } });
+  envoyerReponse(reponse, { code: deplacement?.adresse ? 410 : 503, contenu: { erreur: t("Le serveur du groupe a été déplacé.") } });
 }
 
 function suspendre() {
@@ -686,17 +688,17 @@ async function fermerNotes() {
   hocuspocus.flushPendingStores();
   const fin = Date.now() + 10_000;
   while (hocuspocus.documents.size > 0) {
-    if (Date.now() > fin) throw new Error("Une note est encore ouverte. Réessayez.");
+    if (Date.now() > fin) throw new Error(t("Une note est encore ouverte. Réessayez."));
     await new Promise((resoudre) => { setTimeout(resoudre, 50); });
   }
 }
 
 // Le propriétaire déplace le serveur. commencer : { fichiers }. lire : { contenu }, une partie d'un fichier. fermer : ce serveur ne répond plus aux membres. annoncer : il leur donne la nouvelle adresse. annuler : il reprend.
 async function changerDeplacement(personne, { action, chemin, debut, adresse }) {
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire peut déplacer le serveur." } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut déplacer le serveur.") } };
   const actions = {
     async commencer() {
-      if (deplacement) throw new Error("Le serveur du groupe est déjà déplacé.");
+      if (deplacement) throw new Error(t("Le serveur du groupe est déjà déplacé."));
       suspendre();
       try {
         await fermerNotes(); // une action en cours peut attendre l'enregistrement d'une note
@@ -707,12 +709,12 @@ async function changerDeplacement(personne, { action, chemin, debut, adresse }) 
       }
     },
     lire() {
-      if (!suspension) throw new Error("Le déplacement a été interrompu. Réessayez.");
+      if (!suspension) throw new Error(t("Le déplacement a été interrompu. Réessayez."));
       suspendre();
       return { contenu: lirePartie(DONNEES, { chemin, debut }) };
     },
     fermer() {
-      if (!suspension && !deplacement) throw new Error("Le déplacement a été interrompu. Réessayez.");
+      if (!suspension && !deplacement) throw new Error(t("Le déplacement a été interrompu. Réessayez."));
       deplacement ??= noterDeplacement(DONNEES, {});
       reprendre();
       console.log(`Serveur fermé par ${personne} : le groupe est déplacé`);
@@ -733,7 +735,7 @@ async function changerDeplacement(personne, { action, chemin, debut, adresse }) 
   };
   try {
     const contenu = Object.hasOwn(actions, action) ? await actions[action]() : undefined;
-    return contenu ? { code: 200, contenu } : { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return contenu ? { code: 200, contenu } : { code: 400, contenu: { erreur: t("Demande incomplète") } };
   } catch (erreur) {
     if (erreur.code) throw erreur; // un fichier, et non la demande
     return { code: 400, contenu: { erreur: erreur.message } };
@@ -742,7 +744,7 @@ async function changerDeplacement(personne, { action, chemin, debut, adresse }) 
 
 // Le propriétaire copie la sauvegarde sur son appareil, ou la relance après un échec. decrire : { date, nom, taille, empreinte } de la dernière archive (voir decrireArchive). lire : { contenu }, une partie de celle-ci.
 async function repondreSauvegarde(personne, { action, connue, date, debut }) {
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire peut employer la sauvegarde du groupe." } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut employer la sauvegarde du groupe.") } };
   const actions = {
     decrire: () => sauvegarde.decrireArchive(connue),
     lire: () => ({ contenu: sauvegarde.lireArchive({ date, debut }) }),
@@ -752,7 +754,7 @@ async function repondreSauvegarde(personne, { action, connue, date, debut }) {
     },
   };
   try {
-    return Object.hasOwn(actions, action) ? { code: 200, contenu: await actions[action]() } : { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return Object.hasOwn(actions, action) ? { code: 200, contenu: await actions[action]() } : { code: 400, contenu: { erreur: t("Demande incomplète") } };
   } catch (erreur) {
     if (erreur.code) throw erreur; // un fichier, et non la demande
     return { code: 400, contenu: { erreur: erreur.message } };
@@ -761,9 +763,9 @@ async function repondreSauvegarde(personne, { action, connue, date, debut }) {
 
 // Le propriétaire supprime le groupe, sans délai (voir suppression-groupe.js). nom : celui qu'il a tapé pour confirmer.
 async function supprimerLeGroupe(personne, { nom }) {
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire peut supprimer le groupe." } };
-  if (nom !== registre.equipe.nom) return { code: 400, contenu: { erreur: "Ce nom n'est pas celui du groupe." } };
-  if (estFerme()) return { code: 400, contenu: { erreur: "Le serveur du groupe a été déplacé." } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut supprimer le groupe.") } };
+  if (nom !== registre.equipe.nom) return { code: 400, contenu: { erreur: t("Ce nom n'est pas celui du groupe.") } };
+  if (estFerme()) return { code: 400, contenu: { erreur: t("Le serveur du groupe a été déplacé.") } };
   suspendre(); // aucune autre demande, et aucune autre sauvegarde
   try {
     await sauvegarde.attendreFin();
@@ -771,7 +773,7 @@ async function supprimerLeGroupe(personne, { nom }) {
     await effacerASonTour();
   } catch (erreur) {
     console.error("Groupe non supprimé :", erreur.message);
-    return { code: 400, contenu: { erreur: erreur.code ? "Le groupe n'est pas supprimé. Le journal du serveur en donne la raison." : erreur.message } };
+    return { code: 400, contenu: { erreur: erreur.code ? t("Le groupe n'est pas supprimé. Le journal du serveur en donne la raison.") : erreur.message } };
   } finally {
     reprendre();
   }
@@ -782,7 +784,7 @@ async function supprimerLeGroupe(personne, { nom }) {
 // Données d'un groupe déplacé ici. Le code du lien de création en donne le droit, tant que le serveur n'a aucun membre. accepter : le groupe est maintenant sur ce serveur.
 function recevoir({ code, action, fichiers, ...partie }) {
   const invitation = typeof code === "string" && lireInvitation(DONNEES, code);
-  if (!invitation?.estCreation || invitation.estExpiree || Object.keys(registre.personnes).length > 0) return { code: 403, contenu: { erreur: "Ce lien n'est plus valide. Demandez un nouveau lien au serveur." } };
+  if (!invitation?.estCreation || invitation.estExpiree || Object.keys(registre.personnes).length > 0) return { code: 403, contenu: { erreur: t("Ce lien n'est plus valide. Demandez un nouveau lien au serveur.") } };
   const actions = {
     commencer: () => oublierReception(DONNEES) ?? {},
     ecrire: () => recevoirPartie(DONNEES, partie) ?? {},
@@ -816,13 +818,13 @@ function montrerInvitation({ code }) {
   const appareil = typeof code === "string" && lireCodeAppareil(DONNEES, code);
   if (appareil && Object.hasOwn(registre.personnes, appareil.personne)) return { code: 200, contenu: { nom: registre.personnes[appareil.personne].nom, estAppareil: true, expire: appareil.expire, estExpiree: appareil.estExpire, groupe: registre.equipe.nom } };
   const invitation = typeof code === "string" && lireInvitation(DONNEES, code);
-  if (!invitation) return { code: 404, contenu: { erreur: "Cette invitation n'est plus valide. Demandez un nouveau lien." } };
+  if (!invitation) return { code: 404, contenu: { erreur: t("Cette invitation n'est plus valide. Demandez un nouveau lien.") } };
   const { auteur, ...reste } = invitation;
   return { code: 200, contenu: { ...reste, groupe: registre.equipe.nom, auteur: registre.personnes[auteur]?.nom ?? null } };
 }
 // L'appareil crée le jeton et le conserve : si la réponse se perd, la même demande réussit de nouveau.
 function accepter({ code, nom, jeton }) {
-  if (typeof code !== "string" || typeof nom !== "string" || !/^[0-9a-f]{64}$/.test(jeton)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof code !== "string" || typeof nom !== "string" || !/^[0-9a-f]{64}$/.test(jeton)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (trouverPersonne(registre, jeton)) return FAIT;
   return tenter(() => {
     if (lireCodeAppareil(DONNEES, code)) {
@@ -841,8 +843,8 @@ function accepter({ code, nom, jeton }) {
 
 // Le propriétaire choisit l'accès des membres aux notes d'un type. Un accès plus fermé vaut aussitôt, même pour les copies d'un auteur dont l'ordinateur est éteint.
 async function nommerVisibilite(personne, { type, niveau }) {
-  if (!estNiveau(type, niveau)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: "Seul le propriétaire peut modifier l'accès des membres." } };
+  if (!estNiveau(type, niveau)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier l'accès des membres.") } };
   changerVisibilite(DONNEES, type, niveau);
   relireRegistre();
   for (const id of listerCopies(type)) fermerCopie(id, type, niveau);
@@ -878,9 +880,9 @@ function ecrireCopie(id, texte) {
 
 // Le responsable d'un projet ou d'un mandat, ou le propriétaire de l'équipe, confirme ce que les autres membres en voient. Un niveau plus ouvert que celui de l'équipe n'a pas d'effet.
 async function changerVisibiliteProjet(personne, { projet, niveau }) {
-  if (typeof projet !== "string" || !NIVEAUX.includes(niveau)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: `Seul le responsable peut partager ${nommerObjet(projet)}.` } };
-  if (estLisible(niveau) && estChiffree(trouverNoteEspace(projet))) return { code: 400, contenu: { erreur: "Le texte d'une note chiffrée n'est pas visible par les autres membres." } };
+  if (typeof projet !== "string" || !NIVEAUX.includes(niveau)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: t`Seul le responsable peut partager ${nommerObjet(projet)}.` } };
+  if (estLisible(niveau) && estChiffree(trouverNoteEspace(projet))) return { code: 400, contenu: { erreur: t("Le texte d'une note chiffrée n'est pas visible par les autres membres.") } };
   console.log(`${projet} : accès des membres « ${niveau} », par ${personne}`);
   enregistrerAcces(projet, (fiche) => { fiche.visibilite = niveau; });
   await publier(projet);
@@ -890,10 +892,10 @@ async function changerVisibiliteProjet(personne, { projet, niveau }) {
 // Reçoit la copie d'une note personnelle que son auteur rend visible, ou la retire. source : identifiant de la note sur l'ordinateur de l'auteur.
 // type : voir TYPES (visibilite.js). nom : titre de la note. Le même envoi, reçu deux fois, ne change rien.
 async function recevoirVisible(personne, { source, type, niveau: demande, nom, texte }) {
-  if (typeof source !== "string" || !IDENTIFIANT.test(source)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof source !== "string" || !IDENTIFIANT.test(source)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (Object.hasOwn(identifiants, source)) return FAIT; // la note est maintenant partagée : voir publier
   const dossier = trouverSorte(type);
-  if (demande !== INVISIBLE && (!dossier || !estNiveau(type, demande) || typeof nom !== "string" || typeof texte !== "string")) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (demande !== INVISIBLE && (!dossier || !estNiveau(type, demande) || typeof nom !== "string" || typeof texte !== "string")) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   // L'ordinateur peut avoir un réglage plus ancien que celui de l'équipe : le plus fermé s'applique. Une copie se lit seulement : les membres modifient une note quand elle passe sur le serveur (voir partagerNote).
   const niveau = demande === INVISIBLE ? demande : limiterNiveau(demande, NOTE, registre.equipe.visibilite[type]);
   const titre = niveau === INVISIBLE ? "" : nom.normalize("NFC");
@@ -955,13 +957,13 @@ async function publier(projet) {
 async function partagerNote(personne, { id, type, nom, texte, niveau, participants }) {
   const incomplete = ![id, nom, texte].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id) || !trouverSorte(type) || !estNiveau(type, niveau)
     || typeof participants !== "object" || participants === null || (Object.keys(participants).length === 0 && limiterNiveau(niveau, registre.equipe.visibilite[type]) !== ECRITURE) || !Object.values(participants).every((droit) => DROITS.includes(droit));
-  if (incomplete) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (incomplete) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (Object.hasOwn(fusions, id) || Object.hasOwn(suppressions, id)) return REFUS;
   if (Object.hasOwn(identifiants, id)) {
     const { projet } = identifiants[id];
     return estNotePartagee(registre.projets[projet]) && estResponsable(registre, personne, projet) ? { code: 200, contenu: { projet, nom: identifiants[id].nom } } : REFUS;
   }
-  if (!Object.keys(participants).every((membre) => Object.hasOwn(registre.personnes, membre))) return { code: 400, contenu: { erreur: "Cette personne n'est plus membre du groupe." } };
+  if (!Object.keys(participants).every((membre) => Object.hasOwn(registre.personnes, membre))) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
   const titre = nom.normalize("NFC");
   const erreur = verifierNouveauNom(titre, []);
   if (erreur) return { code: 400, contenu: { erreur } };
@@ -979,7 +981,7 @@ async function partagerNote(personne, { id, type, nom, texte, niveau, participan
   return { code: 200, contenu: { projet, nom: complet } };
 }
 // Pour un message.
-const nommerObjet = (projet) => (estNotePartagee(registre.projets[projet]) ? "cette note" : estMandatEquipe(registre.projets[projet]) ? "ce mandat" : "ce projet");
+const nommerObjet = (projet) => (estNotePartagee(registre.projets[projet]) ? t("cette note") : estMandatEquipe(registre.projets[projet]) ? t("ce mandat") : t("ce projet"));
 
 // Supprime la copie d'une note visible, sans corbeille : l'original est chez son auteur.
 function retirerVisible(id) {
@@ -1006,29 +1008,29 @@ function leguer(projet, ancien) {
 
 // Retire un membre : ses fenêtres ouvertes perdent leur connexion immédiatement. Un projet ne reste jamais sans responsable.
 async function retirer(personne, { id }) {
-  if (typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const role = trouverRole(registre, personne);
-  if (role === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent retirer un membre." } };
+  if (role === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent retirer un membre.") } };
   if (!Object.hasOwn(registre.personnes, id)) return FAIT; // déjà retirée
-  if (id === registre.equipe.proprietaire) return { code: 400, contenu: { erreur: "Le propriétaire ne peut pas être retiré." } };
-  if (role === "administrateur" && trouverRole(registre, id) !== "membre") return { code: 403, contenu: { erreur: "Seul le propriétaire peut retirer un administrateur." } };
+  if (id === registre.equipe.proprietaire) return { code: 400, contenu: { erreur: t("Le propriétaire ne peut pas être retiré.") } };
+  if (role === "administrateur" && trouverRole(registre, id) !== "membre") return { code: 403, contenu: { erreur: t("Seul le propriétaire peut retirer un administrateur.") } };
   const projets = nommerDiriges(personne, id);
-  if (projets.length > 0) return { code: 400, contenu: { erreur: `${registre.personnes[id].nom} est responsable ${projets.join(", ")}. Un autre responsable est nécessaire avant le retrait.` } };
+  if (projets.length > 0) return { code: 400, contenu: { erreur: t`${registre.personnes[id].nom} est responsable ${projets.join(", ")}. Un autre responsable est nécessaire avant le retrait.` } };
   await sortir(id, `retiré du groupe par ${personne}`);
   return FAIT;
 }
 // Un membre quitte le groupe de lui-même. Le propriétaire en nomme d'abord un autre : le groupe n'est jamais sans propriétaire.
 async function partir(personne) {
-  if (personne === registre.equipe.proprietaire) return { code: 400, contenu: { erreur: "Nommez d'abord un autre propriétaire." } };
+  if (personne === registre.equipe.proprietaire) return { code: 400, contenu: { erreur: t("Nommez d'abord un autre propriétaire.") } };
   const projets = nommerDiriges(personne, personne);
-  if (projets.length > 0) return { code: 400, contenu: { erreur: `Vous êtes responsable ${projets.join(", ")}. Nommez d'abord un autre responsable.` } };
+  if (projets.length > 0) return { code: 400, contenu: { erreur: t`Vous êtes responsable ${projets.join(", ")}. Nommez d'abord un autre responsable.` } };
   await sortir(personne, "a quitté le groupe");
   return FAIT;
 }
 const listerDiriges = (id) => Object.keys(registre.projets).filter((projet) => estResponsable(registre, id, projet));
 // Projets et mandats dont une personne est responsable, tels que l'autre peut les connaître : « de « Atlas » ».
 const nommerDiriges = (personne, id) => [...new Set(listerDiriges(id).filter((projet) => !estNotePartagee(registre.projets[projet]))
-  .map((projet) => (lireNiveauProjet(registre, projet) !== "invisible" || lireDroit(personne, `${projet}/note`) ? `de « ${registre.projets[projet].nom} »` : `d'un ${registre.projets[projet].sorte ?? "projet"} que les membres ne voient pas`)))];
+  .map((projet) => (lireNiveauProjet(registre, projet) !== "invisible" || lireDroit(personne, `${projet}/note`) ? t`de « ${registre.projets[projet].nom} »` : t`d'un ${registre.projets[projet].sorte ?? "projet"} que les membres ne voient pas`)))];
 
 // Retire l'accès d'un membre. motif : texte du journal.
 async function sortir(id, motif) {
@@ -1048,12 +1050,12 @@ async function sortir(id, motif) {
 
 // Le propriétaire et les administrateurs attribuent une valeur à chaque membre, eux compris. valeur : vide pour la retirer.
 function attribuer(personne, { id, valeur }) {
-  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: "Seuls le propriétaire et les administrateurs peuvent modifier un membre." } };
-  if (typeof id !== "string" || typeof valeur !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: "Cette personne n'est plus membre du groupe." } };
+  if (trouverRole(registre, personne) === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent modifier un membre.") } };
+  if (typeof id !== "string" || typeof valeur !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
   const champ = trouverAttribution(completer(registre.equipe.reglages));
   const choisie = corrigerTexte(valeur);
-  if (!champ || (choisie && !listerAttribuables(champ).includes(choisie))) return { code: 400, contenu: { erreur: "Cette valeur n'est plus disponible pour les membres. Fermez cette fenêtre, puis réessayez." } };
+  if (!champ || (choisie && !listerAttribuables(champ).includes(choisie))) return { code: 400, contenu: { erreur: t("Cette valeur n'est plus disponible pour les membres. Fermez cette fenêtre, puis réessayez.") } };
   attribuerValeur(DONNEES, id, choisie);
   profils = lireProfils(DONNEES);
   return FAIT;
@@ -1061,7 +1063,7 @@ function attribuer(personne, { id, valeur }) {
 // Une personne modifie seulement son propre profil : la demande ne nomme personne.
 function changerProfil(personne, demande) {
   const profil = corrigerProfil(demande);
-  if (!profil) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (!profil) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const erreur = verifierProfil(profil);
   if (erreur) return { code: 400, contenu: { erreur } };
   modifierProfil(DONNEES, personne, profil);
@@ -1070,7 +1072,7 @@ function changerProfil(personne, demande) {
 }
 // photo : null pour la retirer.
 function changerPhoto(personne, { photo }) {
-  if (photo !== null && !estPhoto(photo)) return { code: 400, contenu: { erreur: "Cette photo ne peut pas être employée." } };
+  if (photo !== null && !estPhoto(photo)) return { code: 400, contenu: { erreur: t("Cette photo ne peut pas être employée.") } };
   modifierPhoto(DONNEES, personne, photo);
   profils = lireProfils(DONNEES);
   return FAIT;
@@ -1078,9 +1080,9 @@ function changerPhoto(personne, { photo }) {
 
 // Raison de refuser un changement aux accès d'un projet, ou undefined. id : personne dont le rôle change.
 function refuserAcces(personne, projet, id) {
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: `Seul le responsable peut modifier les accès de ${nommerObjet(projet)}.` } };
-  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: "Cette personne n'est plus membre du groupe." } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: t`Seul le responsable peut modifier les accès de ${nommerObjet(projet)}.` } };
+  if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
 }
 function enregistrerAcces(projet, changer) {
   modifierAcces(DONNEES, projet, changer);
@@ -1092,11 +1094,11 @@ function enregistrerAcces(projet, changer) {
 
 // Le responsable d'un projet, ou le propriétaire de l'équipe, y ajoute des membres de l'équipe, change leur rôle ou les retire. droit : null pour un retrait.
 function changerAcces(personne, { projet, personnes, droit }) {
-  if (!Array.isArray(personnes) || personnes.length === 0 || !(droit === null || DROITS.includes(droit))) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (!Array.isArray(personnes) || personnes.length === 0 || !(droit === null || DROITS.includes(droit))) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   for (const id of personnes) {
     const refus = refuserAcces(personne, projet, id);
     if (refus) return refus;
-    if (estResponsable(registre, id, projet)) return { code: 400, contenu: { erreur: "Le responsable conserve son accès. Nommez d'abord un autre responsable." } };
+    if (estResponsable(registre, id, projet)) return { code: 400, contenu: { erreur: t("Le responsable conserve son accès. Nommez d'abord un autre responsable.") } };
   }
   console.log(`${projet} : ${personnes.join(", ")}, ${droit ?? "retrait"}, par ${personne}`);
   const resultat = enregistrerAcces(projet, ({ membres }) => {
@@ -1123,7 +1125,7 @@ function signalerAcces(personne, projet, change) {
 async function changerResponsable(personne, { projet, responsable }) {
   const refus = refuserAcces(personne, projet, responsable);
   if (refus) return refus;
-  if (!Object.hasOwn(registre.projets[projet].membres, responsable)) return { code: 400, contenu: { erreur: `Le responsable doit participer ${estNotePartagee(registre.projets[projet]) ? "à la note" : "au projet"}.` } };
+  if (!Object.hasOwn(registre.projets[projet].membres, responsable)) return { code: 400, contenu: { erreur: t`Le responsable doit participer ${estNotePartagee(registre.projets[projet]) ? t("à la note") : t("au projet")}.` } };
   const { nom, sorte } = registre.projets[projet];
   const pris = sorte === MANDAT && verifierNomLibre(nom, sorte, { personne, responsable, sauf: projet });
   if (pris) return { code: 400, contenu: { erreur: pris } };
@@ -1159,16 +1161,16 @@ function repondreNote(personne, { projet, nom, id: connu }) {
     const estPermise = lireDroit(personne, `${projet}/${actuel}`) && lireDocument(identifiants, `${projet}/${actuel}`);
     return estPermise ? { code: 200, contenu: { id: actuel, nom: identifiants[actuel].nom } } : REFUS;
   }
-  if (typeof projet !== "string" || typeof nom !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof nom !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const droit = lireDroit(personne, `${projet}/${nom}`);
   if (!droit) return REFUS;
   let id = trouverIdentifiant(identifiants, projet, nom);
-  if (!id && (estEspaceVisible(registre.projets[projet]) || estNotePartagee(registre.projets[projet]))) return { code: 404, contenu: { erreur: "Cette note n'existe pas" } }; // il n'a pas de note principale
+  if (!id && (estEspaceVisible(registre.projets[projet]) || estNotePartagee(registre.projets[projet]))) return { code: 404, contenu: { erreur: t("Cette note n'existe pas") } }; // il n'a pas de note principale
   if (!id) {
     // Un lien vers une note supprimée ne la crée pas de nouveau. Une nouvelle note peut prendre ce nom : le lien mène alors à elle.
     if (estNomSupprime(suppressions, projet, nom) && nom !== registre.projets[projet].nom) return SUPPRIMEE;
-    if (droit !== "modification" && nom !== registre.projets[projet].nom) return { code: 404, contenu: { erreur: "Cette note n'existe pas" } };
-    if (!estCheminValide(`${projet}/${nom}`)) return { code: 400, contenu: { erreur: "Ce titre de note n'est pas accepté" } };
+    if (droit !== "modification" && nom !== registre.projets[projet].nom) return { code: 404, contenu: { erreur: t("Cette note n'existe pas") } };
+    if (!estCheminValide(`${projet}/${nom}`)) return { code: 400, contenu: { erreur: t("Ce titre de note n'est pas accepté") } };
     id = inscrireNote(identifiants, projet, nom);
     if (nom !== registre.projets[projet].nom) identifiants[id].responsable = personne; // le responsable d'une note de projet est celui du projet
     conserverIdentifiants(IDENTIFIANTS, identifiants);
@@ -1253,7 +1255,7 @@ const IDENTIFIANT = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 // description : facultative, elle inscrit la note dans la section « Ressources » du projet.
 async function creerNote(personne, { projet, id, nom, description = "", numero = false }) {
   if (![projet, id, nom, description].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id)) {
-    return { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   }
   if (lireDroit(personne, `${projet}/${id}`) !== "modification" || Object.hasOwn(fusions, id) || Object.hasOwn(suppressions, id)) return REFUS;
   if (Object.hasOwn(identifiants, id)) return identifiants[id].projet === projet ? { code: 200, contenu: { id, nom: identifiants[id].nom } } : REFUS;
@@ -1284,8 +1286,8 @@ const listerTitresPris = (sorte, responsable, sauf) => Object.entries(registre.p
 // personne : celle qui fait la demande. Retourne un message, ou une chaîne vide.
 function verifierNomLibre(nom, sorte, { personne, responsable, sauf }) {
   if (!estDansListe(listerTitresPris(sorte, responsable, sauf), nom)) return "";
-  if (sorte !== MANDAT) return "Un projet a déjà ce titre.";
-  return personne === responsable ? "Vous avez déjà un mandat portant ce titre." : `${registre.personnes[responsable]?.nom ?? responsable} a déjà un mandat portant ce titre.`;
+  if (sorte !== MANDAT) return t("Un projet a déjà ce titre.");
+  return personne === responsable ? t("Vous avez déjà un mandat portant ce titre.") : t`${registre.personnes[responsable]?.nom ?? responsable} a déjà un mandat portant ce titre.`;
 }
 
 // Un projet ou un mandat a toujours une valeur du champ attribué aux membres : par défaut, celle du responsable. personne : celle qui fait la demande. Retourne { texte }, ou { erreur }.
@@ -1297,7 +1299,7 @@ function completerAttribution(personne, responsable, texte, sorte) {
   if (erreur) return { erreur };
   if (trouverNomme(champ.valeurs, champs[champ.cle]?.[0])) return { texte };
   const valeur = nommerAttribution({ profil: profils[responsable] }, listes);
-  return valeur ? { texte: modifierPropriete(texte, champ.cle, valeur) } : { erreur: `Le champ « ${champ.nom} » est vide, et aucune valeur n'est attribuée au responsable. ${trouverRole(registre, personne) === "membre" ? "Le propriétaire ou un administrateur en choisit une" : "Choisissez-en une"} dans les réglages du groupe.` };
+  return valeur ? { texte: modifierPropriete(texte, champ.cle, valeur) } : { erreur: t`Le champ « ${champ.nom} » est vide, et aucune valeur n'est attribuée au responsable. ${trouverRole(registre, personne) === "membre" ? t("Le propriétaire ou un administrateur en choisit une") : t("Choisissez-en une")} dans les réglages du groupe.` };
 }
 
 // Crée un projet ou un mandat, et sa note de projet, sous l'identifiant de note choisi par l'ordinateur de la personne.
@@ -1307,13 +1309,13 @@ function completerAttribution(personne, responsable, texte, sorte) {
 const creerProjet = (personne, demande) => creerFiche(personne, demande);
 async function creerFiche(personne, { id, nom, texte, responsable = personne, numero = false }, sorte) {
   if (![id, nom, texte, responsable].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id)) {
-    return { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   }
   if (Object.hasOwn(identifiants, id)) {
     const { projet } = identifiants[id];
     return lireDroit(personne, `${projet}/${id}`) ? { code: 200, contenu: { projet, nom: registre.projets[projet].nom } } : REFUS;
   }
-  if (!Object.hasOwn(registre.personnes, responsable)) return { code: 400, contenu: { erreur: "Cette personne n'est plus membre du groupe." } };
+  if (!Object.hasOwn(registre.personnes, responsable)) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
   const demande = nom.normalize("NFC");
   const erreur = verifierNouveauNom(demande, []);
   if (erreur) return { code: 400, contenu: { erreur } };
@@ -1340,7 +1342,7 @@ async function creerFiche(personne, { id, nom, texte, responsable = personne, nu
 const creerMandat = (personne, demande) => creerFiche(personne, demande, MANDAT);
 
 const estDansListe = (noms, cherche) => noms.some((nom) => simplifier(nom) === simplifier(cherche));
-const ILLISIBLE = (nom) => ({ code: 400, contenu: { erreur: `Corrigez les métadonnées de la note « ${nom} » en mode source` } });
+const ILLISIBLE = (nom) => ({ code: 400, contenu: { erreur: t`Corrigez les métadonnées de la note « ${nom} » en mode source` } });
 
 // Modifie les projets qu'un mandat nomme. changer(noms) : retourne les nouveaux noms.
 // personne : null pour un renommage, qui n'est pas une modification de quelqu'un. Retourne faux si les propriétés de la note sont illisibles.
@@ -1364,7 +1366,7 @@ async function classerDans(personne, note, changer) {
 // Il faut avoir accès au projet, et pouvoir écrire dans chaque mandat.
 async function classer(personne, { projet, ajouts, retraits }) {
   if (typeof projet !== "string" || ![ajouts, retraits].every((liste) => Array.isArray(liste) && liste.every((id) => typeof id === "string"))) {
-    return { code: 400, contenu: { erreur: "Demande incomplète" } };
+    return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   }
   if (!lireDroitRegistre(personne, `${projet}/note`) || registre.projets[projet].sorte) return REFUS; // un projet seulement
   const mandats = [...ajouts, ...retraits];
@@ -1420,8 +1422,8 @@ async function inscrireRessource(personne, projet, calculer) {
 // Refus d'une action réservée au responsable d'une note. action : le verbe, à l'infinitif.
 function refuser(projet, action) {
   const { [projet]: fiche } = registre.projets;
-  const autre = estEspaceEquipe(fiche) ? "le propriétaire du groupe" : `celui du ${fiche.sorte ?? "projet"}`;
-  return { code: 403, contenu: { erreur: estNotePartagee(fiche) ? `Seul le responsable peut ${action} cette note.` : `Seuls le responsable de la note et ${autre} peuvent ${action} cette note.` } };
+  const autre = estEspaceEquipe(fiche) ? t("le propriétaire du groupe") : t`celui du ${fiche.sorte ?? "projet"}`;
+  return { code: 403, contenu: { erreur: estNotePartagee(fiche) ? t`Seul le responsable peut ${action} cette note.` : t`Seuls le responsable de la note et ${autre} peuvent ${action} cette note.` } };
 }
 
 // Donne un nouveau nom à un projet. Son dossier, qui est son identifiant, ne change pas.
@@ -1434,11 +1436,11 @@ function nommerProjet(projet, nom) {
 // description : facultative. Vide, elle retire la description. La note de projet n'en a pas.
 // contact : facultatif, { prenom, nom } d'une personne. Ils donnent le titre de sa fiche et changent avec lui.
 async function renommer(personne, { projet, id, nom, description, personne: contact }) {
-  if (![projet, id, nom, description ?? ""].every((valeur) => typeof valeur === "string")) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (![projet, id, nom, description ?? ""].every((valeur) => typeof valeur === "string")) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const document = `${projet}/${id}`;
   if (lireDroit(personne, document) !== "modification" || !lireDocument(identifiants, document)) return REFUS;
 
-  if (contact !== undefined && (contact === null || ![contact.prenom, contact.nom].every((valeur) => typeof valeur === "string") || `${contact.prenom} ${contact.nom}` !== nom)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (contact !== undefined && (contact === null || ![contact.prenom, contact.nom].every((valeur) => typeof valeur === "string") || `${contact.prenom} ${contact.nom}` !== nom)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
 
   const ancien = identifiants[id].nom;
   const estProjet = estNoteProjet(projet, id); // le projet reçoit alors le même nom
@@ -1450,9 +1452,9 @@ async function renommer(personne, { projet, id, nom, description, personne: cont
   };
   if (nouveau === ancien) return decrire();
   if (estProjet && !peutRegler(registre, personne, projet)) {
-    return { code: 403, contenu: { erreur: `Seul le responsable peut modifier le titre d'un ${sorte ?? "projet"}.` } };
+    return { code: 403, contenu: { erreur: t`Seul le responsable peut modifier le titre d'un ${sorte ?? "projet"}.` } };
   }
-  if (!peutDiriger(registre, personne, projet, identifiants[id].responsable)) return refuser(projet, "modifier le titre de");
+  if (!peutDiriger(registre, personne, projet, identifiants[id].responsable)) return refuser(projet, t("modifier le titre de"));
 
   const erreur = verifierNouveauNom(nom, listerNomsPris(projet, lireDossier(ancien), id));
   if (erreur) return { code: 400, contenu: { erreur } };
@@ -1476,14 +1478,14 @@ async function renommer(personne, { projet, id, nom, description, personne: cont
 // Le responsable de la note retirée la fusionne, comme il la supprime. Tout contributeur peut ajouter du texte à l'autre.
 // cible : note conservée. La note de projet peut l'être, mais elle n'est jamais retirée : la page du projet disparaîtrait.
 async function fusionner(personne, { projet, id, cible }) {
-  if (![projet, id, cible].every((valeur) => typeof valeur === "string")) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (![projet, id, cible].every((valeur) => typeof valeur === "string")) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const document = `${projet}/${id}`;
   if ([id, cible].some((note) => lireDroit(personne, `${projet}/${note}`) !== "modification")) return REFUS;
   if (![id, cible].every((note) => lireDocument(identifiants, `${projet}/${note}`) && existe(note))) return REFUS;
   if (!peutDiriger(registre, personne, projet, identifiants[id].responsable)) return refuser(projet, "fusionner");
   const [ancien, nouveau] = [identifiants[id].nom, identifiants[cible].nom];
   if (id === cible || estNoteProjet(projet, id) || lireDossier(ancien) !== lireDossier(nouveau)) {
-    return { code: 400, contenu: { erreur: "Ces deux notes ne peuvent pas être fusionnées" } };
+    return { code: 400, contenu: { erreur: t("Ces deux notes ne peuvent pas être fusionnées") } };
   }
 
   // La copie est écrite en premier : en cas de panne, aucun texte n'est perdu.
@@ -1525,13 +1527,13 @@ function fermerConnexions(document, reason) {
 // notes : pour un projet ou un mandat entier, voir supprimerProjet.
 async function supprimer(personne, { projet, id, liens = false, entier = false, notes }) {
   if (entier === true) return supprimerProjet(personne, { projet, liens, notes });
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const document = `${projet}/${id}`;
   if (lireDroit(personne, document) !== "modification") return REFUS;
   if (estSupprimee(suppressions, projet, id)) return FAIT; // la même demande, reçue deux fois
   if (!lireDocument(identifiants, document) || !existe(id)) return REFUS;
   if (!peutDiriger(registre, personne, projet, identifiants[id].responsable)) return refuser(projet, "supprimer");
-  if (estNoteProjet(projet, id)) return { code: 400, contenu: { erreur: `Cette note est supprimée avec ${nommerObjet(projet)}, au bas de sa page « Réglages ».` } };
+  if (estNoteProjet(projet, id)) return { code: 400, contenu: { erreur: t`Cette note est supprimée avec ${nommerObjet(projet)}, au bas de sa page « Réglages ».` } };
 
   // La copie est écrite en premier : en cas de panne, aucun texte n'est perdu.
   const { nom, responsable } = identifiants[id];
@@ -1565,12 +1567,12 @@ const listerParticipants = (projet) => Object.keys(registre.personnes).filter((i
 // notes : identifiants de celles qui sont supprimées avec lui. Les autres sont conservées parmi les ressources : une note ajoutée pendant le choix n'est donc jamais perdue. Absent d'une version antérieure de l'application : toutes ses notes sont supprimées.
 async function supprimerProjet(personne, { projet, liens, notes }) {
   const estListe = notes === undefined || (Array.isArray(notes) && notes.every((id) => typeof id === "string"));
-  if (typeof projet !== "string" || !estListe) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || !estListe) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (estProjetSupprime(registre, projet)) return peutRestaurer(personne, projet) ? FAIT : REFUS; // la même demande, reçue deux fois
   if (!lireDroit(personne, `${projet}/note`)) return REFUS;
   const { nom, sorte = "projet" } = registre.projets[projet];
   if (sorte !== "projet" && sorte !== MANDAT) return REFUS;
-  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: `Seul le responsable peut supprimer ${nommerObjet(projet)}.` } };
+  if (!peutRegler(registre, personne, projet)) return { code: 403, contenu: { erreur: t`Seul le responsable peut supprimer ${nommerObjet(projet)}.` } };
 
   const participants = listerParticipants(projet);
   const conservees = notes === undefined ? [] : listerIdentifiants(identifiants, projet).filter((id) => !notes.includes(id) && !estNoteProjet(projet, id) && existe(id));
@@ -1612,7 +1614,7 @@ async function conserverParmiRessources(personne, projet, ids) {
 // Place dans un projet ou un mandat une ressource partagée, qui prend alors les accès de ce projet. L'identifiant ne change pas. L'espace vide demeure, comme après la suppression d'une note partagée.
 // cible : le projet ou le mandat. titre : facultatif, nouveau titre. La même demande reçue deux fois ne déplace la note qu'une fois.
 async function associer(personne, { projet, id, cible, titre }) {
-  if (![projet, id, cible].every((valeur) => typeof valeur === "string") || !["string", "undefined"].includes(typeof titre)) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (![projet, id, cible].every((valeur) => typeof valeur === "string") || !["string", "undefined"].includes(typeof titre)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const fiche = Object.hasOwn(registre.projets, cible) ? registre.projets[cible] : {};
   if (![undefined, MANDAT].includes(fiche.sorte) || lireDroit(personne, `${cible}/note`) !== "modification") return REFUS;
   if (identifiants[id]?.projet === cible) return { code: 200, contenu: { id, nom: identifiants[id].nom } };
@@ -1687,12 +1689,12 @@ function avertir(changer) {
 // Restaure un projet ou un mandat, avec ses notes, leur historique, leurs commentaires et ses accès. Si son titre est pris, il reçoit un numéro.
 // Un responsable qui n'est plus membre du groupe est remplacé par la personne qui restaure.
 async function restaurerProjet(personne, { projet }) {
-  if (typeof projet !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const decrire = () => ({ code: 200, contenu: { nom: registre.projets[projet].nom } });
   if (Object.hasOwn(registre.projets, projet)) return peutRegler(registre, personne, projet) ? decrire() : REFUS; // la même demande, reçue deux fois
   if (!peutRestaurer(personne, projet)) return REFUS;
   const { nom: ancien, sorte, responsable: inscrit, membres, supprime } = registre.supprimes[projet];
-  if (!estDansDelai(supprime)) return { code: 410, contenu: { erreur: `Ce ${sorte ?? "projet"} ne peut plus être restauré` } };
+  if (!estDansDelai(supprime)) return { code: 410, contenu: { erreur: t`Ce ${sorte ?? "projet"} ne peut plus être restauré` } };
 
   const responsable = Object.hasOwn(registre.personnes, inscrit ?? "") ? inscrit : personne;
   const pris = listerTitresPris(sorte, responsable);
@@ -1713,8 +1715,8 @@ async function restaurerProjet(personne, { projet }) {
 async function restaurerNoteProjet(personne, { projet, id }) {
   if (!peutRestaurer(personne, projet)) return REFUS;
   const { nom, sorte = "projet", supprime } = registre.supprimes[projet];
-  if (!estDansDelai(supprime)) return { code: 410, contenu: { erreur: "Cette note ne peut plus être restaurée" } };
-  if (!lireDocument(identifiants, `${projet}/${id}`) || !existe(id) || id === trouverIdentifiant(identifiants, projet, nom)) return { code: 410, contenu: { erreur: `Cette note est restaurée avec ${sorte === MANDAT ? "le mandat" : "le projet"}` } };
+  if (!estDansDelai(supprime)) return { code: 410, contenu: { erreur: t("Cette note ne peut plus être restaurée") } };
+  if (!lireDocument(identifiants, `${projet}/${id}`) || !existe(id) || id === trouverIdentifiant(identifiants, projet, nom)) return { code: 410, contenu: { erreur: t`Cette note est restaurée avec ${sorte === MANDAT ? t("le mandat") : t("le projet")}` } };
   await conserverParmiRessources(personne, projet, [id]);
   prevenirFenetres(projet);
   return { code: 200, contenu: { id, nom: identifiants[id].nom, projet: identifiants[id].projet } };
@@ -1722,8 +1724,8 @@ async function restaurerNoteProjet(personne, { projet, id }) {
 
 // Supprime définitivement un projet ou un mandat déjà supprimé, sans attendre la fin du délai.
 function effacerDemande(personne, { projet }) {
-  if (typeof projet !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
-  if (Object.hasOwn(registre.projets, projet) && peutRegler(registre, personne, projet)) return { code: 410, contenu: { erreur: `${registre.projets[projet].sorte === MANDAT ? "Ce mandat" : "Ce projet"} n'est plus supprimé` } }; // une autre personne vient de le restaurer
+  if (typeof projet !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+  if (Object.hasOwn(registre.projets, projet) && peutRegler(registre, personne, projet)) return { code: 410, contenu: { erreur: t`${registre.projets[projet].sorte === MANDAT ? t("Ce mandat") : t("Ce projet")} n'est plus supprimé` } }; // une autre personne vient de le restaurer
   if (!peutRestaurer(personne, projet)) return REFUS;
   if (registre.supprimes[projet].supprime.efface) return FAIT; // la même demande, reçue deux fois
   effacerProjet(projet);
@@ -1764,7 +1766,7 @@ function lireLigne(projet, nom) {
 // Les liens retirés à la suppression ne reviennent pas. L'entrée de suppressions.json est retirée après le reste : une panne permet de recommencer.
 async function restaurer(personne, { projet, id, entier = false }) {
   if (entier === true) return restaurerProjet(personne, { projet });
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (estProjetSupprime(registre, projet)) {
     const deplacee = trouverDeplacee(personne, projet, id); // la même demande, reçue deux fois
     return deplacee ? { code: 200, contenu: deplacee } : restaurerNoteProjet(personne, { projet, id });
@@ -1774,7 +1776,7 @@ async function restaurer(personne, { projet, id, entier = false }) {
   const supprimee = estSupprimee(suppressions, projet, id);
   if (!peutDiriger(registre, personne, projet, (supprimee ? suppressions : identifiants)[id]?.responsable)) return REFUS;
   if (!supprimee && lireDocument(identifiants, document)) return { code: 200, contenu: { id, nom: identifiants[id].nom } }; // la même demande, reçue deux fois
-  if (!supprimee || !estRestaurable(CORBEILLE, suppressions, id)) return { code: 410, contenu: { erreur: "Cette note ne peut plus être restaurée" } };
+  if (!supprimee || !estRestaurable(CORBEILLE, suppressions, id)) return { code: 410, contenu: { erreur: t("Cette note ne peut plus être restaurée") } };
 
   const { nom: ancien, date, chiffree, ligne, copie, responsable, ...activiteNote } = suppressions[id];
   const dossier = lireDossier(ancien);
@@ -1815,10 +1817,10 @@ async function restaurer(personne, { projet, id, entier = false }) {
 // Supprime définitivement une note déjà supprimée : son texte, son historique et ses commentaires sont effacés sans attendre la fin du délai.
 function effacer(personne, { projet, id, entier = false }) {
   if (entier === true) return effacerDemande(personne, { projet });
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (lireDroitRegistre(personne, `${projet}/${id}`) !== "modification") return REFUS;
   if (!peutDiriger(registre, personne, projet, suppressions[id]?.responsable)) return refuser(projet, "supprimer");
-  if (!estSupprimee(suppressions, projet, id)) return { code: 410, contenu: { erreur: "Cette note n'est plus supprimée" } }; // une autre personne vient de la restaurer
+  if (!estSupprimee(suppressions, projet, id)) return { code: 410, contenu: { erreur: t("Cette note n'est plus supprimée") } }; // une autre personne vient de la restaurer
   if (!estRestaurable(CORBEILLE, suppressions, id)) return FAIT; // la même demande, reçue deux fois
   effacerSupprimees(CORBEILLE, suppressions, [id]);
   console.log(`${projet}/${id} : supprimée définitivement par ${personne}`);
@@ -1899,13 +1901,13 @@ const listerChampsProjet = (projet) => listerChampsCherches(estCible(projet) ? p
 
 // Recherche dans les notes de la personne. Forme de la recherche : voir chercher.js.
 function repondreRecherche(personne, { recherche }) {
-  if (typeof recherche !== "string" || recherche.length > 500) return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof recherche !== "string" || recherche.length > 500) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   return { code: 200, contenu: { notes: chercherNotes(listerNotesPersonne(personne), recherche, lireTexteNote, listerChampsProjet) } };
 }
 
 // Mentions d'une note : les passages des autres notes qui contiennent un lien vers elle, dans les projets de la personne seulement.
 function repondreMentions(personne, { projet, id }) {
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const document = `${projet}/${id}`;
   if (!lireDroit(personne, document) || !lireDocument(identifiants, document)) return REFUS;
   return { code: 200, contenu: { mentions: listerMentions(listerNotesPersonne(personne), { projet, id, nom: identifiants[id].nom }, lireTexteNote) } };
@@ -1914,7 +1916,7 @@ function repondreMentions(personne, { projet, id }) {
 // Historique d'une note, de la version la plus récente à la plus ancienne, sans les textes. Il est offert à toute personne qui participe au projet.
 // Une note visible n'y donne pas accès : elle a pu contenir un texte que personne d'autre ne devait lire.
 function repondreHistorique(personne, { projet, id }) {
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: "Demande incomplète" } };
+  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const document = `${projet}/${id}`;
   if (!lireDroitRegistre(personne, document) || !lireDocument(identifiants, document)) return REFUS;
   const versions = estChiffree(id) ? [] : listerVersions(HISTORIQUE, id).reverse().map((version) => {
@@ -1932,7 +1934,7 @@ function repondreVersion(personne, { projet, id, version }) {
   if (reponse.code !== 200) return reponse;
   const versions = reponse.contenu.versions.map((element) => element.version);
   const rang = versions.indexOf(version);
-  if (rang === -1) return { code: 404, contenu: { erreur: "Cette version n'existe pas" } };
+  if (rang === -1) return { code: 404, contenu: { erreur: t("Cette version n'existe pas") } };
   const lue = lireVersion(HISTORIQUE, id, version);
   const precedent = versions[rang + 1] ? lireVersion(HISTORIQUE, id, versions[rang + 1]).texte : null;
   const estPermis = lireDroit(personne, `${projet}/${id}`) === "modification";
@@ -1966,7 +1968,7 @@ async function retablir(personne, { projet, id, version }) {
 // Note dont une personne lit ou écrit les commentaires, et ses droits. Une note fusionnée est remplacée par celle qui a reçu ses commentaires.
 // La copie d'une note visible n'en a pas : l'original est sur l'ordinateur de son auteur. Une note chiffrée non plus : le serveur lirait leur texte.
 function trouverMembre(personne, { projet, id }) {
-  if (typeof projet !== "string" || typeof id !== "string") return { refus: { code: 400, contenu: { erreur: "Demande incomplète" } } };
+  if (typeof projet !== "string" || typeof id !== "string") return { refus: { code: 400, contenu: { erreur: t("Demande incomplète") } } };
   const note = suivreFusions(fusions, id);
   const document = `${projet}/${note}`;
   const droit = lireDroitRegistre(personne, document);
@@ -2107,7 +2109,12 @@ const reprendreASonTour = attendreSonTour((_, demande, nomme) => reprendreAcces(
 const accepterASonTour = attendreSonTour((_, demande) => accepter(demande));
 
 // Répond à une requête de la personne que le jeton désigne, ou d'une personne invitée.
-async function repondre(requete, reponse) {
+const demandes = new AsyncLocalStorage(); // langue de la personne, pendant une demande. Le serveur répond dans la langue de chaque application, et écrit toujours les mêmes valeurs dans ses fichiers.
+suivreLangue(() => demandes.getStore() ?? "fr");
+// Une application plus ancienne ne donne pas sa langue : « * » est la valeur que Node.js ajoute. Un navigateur donne les siennes, dans l'ordre.
+const lireLangueDemande = ({ headers: { "accept-language": entete = "*" } }) => (entete === "*" ? "fr" : choisirLangue(entete.split(",").map((langue) => langue.trim())));
+const repondre = (requete, reponse) => demandes.run(lireLangueDemande(requete), () => traiter(requete, reponse));
+async function traiter(requete, reponse) {
   const demande = `${requete.method} ${requete.url}`;
   let resultat;
   const adresse = lireAdresse(requete.headers["x-forwarded-for"]);
@@ -2137,7 +2144,7 @@ async function repondre(requete, reponse) {
   } catch (erreur) {
     // Une erreur non traitée ici arrêterait le serveur.
     console.error(erreur);
-    resultat = { code: 500, contenu: { erreur: "Réponse indisponible" } };
+    resultat = { code: 500, contenu: { erreur: t("Réponse indisponible") } };
   }
   envoyerReponse(reponse, resultat);
 }
@@ -2154,7 +2161,7 @@ const noterJeton = (jeton, adresse) => {
 };
 function envoyerBlocage(reponse) {
   reponse.setHeader("Retry-After", DELAI / 1_000);
-  envoyerReponse(reponse, { code: 429, contenu: { erreur: `Trop de demandes refusées. Réessayez dans ${DELAI / 60_000} minutes.` } });
+  envoyerReponse(reponse, { code: 429, contenu: { erreur: t`Trop de demandes refusées. Réessayez dans ${DELAI / 60_000} minutes.` } });
 }
 function decrireRefus(jeton) {
   const appareil = estAppareilRetire(registre, jeton);
@@ -2170,7 +2177,8 @@ function noterAppareil(personne, jeton, nom) {
 }
 function envoyerReponse(reponse, resultat) {
   reponse.writeHead(resultat.code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-  reponse.end(JSON.stringify(resultat.contenu));
+  const { erreur } = resultat.contenu ?? {}; // un message lu au lancement du serveur est encore en français
+  reponse.end(JSON.stringify(typeof erreur === "string" ? { ...resultat.contenu, erreur: t(erreur) } : resultat.contenu));
 }
 
 const serveur = new Server({

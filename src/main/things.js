@@ -2,6 +2,7 @@
 // Le projet demeure propre à la personne : son lien n'est jamais écrit dans la note. Il est dans integrations.json, sur cet appareil, comme celui de iCloud Drive.
 // Forme : { things, projetsThings: { [projet]: { id, nom, echeance, etat } } }. things : vrai si la personne a activé l'intégration. id : celui que Things donne. nom, echeance et etat : dernières valeurs transmises.
 // Portulan transmet seulement ce qui change dans la note : un titre ou une échéance modifiés dans Things y demeurent jusque-là.
+import { t } from "../shared/langue.js";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -78,8 +79,8 @@ const trouverThings = () => ["/Applications", join(homedir(), "Applications")].s
 // Le message complet contient le script : seule la réponse de macOS est écrite dans le journal.
 const lireMotif = ({ stderr, message }) => (stderr || message).trim();
 const expliquer = ({ message = "" }) => (message.includes("-1743")
-  ? "macOS refuse l'accès à Things. Vous pouvez l'autoriser dans «\u00a0Réglages Système\u00a0», «\u00a0Confidentialité et sécurité\u00a0», «\u00a0Automatisation\u00a0»."
-  : "Things n'a pas répondu.");
+  ? t("macOS refuse l'accès à Things. Vous pouvez l'autoriser dans «\u00a0Réglages Système\u00a0», «\u00a0Confidentialité et sécurité\u00a0», «\u00a0Automatisation\u00a0».")
+  : t("Things n'a pas répondu."));
 
 // État de Things qui correspond à celui d'un projet. listes : celles du groupe (voir listes-equipe.js), où un état peut avoir un autre nom.
 // suivi : { etat, archive }.
@@ -99,8 +100,8 @@ export function ouvrirThings({ integrations, essai, systeme = process.platform, 
 
   const trouverAbsence = () => {
     if (essai) return "";
-    if (systeme !== "darwin") return "Things est disponible seulement sur un Mac.";
-    return estPresent() ? "" : "Things n'est pas installé sur cet appareil.";
+    if (systeme !== "darwin") return t("Things est disponible seulement sur un Mac.");
+    return estPresent() ? "" : t("Things n'est pas installé sur cet appareil.");
   };
   // absence : motif, ou une chaîne vide. liens : { [cle]: vrai }.
   const lire = () => ({ absence: trouverAbsence(), estActif: integrations.lire().things === true, liens: Object.fromEntries(Object.keys(lireRegistre()).map((cle) => [cle, true])) });
@@ -113,14 +114,14 @@ export function ouvrirThings({ integrations, essai, systeme = process.platform, 
 
   // Retourne un message, ou une chaîne vide.
   async function creer(projet) {
-    if (!projet) return "Ce projet est introuvable.";
-    if (!lire().estActif || trouverAbsence()) return trouverAbsence() || "Things n'est pas activé.";
+    if (!projet) return t("Ce projet est introuvable.");
+    if (!lire().estActif || trouverAbsence()) return trouverAbsence() || t("Things n'est pas activé.");
     const { cle, nom, echeance, etat, domaines } = projet;
-    if (enCours.has(cle)) return "Ce projet est en cours d'ajout dans Things.";
+    if (enCours.has(cle)) return t("Ce projet est en cours d'ajout dans Things.");
     enCours.add(cle);
     try {
       const id = await executer(CREER, ["projet", nom, echeance, ...domaines]);
-      if (!/^\w[\w-]*$/.test(id)) return "Things n'a pas répondu.";
+      if (!/^\w[\w-]*$/.test(id)) return t("Things n'a pas répondu.");
       inscrire(cle, { id, nom, echeance, etat });
       return "";
     } catch (erreur) {

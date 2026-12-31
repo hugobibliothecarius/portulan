@@ -1,4 +1,5 @@
 // Liste de choix qui reste ouverte : chaque clic ajoute ou retire une coche. Elle sert aux sections d'une note et aux menus des listes.
+import { t } from "../shared/langue.js";
 import { creer, SANS_RESULTAT } from "./commun.js";
 import { creerEntete, placer } from "./formulaire.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -121,7 +122,7 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
     const nombre = choix.filter(({ actif }) => actif).length;
     tout.hidden = choix.length === 0;
     tout.ariaChecked = nombre === 0 ? "false" : nombre === choix.length ? "true" : "mixed";
-    tout.lastChild.textContent = tout.ariaChecked === "true" ? "Tout désélectionner" : "Tout sélectionner";
+    tout.lastChild.textContent = tout.ariaChecked === "true" ? t("Tout désélectionner") : t("Tout sélectionner");
   }
   function ordonner() {
     enTete = new Set(choisisEnTete ? listerGroupes()[0].choix?.filter(({ actif }) => actif).map(({ texte, cle = texte }) => cle) : []);
@@ -133,7 +134,7 @@ export function ouvrirSelecteur(ancre, { titre, libelle, choisisEnTete = false, 
   }
   function actualiser() {
     const groupes = separer(listerGroupes()).filter(({ choix = [], message }) => choix.length > 0 || message);
-    if (recherche && groupes.length === 0) groupes.push({ message: `${SANS_RESULTAT}. Modifiez la requête.` });
+    if (recherche && groupes.length === 0) groupes.push({ message: t`${SANS_RESULTAT}. Modifiez la requête.` });
     if (condition) {
       const estCochee = condition.lire();
       caseCondition.hidden = estCochee === undefined;

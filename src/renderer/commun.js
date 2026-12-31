@@ -1,4 +1,6 @@
 // Éléments communs à l'écran d'accueil et à la page d'un projet.
+import "./langue-page.js";
+import { estAnglais, t } from "../shared/langue.js";
 import "./couleurs.js";
 import { employerEquipe, nommerAcces } from "./acces-note.js";
 import { adresserListe, adresserNote, adresserProfil } from "../shared/adresses.js";
@@ -64,10 +66,10 @@ export function relierAjouts(identifiants, ouvrir) {
 }
 
 // Titre de toute liste vide à cause d'une recherche ou d'un filtre.
-export const SANS_RESULTAT = "Aucun résultat ne correspond à votre recherche";
+export const SANS_RESULTAT = t("Aucun résultat ne correspond à votre recherche");
 
 // « 4 projets ».
-export const compter = (nombre, singulier, pluriel) => `${nombre} ${nombre > 1 ? pluriel : singulier}`;
+export const compter = (nombre, singulier, pluriel) => `${nombre} ${t((estAnglais() ? nombre !== 1 : nombre > 1) ? pluriel : singulier)}`;
 
 // Icône d'une note partagée, dans les listes et les titres. Un nom affiché comme valeur d'un champ, dans « Description », ne l'a pas. espace et id : voir nommerAcces (acces-note.js). Le cadenas d'une note chiffrée s'ajoutera à cette liste.
 export function creerAcces(espace, id) {
@@ -88,7 +90,7 @@ export function creerNomNote(espace, lien, id, precision) {
 // Texte affiché au survol d'un projet que la personne ne peut pas ouvrir : la personne à qui demander un accès.
 export function decrireResponsable(projet) {
   const noms = listerResponsables(projet);
-  return noms.length > 0 ? `Responsable : ${noms.join(", ")}` : "Aucun responsable";
+  return noms.length > 0 ? t`Responsable : ${noms.join(", ")}` : t("Aucun responsable");
 }
 // Nom d'un projet que la personne ne peut pas ouvrir, à la place d'un lien. C'est un bouton : il est accessible au clavier, et un clic montre l'infobulle.
 export function creerSansLien(projet, classe = "", ...contenu) {
@@ -121,7 +123,7 @@ export function creerPrecision(precision) {
 }
 
 // Étiquette d'un projet ou d'un mandat archivé, à droite de son nom.
-export const creerArchive = (estArchive) => (estArchive ? [creer("span", "etiquette", "Archivé")] : []);
+export const creerArchive = (estArchive) => (estArchive ? [creer("span", "etiquette", t("Archivé"))] : []);
 // Format d'un document, à côté de son nom. Voir formats.js. L'icône d'une note Markdown le dit déjà : son format est alors seulement pour un lecteur d'écran.
 export const creerFormat = (format) => creer("span", format.pictogramme === MARKDOWN.pictogramme ? "lecteur-ecran" : "etiquette format", format.nom);
 
@@ -200,7 +202,7 @@ export function creerMembres(projet) {
 
   const bouton = creer("button", "bouton-membres");
   bouton.type = "button";
-  bouton.ariaLabel = `Accès à ${nom} : ${personnes.map((p) => `${p.nom}, ${p.role.toLowerCase()}`).join("; ")}`;
+  bouton.ariaLabel = t`Accès à ${nom} : ${personnes.map((p) => `${p.nom}, ${p.role.toLowerCase()}`).join("; ")}`;
   bouton.popoverTargetElement = liste;
   bouton.dataset.infobulle = personnes.map((p) => p.nom).join(", "); // au clavier. Au survol, chaque pastille a son nom.
   bouton.append(...personnes.slice(0, PASTILLES).map((p) => creerPastille(p.nom, p.role)));
@@ -217,9 +219,9 @@ export function creerEtat({ suivi }, etat) {
 // Échéance d'un projet. Un retard que l'état n'indique pas est annoncé au survol et aux lecteurs d'écran.
 export function creerEcheance({ suivi }, { etat, delai }) {
   const echeance = creer("span", delai, nommerDateEcrite(suivi.echeance ?? ""));
-  if (delai === "retard" && etat !== "En retard") {
-    echeance.dataset.infobulle = "En retard";
-    echeance.append(creer("span", "lecteur-ecran", ", en retard"));
+  if (delai === "retard" && !["En retard", t("En retard")].includes(etat)) {
+    echeance.dataset.infobulle = t("En retard");
+    echeance.append(creer("span", "lecteur-ecran", t(", en retard")));
   }
   return echeance;
 }
@@ -267,7 +269,7 @@ export const creerMotsCles = (motsCles = [], surClic, options) => motsCles.map((
 export function creerPointNouveau(aTexte, aCommentaire) {
   if (!aTexte && !aCommentaire) return [];
   const point = creer("span", "nouveau");
-  nommer(point, !aCommentaire ? "Nouveau texte" : aTexte ? "Nouveau texte et nouveau commentaire" : "Nouveau commentaire");
+  nommer(point, !aCommentaire ? t("Nouveau texte") : aTexte ? t("Nouveau texte et nouveau commentaire") : t("Nouveau commentaire"));
   return [point];
 }
 
@@ -283,8 +285,8 @@ export function creerCelluleNom(projet, { titre = projet.nom, adresse, motsCles,
   if (estAccessible(projet)) lien.href = adresse;
   if (derniere) lien.dataset.infobulle = decrireModification(derniere, new Date());
   cellule.append(...creerNomNote(projet, lien), ...creerArchive(estArchive), ...creerMotsCles(motsCles, surMotCle));
-  if (notes.some(({ aRelire }) => aRelire)) cellule.append(creer("span", "etiquette", "À relire"));
-  if (droit === "lecture" && !contribue) cellule.append(creer("span", "etiquette", "Lecture seule"));
+  if (notes.some(({ aRelire }) => aRelire)) cellule.append(creer("span", "etiquette", t("À relire")));
+  if (droit === "lecture" && !contribue) cellule.append(creer("span", "etiquette", t("Lecture seule")));
   cellule.append(...passage);
   return cellule;
 }
@@ -322,7 +324,7 @@ export function marquerAutresGroupes(aLire = aLireAilleurs) {
   const bouton = document.querySelector(".nom-equipe");
   if (!bouton) return;
   bouton.classList.toggle("a-lire", aLire);
-  bouton.ariaLabel = `Groupe : ${bouton.dataset.infobulle}${aLire ? ", notification non lue dans un autre groupe" : ""}`;
+  bouton.ariaLabel = t`Groupe : ${bouton.dataset.infobulle}${aLire ? t(", notification non lue dans un autre groupe") : ""}`;
 }
 
 // Prépare les initiales, les photos, la pastille de la personne et le nom de son équipe. Retourne la liste, ou null si elle est absente : la page conserve son contenu.

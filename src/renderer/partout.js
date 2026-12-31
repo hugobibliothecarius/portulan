@@ -1,4 +1,5 @@
 // Résultats d'une recherche dans toutes les pages : « Aussi dans : Journal (19), Mandats (1) ».
+import { t } from "../shared/langue.js";
 import { ecrireRecherche, estVide, lireRecherche } from "../shared/chercher.js";
 import { adresserListe, EQUIPE } from "../shared/adresses.js";
 import { lireDate, lireListe } from "./commun.js";
@@ -54,14 +55,14 @@ const REGLES = {
   [sortes.IDEES]: { portee: "toutes", archives: PORTEES_IDEES.archives, retenir: (choix) => retenirIdees(lireNotes(sortes.IDEES).map(decrireIdee), choix) },
   [sortes.CONTACTS]: { portee: "tous", archives: PORTEES_CONTACTS.archives, retenir: (choix) => retenirContacts(lireNotes(sortes.CONTACTS).map((note) => decrireContact(note, projets)), choix) },
 };
-const creerRegleAjoute = ({ sorte, nom }) => ({ portee: "toutes", archives: { nom: `${nom}, notes archivées` }, retenir: (choix) => retenirNotesEspace(lireNotes(sorte).map(decrireNoteEspace), choix) });
+const creerRegleAjoute = ({ sorte, nom }) => ({ portee: "toutes", archives: { nom: t`${nom}, notes archivées` }, retenir: (choix) => retenirNotesEspace(lireNotes(sorte).map(decrireNoteEspace), choix) });
 const listerListes = () => [
   ...sortes.listerTousEspaces().flatMap((espace) => {
     const { archives, ...regle } = REGLES[espace.sorte] ?? creerRegleAjoute(espace);
     const liste = { page: espace.page, texte: espace.nom, ...regle };
     return [liste, ...(archives ? [{ ...liste, texte: archives.nom, portee: "archives" }] : [])];
   }),
-  { page: EQUIPE, texte: sortes.NOM_EQUIPE, retenir: (choix) => retenirNotes(notesEquipe, { ...choix, annee: "" }) },
+  { page: EQUIPE, texte: sortes.nommerGroupe(), retenir: (choix) => retenirNotes(notesEquipe, { ...choix, annee: "" }) },
 ];
 
 // Listes des autres pages qui ont des résultats : [{ nombre, texte, adresse }]. Le nombre est celui que la liste affiche.

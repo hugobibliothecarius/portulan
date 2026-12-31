@@ -1,5 +1,6 @@
 // Partie d'une note que la personne affiche ou masque : la barre de mise en forme (barre-affichee.js) et la colonne de droite (colonne-affichee.js).
 // Le menu « Affichage » et un bouton à droite du titre de la note ont le même effet.
+import { t } from "../shared/langue.js";
 import { ecrireInfobulle } from "./infobulle-raccourci.js";
 import { creerSigne } from "./pictogrammes.js";
 
@@ -26,7 +27,7 @@ export function creerAffichage({ cle, commande, nom, objet, lireSigne }) {
     async function actualiser() {
       const lignes = await window.pont.lireRaccourcis();
       bouton.ariaPressed = String(estAffiche());
-      bouton.dataset.infobulle = ecrireInfobulle(`${estAffiche() ? "Masquer" : "Afficher"} ${objet}`, lignes, commande);
+      bouton.dataset.infobulle = ecrireInfobulle(`${estAffiche() ? t("Masquer") : t("Afficher")} ${objet}`, lignes, commande);
       bouton.replaceChildren(creerSigne(lireSigne(estAffiche()))); // en dernier : une icône remplacée sous la souris affiche de nouveau l'infobulle
     }
     actualiser();

@@ -2,12 +2,13 @@
 // L'adresse Web d'un dossier ne se déduit pas de son nom. Son lien n'est donc jamais écrit dans la note : il est dans integrations.json, sur cet appareil, et les autres participants ne le voient pas.
 // Forme : { icloud: { dossier, groupe }, dossiersICloud }. dossier : celui qui reçoit un dossier par domaine. dossiersICloud : registre des dossiers (voir dossiers-synchronises.js), où nom est absent pour un dossier commun, comme celui d'un mois du Journal.
 // groupe : nom du dossier du groupe, absent si la personne a choisi un autre dossier. icloud est absent tant que la personne ne l'a pas activé, et après une désactivation : ses réglages sont alors dans icloudPrecedent.
+import { t } from "../shared/langue.js";
 import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { choisirChemin, deplacerDossier, estApplication, estDossier, listerNiveaux, nommerNiveaux, prevoirSuite, renommerRacine, situer, suivreCles, suivreRacine } from "./dossiers-synchronises.js";
 import { trouverDossiers } from "./sauvegarde.js";
 
-const INTROUVABLE = "Le dossier iCloud Drive est introuvable sur cet appareil.";
+const INTROUVABLE = t("Le dossier iCloud Drive est introuvable sur cet appareil.");
 
 // ICLOUD_DOSSIER, dans l'environnement, remplace celui de l'ordinateur par un dossier de test.
 export const trouverICloud = ({ environnement = process.env, trouver = trouverDossiers } = {}) => environnement.ICLOUD_DOSSIER ?? trouver().find(({ nom }) => nom === "iCloud Drive")?.chemin;
@@ -23,12 +24,12 @@ export function ouvrirICloud({ integrations, trouver = trouverICloud, lireGroupe
   function lire() {
     const [racine, { dossier }, niveaux] = [trouver(), lireReglages(), listerNiveaux(lireGroupe())];
     const offerts = racine ? [{ dossier: join(racine, ...niveaux), titre: niveaux.join(" / ") }] : [];
-    if (dossier && !offerts.some((offert) => offert.dossier === dossier)) offerts.push({ dossier, titre: nommer(dossier), absence: racine && situer(racine, dossier) ? undefined : "Introuvable sur cet appareil" });
+    if (dossier && !offerts.some((offert) => offert.dossier === dossier)) offerts.push({ dossier, titre: nommer(dossier), absence: racine && situer(racine, dossier) ? undefined : t("Introuvable sur cet appareil") });
     return { offerts, dossier, racine, precedent: integrations.lire().icloudPrecedent, liens: Object.fromEntries(Object.entries(lireRegistre()).map(([cle, { chemin }]) => [cle, nommer(chemin)])) };
   }
   function activer({ dossier }) {
     const racine = trouver();
-    if (!racine || !situer(racine, dossier)) return "Ce dossier n'est pas dans iCloud Drive.";
+    if (!racine || !situer(racine, dossier)) return t("Ce dossier n'est pas dans iCloud Drive.");
     const [actuel, groupe] = [integrations.lire().icloud ?? integrations.lire().icloudPrecedent ?? {}, lireGroupe()];
     const suivi = dossier === actuel.dossier ? actuel.groupe : dossier === join(racine, ...listerNiveaux(groupe)) ? groupe : undefined;
     integrations.modifier({ icloud: { dossier, groupe: suivi }, icloudPrecedent: undefined });
@@ -43,7 +44,7 @@ export function ouvrirICloud({ integrations, trouver = trouverICloud, lireGroupe
   // Crée le dossier d'une note, dans celui de son domaine. Un dossier du même nom est conservé, avec son contenu, sauf s'il est celui d'une autre note. Retourne un message, ou une chaîne vide.
   function creer(cle, notes) {
     const note = notes.find((autre) => autre.cle === cle);
-    if (!note) return "Le dossier de cette note est introuvable.";
+    if (!note) return t("Le dossier de cette note est introuvable.");
     const [racine, { dossier }] = [trouver(), lireReglages()];
     if (!dossier || !racine || !estDossier(racine)) return INTROUVABLE; // iCloud Drive retiré de l'ordinateur : son dossier n'est pas recréé
     const chemin = choisirChemin({ dossier, note, notes, registre: lireRegistre() });
@@ -51,7 +52,7 @@ export function ouvrirICloud({ integrations, trouver = trouverICloud, lireGroupe
       mkdirSync(chemin, { recursive: true });
     } catch (erreur) {
       console.error("Dossier iCloud Drive non créé :", erreur.message);
-      return erreur.code === "EEXIST" ? "Un fichier a déjà ce nom dans iCloud Drive." : "Le dossier n'a pas pu être créé dans iCloud Drive.";
+      return erreur.code === "EEXIST" ? t("Un fichier a déjà ce nom dans iCloud Drive.") : t("Le dossier n'a pas pu être créé dans iCloud Drive.");
     }
     inscrire(cle, { nom: note.nom, chemin });
     return "";

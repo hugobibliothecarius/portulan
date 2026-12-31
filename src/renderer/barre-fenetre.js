@@ -1,9 +1,11 @@
 // Barre des onglets d'une fenêtre, à la place de sa barre de titre. Le processus principal décrit les onglets (voir fenetres-onglets.js) : cette page les affiche.
+import "./langue-page.js";
+import { t } from "../shared/langue.js";
 import "./couleurs.js";
 import { creerSigne } from "./pictogrammes.js";
 
 const { pont } = window;
-const NOUVEL_ONGLET = "Nouvel onglet";
+const NOUVEL_ONGLET = t("Nouvel onglet");
 
 function creerBouton(classe, signe, nom, action) {
   const bouton = document.createElement("button");
@@ -74,7 +76,7 @@ function creerOnglet({ id, titre, affiche }) {
     pont.ouvrirMenuOnglet(id, Math.round(auClavier ? left : evenement.clientX), Math.round(auClavier ? bottom : evenement.clientY));
   });
   onglet.addEventListener("auxclick", ({ button }) => button === 1 && pont.fermer(id)); // bouton du milieu, comme dans un navigateur
-  const croix = creerBouton("fermer", "retrait", `Fermer l'onglet « ${nom} »`, () => pont.fermer(id));
+  const croix = creerBouton("fermer", "retrait", t`Fermer l'onglet « ${nom} »`, () => pont.fermer(id));
   croix.tabIndex = affiche ? 0 : -1;
   onglet.append(bouton, croix);
   return onglet;
@@ -88,7 +90,7 @@ function creerMoitie({ largeur, onglets }, rang, estActive) {
   const liste = document.createElement("div");
   liste.className = "liste-onglets";
   liste.role = "tablist";
-  liste.ariaLabel = "Onglets";
+  liste.ariaLabel = t("Onglets");
   liste.append(...onglets.map(creerOnglet));
   // Dans la liste, les flèches changent d'onglet, comme le prévoit le rôle « tablist ».
   liste.addEventListener("keydown", ({ key }) => {
@@ -102,7 +104,7 @@ function creerMoitie({ largeur, onglets }, rang, estActive) {
 }
 
 if (!pont.estMac) {
-  document.getElementById("moities").before(creerBouton("bouton-barre menu", "liste", "Menu", ({ currentTarget }) => {
+  document.getElementById("moities").before(creerBouton("bouton-barre menu", "liste", t("Menu"), ({ currentTarget }) => {
     const { left, bottom } = currentTarget.getBoundingClientRect();
     pont.ouvrirMenu(Math.round(left), Math.round(bottom));
   }));
@@ -117,7 +119,7 @@ filet.hidden = true;
 filet.role = "separator";
 filet.tabIndex = 0;
 filet.ariaOrientation = "vertical";
-filet.ariaLabel = "Largeur des moitiés";
+filet.ariaLabel = t("Largeur des moitiés");
 const lireGauche = () => parseFloat(filet.style.left);
 filet.addEventListener("pointerdown", ({ button, pointerId, clientX }) => {
   if (button !== 0) return;

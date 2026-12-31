@@ -1,11 +1,12 @@
 // Première ouverture de Portulan : aucun groupe n'est encore sur l'appareil. La page du groupe remplace cette fenêtre (voir ouvrirPremiere, principal.js).
+import { t } from "../shared/langue.js";
 import { creerMarque } from "./a-propos.js";
 import { creer, trouver } from "./commun.js";
 import { ouvrirCreerGroupe } from "./creer-groupe.js";
 import { ouvrirJoindre, suivreLienRecu } from "./joindre.js";
 import { ouvrirRecuperer } from "./recuperer.js";
 
-const SOUS_TITRE = "L'espace libre et autonome pour piloter vos projets, structurer vos savoirs et appuyer la recherche."; // seulement ici : la fenêtre « À propos » a le slogan seul
+const SOUS_TITRE = t("L'espace libre et autonome pour piloter vos projets, structurer vos savoirs et appuyer la recherche."); // seulement ici : la fenêtre « À propos » a le slogan seul
 
 trouver("marque").append(...creerMarque(), creer("p", "sous-titre", SOUS_TITRE));
 trouver("creer").addEventListener("click", ({ currentTarget }) => ouvrirCreerGroupe(currentTarget, { estPremier: true }));

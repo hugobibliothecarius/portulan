@@ -1,4 +1,5 @@
 // Page « Mandats » : les mandats de la personne et ceux de l'équipe, avec le nombre de leurs projets actifs. Les règles sont celles de la page « Projets ».
+import { t } from "../shared/langue.js";
 import { MANDATS } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne, surCoupure } from "./banniere.js";
 import "./barre.js"; // barre du haut
@@ -83,7 +84,7 @@ const listerPortees = () => Object.entries(PORTEES_MANDATS).filter(([portee]) =>
 
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Mandats affichés",
+    titre: t("Mandats affichés"),
     // Sans l'équipe, le bouton apparaît avec le premier mandat inactif : la plupart des mandats restent actifs.
     estUtile: () => estEnEquipe || choix.portee === "archives" || mandats.some(PORTEES_MANDATS.archives.retenir),
     lire: () => PORTEES_MANDATS[choix.portee].titre,
@@ -92,9 +93,9 @@ const actualiserOutils = installerOutils({
   }],
   noms: ["mandat", "mandats"],
   proprietes: [
-    { cle: "etats", get titre() { return nommerChamp("mandats", "etat"); }, estUtile: aEtat, vide: "Aucun mandat n'a d'état.", lire: (mandat) => [lireEtat(mandat)], get ordre() { return listerEtats("mandats").map(({ nom }) => nom); } },
-    { cle: "responsables", titre: "Responsable", vide: "Aucun mandat n'a de responsable.", champ: "Filtrer les responsables", lire: ({ source }) => listerResponsables(source) },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucun mandat n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "etats", get titre() { return nommerChamp("mandats", "etat"); }, estUtile: aEtat, vide: t("Aucun mandat n'a d'état."), lire: (mandat) => [lireEtat(mandat)], get ordre() { return listerEtats("mandats").map(({ nom }) => nom); } },
+    { cle: "responsables", titre: t("Responsable"), vide: t("Aucun mandat n'a de responsable."), champ: t("Filtrer les responsables"), lire: ({ source }) => listerResponsables(source) },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucun mandat n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => filtrer(filtre),
@@ -127,16 +128,16 @@ function afficherMandats() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Vos mandats apparaîtront ici", "Un mandat regroupe des projets. Ajoutez un mandat, puis cochez ses projets."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miens: ["Aucun mandat dans « Mes mandats »", "Pour voir les autres mandats du groupe, choisissez « Tous »."],
-  tous: ["Aucun mandat actif", "Pour voir les mandats inactifs, choisissez « Archivés »."],
-  archives: ["Aucun mandat archivé", "Un mandat dont l'état est « Inactif » apparaît ici."],
+  liste: [t("Vos mandats apparaîtront ici"), t("Un mandat regroupe des projets. Ajoutez un mandat, puis cochez ses projets.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miens: [t("Aucun mandat dans « Mes mandats »"), t("Pour voir les autres mandats du groupe, choisissez « Tous ».")],
+  tous: [t("Aucun mandat actif"), t("Pour voir les mandats inactifs, choisissez « Archivés ».")],
+  archives: [t("Aucun mandat archivé"), t("Un mandat dont l'état est « Inactif » apparaît ici.")],
 };
 // Sans le champ « État », un mandat s'archive par une commande.
 const SANS_ETAT = {
-  tous: ["Aucun mandat actif", "Pour voir les mandats archivés, choisissez « Archivés »."],
-  archives: ["Aucun mandat archivé", "Pour archiver un mandat, cliquez dessus avec le bouton droit et choisissez « Archiver »."],
+  tous: [t("Aucun mandat actif"), t("Pour voir les mandats archivés, choisissez « Archivés ».")],
+  archives: [t("Aucun mandat archivé"), t("Pour archiver un mandat, cliquez dessus avec le bouton droit et choisissez « Archiver ».")],
 };
 function trouverRaison() {
   if (mandats.length === 0) return "liste";

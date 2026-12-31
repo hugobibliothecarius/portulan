@@ -1,3 +1,4 @@
+import { lireLangue } from "./langue.js";
 // Mots-clés d'une note : la propriété « tags », selon les règles d'Obsidian.
 
 // Portulan les inscrit pour lui-même. Ils restent dans la note, mais ne sont pas affichés.
@@ -33,5 +34,5 @@ export function compterMotsCles(listes) {
     const compte = comptes.get(reduireMotCle(motCle)) ?? { motCle, nombre: 0 };
     comptes.set(reduireMotCle(motCle), { ...compte, nombre: compte.nombre + 1 });
   }
-  return [...comptes.values()].sort((a, b) => a.motCle.localeCompare(b.motCle, "fr"));
+  return [...comptes.values()].sort((a, b) => a.motCle.localeCompare(b.motCle, lireLangue()));
 }

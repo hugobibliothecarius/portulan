@@ -1,5 +1,6 @@
 // Formulaires d'un contact : ajout d'une personne ou d'une organisation, et choix de l'organisation d'une personne.
 // La fiche est conservée sur l'ordinateur, avec ou sans serveur.
+import { lireLangue, t } from "../shared/langue.js";
 import { LIBELLES_CONTACT } from "../shared/suivi.js";
 import { estPresent, listerCrees } from "../shared/listes-equipe.js";
 import { adresserNote } from "../shared/adresses.js";
@@ -19,10 +20,10 @@ const lireTitre = ({ nom }) => nom.slice(CONTACTS.length + 1);
 // Champs de « Description ». valeurs : { propriété: texte }. noms : voir lireNoms. Une autre organisation, ou une autre personne, peut être ajoutée.
 export const creerChampsContact = (genre, noms, valeurs = {}) => listerProprietesContact(genre).map(({ cle: nom, nom: libelle }) => {
   const champ = { nom, libelle, valeur: valeurs[nom] };
-  if (nom === "responsables") return creerChampNoms(noms, separerNoms(valeurs[nom]), { nom, libelle, avecOrganisations: false, autre: "Ajouter un autre responsable" });
+  if (nom === "responsables") return creerChampNoms(noms, separerNoms(valeurs[nom]), { nom, libelle, avecOrganisations: false, autre: t("Ajouter un autre responsable") });
   if (nom !== "organisation") return champ;
   const offertes = [...new Set([valeurs[nom], ...noms.organisations].filter(Boolean))];
-  return { ...champ, type: "liens", valeur: valeurs[nom] ? [valeurs[nom]] : [], options: offertes.map((valeur) => ({ valeur, titre: valeur })), vide: "Aucune organisation trouvée", image: () => creerSigne("organisation"), libre: true, unique: true };
+  return { ...champ, type: "liens", valeur: valeurs[nom] ? [valeurs[nom]] : [], options: offertes.map((valeur) => ({ valeur, titre: valeur })), vide: t("Aucune organisation trouvée"), image: () => creerSigne("organisation"), libre: true, unique: true };
 });
 
 // Une organisation ajoutée dans le champ reçoit sa fiche. Un nom qui ne peut pas être celui d'un fichier reste écrit, sans fiche.
@@ -37,8 +38,8 @@ export async function ouvrirNouveauContact(ancre, genre, { texte = "", surCreati
   const groupe = preparerChampsAjout(listerCrees("contacts"), noms);
   const champs = creerChampsContact(genre, noms);
   // « Personnes » a le nom de la section qui les montre dans la fiche. Une personne qui a déjà une autre organisation n'est pas offerte.
-  const libres = fiches.filter((fiche) => estLocale(fiche.projet) && lireGenre(fiche) === PERSONNE && !fiche.contact?.organisation).map(lireTitre).sort((a, b) => a.localeCompare(b, "fr"));
-  if (genre === ORGANISATION && estPresent("contacts", "organisation")) champs.push(creerChampNoms({ personnes: libres, organisations: [] }, [], { nom: "personnes", libelle: "Personnes", avecOrganisations: false, autre: "Ajouter une autre personne" }));
+  const libres = fiches.filter((fiche) => estLocale(fiche.projet) && lireGenre(fiche) === PERSONNE && !fiche.contact?.organisation).map(lireTitre).sort((a, b) => a.localeCompare(b, lireLangue()));
+  if (genre === ORGANISATION && estPresent("contacts", "organisation")) champs.push(creerChampNoms({ personnes: libres, organisations: [] }, [], { nom: "personnes", libelle: t("Personnes"), avecOrganisations: false, autre: t("Ajouter une autre personne") }));
   const integrations = await preparerIntegrations();
   const propose = proposerContact(texte, genre);
   const reunir = ({ prenom, nom }) => (genre === PERSONNE ? `${prenom} ${nom}` : nom);
@@ -48,11 +49,11 @@ export async function ouvrirNouveauContact(ancre, genre, { texte = "", surCreati
     if (!fiche) return [];
     const lien = creer("a", "", lireTitre(fiche));
     lien.href = adresserNote({ projet: fiche.projet, id: fiche.id });
-    return [{ signe: "avertissement", texte: [lien, " a déjà une note."] }];
+    return [{ signe: "avertissement", texte: [lien, t(" a déjà une note.")] }];
   }
   ouvrirFormulaire({
     ancre,
-    titre: genre === PERSONNE ? "Ajouter une personne" : "Ajouter une organisation",
+    titre: genre === PERSONNE ? t("Ajouter une personne") : t("Ajouter une organisation"),
     bouton: AJOUTER,
     champs: [
       ...(genre === PERSONNE ? [{ nom: "prenom", libelle: LIBELLES_CONTACT.prenom, valeur: propose.prenom, requis: true }] : []),

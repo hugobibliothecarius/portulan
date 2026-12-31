@@ -1,5 +1,6 @@
 // Photo d'un profil : la personne cadre l'image choisie, puis la partie cadrée est réduite dans la page. L'image d'origine n'est pas envoyée au serveur,
 // ni ce qu'elle contient d'autre, par exemple l'endroit où elle a été prise.
+import { t } from "../shared/langue.js";
 import { centrer, deplacer, etirer, suivreTouche } from "./cadrage.js";
 import { creer } from "./commun.js";
 import { ouvrirFormulaire } from "./formulaire.js";
@@ -30,7 +31,7 @@ function creerCadrage(image) {
   const rond = creer("div", "rond");
   vue.append(dessiner(image, { x: 0, y: 0, largeur: image.width, hauteur: image.height }, Math.round(image.width * echelle), Math.round(image.height * echelle)), rond);
   const prise = creer("div", "prise");
-  Object.assign(prise, { id: "cadre", tabIndex: 0, role: "application", ariaLabel: "Cadre de la photo", ariaDescription: "Flèches pour déplacer, + et - pour changer la taille" });
+  Object.assign(prise, { id: "cadre", tabIndex: 0, role: "application", ariaLabel: t("Cadre de la photo"), ariaDescription: t("Flèches pour déplacer, + et - pour changer la taille") });
   prise.append(...COINS.map(({ droite, bas }) => creer("span", `coin ${bas ? "sud" : "nord"} ${droite ? "est" : "ouest"}`)));
   element.append(vue, prise);
 
@@ -79,7 +80,7 @@ export async function ouvrirCadrage(ancre, fichier, enregistrer) {
   const { element, lire } = creerCadrage(image);
   ouvrirFormulaire({
     ancre,
-    titre: "Cadrer la photo",
+    titre: t("Cadrer la photo"),
     champs: [{ type: "element", element }],
     enregistrer() {
       const { x, y, cote } = lire();

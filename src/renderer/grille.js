@@ -1,5 +1,6 @@
 // Contenu d'un tableau de Milkdown, et modifications de ses lignes et de ses colonnes. Chaque fonction retourne une nouvelle grille.
 // Une grille a la forme { contenus, alignements }. contenus : contenu de chaque cellule, ligne par ligne, entête comprise. alignements : celui de chaque colonne, ou null.
+import { lireRegion } from "../shared/langue.js";
 import { Fragment } from "@milkdown/kit/prose/model";
 import { nommerLien } from "./liens-notes.js";
 
@@ -46,7 +47,7 @@ function lireNombre(texte) {
   return /^[-−+]?\d+(?:\.\d+)?$/.test(nombre) ? Number(nombre.replace("−", "-")) : NaN;
 }
 const lireTexte = (contenu) => contenu.textBetween(0, contenu.size, " ", ({ type, attrs }) => (type.name === "lienNote" ? nommerLien(attrs.valeur) : " ")).trim();
-const { compare } = new Intl.Collator("fr-CA", { numeric: true });
+const { compare } = new Intl.Collator(lireRegion(), { numeric: true });
 
 // Trie les lignes selon une colonne, sauf l'entête. Une cellule vide va à la fin dans les deux sens, et deux valeurs égales conservent leur ordre.
 export function trier({ contenus: [entete, ...lignes], alignements }, colonne, sens) {

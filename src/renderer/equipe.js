@@ -1,5 +1,6 @@
 // Page « Groupe » : les rencontres et les autres notes de l'équipe, ses membres et ses ressources. Elle montre seulement ce qui appartient à l'équipe.
 // Tous les membres ajoutent des notes. Ce qu'ils font de celles des autres dépend de la ligne « Groupe » de la politique de partage. L'engrenage ouvre les réglages de l'équipe.
+import { t } from "../shared/langue.js";
 import { EQUIPE, REGLAGES_EQUIPE } from "../shared/adresses.js";
 import { estSignale, signalerCommande, signalerMessage } from "./banniere.js";
 import { afficherFil, situerOnglet } from "./barre.js"; // barre du haut
@@ -65,23 +66,23 @@ function creerMenu(ancre, ressource, projets) {
   const decrite = projet && decrireNote(projet, note.estProjet ? undefined : note.id);
   if (!decrite) return null;
   const estClassee = estEspaceEquipe(projet) && projet.notes.find(({ id }) => id === note.id)?.type === RESSOURCE && lireDroitNote(projet, note.id) === "modification";
-  return creerMenuNote({ ancre, decrite, suite: estClassee ? [{ titre: "Retirer", executer: () => retirer(note.id) }] : [], surChangement: page.actualiser });
+  return creerMenuNote({ ancre, decrite, suite: estClassee ? [{ titre: t("Retirer"), executer: () => retirer(note.id) }] : [], surChangement: page.actualiser });
 }
 function afficherRessources(ressources, projets, autres) {
   const visibles = ressources.slice(0, ressourcesVisibles);
   remplacer("ressources-equipe", [visibles, ressources.length, autres], () => {
-    if (ressources.length === 0) return [creer("p", "vide", "Aucune")];
+    if (ressources.length === 0) return [creer("p", "vide", t("Aucune"))];
     const liste = creerListe(visibles.map((ressource) => {
       const { titre, format } = ressource;
       const lien = creerNomRessource(ressource, autres, "", [creerPictogrammeDocument(format), creer("span", "titre-document", titre), creer("span", "lecteur-ecran", `, ${format.nom}`)]);
-      if (format.pictogramme !== MARKDOWN.pictogramme) lien.dataset.infobulle = [format.nom, lien.dataset.infobulle].filter(Boolean).join("\u00a0: ");
+      if (format.pictogramme !== MARKDOWN.pictogramme) lien.dataset.infobulle = [format.nom, lien.dataset.infobulle].filter(Boolean).join(t("\u00a0: "));
       const ligne = creer("li", "");
       ligne.append(lien);
       associerMenu(ligne, () => creerMenu(lien, ressource, projets));
       return ligne;
     }));
     if (ressources.length === visibles.length) return [liste];
-    const suite = creerSuite(`Afficher les ${ressources.length}`, () => {
+    const suite = creerSuite(t`Afficher les ${ressources.length}`, () => {
       ressourcesVisibles = Infinity;
       afficherRessources(ressources, projets, autres);
       trouver("ressources-equipe").querySelectorAll("li > *")[RESSOURCES_VISIBLES]?.focus(); // première ressource ajoutée
@@ -104,7 +105,7 @@ async function lire() {
   afficherMembres(equipe.membres);
   trouver("ressources-equipe").hidden = !espaceEquipe;
   if (!espaceEquipe) return { notes: [], espaces: [], raison: "ancien" };
-  vides.liste[1] = `Ajoutez une rencontre, un évènement ou une note. ${decrireAccesGroupe(equipe.visibilite?.groupe)}`;
+  vides.liste[1] = t`Ajoutez une rencontre, un évènement ou une note. ${decrireAccesGroupe(equipe.visibilite?.groupe)}`;
   const accessibles = reunirAccessibles(liste);
   // Une personne qui ne lit pas les notes des autres membres n'a que ses propres ressources.
   const principale = espaceEquipe.notes.find(({ nom }) => nom === espaceEquipe.nom);
@@ -117,8 +118,8 @@ async function lire() {
 }
 
 const vides = {
-  liste: ["Les notes du groupe apparaîtront ici", ""], // la suite dépend du niveau d'accès du groupe (voir lire)
-  ancien: ["Notes du groupe indisponibles", "Le serveur doit être mis à jour."],
+  liste: [t("Les notes du groupe apparaîtront ici"), ""], // la suite dépend du niveau d'accès du groupe (voir lire)
+  ancien: [t("Notes du groupe indisponibles"), t("Le serveur doit être mis à jour.")],
 };
 const page = installerPageNotes({
   cle: "equipe",
@@ -133,10 +134,10 @@ const page = installerPageNotes({
 });
 
 afficherFil([situerOnglet(EQUIPE)]); // aucun onglet n'est souligné : le fil dit où est la page
-nommer(trouver("bouton-reglages"), "Réglages");
+nommer(trouver("bouton-reglages"), t("Réglages"));
 trouver("bouton-reglages").append(creerSigne("engrenage"));
-rendreOuvrable(trouver("bouton-reglages"), { titre: "Réglages", lireAdresse: () => REGLAGES_EQUIPE });
-nommer(trouver("ajouter-ressource"), "Ajouter une ressource");
+rendreOuvrable(trouver("bouton-reglages"), { titre: t("Réglages"), lireAdresse: () => REGLAGES_EQUIPE });
+nommer(trouver("ajouter-ressource"), t("Ajouter une ressource"));
 trouver("ajouter-ressource").append(creerSigne("plus"));
 trouver("ajouter-ressource").addEventListener("click", ({ currentTarget }) => ouvrirNouvelleRessource(currentTarget, { pourEquipe: true, avecAdresse }));
 

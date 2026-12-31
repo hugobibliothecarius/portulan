@@ -6,6 +6,7 @@ const versEcran = (pixels) => Math.round(pixels * webFrame.getZoomFactor());
 const versBarre = (pixels) => (pixels === null ? null : pixels / webFrame.getZoomFactor());
 
 contextBridge.exposeInMainWorld("pont", {
+  langue: ipcRenderer.sendSync("langue"),
   estMac: process.platform === "darwin",
   lireCouleurs: () => ipcRenderer.sendSync("couleurs"),
   surCouleurs: (action) => ipcRenderer.on("couleurs", (_, apparence) => action(apparence)),

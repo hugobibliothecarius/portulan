@@ -1,11 +1,14 @@
 // Page Web que le lien d'une invitation ouvre dans un navigateur. Le lien est après « # » : le navigateur ne le transmet pas au site.
 // La page demande au serveur du groupe ce que contient l'invitation. Un serveur éteint n'empêche ni l'installation ni l'ouverture de Portulan.
 import { creerLien, estLocale, LIEN_APPLICATION, lireLien } from "../src/shared/lien-invitation.js";
-import { decrireLien } from "./textes.js";
+import { choisirLangue } from "../src/shared/langue.js";
+import { decrireLien, lireTextes } from "./textes.js";
 
 const VERSIONS = "https://api.github.com/repos/portulan-org/portulan/releases/latest";
 const INSTALLATEURS = { macos: /^Portulan-.*\.dmg$/, windows: /^Portulan-.*\.exe$/ };
 const DELAI = 8_000;
+const LANGUE = choisirLangue(navigator.languages); // le navigateur l'envoie aussi au serveur du groupe, qui répond dans cette langue
+const TEXTES = lireTextes(LANGUE);
 const trouver = (id) => document.getElementById(id);
 
 const demander = (adresse, options) => fetch(adresse, { ...options, referrerPolicy: "no-referrer", signal: AbortSignal.timeout(DELAI) });
@@ -44,15 +47,17 @@ async function relierInstallateurs() {
 
 async function charger() {
   const lien = lireLien(location.href);
-  if (!lien) return afficher(decrireLien(null));
+  if (!lien) return afficher(decrireLien(null, LANGUE));
   trouver("ouvrir").href = `${LIEN_APPLICATION}${new URL(creerLien(lien)).hash}`;
   trouver("copie").textContent = "";
-  afficher(decrireLien(await lireInvitation(lien)));
+  afficher(decrireLien(await lireInvitation(lien), LANGUE));
 }
 trouver("copier").addEventListener("click", async () => {
   await navigator.clipboard.writeText(creerLien(lireLien(location.href)));
-  trouver("copie").textContent = "Copié";
+  trouver("copie").textContent = TEXTES.copie;
 });
 window.addEventListener("hashchange", charger); // un autre lien, collé dans le même onglet
+document.documentElement.lang = LANGUE === "en" ? "en-US" : "fr-CA";
+for (const element of document.querySelectorAll("[data-texte]")) element.textContent = TEXTES[element.dataset.texte];
 charger();
 relierInstallateurs();

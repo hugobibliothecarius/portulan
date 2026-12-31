@@ -1,15 +1,16 @@
 // Fenêtre « Clé de récupération » : le propriétaire la conserve hors de cet appareil. Elle permet de récupérer le groupe s'il perd ses appareils (voir recuperation.js).
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-export const CLE = "Clé de récupération";
-const COPIER = "Copier";
+export const CLE = t("Clé de récupération");
+const COPIER = t("Copier");
 
-const champCle = (cle, reste) => ({ nom: "cle", libelle: "Clé", valeur: cle, lecture: true, ...reste });
+const champCle = (cle, reste) => ({ nom: "cle", libelle: t("Clé"), valeur: cle, lecture: true, ...reste });
 const decrireEffets = (groupe) => () => [
-  { texte: ["Elle ouvre les sauvegardes du groupe ", fort(groupe), ", qui sont chiffrées."] },
-  { texte: ["Si vous perdez cette clé ", fort("et"), " l'appareil, les sauvegardes ne pourront ", fort("plus être ouvertes"), "."] },
+  { texte: [t("Elle ouvre les sauvegardes du groupe "), fort(groupe), t(", qui sont chiffrées.")] },
+  { texte: [t("Si vous perdez cette clé "), fort(t("et")), t(" l'appareil, les sauvegardes ne pourront "), fort(t("plus être ouvertes")), "."] },
 ];
 function creerCopie({ value }) {
   const bouton = creer("button", "bouton copie-champ", COPIER);
@@ -22,10 +23,10 @@ function creerCopie({ value }) {
 export const remettreCle = (ancre, { cle, groupe }, terminer = (refus) => refus) => ouvrirFormulaire({
   ancre,
   titre: CLE,
-  bouton: "Terminer",
-  champs: [champCle(cle, { completer: creerCopie }), { nom: "conservee", type: "case", libelle: "J'ai noté la clé de récupération sur un autre appareil que celui-ci." }],
+  bouton: t("Terminer"),
+  champs: [champCle(cle, { completer: creerCopie }), { nom: "conservee", type: "case", libelle: t("J'ai noté la clé de récupération sur un autre appareil que celui-ci.") }],
   effets: decrireEffets(groupe),
-  manquer: ({ conservee }) => (conservee ? undefined : "Confirmer que la clé est notée sur un autre appareil"),
+  manquer: ({ conservee }) => (conservee ? undefined : t("Confirmer que la clé est notée sur un autre appareil")),
   enregistrer: async () => terminer(await window.pont.confirmerCle(cle)),
 });
 export const montrerCle = (ancre, { cle, groupe }) => ouvrirFormulaire({
@@ -41,12 +42,12 @@ export async function creerCle(ancre, groupe, terminer) {
 }
 export const ouvrirRemplacement = (ancre, creer) => ouvrirFormulaire({
   ancre,
-  titre: "Remplacer la clé de récupération",
-  bouton: "Remplacer",
+  titre: t("Remplacer la clé de récupération"),
+  bouton: t("Remplacer"),
   champs: [],
   effets: () => [
-    { texte: ["Les prochaines sauvegardes s'ouvriront avec la ", fort("nouvelle clé"), "."] },
-    { texte: ["Les sauvegardes déjà créées s'ouvriront ", fort("seulement avec l'ancienne"), "."] },
+    { texte: [t("Les prochaines sauvegardes s'ouvriront avec la "), fort(t("nouvelle clé")), "."] },
+    { texte: [t("Les sauvegardes déjà créées s'ouvriront "), fort(t("seulement avec l'ancienne")), "."] },
   ],
   enregistrer: creer,
 });

@@ -1,5 +1,6 @@
 // Menus de menu.js : annonce le clic droit sur un élément de la page ou dans un texte en lecture seule, et exécute les commandes choisies.
 // Pour un clic droit dans un texte modifiable, Electron prévient menu.js, avec les corrections de l'orthographe. La page annonce seulement les commandes de l'endroit.
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { creerSigne } from "./pictogrammes.js";
 
@@ -80,8 +81,8 @@ export function creerActions(titre) {
   const bouton = creer("button", "actions");
   bouton.type = "button";
   bouton.ariaHasPopup = "menu";
-  bouton.ariaLabel = `Actions pour « ${titre} »`;
-  bouton.dataset.infobulle = "Actions";
+  bouton.ariaLabel = t`Actions pour « ${titre} »`;
+  bouton.dataset.infobulle = t("Actions");
   bouton.append(creerSigne("menu"));
   bouton.addEventListener("click", () => {
     const { left, bottom } = bouton.getBoundingClientRect();

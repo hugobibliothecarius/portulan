@@ -1,5 +1,6 @@
 // Déplacement d'un élément dans sa liste : la ligne ou sa poignée à glisser, ou les flèches du clavier.
 // Règles de Primer, « Drag and Drop » : https://primer.style/accessibility/patterns/drag-and-drop
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { creerSigne } from "./pictogrammes.js";
 
@@ -20,7 +21,7 @@ function placer(place) {
   trait.style.top = `${voisine.offsetTop + (place === lignes.length ? voisine.offsetHeight : 0) - 1}px`;
   trait.hidden = calculerRang(rang, place) === rang; // l'élément resterait à sa place
   trait.scrollIntoView({ block: "nearest" });
-  annonces.textContent = `Position ${calculerRang(rang, place) + 1} sur ${lignes.length}`;
+  annonces.textContent = t`Position ${calculerRang(rang, place) + 1} sur ${lignes.length}`;
   ligne.classList.add("origine");
 }
 
@@ -47,12 +48,12 @@ function commencer(ligne, titre) {
     annuler();
   }, { capture: true, signal: controle.signal });
   placer(rang);
-  annonces.textContent = `${titre} : déplacement commencé, position ${rang + 1} sur ${lignes.length}`;
+  annonces.textContent = t`${titre} : déplacement commencé, position ${rang + 1} sur ${lignes.length}`;
 }
 
 function annuler() {
   enCours?.terminer();
-  annonces.textContent = "Déplacement annulé";
+  annonces.textContent = t("Déplacement annulé");
 }
 
 // Une modification reçue pendant le geste a remplacé la liste : l'élément n'a plus la même place.
@@ -65,7 +66,7 @@ function deposer(deplacer) {
   const nouveau = calculerRang(rang, place);
   enCours.terminer();
   if (nouveau !== rang) deplacer(nouveau);
-  annonces.textContent = nouveau === rang ? "Élément laissé à sa place" : `Élément déplacé, position ${nouveau + 1} sur ${lignes.length}`;
+  annonces.textContent = nouveau === rang ? t("Élément laissé à sa place") : t`Élément déplacé, position ${nouveau + 1} sur ${lignes.length}`;
 }
 
 function creerFantome(ligne, y) {
@@ -102,7 +103,7 @@ const FLECHES = { ArrowUp: -1, ArrowDown: 1 };
 export function ajouterPoignee(ligne, titre, deplacer, hote = ligne) {
   const poignee = creer("button", "poignee");
   poignee.type = "button";
-  poignee.ariaLabel = `Déplacer « ${titre} »`;
+  poignee.ariaLabel = t`Déplacer « ${titre} »`;
   poignee.append(creerSigne("poignee"));
   hote.prepend(poignee);
 

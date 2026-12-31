@@ -1,4 +1,5 @@
 // Règles de nom d'une note. Une note est nommée par son chemin : « projet/note ».
+import { t } from "./langue.js";
 
 // Caractères refusés par Windows dans un nom de fichier. La barre oblique inverse y sépare aussi
 // les dossiers : acceptée, elle permettrait d'écrire hors du dossier du projet.
@@ -28,13 +29,13 @@ export const proposerNom = (texte) => texte.normalize("NFC").replace(/[/\\<>:"|?
 // Vérifie le nom d'une nouvelle note. Retourne un message d'erreur, ou une chaîne vide.
 // terme : mot du message, « titre » pour une note, un projet ou un mandat, « nom » pour une fiche de Contacts.
 export function verifierNouveauNom(nom, existants, terme = "titre") {
-  if (nom === "") return `Le ${terme} est vide.`;
+  if (nom === "") return t`Le ${terme} est vide.`;
   if (nom.includes("/") || SIGNES_LIEN.test(nom) || !estPartieValide(nom)) {
-    return `Un ${terme} ne peut pas commencer ou finir par un point, ni contenir ces caractères : / \\ < > : " | ? * # ^ [ ]`;
+    return t`Un ${terme} ne peut pas commencer ou finir par un point, ni contenir ces caractères : / \\ < > : " | ? * # ^ [ ]`;
   }
   // Un système refuse un nom de fichier de plus de 255 octets. Une copie datée ajoute une trentaine de caractères.
-  if (new TextEncoder().encode(nom).length > 200) return `Ce ${terme} est trop long.`;
-  if (existants.some((existant) => simplifier(existant) === simplifier(nom))) return `Une note a déjà ce ${terme}.`;
+  if (new TextEncoder().encode(nom).length > 200) return t`Ce ${terme} est trop long.`;
+  if (existants.some((existant) => simplifier(existant) === simplifier(nom))) return t`Une note a déjà ce ${terme}.`;
   return "";
 }
 

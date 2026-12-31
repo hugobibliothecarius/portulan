@@ -1,4 +1,5 @@
 // Liste de notes datées, réunies par mois : pages « Journal » et « Groupe ». Les deux ont les mêmes outils, les mêmes tris et les mêmes menus.
+import { estAnglais, t } from "../shared/langue.js";
 import { creer, creerMotsCles, creerNomNote, creerTitreNote, lireDate, relierAjouts, SANS_RESULTAT, surligner, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { ESPACE, estFermee } from "../shared/espace.js";
@@ -14,9 +15,9 @@ import { NOMS_TYPES, NOTE_DU_JOUR, TYPES } from "../shared/types.js";
 
 // Propriétés que ces listes filtrent.
 const PROPRIETES = {
-  types: { cle: "types", get titre() { return nommerChamp("journal", "type"); }, estUtile: () => estPresent("journal", "type"), vide: "Aucune note dans cette période.", lire: ({ type }) => [type], ordre: [...Object.keys(TYPES), NOTE_DU_JOUR], noms: NOMS_TYPES },
-  projets: { cle: "projets", titre: "Projet", vide: "Aucune note n'est liée à un projet.", champ: "Filtrer les projets", lire: ({ projets }) => projets },
-  motsCles: { cle: "motsCles", titre: "Mots-clés", vide: "Aucune note n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+  types: { cle: "types", get titre() { return nommerChamp("journal", "type"); }, estUtile: () => estPresent("journal", "type"), vide: t("Aucune note dans cette période."), lire: ({ type }) => [type], ordre: [...Object.keys(TYPES), NOTE_DU_JOUR], noms: NOMS_TYPES },
+  projets: { cle: "projets", titre: t("Projet"), vide: t("Aucune note n'est liée à un projet."), champ: t("Filtrer les projets"), lire: ({ projets }) => projets },
+  motsCles: { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune note n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
 };
 
 // Une colonne et un filtre dont le groupe a supprimé le champ sont masqués.
@@ -119,7 +120,7 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
     const choisi = choix.mois && !retenir(choix.filtre).length ? [{ date: choix.mois }] : [];
     const mois = listerMois([...retenir(choix.filtre, { annee: choix.annee, mois: "" }), ...choisi]);
     const creerChoix = ({ mois: valeur, nom }) => ({ valeur, texte: nom, nombre: compterNotes("", valeur), actif: valeur === choix.mois });
-    const tous = { valeur: "", texte: "Tous", nombre: compterNotes(choix.annee), actif: choix.mois === "" };
+    const tous = { valeur: "", texte: t("Tous"), nombre: compterNotes(choix.annee), actif: choix.mois === "" };
     if (choix.annee) return [{ choix: [tous, ...mois.map(creerChoix)] }];
     return [{ choix: [tous] }, ...Map.groupBy(mois, ({ annee }) => annee).entries().map(([titre, contenu]) => ({ titre, choix: contenu.map(creerChoix) }))];
   }
@@ -127,23 +128,23 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
   const actualiserOutils = installerOutils({
     portees: [
       {
-        titre: "Notes affichées",
+        titre: t("Notes affichées"),
         estUtile: () => portees !== undefined,
         lire: () => portees?.[choix.portee].titre ?? "",
         lister: () => [{ choix: Object.entries(portees).map(([portee, { titre }]) => ({ valeur: portee, texte: titre, nombre: retenir(choix.filtre, choix, portee).length, actif: portee === choix.portee })) }],
         choisir: (portee) => modifierChoix({ portee }),
       },
       {
-        titre: "Année",
+        titre: t("Année"),
         nomme: true,
-        lire: () => choix.annee || "toutes",
-        lister: () => [{ choix: ["", ...listerAnnees(listerNotes(), lireDate())].map((annee) => ({ valeur: annee, texte: annee || "Toutes", nombre: compterNotes(annee), actif: annee === choix.annee })) }],
+        lire: () => choix.annee || t("toutes"),
+        lister: () => [{ choix: ["", ...listerAnnees(listerNotes(), lireDate())].map((annee) => ({ valeur: annee, texte: annee || t("Toutes"), nombre: compterNotes(annee), actif: annee === choix.annee })) }],
         choisir: (annee) => modifierChoix({ annee, mois: "" }),
       },
       {
-        titre: "Mois",
+        titre: t("Mois"),
         nomme: true,
-        lire: () => (choix.mois ? `${nommerMois(choix.mois).toLowerCase()}${choix.annee ? "" : ` ${choix.mois.slice(0, 4)}`}` : "tous"),
+        lire: () => (choix.mois ? `${estAnglais() ? nommerMois(choix.mois) : nommerMois(choix.mois).toLowerCase()}${choix.annee ? "" : ` ${choix.mois.slice(0, 4)}`}` : t("tous")),
         lister: listerChoixMois,
         choisir: (mois) => modifierChoix({ mois }),
       },
@@ -157,7 +158,7 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
 
   // Résultats du filtre dans l'autre portée, puis hors de la période : les autres mois de l'année et les autres années.
   function listerAilleurs(retenues) {
-    const decrirePeriode = (annee) => ({ elements: retenir(choix.filtre, { annee, mois: "" }), texte: annee || "Toutes les années", choisir: () => modifierChoix({ annee, mois: "" }) });
+    const decrirePeriode = (annee) => ({ elements: retenir(choix.filtre, { annee, mois: "" }), texte: annee || t("Toutes les années"), choisir: () => modifierChoix({ annee, mois: "" }) });
     const annees = new Set(retenir(choix.filtre, { annee: "", mois: "" }).map(({ date }) => date.slice(0, 4)).filter((annee) => annee !== choix.annee));
     const autres = Object.entries(portees ?? {}).filter(([portee]) => portee !== choix.portee)
       .map(([portee, { nom }]) => ({ elements: retenir(choix.filtre, choix, portee), texte: nom, choisir: () => modifierChoix({ portee }) }));
@@ -185,9 +186,9 @@ export function installerPageNotes({ cle, adresse, signe, lire, colonnes, propri
 
   // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que la page « Projets ».
   const VIDES = {
-    filtre: [SANS_RESULTAT, "Modifiez la requête."],
-    annee: ["Aucune note pour cette année", "Pour voir les autres notes, choisissez une autre année."],
-    mois: ["Aucune note pour ce mois", "Pour voir les autres notes, choisissez un autre mois."],
+    filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+    annee: [t("Aucune note pour cette année"), t("Pour voir les autres notes, choisissez une autre année.")],
+    mois: [t("Aucune note pour ce mois"), t("Pour voir les autres notes, choisissez un autre mois.")],
     ...vides,
   };
   function trouverRaison() {

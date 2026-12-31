@@ -1,4 +1,5 @@
 // Page « Corbeille » : les projets, les mandats, les notes de projet et les notes hors projet que la personne peut restaurer pendant le délai.
+import { t } from "../shared/langue.js";
 import { estHorsLigne, restaurer, signalerCommande, signalerEffacement, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
 import { creer, creerMotsCles, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commun.js";
@@ -29,7 +30,7 @@ function creerContenu(note) {
   const bouton = creer("button", "contenu-supprime");
   bouton.type = "button";
   const liste = creer("ul", "notes-supprimees");
-  liste.ariaLabel = `Notes supprimées en même temps que « ${titre} »`;
+  liste.ariaLabel = t`Notes supprimées en même temps que « ${titre} »`;
   liste.append(...listerContenues(note).map((contenue) => {
     const element = creer("li", "");
     const ligne = creer("label", "");
@@ -37,7 +38,7 @@ function creerContenu(note) {
     element.append(ligne);
     associerMenu(element, () => {
       const horsLigne = estHorsLigne(contenue.projet);
-      return { titre: contenue.titre, commandes: [{ titre: horsLigne ? `${RESTAURER} (hors ligne)` : RESTAURER, inactif: horsLigne, executer: () => restaurerNotes([contenue]) }] };
+      return { titre: contenue.titre, commandes: [{ titre: horsLigne ? t`${RESTAURER} (hors ligne)` : RESTAURER, inactif: horsLigne, executer: () => restaurerNotes([contenue]) }] };
     });
     return element;
   }));
@@ -70,9 +71,9 @@ function creerRangee(note) {
   associerMenu(rangee, () => {
     const horsLigne = estHorsLigne(note.projet);
     return { titre, commandes: [
-      { titre: horsLigne ? `${RESTAURER} (hors ligne)` : RESTAURER, inactif: horsLigne, executer: () => restaurerNotes([note]) },
+      { titre: horsLigne ? t`${RESTAURER} (hors ligne)` : RESTAURER, inactif: horsLigne, executer: () => restaurerNotes([note]) },
       null,
-      { titre: horsLigne ? `${SUPPRIMER} (hors ligne)` : SUPPRIMER, inactif: !estEffacable(note, estHorsLigne), executer: () => ouvrirEffacement(rangee, [note]) },
+      { titre: horsLigne ? t`${SUPPRIMER} (hors ligne)` : SUPPRIMER, inactif: !estEffacable(note, estHorsLigne), executer: () => ouvrirEffacement(rangee, [note]) },
     ] };
   });
   return rangee;
@@ -112,13 +113,13 @@ function ouvrirEffacement(ancre, choisies) {
 const retenir = (filtre) => retenirSupprimees(notes, filtre);
 const listerAffichees = () => trierSupprimees(retenir(choix.filtre), choix);
 const selection = installerSelection({
-  noms: ["élément sélectionné", "éléments sélectionnés"],
+  noms: [t("élément sélectionné"), t("éléments sélectionnés")],
   lister: () => listerAffichees().flatMap((note) => [note, ...listerContenues(note)]),
   listerCommandes(choisies) {
     // Le serveur restaure une note de projet : elle demeure cochée hors ligne, et l'avis du haut dit pourquoi.
     const restaurables = choisies.filter(({ projet }) => !estHorsLigne(projet));
     return [
-      { titre: RESTAURER, signe: "restauration", raison: restaurables.length === 0 ? expliquerCoupure(choisies, "restauré") : "", executer: () => restaurerNotes(restaurables) },
+      { titre: RESTAURER, signe: "restauration", raison: restaurables.length === 0 ? expliquerCoupure(choisies, t("restauré")) : "", executer: () => restaurerNotes(restaurables) },
       { titre: SUPPRIMER, signe: "suppression", danger: true, raison: expliquerRefus(choisies, estHorsLigne), executer: (bouton) => ouvrirEffacement(bouton, choisies) },
     ];
   },
@@ -126,11 +127,11 @@ const selection = installerSelection({
 
 const actualiserOutils = installerOutils({
   portees: [],
-  noms: ["élément", "éléments"],
+  noms: [t("élément"), t("éléments")],
   proprietes: [
-    { cle: "types", titre: "Type", vide: "Aucun élément", lire: ({ type }) => [type], ordre: ["Projet", "Mandat", ...Object.keys(TYPES), NOTE_DU_JOUR] },
-    { cle: "origines", titre: "Origine", vide: "Aucun élément", champ: "Filtrer les origines", lire: ({ origine }) => [origine], get ordre() { return listerTousEspaces().map(({ nom }) => nom); } },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucun élément n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "types", titre: t("Type"), vide: t("Aucun élément"), lire: ({ type }) => [type], ordre: [t("Projet"), t("Mandat"), ...Object.keys(TYPES), NOTE_DU_JOUR] },
+    { cle: "origines", titre: t("Origine"), vide: t("Aucun élément"), champ: t("Filtrer les origines"), lire: ({ origine }) => [origine], get ordre() { return listerTousEspaces().map(({ nom }) => nom); } },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucun élément n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => modifierChoix({ filtre }),
@@ -148,7 +149,7 @@ function afficherNotes() {
   selection.actualiser();
   trouver("contenu").hidden = notes.length === 0;
   table.hidden = retenues.length === 0;
-  const [titre, texte] = estFiltree(choix.filtre) && notes.length > 0 ? [SANS_RESULTAT, "Modifiez la requête."] : ["La corbeille est vide", "Les notes, les projets et les mandats que vous pouvez restaurer apparaîtront ici."];
+  const [titre, texte] = estFiltree(choix.filtre) && notes.length > 0 ? [SANS_RESULTAT, t("Modifiez la requête.")] : [t("La corbeille est vide"), t("Les notes, les projets et les mandats que vous pouvez restaurer apparaîtront ici.")];
   const zone = trouver("vide");
   zone.hidden = retenues.length > 0;
   zone.querySelector("h2").textContent = titre;
@@ -178,7 +179,7 @@ for (const entete of entetes) {
     modifierChoix({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "date" });
   });
 }
-informer(trouver("titre-page"), `Les notes peuvent être restaurées pendant ${DELAI_RESTAURATION} jours.`);
+informer(trouver("titre-page"), t`Les notes peuvent être restaurées pendant ${DELAI_RESTAURATION} jours.`);
 ecouterMenus(trouverMenu);
 afficherFil([{ titre: document.title }]);
 trouver("vide").prepend(creerSigne("suppression"));

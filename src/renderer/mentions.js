@@ -1,4 +1,5 @@
 // Menu « Mentions » de la barre du haut : les passages des autres notes qui contiennent un lien vers la note affichée, groupés par sorte de note, dans l'ordre des onglets.
+import { lireLangue, t } from "../shared/langue.js";
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { creer, creerPrecision, creerSuite, trouver } from "./commun.js";
 import { associerMenu } from "./contexte.js";
@@ -26,8 +27,8 @@ function creerEntree(signe, titre, projet, note, precisions, creerMenu) {
 }
 
 function creerPassage({ avant, titre, apres }) {
-  const passage = creer("span", "passage", `«\u00a0${avant}`);
-  passage.append(creer("strong", "", titre), `${apres}\u00a0»`);
+  const passage = creer("span", "passage", t`«\u00a0${avant}`);
+  passage.append(creer("strong", "", titre), t`${apres}\u00a0»`);
   return passage;
 }
 
@@ -43,7 +44,7 @@ function creerEntrees({ projet, id, nom, type, nature, passages }, creerMenu, pr
   const jalons = passages.filter(({ jalon }) => jalon);
   const textes = passages.filter(({ jalon }) => !jalon);
   const { titre, fin, precision: annee } = estLocale(projet.id) || estEspacePersonnel(projet) ? decrireTitre({ nom, type }) : { titre: nom };
-  const lignes = creerLignes([estEspaceEquipe(projet) ? "Note du groupe" : estAutre ? `Note du ${estMandatEquipe(projet) ? "mandat" : "projet"} « ${projet.nom} »` : nature ?? (annee && `${NOTE_DU_JOUR}, ${nommerDateEcrite(fin)}`)]);
+  const lignes = creerLignes([estEspaceEquipe(projet) ? t("Note du groupe") : estAutre ? t`Note du ${estMandatEquipe(projet) ? "mandat" : "projet"} « ${projet.nom} »` : nature ?? (annee && `${NOTE_DU_JOUR}, ${nommerDateEcrite(fin)}`)]);
   const precision = creerPrecision(preciser(projet.id));
   if (estAutre) lignes[0].append(...precision); // le responsable suit le titre du mandat, et non celui de sa note
   const note = creerEntree(estAutre ? "note" : trouverSigne(sorte), titre, ...cible, [
@@ -52,7 +53,7 @@ function creerEntrees({ projet, id, nom, type, nature, passages }, creerMenu, pr
   note.querySelector(".titre-mention").append(...(estAutre ? [] : precision), ...montrerAcces(...cible));
   return [
     ...(textes.length > 0 || jalons.length === 0 ? [note] : []), // sans passage, la note est liée par sa propriété « projet »
-    ...jalons.map(({ jalon: { texte, date, attente } }) => creerEntree("jalon", texte, ...cible, creerLignes([sorte === PROJETS && !estEspaceEquipe(projet) ? `Jalon du projet « ${projet.nom} »` : `Jalon de « ${titre} »`, nommerDateEcrite(date ?? ""), attente && `Attendu : ${attente}`]), creerMenu)),
+    ...jalons.map(({ jalon: { texte, date, attente } }) => creerEntree("jalon", texte, ...cible, creerLignes([sorte === PROJETS && !estEspaceEquipe(projet) ? t`Jalon du projet « ${projet.nom} »` : t`Jalon de « ${titre} »`, nommerDateEcrite(date ?? ""), attente && t`Attendu : ${attente}`]), creerMenu)),
   ];
 }
 
@@ -63,7 +64,7 @@ function creerGroupe(sorte, entrees) {
   const liste = creer("ul", "");
   liste.append(...entrees.slice(0, VISIBLES));
   if (entrees.length <= VISIBLES) return [titre, liste];
-  const suite = creerSuite(`Afficher les ${entrees.length}`, () => {
+  const suite = creerSuite(t`Afficher les ${entrees.length}`, () => {
     suite.remove();
     liste.append(...entrees.slice(VISIBLES));
     entrees[VISIBLES].querySelector("a").focus();
@@ -71,7 +72,7 @@ function creerGroupe(sorte, entrees) {
   return [titre, liste, suite];
 }
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 // Demande les mentions, puis les affiche. projet : { id, nom }, où nom est la sorte d'une note hors projet. id : identifiant de la note affichée. creerMenu et preciser : voir creerEntrees.
 // Le bouton est désactivé quand elles ne sont pas disponibles, par exemple après un refus.
 let affichees;
@@ -93,5 +94,5 @@ export async function actualiserMentions(projet, id, creerMenu, preciser, montre
   const total = groupes.reduce((somme, { entrees }) => somme + entrees.length, 0);
   bouton.disabled = compteur.hidden = !reponse.mentions;
   compteur.textContent = total;
-  trouver("mentions").replaceChildren(...(total > 0 ? groupes.flatMap(({ sorte, entrees }) => creerGroupe(sorte, entrees)) : [creer("p", "", "Aucune")]));
+  trouver("mentions").replaceChildren(...(total > 0 ? groupes.flatMap(({ sorte, entrees }) => creerGroupe(sorte, entrees)) : [creer("p", "", t("Aucune"))]));
 }

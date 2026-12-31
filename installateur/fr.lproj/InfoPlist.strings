@@ -1,0 +1,3 @@
+/* Textes que macOS affiche avec une demande d'autorisation. L'anglais est dans electron-builder.yml. */
+"NSAppleEventsUsageDescription" = "Portulan crée et met à jour vos projets dans Things.";
+"NSAppDataUsageDescription" = "Portulan lit une seule fois l'URL de votre OneDrive.";

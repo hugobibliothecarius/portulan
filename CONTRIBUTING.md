@@ -1,52 +1,52 @@
-# Contribution
+# Contributing
 
-Les signalements de bogues et les suggestions sont acceptés. Le code externe n'est pas accepté : une demande de fusion (*pull request*) est fermée sans être examinée.
+Bug reports and suggestions are welcome. External code isn't accepted: pull requests are closed without review.
 
-## Signalement
+## Reporting an issue
 
-1. Vérifiez dans l'onglet **Issues** que le bogue ou la suggestion n'a pas déjà été signalé.
-2. Cliquez sur **New issue**, puis choisissez **Bogue** ou **Suggestion**.
-3. Remplissez le formulaire, puis cliquez sur **Create**.
+1. In the **Issues** tab, check that the bug or suggestion hasn't already been reported.
+2. Click **New issue**, then select **Bug** or **Suggestion**.
+3. Fill out the form, then click **Create**.
 
-La commande **À propos** affiche la version de Portulan. Elle se trouve dans le menu de votre photo ou de vos initiales.
+To find your version of Portulan, click your photo or initials, then click **About**.
 
 > [!WARNING]
-> Un signalement est public. N'y inscrivez ni donnée personnelle, ni contenu d'une note, ni lien d'invitation, ni clé de récupération.
+> Issues are public. Don't include personal data, note content, invite links, or recovery keys.
 
-Une faille de sécurité est signalée en privé, selon la [« Politique de sécurité »](SECURITY.md).
+Report security vulnerabilities privately, as described in the [Security policy](SECURITY.md).
 
-## Développement
+## Development
 
-Les sections [« Outils »](docs/installation.md#outils) et [« Création de l'installateur »](docs/installation.md#création-de-linstallateur), étapes 1 à 3, préparent le code. Les commandes suivantes sont ensuite disponibles :
+To set up the code, follow [Tools](docs/installation.md#tools) and steps 1 to 3 of [Building the installer](docs/installation.md#building-the-installer). You can then run these commands:
 
-| Commande | Effet |
+| Command | Description |
 | --- | --- |
-| `npm run application` | Ouvre l'application sans l'installer |
-| `npm test` | Lance les tests automatiques |
-| `npm run verification` | Cherche les erreurs et le code inutile, avec ESLint et Knip |
-| `npm run installateur` | Crée l'installateur de l'application |
-| `npm run executable` | Crée l'exécutable du serveur |
-| `npm run site` | Crée le site portulan.org : l'accueil et la page des invitations |
+| `npm run application` | Opens the app without installing it |
+| `npm test` | Runs the automated tests |
+| `npm run verification` | Checks for errors and unused code with ESLint and Knip |
+| `npm run installateur` | Builds the app installer |
+| `npm run executable` | Builds the server executable |
+| `npm run site` | Builds the portulan.org site: home page and invite page |
 
-GitHub lance `npm run verification` et `npm test` à chaque envoi dans `main`.
+GitHub runs `npm run verification` and `npm test` on every push to `main`.
 
 > [!CAUTION]
-> `npm run application` ouvre les mêmes notes que l'application installée. Fermez l'application installée avant de lancer cette commande.
+> `npm run application` opens the same notes as the installed app. Close the installed app before you run this command.
 
-## Dossiers
+## Directories
 
-| Emplacement | Contenu |
+| Path | Contents |
 | --- | --- |
-| `src/main/` | Processus principal de l'application, avec Electron |
-| `src/preload/` | Lien entre les pages et le processus principal |
-| `src/renderer/` | Pages de l'application |
-| `src/shared/` | Code commun aux pages, à l'application et au serveur |
-| `src/server/` | Serveur |
-| `site/` | Site portulan.org : accueil et page des invitations |
-| `installateur/` | Icônes et droits de l'application installée |
-| `lecteur-onenote/` | Lecteur de fichiers de OneNote, en Rust |
-| `tests/` | Tests automatiques |
+| `src/main/` | App's main process, built on Electron |
+| `src/preload/` | Bridge between the pages and the main process |
+| `src/renderer/` | App pages |
+| `src/shared/` | Code shared by the pages, the app, and the server |
+| `src/server/` | Server |
+| `site/` | portulan.org site: home page and invite page |
+| `installateur/` | Icons and entitlements for the installed app |
+| `lecteur-onenote/` | OneNote file reader, written in Rust |
+| `tests/` | Automated tests |
 
-## Publication
+## Releases
 
-Les étapes d'une nouvelle version sont dans [« Publication d'une version »](RELEASING.md).
+The steps for a new version are in [Releasing](RELEASING.md).

@@ -2,6 +2,7 @@
 // profils.json contient { identifiant: { fonction, unite, organisation, courriel, presentation, photo, attribution } }. Une valeur vide est absente.
 // attribution : valeur du champ attribué aux membres (voir trouverAttribution, src/shared/listes-equipe.js), que le propriétaire et les administrateurs choisissent. La personne ne la change pas.
 // photo : adresse « data: » d'une petite image JPEG, préparée par l'application (voir photo.js). Le profil d'un membre retiré est supprimé.
+import { t } from "../shared/langue.js";
 import { existsSync, readFileSync } from "node:fs";
 import { remplacerFichier } from "./conservation.js";
 import { situerRegistre } from "./fichiers-serveur.js";
@@ -44,12 +45,12 @@ export function corrigerProfil(demande) {
 
 // Retourne un message si un texte ne peut pas être conservé, ou un texte vide. profil : déjà corrigé.
 export function verifierProfil(profil) {
-  for (const [champ, longueur] of Object.entries(LONGUEURS)) if (profil[champ].length > longueur) return `Un des textes dépasse ${longueur} caractères.`;
+  for (const [champ, longueur] of Object.entries(LONGUEURS)) if (profil[champ].length > longueur) return t`Un des textes dépasse ${longueur} caractères.`;
   return profil.courriel === "" ? "" : verifierCourriel(profil.courriel);
 }
 export function verifierCourriel(courriel) {
-  if (courriel.length > LONGUEURS.courriel) return `L'adresse de courriel dépasse ${LONGUEURS.courriel} caractères.`;
-  return /^[^\s@<>?&]+@[^\s@<>?&]+$/.test(courriel) ? "" : "Cette adresse de courriel n'est pas valide.";
+  if (courriel.length > LONGUEURS.courriel) return t`L'adresse de courriel dépasse ${LONGUEURS.courriel} caractères.`;
+  return /^[^\s@<>?&]+@[^\s@<>?&]+$/.test(courriel) ? "" : t("Cette adresse de courriel n'est pas valide.");
 }
 
 // Vrai pour une petite image JPEG. Un autre format, dont SVG, pourrait contenir autre chose qu'une image.

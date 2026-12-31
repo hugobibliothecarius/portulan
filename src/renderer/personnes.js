@@ -1,5 +1,6 @@
 // Tableau de personnes, avec leur rôle : les membres de l'équipe, et les accès d'un projet ou d'un mandat.
 // Un clic sur le rôle le change. La dernière ligne de ce menu retire la personne. « ··· » contient ses autres actions, comme « Copier le lien ». Sans menu de rôle, « ··· » contient aussi le retrait. Un rôle qui ne se change pas est du texte : son motif est affiché au survol.
+import { t } from "../shared/langue.js";
 import { creer, creerIdentite, creerPastilleMuette } from "./commun.js";
 import { nommer } from "./infobulle.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -32,7 +33,7 @@ function creerIdentiteTitree(id, nom, titre) {
 export const creerTableauPersonnes = (titre, personnes, { attribution } = {}) => creerTableauReglages({
   titre,
   menu: DROITS,
-  colonnes: ["Nom", ...(attribution ? [attribution] : []), "Rôle"],
+  colonnes: [t("Nom"), ...(attribution ? [attribution] : []), t("Rôle")],
   classe: attribution ? "personnes avec-attribution" : "personnes",
-  rangees: personnes.map(({ id, nom, role, listerRoles, motif, commandes, retrait, signe, titre: titrePersonne, precision, attribution: valeur = "" }) => ({ nom, contenu: signe ? [creerSigne(signe), nom] : [creerPastilleMuette(nom), precision ? creerNomPrecis(nom, precision) : creerIdentiteTitree(id, nom, titrePersonne)], cellules: [...(attribution ? [valeur || creerAbsence("Aucune")] : []), role], lister: listerRoles, motif, commandes, retrait })),
+  rangees: personnes.map(({ id, nom, role, listerRoles, motif, commandes, retrait, signe, titre: titrePersonne, precision, attribution: valeur = "" }) => ({ nom, contenu: signe ? [creerSigne(signe), nom] : [creerPastilleMuette(nom), precision ? creerNomPrecis(nom, precision) : creerIdentiteTitree(id, nom, titrePersonne)], cellules: [...(attribution ? [valeur || creerAbsence(t("Aucune"))] : []), role], lister: listerRoles, motif, commandes, retrait })),
 });

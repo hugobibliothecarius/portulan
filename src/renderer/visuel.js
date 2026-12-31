@@ -1,4 +1,5 @@
 // Affiche une note dans Milkdown, à la place de son texte Markdown.
+import { t } from "../shared/langue.js";
 import { editorViewCtx, editorViewOptionsCtx, defaultValueCtx, rootCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { estBarreAffichee, surBarre } from "./barre-affichee.js";
@@ -103,7 +104,7 @@ export async function creerVisuel({ parent, partage, sections, lireNotes, ouvrir
       ctx.set(defaultValueCtx, partage.getText("contenu").toString());
       ctx.set(editorViewOptionsCtx, {
         editable: () => modifiable,
-        attributes: { "aria-label": "Texte de la note", "aria-multiline": "true", role: "textbox", spellcheck: "true" },
+        attributes: { "aria-label": t("Texte de la note"), "aria-multiline": "true", role: "textbox", spellcheck: "true" },
         scrollMargin: marge,
         scrollThreshold: marge,
         nodeViews: NOEUDS,

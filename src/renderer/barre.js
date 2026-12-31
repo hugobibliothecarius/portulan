@@ -1,4 +1,5 @@
 // Barre du haut, au même endroit dans toutes les pages : fil d'Ariane, flèches Précédent et Suivant, recherche, note du jour, « + », puis onglets.
+import { t } from "../shared/langue.js";
 import { adresserNote, adresserProfil, COFFRE, EQUIPE, IMPORTATION, NOTIFICATIONS, PROFIL, REGLAGES, REGLAGES_EQUIPE, SUPPRIMEES } from "../shared/adresses.js";
 import { ouvrirAPropos } from "./a-propos.js";
 import "./annonces.js"; // avis de toute l'application
@@ -41,8 +42,8 @@ async function listerOnglets() {
   return [...sortes.listerEspaces(), ...retires.filter(aNotes)].map(decrireOnglet);
 }
 // La page du groupe n'a pas d'onglet : elle n'est pas celle d'une sorte de notes. Le nom du groupe, à côté du logo, en ouvre le menu.
-const GROUPE = { titre: sortes.NOM_EQUIPE, adresse: EQUIPE };
-const FLECHES = [["precedent", "Précédent"], ["suivant", "Suivant"]];
+const GROUPE = { titre: sortes.nommerGroupe(), adresse: EQUIPE };
+const FLECHES = [["precedent", t("Précédent")], ["suivant", t("Suivant")]];
 
 // Les flèches suivent les pages déjà vues dans cette fenêtre. L'historique appartient au processus principal.
 async function installerFleches() {
@@ -58,12 +59,12 @@ async function installerFleches() {
   }));
 }
 
-const plus = creer("button", "plus-onglets", "Plus");
+const plus = creer("button", "plus-onglets", t("Plus"));
 plus.type = "button";
 plus.setAttribute("aria-haspopup", "true");
 plus.append(creerSigne("triangle"));
 const listerLiens = () => [...trouver("onglets").querySelectorAll("a")];
-plus.addEventListener("click", () => ouvrirChoix(plus, "Plus", onglets.filter((_, rang) => listerLiens()[rang].hidden).map(({ titre, adresse, sorte }) => ({
+plus.addEventListener("click", () => ouvrirChoix(plus, t("Plus"), onglets.filter((_, rang) => listerLiens()[rang].hidden).map(({ titre, adresse, sorte }) => ({
   contenu: [titre], actif: sorte === sorteSoulignee, adresse,
 }))));
 // Si rien n'a changé, les onglets demeurent : le focus du clavier est conservé.
@@ -141,21 +142,21 @@ export function afficherFil(etapes, projet, note) {
 function creerBoutonJour() {
   const bouton = creer("button", "bouton-jour");
   bouton.type = "button";
-  bouton.dataset.infobulle = "Carnet de bord"; // la date est affichée
+  bouton.dataset.infobulle = t("Carnet de bord"); // la date est affichée
   const texte = creer("span", "");
   bouton.append(creerSigne("calendrier"), texte);
   const actualiser = () => {
     const date = ecrireDate(new Date());
     if (texte.textContent === date) return;
     texte.textContent = date;
-    bouton.ariaLabel = `Carnet de bord (${date})`;
+    bouton.ariaLabel = t`Carnet de bord (${date})`;
   };
   actualiser();
   // La date change à minuit. Après une veille de l'ordinateur, elle est corrigée au retour dans la fenêtre, ou en 30 secondes au plus.
   setInterval(actualiser, 30_000);
   window.addEventListener("focus", actualiser);
   rendreOuvrable(bouton, {
-    titre: "Carnet de bord",
+    titre: t("Carnet de bord"),
     lireAdresse: async () => adresserNote(await window.pont.ouvrirJour(lireDate())),
     estAffichee: (adresse) => location.href.endsWith(`/${adresse}`),
   });
@@ -183,12 +184,12 @@ async function ouvrirMenuCreer() {
   const mandatBloque = await estMandatBloque();
   const separer = (choix) => choix.map((autre, rang) => ({ ...autre, separe: rang === 0 }));
   ouvrirChoix(boutonCreer, AJOUTER, [
-    { contenu: ["Note"], choisir: () => ouvrirNouvelleNoteJournal(boutonCreer) },
-    ...(estOffert(sortes.RESSOURCES) ? [{ contenu: ["Ressource"], choisir: () => ouvrirNouvelleRessource(boutonCreer) }] : []),
-    ...(estOffert(sortes.IDEES) ? [{ contenu: ["Idée"], choisir: () => ouvrirNouvelleIdee(boutonCreer) }] : []),
+    { contenu: [t("Note")], choisir: () => ouvrirNouvelleNoteJournal(boutonCreer) },
+    ...(estOffert(sortes.RESSOURCES) ? [{ contenu: [t("Ressource")], choisir: () => ouvrirNouvelleRessource(boutonCreer) }] : []),
+    ...(estOffert(sortes.IDEES) ? [{ contenu: [t("Idée")], choisir: () => ouvrirNouvelleIdee(boutonCreer) }] : []),
     ...separer([
-      ...(estOffert(sortes.PROJETS) ? [{ contenu: [estHorsLigne() ? "Projet (hors ligne)" : "Projet"], inactif: estHorsLigne(), choisir: creerProjet }] : []),
-      ...(estOffert(sortes.MANDATS) ? [{ contenu: [mandatBloque ? "Mandat (hors ligne)" : "Mandat"], inactif: mandatBloque, choisir: creerMandat }] : []),
+      ...(estOffert(sortes.PROJETS) ? [{ contenu: [estHorsLigne() ? t("Projet (hors ligne)") : t("Projet")], inactif: estHorsLigne(), choisir: creerProjet }] : []),
+      ...(estOffert(sortes.MANDATS) ? [{ contenu: [mandatBloque ? t("Mandat (hors ligne)") : t("Mandat")], inactif: mandatBloque, choisir: creerMandat }] : []),
     ]),
     ...(estOffert(sortes.CONTACTS) ? separer(listerNouveauxContacts(boutonCreer)) : []),
     ...separer(sortes.listerAjoutes().map(({ cle, nom }) => ({ contenu: [nom], choisir: () => ouvrirNouvelleNoteEspace(boutonCreer, cle) }))),
@@ -199,7 +200,7 @@ boutonCreer.addEventListener("click", ouvrirMenuCreer);
 // Icône de la page « Notifications ». Un point rouge signale une notification non lue. Un serveur plus ancien n'en envoie pas : l'icône est alors absente.
 const lienNotifications = creer("a", "bouton-notifications");
 lienNotifications.href = NOTIFICATIONS;
-lienNotifications.dataset.infobulle = "Notifications";
+lienNotifications.dataset.infobulle = t("Notifications");
 lienNotifications.hidden = true;
 lienNotifications.append(creerSigne("notifications"));
 if (location.pathname.endsWith(`/${NOTIFICATIONS}`)) lienNotifications.ariaCurrent = "page";
@@ -208,7 +209,7 @@ async function afficherNotifications() {
   const nombre = compterNonLues(recues);
   lienNotifications.hidden = !recues;
   lienNotifications.classList.toggle("a-lire", nombre > 0);
-  lienNotifications.ariaLabel = nombre > 0 ? `Notifications, ${nombre} non lue${nombre > 1 ? "s" : ""}` : "Notifications";
+  lienNotifications.ariaLabel = nombre > 0 ? t`Notifications, ${nombre} non lue${nombre > 1 ? "s" : ""}` : t("Notifications");
 }
 afficherNotifications();
 window.pont.surNotifications(afficherNotifications);
@@ -226,23 +227,23 @@ trouver("compte").addEventListener("click", async ({ target }) => {
   entete.append(creerPastilleMuette(nom), textes);
   const creerLigne = (titre, adresse) => ({ contenu: [titre], adresse });
   ouvrirChoix(ancre, nom, [
-    ...(equipe?.id ? [creerLigne("Profil", adresserProfil(equipe.id))] : []),
-    creerLigne("Réglages", REGLAGES),
-    creerLigne("Corbeille", SUPPRIMEES),
-    { ...creerLigne(TITRE_COFFRE, COFFRE), groupe: "Outils", sansTitre: true },
+    ...(equipe?.id ? [creerLigne(t("Profil"), adresserProfil(equipe.id))] : []),
+    creerLigne(t("Réglages"), REGLAGES),
+    creerLigne(t("Corbeille"), SUPPRIMEES),
+    { ...creerLigne(TITRE_COFFRE, COFFRE), groupe: t("Outils"), sansTitre: true },
     creerLigne(TITRE_IMPORTATION, IMPORTATION),
-    { separe: true, contenu: ["À propos"], choisir: () => ouvrirAPropos(trouver("compte").querySelector(".bouton-compte")) },
+    { separe: true, contenu: [t("À propos")], choisir: () => ouvrirAPropos(trouver("compte").querySelector(".bouton-compte")) },
   ], { entete, classe: "menu-compte" });
 });
 
 // Menu du groupe : les groupes de la personne, à partir de deux, la page et les réglages du groupe affiché, puis ce qui ajoute un groupe. Le nom est remplacé à chaque liste reçue.
 const creerLigneGroupe = ({ cle, nom, serveur, estAffiche, aLire }, rang) => {
   const texte = creer("span", "nom-groupe", nom);
-  if (aLire && !estAffiche) texte.append(creer("span", "point-lire"), creer("span", "lecteur-ecran", ", notification non lue"));
+  if (aLire && !estAffiche) texte.append(creer("span", "point-lire"), creer("span", "lecteur-ecran", t(", notification non lue")));
   const vignette = creer("span", "vignette-groupe"); // distingue un groupe d'une commande
   vignette.dataset.initiales = abregerGroupe(nom); // affichées par le style : elles ne font pas partie du nom lu ou cherché au clavier
   vignette.ariaHidden = "true";
-  return { contenu: [vignette, texte], precision: serveur, actif: estAffiche, ...(rang === 0 && { groupe: "Groupes", sansTitre: true }), choisir: () => estAffiche || window.pont.afficherGroupe(cle) };
+  return { contenu: [vignette, texte], precision: serveur, actif: estAffiche, ...(rang === 0 && { groupe: t("Groupes"), sansTitre: true }), choisir: () => estAffiche || window.pont.afficherGroupe(cle) };
 };
 async function suivreGroupes() {
   const groupes = await window.pont.lireGroupes();
@@ -255,14 +256,14 @@ document.querySelector(".barre").addEventListener("click", async ({ target }) =>
   if (!ancre) return;
   const groupes = await window.pont.lireGroupes();
   const plusieurs = groupes.length > 1;
-  ouvrirChoix(ancre, "Groupe", [
+  ouvrirChoix(ancre, t("Groupe"), [
     ...(plusieurs ? groupes.map(creerLigneGroupe) : []),
-    ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ separe: plusieurs, contenu: ["Retirer de cet appareil"], choisir: () => window.pont.retirerGroupe() }]
-      : [{ separe: plusieurs, contenu: ["Page"], adresse: EQUIPE }, { contenu: ["Réglages"], adresse: REGLAGES_EQUIPE }]),
-    { separe: true, contenu: ["Ajouter un groupe"], sousChoix: [
-      { contenu: ["Rejoindre"], choisir: () => ouvrirJoindre(ancre) },
-      { contenu: ["Créer"], choisir: () => ouvrirCreerGroupe(ancre) },
-      { contenu: ["Récupérer"], choisir: () => ouvrirRecuperer(ancre) },
+    ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ separe: plusieurs, contenu: [t("Retirer de cet appareil")], choisir: () => window.pont.retirerGroupe() }]
+      : [{ separe: plusieurs, contenu: [t("Page")], adresse: EQUIPE }, { contenu: [t("Réglages")], adresse: REGLAGES_EQUIPE }]),
+    { separe: true, contenu: [t("Ajouter un groupe")], sousChoix: [
+      { contenu: [t("Rejoindre")], choisir: () => ouvrirJoindre(ancre) },
+      { contenu: [t("Créer")], choisir: () => ouvrirCreerGroupe(ancre) },
+      { contenu: [t("Récupérer")], choisir: () => ouvrirRecuperer(ancre) },
     ] },
   ], { classe: "menu-compte" });
 });
@@ -283,7 +284,7 @@ window.pont.prendreCleAConserver().then((remise) => remise && remettreCle(trouve
 // Le menu de l'application est le même pour tous les groupes : une commande dit que le groupe n'offre plus son espace.
 const SORTES_MENU = { projet: sortes.PROJETS, mandat: sortes.MANDATS, personne: sortes.CONTACTS, organisation: sortes.CONTACTS, idee: sortes.IDEES, ressource: sortes.RESSOURCES };
 window.pont.surMenu((nom) => {
-  if (SORTES_MENU[nom] && !estOffert(SORTES_MENU[nom])) return signalerCommande(`Le groupe n'offre plus l'espace «\u00a0${sortes.nommerSorte(SORTES_MENU[nom])}\u00a0»`);
+  if (SORTES_MENU[nom] && !estOffert(SORTES_MENU[nom])) return signalerCommande(t`Le groupe n'offre plus l'espace «\u00a0${sortes.nommerSorte(SORTES_MENU[nom])}\u00a0»`);
   if (nom === "nouvelle") ouvrirNouvelleNoteJournal(boutonCreer);
   if (nom === "projet") creerProjet();
   if (nom === "mandat") creerMandat();

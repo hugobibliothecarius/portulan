@@ -1,4 +1,5 @@
 // Formulaire, dans une fenêtre au centre de la page, et liste de choix, ouverte près d'un élément.
+import { t } from "../shared/langue.js";
 import { contientTexte } from "../shared/chercher.js";
 import { estDate } from "../shared/suivi.js";
 import { creerCalendrier } from "./calendrier.js";
@@ -76,7 +77,7 @@ function creerSaisieBouton(saisie, nom, signe, agir) {
 
 // Ajoute un calendrier à un champ de date, qui reste modifiable au clavier.
 function ajouterCalendrier(saisie) {
-  const groupe = creerSaisieBouton(saisie, "Ouvrir le calendrier", "calendrier", () => {
+  const groupe = creerSaisieBouton(saisie, t("Ouvrir le calendrier"), "calendrier", () => {
     const date = saisie.value.trim();
     const calendrier = creerCalendrier(estDate(date) ? date : undefined, (jour) => {
       saisie.value = jour;
@@ -121,8 +122,8 @@ function creerTexteRetirable(texte, { precision, etiquettes = [], image, retirer
   ligne.append(...(image ? [image] : []), creer("span", "texte", texte), ...etiquettes);
   if (!retirer) return ligne;
   const bouton = creerBouton("button", "retirer-texte", "");
-  bouton.ariaLabel = `Retirer « ${precision ? `${texte}, ${precision}` : texte} »`;
-  bouton.dataset.infobulle = "Retirer";
+  bouton.ariaLabel = t`Retirer « ${precision ? `${texte}, ${precision}` : texte} »`;
+  bouton.dataset.infobulle = t("Retirer");
   bouton.append(creerSigne("retrait"));
   bouton.addEventListener("click", retirer);
   ligne.append(bouton);
@@ -174,12 +175,12 @@ function creerListeValeurs(nom, libelle, detail) {
   const entete = creer("div", "entete-valeurs");
   const bouton = creerBoutonAction({ titre: AJOUTER, signe: "plus" });
   bouton.id = `champ-${nom}`;
-  bouton.ariaLabel = "Ajouter une valeur";
+  bouton.ariaLabel = t("Ajouter une valeur");
   entete.append(creer("p", "intitule", libelle), bouton);
   const textes = creer("ul", "textes valeurs");
   const colonnes = creer("div", "colonnes-valeurs"); // chaque champ a déjà son nom pour un lecteur d'écran
   colonnes.ariaHidden = "true";
-  colonnes.append(creer("span", "", "Nom"), creer("span", "detail", detail));
+  colonnes.append(creer("span", "", t("Nom")), creer("span", "detail", detail));
   const resultat = creer("input", "");
   resultat.type = "hidden";
   resultat.name = nom;
@@ -192,8 +193,8 @@ function creerListeValeurs(nom, libelle, detail) {
   function ajouter() {
     const ligne = creer("li", "");
     const [champ, precision] = [creer("input", ""), creer("input", "detail")];
-    champ.ariaLabel = "Nouvelle valeur";
-    precision.ariaLabel = `${detail} de la nouvelle valeur`;
+    champ.ariaLabel = t("Nouvelle valeur");
+    precision.ariaLabel = t`${detail} de la nouvelle valeur`;
     for (const saisie of [champ, precision]) saisie.addEventListener("input", actualiser);
     champ.addEventListener("keydown", (evenement) => {
       // Entrée dans la dernière valeur en ajoute une autre. Cmd+Entrée, ou Entrée dans une rangée vide, enregistre le formulaire.
@@ -202,8 +203,8 @@ function creerListeValeurs(nom, libelle, detail) {
       ajouterVide();
     });
     const croix = creerBouton("button", "retirer-texte", "");
-    croix.ariaLabel = "Retirer la nouvelle valeur";
-    croix.dataset.infobulle = "Retirer";
+    croix.ariaLabel = t("Retirer la nouvelle valeur");
+    croix.dataset.infobulle = t("Retirer");
     croix.append(creerSigne("retrait"));
     croix.addEventListener("click", () => {
       lignes.delete(ligne);
@@ -212,7 +213,7 @@ function creerListeValeurs(nom, libelle, detail) {
       bouton.focus();
     });
     ligne.append(champ, precision, croix);
-    ajouterPoignee(ligne, "Nouvelle valeur", (nouveau) => {
+    ajouterPoignee(ligne, t("Nouvelle valeur"), (nouveau) => {
       const autres = lister().filter((autre) => autre !== ligne);
       if (nouveau < autres.length) autres[nouveau].before(ligne);
       else autres.at(-1).after(ligne);
@@ -243,7 +244,7 @@ function creerListeValeurs(nom, libelle, detail) {
 // libre peut être une liste de { precision }, une façon d'ajouter le texte par élément : « Ajouter « x » comme personne ». surAjout(texte, element) : reçoit celle que la personne a choisie.
 // Le champ est masqué aussi quand il ne reste rien à ajouter.
 // Les propositions s'ouvrent à la frappe ou avec les flèches, comme dans la recherche du haut. Un champ caché contient une valeur par ligne.
-function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre, unique, requis, accepter, autre = "Rechercher", image = () => undefined, reglage, exclure = () => undefined, surAjout }) {
+function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre, unique, requis, accepter, autre = t("Rechercher"), image = () => undefined, reglage, exclure = () => undefined, surAjout }) {
   const options = [...offertes];
   let reliees = [...valeurs];
   const textes = creer("ul", "textes");
@@ -266,7 +267,7 @@ function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre,
     if (estAccepte) reliees = [];
     resultat.value = estAccepte ? texte : reliees.join("\n");
     saisie.required = requis && reliees.length === 0;
-    saisie.placeholder = reliees.length > 0 ? autre : "Rechercher";
+    saisie.placeholder = reliees.length > 0 ? autre : t("Rechercher");
     zone.hidden = reliees.length > 0 && (unique || (!libre && !options.some(estOfferte)));
     textes.replaceChildren(...reliees.map((valeur) => {
       const { titre, precision, etiquettes = [], fixe } = options.find((option) => option.valeur === valeur);
@@ -285,7 +286,7 @@ function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre,
       });
     }));
     // Un texte resté dans le champ n'est relié à rien : l'enregistrement l'annonce au lieu de l'ignorer.
-    saisie.setCustomValidity(texte === "" || estAccepte ? "" : trouver().length > 0 ? "Choisissez une suggestion, ou videz le champ." : `${vide}. Videz le champ.`);
+    saisie.setCustomValidity(texte === "" || estAccepte ? "" : trouver().length > 0 ? t("Choisissez une suggestion, ou videz le champ.") : t`${vide}. Videz le champ.`);
   }
   const estOfferte = ({ valeur }) => !reliees.includes(valeur) && exclure(valeur, reliees) === undefined;
   // Raison de l'absence d'un élément qui correspond au texte, ou le message habituel.
@@ -337,12 +338,12 @@ function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre,
       element.id = `proposition-${nom}-${numero}`;
       element.role = "option";
       const illustration = option.nouveau ? undefined : image(option.valeur, option.titre);
-      element.append(...(illustration ? [illustration] : []), creer("span", "texte", option.nouveau ? [`${AJOUTER} « ${option.titre} »`, option.ajout.precision].filter(Boolean).join(" ") : option.titre), ...(option.etiquettes ?? []));
+      element.append(...(illustration ? [illustration] : []), creer("span", "texte", option.nouveau ? [t`${AJOUTER} « ${option.titre} »`, option.ajout.precision].filter(Boolean).join(" ") : option.titre), ...(option.etiquettes ?? []));
       element.addEventListener("click", () => relier(option));
       return element;
     }));
     if (trouves.length === 0 || trouves.length > PROPOSITIONS_VISIBLES) {
-      const message = creer("p", "", trouves.length === 0 ? expliquer() : `${trouves.length - PROPOSITIONS_VISIBLES} autres résultats. Précisez la recherche.`);
+      const message = creer("p", "", trouves.length === 0 ? expliquer() : t`${trouves.length - PROPOSITIONS_VISIBLES} autres résultats. Précisez la recherche.`);
       message.role = "status";
       nouvelle.append(message);
     }
@@ -458,12 +459,12 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
   if (type === "fichier") {
     const champ = creer("div", "champ");
     const ligne = creer("div", "fichier-choisi");
-    const titre = creer("span", "", "Aucun fichier");
+    const titre = creer("span", "", t("Aucun fichier"));
     const apercu = creer("div", "");
     apercu.role = titre.role = "status";
     const temoin = creer("input", ""); // sans nom : il dit seulement si un fichier est choisi
     Object.assign(temoin, { type: "hidden", required: requis });
-    const bouton = creerBouton("button", "bouton", "Choisir");
+    const bouton = creerBouton("button", "bouton", t("Choisir"));
     bouton.id = `champ-${nom}`;
     bouton.addEventListener("click", async () => {
       const choix = await choisir();
@@ -486,7 +487,7 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
   const saisie = type === "choix" ? creerListeDeroulante(options) : creer(type === "texte" ? "textarea" : "input", "");
   for (const option of saisie.options ?? []) option.hidden = option.value === "" && option.text === ""; // l'absence de choix n'est pas offerte dans la liste
   saisie.id = etiquette.htmlFor = `champ-${nom}`;
-  if (type === "date") saisie.placeholder = "AAAA-MM-JJ";
+  if (type === "date") saisie.placeholder = t("AAAA-MM-JJ");
   saisie.required = requis;
   if (dessous) {
     champ.classList.add("champ-dessous");
@@ -519,7 +520,7 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
 function creerSaisieTouches(saisie, nom, { decrire, seule }) {
   const valeur = creer("input", "");
   Object.assign(valeur, { type: "hidden", name: nom });
-  Object.assign(saisie, { autocomplete: "off", spellcheck: false, placeholder: seule ? "Appuyez sur une touche" : "Appuyez sur les touches" });
+  Object.assign(saisie, { autocomplete: "off", spellcheck: false, placeholder: seule ? t("Appuyez sur une touche") : t("Appuyez sur les touches") });
   saisie.addEventListener("beforeinput", (evenement) => evenement.preventDefault());
   saisie.addEventListener("keydown", (evenement) => {
     const { key, code, ctrlKey, altKey, shiftKey, metaKey } = evenement;
@@ -540,7 +541,7 @@ function creerSaisieTouches(saisie, nom, { decrire, seule }) {
 // Entête d'un formulaire ou d'un menu : son titre et « × ».
 export function creerEntete(titre) {
   const croix = creerBouton("button", "bouton-croix", "");
-  croix.ariaLabel = croix.dataset.infobulle = "Fermer";
+  croix.ariaLabel = croix.dataset.infobulle = t("Fermer");
   croix.append(creerSigne("retrait"));
   const entete = creer("header", "");
   entete.append(creer("h2", "", titre), croix);
@@ -583,7 +584,7 @@ const lireChamps = (formulaire) => Object.fromEntries([...new FormData(formulair
 // manquer(valeurs) : facultatif, motif d'un choix obligatoire parmi plusieurs champs, ou undefined (voir champs-requis.js).
 // surAnnulation : facultative, appelée si la fenêtre est fermée sans enregistrer.
 // enregistrer(valeurs) : reçoit le texte de chaque champ, et retourne un message, ou la promesse d'un message, si la modification est impossible.
-export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, objet, avertissement, effets, manquer, bouton = "Enregistrer", danger = false }) {
+export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, objet, avertissement, effets, manquer, bouton = t("Enregistrer"), danger = false }) {
   ouvert?.fermer();
   document.querySelector(".liste-ouverte:popover-open")?.hidePopover(); // par exemple « Mentions »
   const texte = ancre.closest(".cm-content"); // lien dans le texte d'une note
@@ -594,7 +595,7 @@ export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulat
   const { entete, croix } = creerEntete(titre);
   const message = creer("p", "retard");
   message.role = "alert";
-  const annuler = creerBouton("button", "bouton annuler", "Annuler");
+  const annuler = creerBouton("button", "bouton annuler", t("Annuler"));
   const boutons = creer("div", "boutons");
   const principal = creerBouton("submit", danger ? "bouton danger" : "bouton principal", typeof bouton === "string" ? bouton : "");
   if (bouton === SUPPRIMER) {

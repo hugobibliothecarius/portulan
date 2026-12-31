@@ -1,4 +1,5 @@
 // Poignées et « + » affichés au survol d'un tableau. Un clic sur une poignée ouvre son menu, et un glissement déplace la ligne ou la colonne.
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { associerMenu } from "./contexte.js";
 import { calculerRang } from "./deplacement.js";
@@ -21,11 +22,11 @@ function creerBouton(classe, signe, nom) {
 
 // actions : fonctions de tableaux.js. ici : endroit d'une cellule (voir decrire, tableaux.js). Retourne { actualiser, detruire }.
 export function creerPoignees(vue, actions) {
-  const poigneeLigne = creerBouton("poignee poignee-tableau", "poignee", "Ligne");
-  const poigneeColonne = creerBouton("poignee poignee-tableau couchee", "poignee", "Colonne");
-  const plusLigne = creerBouton("plus-tableau", "plus", "Ajouter une ligne");
-  const plusColonne = creerBouton("plus-tableau", "plus", "Ajouter une colonne");
-  const coin = creerBouton("plus-tableau coin", "plus", "Ajouter des lignes et des colonnes");
+  const poigneeLigne = creerBouton("poignee poignee-tableau", "poignee", t("Ligne"));
+  const poigneeColonne = creerBouton("poignee poignee-tableau couchee", "poignee", t("Colonne"));
+  const plusLigne = creerBouton("plus-tableau", "plus", t("Ajouter une ligne"));
+  const plusColonne = creerBouton("plus-tableau", "plus", t("Ajouter une colonne"));
+  const coin = creerBouton("plus-tableau coin", "plus", t("Ajouter des lignes et des colonnes"));
   const boutons = [poigneeLigne, poigneeColonne, plusLigne, plusColonne, coin];
   const apercu = creer("div", "apercu-tableau"); // taille du tableau pendant un agrandissement
   const trait = creer("div", "trait-tableau"); // place de la ligne ou de la colonne pendant un déplacement

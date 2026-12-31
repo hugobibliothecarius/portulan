@@ -1,4 +1,5 @@
 // Page « Notifications » : les commentaires que la personne a reçus, une ligne par conversation, et le retrait de son rôle de responsable. Le serveur les conserve : hors ligne, la page montre les derniers reçus.
+import { t } from "../shared/langue.js";
 import { NOTIFICATIONS } from "../shared/adresses.js";
 import { estHorsLigne, surCoupure } from "./banniere.js";
 import { afficherFil } from "./barre.js"; // barre du haut
@@ -32,8 +33,8 @@ function modifierChoix(nouveau) {
 
 // Actions offertes, avec les notifications qu'elles changent.
 const ACTIONS = {
-  lire: { titre: "Marquer comme lu", signe: "coche", concerne: ({ lue }) => !lue },
-  "non-lue": { titre: "Marquer comme non lu", signe: "non-lue", concerne: ({ lue }) => lue },
+  lire: { titre: t("Marquer comme lu"), signe: "coche", concerne: ({ lue }) => !lue },
+  "non-lue": { titre: t("Marquer comme non lu"), signe: "non-lue", concerne: ({ lue }) => lue },
 };
 const nommerAction = ({ lue }) => (lue ? "non-lue" : "lire");
 
@@ -61,7 +62,7 @@ function creerRangee(notification) {
   const rangee = creer("tr", lue ? "" : "non-lue");
   rangee.dataset.id = id;
   const celluleCoche = selection.creerCase(notification, provenance);
-  if (!lue) celluleCoche.append(Object.assign(creer("span", "nouveau"), { role: "img", ariaLabel: "Non lue" }));
+  if (!lue) celluleCoche.append(Object.assign(creer("span", "nouveau"), { role: "img", ariaLabel: t("Non lue") }));
 
   const lien = creer(adresse ? "a" : "span", "extrait-notification", extrait);
   if (adresse) lien.href = adresse;
@@ -69,7 +70,7 @@ function creerRangee(notification) {
   if (adresse) lien.addEventListener("click", lire);
   const origine = creer("span", "provenance", provenance);
   if (notification.espace) origine.append(...creerAcces(notification.espace, notification.note));
-  if (resolue) origine.append(creer("span", "etiquette", "Résolue"));
+  if (resolue) origine.append(creer("span", "etiquette", t("Résolue")));
   const contenu = creer("div", "");
   contenu.append(creerSigne(GENRES[genre]?.signe ?? "commentaire"), origine, lien);
   const cellule = creer("th", "");
@@ -77,7 +78,7 @@ function creerRangee(notification) {
   cellule.append(contenu);
 
   const auteurs = creer("div", "auteurs");
-  auteurs.append(...noms.slice(0, 3).map((nom) => creerPastille(nom ?? "Ancien membre")));
+  auteurs.append(...noms.slice(0, 3).map((nom) => creerPastille(nom ?? t("Ancien membre"))));
   const personnes = creer("td", "");
   personnes.append(auteurs);
 
@@ -112,16 +113,16 @@ function creerRangee(notification) {
 const retenir = (filtre, portee = choix.portee) => retenirNotifications(notifications, { portee, filtre });
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Notifications affichées",
+    titre: t("Notifications affichées"),
     lire: () => PORTEES_NOTIFICATIONS[choix.portee].titre,
     lister: () => [{ choix: Object.entries(PORTEES_NOTIFICATIONS).map(([portee, { titre }]) => ({ valeur: portee, texte: titre, nombre: retenir(choix.filtre, portee).length, actif: portee === choix.portee })) }],
     choisir: (portee) => modifierChoix({ portee }),
   }],
   noms: ["notification", "notifications"],
   proprietes: [
-    { cle: "types", titre: "Type", vide: "Aucune notification", lire: ({ type }) => [type], ordre: Object.values(GENRES).map(({ titre }) => titre), noms: Object.fromEntries(Object.values(GENRES).map(({ titre, noms }) => [titre, noms])) },
-    { cle: "personnes", titre: "Personne", vide: "Aucune notification", champ: "Filtrer les personnes", lire: ({ noms }) => noms },
-    { cle: "projets", titre: "Projet", vide: "Aucune notification", champ: "Filtrer les projets", lire: ({ origine }) => [origine] },
+    { cle: "types", titre: t("Type"), vide: t("Aucune notification"), lire: ({ type }) => [type], ordre: Object.values(GENRES).map(({ titre }) => titre), noms: Object.fromEntries(Object.values(GENRES).map(({ titre, noms }) => [titre, noms])) },
+    { cle: "personnes", titre: t("Personne"), vide: t("Aucune notification"), champ: t("Filtrer les personnes"), lire: ({ noms }) => noms },
+    { cle: "projets", titre: t("Projet"), vide: t("Aucune notification"), champ: t("Filtrer les projets"), lire: ({ origine }) => [origine] },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => modifierChoix({ filtre }),
@@ -130,19 +131,19 @@ const actualiserOutils = installerOutils({
 
 // Commandes sur les notifications cochées. Chacune apparaît si elle concerne au moins une notification.
 const selection = installerSelection({
-  noms: ["notification sélectionnée", "notifications sélectionnées"],
+  noms: [t("notification sélectionnée"), t("notifications sélectionnées")],
   lister: () => retenir(choix.filtre),
   listerCommandes: (choisies) => Object.entries(ACTIONS).filter(([, { concerne }]) => choisies.some(concerne)).map(([action, { titre, signe, concerne }]) => ({
-    titre, signe, raison: estHorsLigne() ? "Les notifications ne peuvent pas être modifiées hors ligne" : "", executer: () => regler(action, choisies.filter(concerne)),
+    titre, signe, raison: estHorsLigne() ? t("Les notifications ne peuvent pas être modifiées hors ligne") : "", executer: () => regler(action, choisies.filter(concerne)),
   })),
 });
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  toutes: ["Aucune notification", "Les commentaires dans les notes partagées et les avis de modifications d'accès et de suppression apparaîtront ici."],
-  "non-lues": ["Aucune notification non lue", "Pour voir les autres notifications, choisissez « Toutes »."],
-  lues: ["Aucune notification lue", "Une notification lue est conservée pendant 90 jours."],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  toutes: [t("Aucune notification"), t("Les commentaires dans les notes partagées et les avis de modifications d'accès et de suppression apparaîtront ici.")],
+  "non-lues": [t("Aucune notification non lue"), t("Pour voir les autres notifications, choisissez « Toutes ».")],
+  lues: [t("Aucune notification lue"), t("Une notification lue est conservée pendant 90 jours.")],
 };
 function afficherNotifications() {
   const retenues = retenir(choix.filtre);

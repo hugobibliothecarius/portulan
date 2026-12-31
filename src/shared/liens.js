@@ -1,4 +1,5 @@
 // Liens d'un projet, d'après les propriétés de sa note. Les noms des propriétés sont ceux de Portulan.
+import { t } from "./langue.js";
 
 export const PROPRIETES_LIENS = ["dossiers_en_ligne", "teams", "taches", "zotero", "code", "repertoires_github"];
 
@@ -30,13 +31,13 @@ const reduire = (titre, adresse) => titre !== "GitHub" ? adresse
 // Retourne [{ titre, adresses }], dans l'ordre d'affichage et sans doublon : Infonuagique toujours en premier, Things toujours en dernier.
 // proprietes : les adresses de chaque propriété, en liste. Les adresses de « teams » font partie d'Infonuagique, et la propriété reste dans la note.
 export function regrouperLiens({ dossiers_en_ligne = [], teams = [], taches = [], zotero = [], code = [], repertoires_github = [] }) {
-  const groupes = new Map(["Infonuagique", "GitHub", "Code", "Zotero", "Things"].map((titre) => [titre, new Map()]));
+  const groupes = new Map([t("Infonuagique"), "GitHub", "Code", "Zotero", "Things"].map((titre) => [titre, new Map()]));
   const ajouter = (titre, adresse) => {
     const groupe = groupes.get(titre);
     const cle = reduire(titre, adresse);
     if (!groupe.has(cle)) groupe.set(cle, adresse);
   };
-  for (const adresse of [...dossiers_en_ligne, ...teams]) ajouter("Infonuagique", adresse);
+  for (const adresse of [...dossiers_en_ligne, ...teams]) ajouter(t("Infonuagique"), adresse);
   for (const adresse of taches) ajouter("Things", adresse);
   for (const adresse of zotero) ajouter("Zotero", adresse);
   for (const adresse of code) ajouter(nommerService(adresse) === "GitHub" ? "GitHub" : "Code", adresse);

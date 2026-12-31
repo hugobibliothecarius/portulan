@@ -1,12 +1,13 @@
 // Accès d'une note, nommé à côté de son titre : une autre personne en voit au moins le titre, parce qu'elle y participe ou par la politique de partage de l'équipe. Une note personnelle n'est pas nommée : c'est le cas le plus courant.
 // Ce module est sans interface : les tests le lisent.
+import { t } from "../shared/langue.js";
 import { estLisible, TITRE } from "../shared/visibilite.js";
 import { estEspaceVisible, estLocale, estNotePartagee, lireSorte, trouverType } from "../shared/espace.js";
 import { lireNiveauApplique } from "../shared/niveaux.js";
 import { estPartage } from "../shared/tableau.js";
 
-const PARTAGE = "Partagé";
-const nommer = (niveau) => (estLisible(niveau) ? PARTAGE : niveau === TITRE ? `${PARTAGE}, métadonnées seulement` : "");
+const PARTAGE = t("Partagé");
+const nommer = (niveau) => (estLisible(niveau) ? PARTAGE : niveau === TITRE ? t`${PARTAGE}, métadonnées seulement` : "");
 
 // Équipe de la dernière liste. Sans équipe, ou si la personne y est seule, la politique de partage ne montre rien à personne.
 let equipe;

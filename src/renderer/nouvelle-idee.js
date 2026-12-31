@@ -1,4 +1,6 @@
 // Formulaire « Ajouter une idée » : une note de la page « Idées », conservée sur l'ordinateur, avec ou sans serveur.
+import { restituerNom } from "../shared/valeurs.js";
+import { t } from "../shared/langue.js";
 import { adresserNote } from "../shared/adresses.js";
 import { preparerChampsAjout } from "./champs-equipe.js";
 import { lireNoms } from "./champs-noms.js";
@@ -13,7 +15,7 @@ import { AJOUTER } from "../shared/verbes.js";
 // Champ « Type » d'une idée. types : ceux des autres idées. Un autre type peut être ajouté.
 export const creerChampType = (types, valeur) => ({
   nom: "type", libelle: nommerChamp("idees", "categorie"), type: "liens", valeur: valeur ? [valeur] : [], options: [...new Set([valeur, ...types].filter(Boolean))].map((nom) => ({ valeur: nom, titre: nom })),
-  vide: "Aucun type trouvé", libre: true, unique: true,
+  vide: t("Aucun type trouvé"), libre: true, unique: true,
 });
 
 // texte : facultatif, texte sélectionné. surCreation({ id, titre }) : facultatif, remplace l'ouverture de l'idée.
@@ -29,18 +31,18 @@ export async function ouvrirNouvelleIdee(ancre, { texte = "", surCreation } = {}
   };
   ouvrirFormulaire({
     ancre,
-    titre: "Ajouter une idée",
+    titre: t("Ajouter une idée"),
     bouton: AJOUTER,
     champs: [
-      { nom: "titre", libelle: "Titre", valeur: titre, requis: true },
+      { nom: "titre", libelle: t("Titre"), valeur: titre, requis: true },
       ...listerDisposition("idees").map(creerChamp).filter(Boolean),
-      { nom: "description", libelle: "Description", type: "texte", valeur: description },
+      { nom: "description", libelle: t("Description"), type: "texte", valeur: description },
       ...integrations.champs,
     ],
     async enregistrer({ type: categorie, ...saisie }) {
       const refus = groupe.verifier(saisie) ?? await integrations.verifier(saisie);
       if (refus) return refus;
-      const { id, erreur } = await window.pont.creerIdee({ titre: saisie.titre, etat: saisie.etat, description: saisie.description, categorie, date: lireDate(), entete: groupe.ecrire("", saisie) });
+      const { id, erreur } = await window.pont.creerIdee({ titre: saisie.titre, etat: restituerNom("etats", saisie.etat), description: saisie.description, categorie, date: lireDate(), entete: groupe.ecrire("", saisie) });
       if (erreur !== undefined) return erreur;
       await groupe.ajouter(saisie);
       await integrations.creer(saisie, { projet: ESPACE, id }, !surCreation);

@@ -1,7 +1,8 @@
 // Apparence de l'application, choisie dans « Réglages » par quatre champs : thème, police, taille du texte et format des dates. Elle vaut pour toutes les fenêtres de cet ordinateur.
-// Forme de reglages.json : { theme, clair, sombre, police, taille, dates } (voir apparence.js). Une valeur absente ou inconnue est remplacée, et une ancienne paire mixte est ramenée à un thème offert.
+// Forme de reglages.json : { theme, clair, sombre, police, taille, dates, langue } (voir apparence.js et langue.js). Une valeur absente ou inconnue est remplacée, et une ancienne paire mixte est ramenée à un thème offert.
 import { readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
+import { estLangue } from "../shared/langue.js";
 import { trouverApparence, trouverFormatDate, trouverPolice, trouverTaille, trouverTheme } from "../shared/apparence.js";
 
 // Couleurs que le processus principal dessine : fond d'une page, barre des onglets et boutons de Windows. Ce sont --fond, --fond-discret et --texte-discret de commun.css.
@@ -16,12 +17,12 @@ export function ouvrirTheme({ chemin, appliquer }) {
   try {
     reglages = JSON.parse(readFileSync(chemin, "utf8")) ?? {};
   } catch { /* l'apparence de départ est employée */ }
-  const lire = () => ({ ...trouverApparence(trouverTheme(reglages)), police: trouverPolice(reglages.police).cle, taille: trouverTaille(reglages.taille), dates: trouverFormatDate(reglages.dates).cle });
+  const lire = () => ({ ...trouverApparence(trouverTheme(reglages)), police: trouverPolice(reglages.police).cle, taille: trouverTaille(reglages.taille), dates: trouverFormatDate(reglages.dates).cle, ...(estLangue(reglages.langue) && { langue: reglages.langue }) });
   appliquer(lire());
 
-  // Une seule des quatre valeurs suffit. theme, police et dates : clé d'un choix offert. taille : en pixels (voir apparence.js).
-  function choisir({ theme, police, taille, dates }) {
-    const choisie = { ...trouverApparence(theme), ...(trouverPolice(police).cle === police && { police }), ...(trouverTaille(taille) === taille && { taille }), ...(trouverFormatDate(dates).cle === dates && { dates }) };
+  // Une seule des cinq valeurs suffit. theme, police, dates et langue : clé d'un choix offert. taille : en pixels (voir apparence.js).
+  function choisir({ theme, police, taille, dates, langue }) {
+    const choisie = { ...trouverApparence(theme), ...(trouverPolice(police).cle === police && { police }), ...(trouverTaille(taille) === taille && { taille }), ...(trouverFormatDate(dates).cle === dates && { dates }), ...(estLangue(langue) && { langue }) };
     if (Object.keys(choisie).length === 0) return;
     reglages = { ...reglages, ...choisie };
     appliquer(lire());

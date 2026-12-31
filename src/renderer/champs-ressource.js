@@ -1,4 +1,5 @@
 // Champs communs aux formulaires d'une ressource : une note, trouvée par son nom, ou une adresse URL. Personne n'écrit l'adresse d'une note.
+import { t } from "../shared/langue.js";
 import { estPermise } from "../shared/liens.js";
 import { creer, creerPrecision } from "./commun.js";
 import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
@@ -19,15 +20,15 @@ export function creerChampsRessource(notes, ressource, depuis, sorte) {
   return {
     champs: [
       sorte === ADRESSE ? { nom: "ressource", libelle: "URL", requis: true } : {
-        nom: "ressource", libelle: estNote ? "Note" : "Note ou URL", type: "liens", unique: true, requis: true,
-        vide: estNote ? "Aucune note trouvée" : "Aucune note trouvée. Utilisez une URL commençant par « https:// »",
+        nom: "ressource", libelle: estNote ? t("Note") : t("Note ou URL"), type: "liens", unique: true, requis: true,
+        vide: estNote ? t("Aucune note trouvée") : t("Aucune note trouvée. Utilisez une URL commençant par « https:// »"),
         valeur: actuelle ? [actuelle.chemin] : inconnue.map(({ valeur }) => valeur),
         texte: chemin === null ? ressource?.adresse : "",
         options: [...notes.map(({ chemin: valeur, titre, origine, precision }) => ({ valeur, titre, precision, etiquettes: [...creerPrecision(precision), creer("span", "etiquette", origine)] })), ...inconnue],
         accepter: (texte) => !estNote && (estPermise(texte) || texte === ressource?.adresse),
       },
       // Une note a déjà un titre.
-      ...(estNote ? [] : [{ nom: "titre", libelle: "Titre", valeur: ressource?.titre, requis: true, visible: (valeurs) => Boolean(ressource) || !trouver(valeurs.ressource) }]),
+      ...(estNote ? [] : [{ nom: "titre", libelle: t("Titre"), valeur: ressource?.titre, requis: true, visible: (valeurs) => Boolean(ressource) || !trouver(valeurs.ressource) }]),
     ],
     lire({ ressource: valeur, titre }) {
       const note = trouver(valeur);

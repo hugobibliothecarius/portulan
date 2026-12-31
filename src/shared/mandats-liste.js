@@ -1,4 +1,5 @@
 // Mandats de la page « Mandats » : projets actifs, portée, filtres et tri.
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { adresserNote, adresserProjet } from "./adresses.js";
@@ -7,7 +8,7 @@ import { ANCIEN_INACTIF, estArchiveSuivi, estPresent, listerEtats, trouverEtat }
 import { simplifier } from "./notes.js";
 import { estAccessible, estClos, estMien, estParticipant, listerResponsables, reunirProjets, trouverNoteProjet } from "./tableau.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // Un mandat est continu : il est actif tant que la personne ne l'a pas mis en attente ou rendu inactif. Le premier état, « Actif » si l'équipe ne l'a pas renommé, n'est pas écrit dans la note.
 const trouverEtatMandat = ({ etat }) => trouverEtat("mandats", etat) ?? listerEtats("mandats").find(({ effet }) => effet === (etat === ANCIEN_INACTIF ? "archive" : "nouveau"));
@@ -16,9 +17,9 @@ export const estMandatClos = (mandat) => estArchiveSuivi("mandats", mandat);
 
 // Même vocabulaire et mêmes règles que la page « Projets ». Un mandat en attente n'est pas archivé. titre et nom : voir PORTEES (tableau.js). personne : son nom.
 export const PORTEES_MANDATS = {
-  miens: { titre: "Mes mandats", nom: "Mes mandats", retenir: (mandat, personne) => !estMandatClos(mandat) && estMien(mandat.source, personne) },
-  tous: { titre: "Tous", nom: "Tous les mandats", retenir: (mandat) => !estMandatClos(mandat) },
-  archives: { titre: "Archivés", nom: "Mandats archivés", retenir: estMandatClos },
+  miens: { titre: t("Mes mandats"), nom: t("Mes mandats"), retenir: (mandat, personne) => !estMandatClos(mandat) && estMien(mandat.source, personne) },
+  tous: { titre: t("Tous"), nom: t("Tous les mandats"), retenir: (mandat) => !estMandatClos(mandat) },
+  archives: { titre: t("Archivés"), nom: t("Mandats archivés"), retenir: estMandatClos },
 };
 
 // Partage les projets qu'un mandat nomme : { actifs, termines, inconnus }. projets : ceux de la dernière liste.

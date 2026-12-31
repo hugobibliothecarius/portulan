@@ -1,14 +1,15 @@
 // Menu des sections d'une page « Réglages » : la liste des sections à gauche, et une seule section affichée à la fois. Les pages du groupe, de la personne et d'une note l'emploient.
 // L'adresse contient la section : la flèche « Précédent » revient à la section d'avant, et un avis ou un onglet rouvert mène à la bonne.
 // Sources : Primer, « Navigation » (« Activating a NavList item should change the URL »), et les réglages d'un dépôt GitHub.
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { mesurerHaut } from "./entete-fixe.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { adresserAutreSection, choisirSection, lireSection, suivreSurPlace } from "./section-affichee.js";
 import { creerValeurReglable } from "./tableau-reglages.js";
 
-const SECTIONS = "Sections";
-const SECTION = "Section : "; // Primer, « ActionMenu » : un bouton qui affiche le choix a toujours un libellé
+const SECTIONS = t("Sections");
+const SECTION = t("Section : "); // Primer, « ActionMenu » : un bouton qui affiche le choix a toujours un libellé
 
 let affichee; // sections de la page
 window.addEventListener("popstate", () => affichee?.actualiser());

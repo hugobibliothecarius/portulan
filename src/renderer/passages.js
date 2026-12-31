@@ -1,4 +1,5 @@
 // Passages commentés d'une note : leur place dans le texte partagé, leur surlignage dans l'éditeur, et la bulle qui montre le nombre de commentaires.
+import { t } from "../shared/langue.js";
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import * as Y from "yjs";
@@ -66,9 +67,9 @@ export function nommerClasse({ id, estResolue }, ouvertes) {
 
 // Infobulle d'une bulle, lue aussi par un lecteur d'écran.
 export function nommerBulle({ nombre, estResolue, estNonLue }) {
-  if (estResolue) return estNonLue ? "Conversation résolue, non lue" : "Conversation résolue";
-  if (nombre > 1) return estNonLue ? `${nombre} commentaires, dont au moins un non lu` : `${nombre} commentaires`;
-  return estNonLue ? "1 commentaire non lu" : "1 commentaire";
+  if (estResolue) return estNonLue ? t("Conversation résolue, non lue") : t("Conversation résolue");
+  if (nombre > 1) return estNonLue ? t`${nombre} commentaires, dont au moins un non lu` : t`${nombre} commentaires`;
+  return estNonLue ? t("1 commentaire non lu") : t("1 commentaire");
 }
 
 // Bulle au bord droit du cadre, à la hauteur de la première ligne du passage. ouvrir(ids) : affiche ses conversations. preparer(bouton, ids) : ajoute le menu du clic droit.

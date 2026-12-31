@@ -1,4 +1,6 @@
 // Modification d'une note depuis sa page : valeurs modifiées sur place, listes de choix, formulaires et menus du clic droit.
+import { restituerNom } from "../shared/valeurs.js";
+import { t } from "../shared/langue.js";
 import { contientTexte } from "../shared/chercher.js";
 import { estMemeAdresse, estPermise } from "../shared/liens.js";
 import { compterMotsCles, contientMotsCles, epurerMotCle, estMotCle } from "../shared/mots-cles.js";
@@ -39,9 +41,9 @@ import { AJOUTER, MODIFIER, nommerFenetre } from "../shared/verbes.js";
 import { listerVisibilites } from "./visibilites-github.js";
 import { autorisee } from "./zones.js";
 
-const ILLISIBLE = "Corrigez les métadonnées de cette note en mode source";
-const LECTURE = "Cette note est en lecture seule";
-const ABSENT = "Une autre personne vient de modifier ou de retirer cet élément";
+const ILLISIBLE = t("Corrigez les métadonnées de cette note en mode source");
+const LECTURE = t("Cette note est en lecture seule");
+const ABSENT = t("Une autre personne vient de modifier ou de retirer cet élément");
 
 let editeur; // éditeur de la note de projet, qui contient aussi les parties masquées
 let editeurAffiche; // éditeur de la note affichée : le même dans la page d'un projet
@@ -109,10 +111,10 @@ export const estDeplacable = (total) => total > 1 && estModifiable();
 // Sous-menu « Déplacer » : les mêmes places que la poignée, sans glisser. rang et total : place de l'élément parmi ceux de sa section.
 export function creerDeplacements(nom, element, rang, total) {
   const commander = (titre, choisirRang, inactif) => ({ titre, inactif, executer: () => deplacer(nom, element, choisirRang) });
-  return !estDeplacable(total) ? [] : [{ titre: "Déplacer", commandes: [
-    commander("Monter", (actuel) => actuel - 1, rang === 0),
-    commander("Descendre", (actuel) => actuel + 1, rang === total - 1),
-    commander("Déplacer en haut", () => 0, rang === 0),
+  return !estDeplacable(total) ? [] : [{ titre: t("Déplacer"), commandes: [
+    commander(t("Monter"), (actuel) => actuel - 1, rang === 0),
+    commander(t("Descendre"), (actuel) => actuel + 1, rang === total - 1),
+    commander(t("Déplacer en haut"), () => 0, rang === 0),
   ] }];
 }
 
@@ -134,12 +136,12 @@ export const cocherObjectif = (objectif, termine) => executer(modifier((texte) =
 export const creerMenuObjectif = (objectif, rang, total, modifierTexte) => (element) => !estModifiable() ? null : {
   titre: lireTitres(objectif.texte),
   commandes: [
-    { titre: objectif.termine ? "Rouvrir" : "Terminer", executer: () => cocherObjectif(objectif, !objectif.termine) },
+    { titre: objectif.termine ? t("Rouvrir") : t("Terminer"), executer: () => cocherObjectif(objectif, !objectif.termine) },
     null,
     ...creerDeplacements("Objectifs", objectif, rang, total),
-    { titre: "Modifier", executer: () => modifierTexte(element) },
+    { titre: t("Modifier"), executer: () => modifierTexte(element) },
     null,
-    { titre: "Retirer", executer: () => retirer("Objectifs", objectif) },
+    { titre: t("Retirer"), executer: () => retirer("Objectifs", objectif) },
   ],
 };
 
@@ -167,12 +169,12 @@ export function terminerJalon(jalon, termine) {
 export const creerMenuJalon = (jalon, { modifierTexte, ajouterAttente }) => (element) => !estModifiable() ? null : {
   titre: lireTitres(jalon.texte),
   commandes: [
-    { titre: jalon.termine ? "Rouvrir" : "Terminer", executer: () => terminerJalon(jalon, !jalon.termine) },
+    { titre: jalon.termine ? t("Rouvrir") : t("Terminer"), executer: () => terminerJalon(jalon, !jalon.termine) },
     null,
-    ...(jalon.termine ? [] : [{ titre: "Ajouter un élément attendu", executer: () => ajouterAttente(element) }]),
-    { titre: "Modifier", executer: () => modifierTexte(element) },
+    ...(jalon.termine ? [] : [{ titre: t("Ajouter un élément attendu"), executer: () => ajouterAttente(element) }]),
+    { titre: t("Modifier"), executer: () => modifierTexte(element) },
     null,
-    { titre: "Retirer", executer: () => retirer("Jalons", jalon) },
+    { titre: t("Retirer"), executer: () => retirer("Jalons", jalon) },
   ],
 };
 
@@ -195,8 +197,8 @@ export function ouvrirNotesExistantes(ancre, depuis) {
       : enregistrer("Ressources", (note) => ajouterElement(completer("Ressources", note), "Ressources", nouveau), nouveau));
   };
   ouvrirSelecteur(ancre, {
-    libelle: "Ajouter une note existante", unique: true, champ: true, recherche: "Filtrer les notes",
-    lister: (saisie) => (notes.length === 0 ? [{ message: "Aucune note" }] : [{ choix: notes.filter(({ titre }) => contientTexte(titre, saisie))
+    libelle: t("Ajouter une note existante"), unique: true, champ: true, recherche: t("Filtrer les notes"),
+    lister: (saisie) => (notes.length === 0 ? [{ message: t("Aucune note") }] : [{ choix: notes.filter(({ titre }) => contientTexte(titre, saisie))
       .map((note) => ({ texte: note.titre, cle: note.chemin, etiquettes: [...creerPrecision(note.precision), creer("span", "etiquette", note.origine)], choisir: () => associer(note) })) }]),
   });
 }
@@ -209,7 +211,7 @@ export function ouvrirRessource(ancre, depuis, ressource) {
   const { champs, lire } = creerChampsRessource(listerNotesReliables(depuis), ressource, depuis, sorte);
   ouvrirFormulaire({
     ancre,
-    titre: ressource ? nommerFenetre("Modifier la ressource", ressource.titre) : "Ajouter une URL",
+    titre: ressource ? nommerFenetre(t("Modifier la ressource"), ressource.titre) : t("Ajouter une URL"),
     bouton: ressource ? undefined : AJOUTER,
     champs,
     enregistrer(valeurs) {
@@ -233,9 +235,9 @@ function retirerRessource({ projet, id }, ressource) {
 
 // Commandes d'une ressource qui n'est pas une note du projet affiché. estNote : une autre note, dont le menu contient déjà « Modifier ».
 export const creerCommandesRessource = (ancre, depuis, ressource, estNote) => !estModifiable() ? [] : [
-  { titre: estNote ? "Modifier le lien" : "Modifier", executer: () => ouvrirRessource(ancre, depuis, ressource) },
+  { titre: estNote ? t("Modifier le lien") : t("Modifier"), executer: () => ouvrirRessource(ancre, depuis, ressource) },
   null,
-  { titre: "Retirer", executer: () => retirerRessource(depuis, ressource) },
+  { titre: t("Retirer"), executer: () => retirerRessource(depuis, ressource) },
 ];
 
 // --- Emplacements ---
@@ -243,8 +245,8 @@ export const creerCommandesRessource = (ancre, depuis, ressource, estNote) => !e
 // adresse : celle à modifier, ou undefined pour un ajout. Retourne un message si c'est impossible.
 export function enregistrerAdresse(adresse, nouvelle) {
   const connues = listerAdresses(lireTexte());
-  if (connues.includes(nouvelle)) return "Cette URL est déjà dans les emplacements";
-  if (!estPermise(nouvelle)) return "Utilisez une URL commençant par « https:// »";
+  if (connues.includes(nouvelle)) return t("Cette URL est déjà dans les emplacements");
+  if (!estPermise(nouvelle)) return t("Utilisez une URL commençant par « https:// »");
   if (!adresse) return modifierValeur((texte) => modifierAdresses(texte, [...connues, nouvelle]));
   return modifier((texte) => remplacerAdresse(texte, adresse, nouvelle), ABSENT);
 }
@@ -257,24 +259,24 @@ async function ajouterOneDrive(cle) {
   await chargerOneDrive();
   if (!adresse) return "";
   const connues = listerAdresses(lireTexte());
-  if (connues.some((autre) => estMemeAdresse(autre, adresse))) return estLocal ? "" : "Ce dossier est déjà dans les emplacements";
+  if (connues.some((autre) => estMemeAdresse(autre, adresse))) return estLocal ? "" : t("Ce dossier est déjà dans les emplacements");
   return modifierValeur((texte) => modifierAdresses(texte, [...connues, adresse]));
 }
-const DEJA_AJOUTE = "Déjà dans les emplacements de cette note";
+const DEJA_AJOUTE = t("Déjà dans les emplacements de cette note");
 // Lignes du menu « + » pour OneDrive et iCloud Drive : un clic active le service au besoin, puis crée le dossier de la note. Celui d'un projet, d'un mandat, d'une idée ou d'un contact suit le titre de sa note.
 // cle : voir listerDossiers (principal.js). aParticipants : la note a d'autres participants que la personne. Portulan demande alors l'autorisation de trouver l'adresse Web de OneDrive, sur macOS, ou l'adresse, s'il ne l'a pas trouvée : sans elle, ils n'auraient pas le lien.
 // aLienICloud : la note a déjà un dossier iCloud Drive. surChangement() : le lien est à afficher.
 export async function listerNuages(ancre, { cle, aParticipants, aLienICloud }, surChangement) {
   const [adresse, onedrive, icloud] = await Promise.all([window.pont.adresserDossierOneDrive(cle), preparerService("onedrive"), preparerService("icloud")]);
   const estLie = (adresse && listerAdresses(lireTexte()).some((autre) => estMemeAdresse(autre, adresse))) || (lireDossierOneDrive(cle) && !aParticipants); // avec des participants, l'adresse peut être ajoutée au lien de cet appareil
-  const LECTURE_LIEN = "Seule une personne qui peut modifier la note peut ajouter ce lien";
+  const LECTURE_LIEN = t("Seule une personne qui peut modifier la note peut ajouter ce lien");
   // Un seul avis par clic : le motif d'un refus, sinon ce qui reste à faire dans OneDrive.
   async function terminer(service, creerDossier) {
     const refus = await activerService(service) || await creerDossier();
     surChangement();
     if (refus) return refus;
     signalerCommande();
-    if (service === "onedrive" && aParticipants) signalerMessage("commande", "Partagez aussi le dossier dans OneDrive.", { information: true });
+    if (service === "onedrive" && aParticipants) signalerMessage("commande", t("Partagez aussi le dossier dans OneDrive."), { information: true });
     return "";
   }
   async function choisirOneDrive() {
@@ -285,7 +287,7 @@ export async function listerNuages(ancre, { cle, aParticipants, aLienICloud }, s
     if (recherche?.estAnnulee) return undefined;
     if (!aParticipants || connue || recherche?.erreur === "") return signalerRefus(await terminer("onedrive", () => ajouterOneDrive(cle)));
     ouvrirFormulaire({
-      ancre, titre: "Ajouter un dossier OneDrive", bouton: AJOUTER, champs: [{ nom: "adresse", libelle: "URL de OneDrive", requis: true }],
+      ancre, titre: t("Ajouter un dossier OneDrive"), bouton: AJOUTER, champs: [{ nom: "adresse", libelle: t("URL de OneDrive"), requis: true }],
       enregistrer: (saisie) => terminer("onedrive", async () => {
         const { dossier } = await window.pont.lireOneDrive();
         return await window.pont.activerOneDrive({ dossier, adresse: saisie.adresse }) || ajouterOneDrive(cle);
@@ -316,11 +318,11 @@ export async function ouvrirRepertoireGitHub(ancre, projet, aParticipants) {
   const { nom, compte, visibilite } = await window.pont.annoncerGitHub(projet);
   ouvrirFormulaire({
     ancre,
-    titre: "Ajouter un dépôt GitHub",
+    titre: t("Ajouter un dépôt GitHub"),
     bouton: AJOUTER,
     champs: [
-      { nom: "repertoire", libelle: "Dépôt", valeur: `${compte}/${nom}`, lecture: true },
-      { nom: "visibilite", libelle: "Visibilité", type: "choix", valeur: visibilite, options: listerVisibilites() },
+      { nom: "repertoire", libelle: t("Dépôt"), valeur: `${compte}/${nom}`, lecture: true },
+      { nom: "visibilite", libelle: t("Visibilité"), type: "choix", valeur: visibilite, options: listerVisibilites() },
     ],
     async enregistrer(saisie) {
       if (!estModifiable()) return LECTURE;
@@ -329,7 +331,7 @@ export async function ouvrirRepertoireGitHub(ancre, projet, aParticipants) {
       const refus = modifierValeur((texte) => modifierAdresses(texte, [...listerAdresses(texte), adresse]));
       if (refus) return refus;
       signalerCommande(avis ?? "");
-      if (!avis && aParticipants && saisie.visibilite === "prive") signalerMessage("commande", "Invitez aussi les participants dans GitHub.", { information: true });
+      if (!avis && aParticipants && saisie.visibilite === "prive") signalerMessage("commande", t("Invitez aussi les participants dans GitHub."), { information: true });
       return "";
     },
   });
@@ -337,14 +339,14 @@ export async function ouvrirRepertoireGitHub(ancre, projet, aParticipants) {
 
 // Mêmes commandes que pour une ressource. modifierAdresse() : ouvre le champ de l'adresse.
 export const creerCommandesAdresse = (adresse, modifierAdresse) => !estModifiable() ? [] : [
-  { titre: "Modifier", executer: modifierAdresse },
+  { titre: t("Modifier"), executer: modifierAdresse },
   null,
-  { titre: "Retirer", executer: () => executer(modifierValeur((texte) => modifierAdresses(texte, listerAdresses(texte).filter((autre) => autre !== adresse)))) },
+  { titre: t("Retirer"), executer: () => executer(modifierValeur((texte) => modifierAdresses(texte, listerAdresses(texte).filter((autre) => autre !== adresse)))) },
 ];
 
 // --- Valeurs de l'entête ---
 
-const choisir = (nom, valeur) => () => executer(modifierValeur((texte) => modifierPropriete(texte, nom, valeur)));
+const choisir = (nom, valeur) => () => executer(modifierValeur((texte) => modifierPropriete(texte, nom, restituerNom("etats", valeur))));
 
 // vue() : éditeur de la note qui contient la date.
 const creerEditionDate = (nom, vue) => (ancre) => {
@@ -364,7 +366,7 @@ export const ouvrirEtatIdee = (ancre) => ouvrirChoix(ancre, MODIFIER, listerEtat
 })));
 // Une idée devenue un projet est retenue, et nomme ce projet. Si le groupe a supprimé le champ « État », elle est archivée. Retourne un message si c'est impossible.
 export const retenirIdee = (projet) => modifierValeur((texte) => {
-  const retenue = estPresent("idees", "etat") ? modifierPropriete(texte, "etat", trouverRetenue()) : modifierPropriete(texte, "archive", true);
+  const retenue = estPresent("idees", "etat") ? modifierPropriete(texte, "etat", restituerNom("etats", trouverRetenue())) : modifierPropriete(texte, "archive", true);
   return retenue === null ? null : modifierListe(retenue, "projet", [...lireSuivi(texte).projets ?? [], `[[${projet}]]`]);
 }, editeurAffiche);
 
@@ -381,7 +383,7 @@ export const EDITIONS = {
   "Priorité": (ancre) => {
     const { priorite } = lireSuivi(lireTexte());
     ouvrirChoix(ancre, MODIFIER, [...listerNumeros(), null].map((valeur) => ({
-      contenu: [valeur === null ? "Aucune" : dessinerPriorite(valeur)], precision: valeur && decrirePriorite(valeur), actif: String(valeur) === String(priorite ?? null), choisir: choisir("priorite", valeur),
+      contenu: [valeur === null ? t("Aucune") : dessinerPriorite(valeur)], precision: valeur && decrirePriorite(valeur), actif: String(valeur) === String(priorite ?? null), choisir: choisir("priorite", valeur),
     })));
   },
   "Date": creerEditionDate("date", () => editeurAffiche),
@@ -407,14 +409,14 @@ export function ouvrirValeur(ancre, { champs, enregistrer: ecrire }, nom, saisir
   const choisirValeur = async (nouvelle) => executer(await enregistrerValeur(nouvelle));
   if (type === "liens") ouvrirListeValeur(ancre, champ, choisirValeur);
   else if (type === "date") ouvrirCalendrier(ancre, valeur, { choisir: choisirValeur, retirer: valeur && (() => choisirValeur("")) });
-  else if (type === "coche") ouvrirChoix(ancre, libelle, [["Oui", true], ["Non", false]].map(([titre, estCochee]) => ({ contenu: [titre], actif: valeur === estCochee, choisir: () => choisirValeur(titre) })));
+  else if (type === "coche") ouvrirChoix(ancre, libelle, [[t("Oui"), true], [t("Non"), false]].map(([titre, estCochee]) => ({ contenu: [titre], actif: valeur === estCochee, choisir: () => choisirValeur(titre) })));
   else if (type === "choix") {
     const offertes = champ.options.filter((option) => option.valeur !== "");
     if (offertes.length >= LONGUE) ouvrirListeValeur(ancre, { ...champ, valeur: valeur ? [valeur] : [], options: offertes, unique: true, estRequis: champ.requis || offertes.length === champ.options.length }, choisirValeur);
     else {
       ouvrirChoix(ancre, libelle, [
         ...offertes.map(({ valeur: offerte, titre }) => ({ contenu: [titre], actif: offerte === valeur, choisir: () => offerte !== valeur && choisirValeur(offerte) })),
-        ...(valeur && !champ.requis && offertes.length < champ.options.length ? [{ contenu: ["Retirer"], separe: true, choisir: () => choisirValeur("") }] : []),
+        ...(valeur && !champ.requis && offertes.length < champ.options.length ? [{ contenu: [t("Retirer")], separe: true, choisir: () => choisirValeur("") }] : []),
       ]);
     }
   } else saisir({ valeur: lireValeur(champ), libelle, plusieurs: type === "liste", enregistrer: enregistrerValeur });
@@ -436,15 +438,15 @@ function ouvrirListeValeur(ancre, { libelle, valeur, options, vide, unique = fal
     return basculer(texte)();
   };
   ouvrirSelecteur(ancre, {
-    titre: AJOUTER, libelle, unique, choisisEnTete: true, champ: Boolean(libre) || offertes.length >= LONGUE, recherche: `Filtrer : ${libelle}`,
+    titre: AJOUTER, libelle, unique, choisisEnTete: true, champ: Boolean(libre) || offertes.length >= LONGUE, recherche: t`Filtrer : ${libelle}`,
     lister(saisie) {
       const choix = offertes.filter(({ titre }) => contientTexte(titre, saisie))
         .map(({ valeur: offerte, titre, etiquettes = [] }) => ({ texte: titre, cle: offerte, etiquettes: etiquettes.map((etiquette) => (typeof etiquette === "string" ? etiquette : etiquette.cloneNode(true))), actif: choisies.includes(offerte), choisir: basculer(offerte) }));
-      const ajouts = libre && saisie !== "" && !estConnu(saisie) ? (Array.isArray(libre) ? libre : [{}]).map((ajout) => ({ texte: [`Ajouter «\u00a0${saisie}\u00a0»`, ajout.precision].filter(Boolean).join(" "), choisir: ajouter(saisie, ajout) })) : [];
+      const ajouts = libre && saisie !== "" && !estConnu(saisie) ? (Array.isArray(libre) ? libre : [{}]).map((ajout) => ({ texte: [t`Ajouter «\u00a0${saisie}\u00a0»`, ajout.precision].filter(Boolean).join(" "), choisir: ajouter(saisie, ajout) })) : [];
       return [
         { choix, ...(offertes.length === 0 && ajouts.length === 0 && { message: vide }) },
         { choix: ajouts },
-        ...(unique && !estRequis && valeur.length > 0 && saisie === "" ? [{ choix: [{ texte: "Retirer", choisir: () => choisirValeur("") }] }] : []),
+        ...(unique && !estRequis && valeur.length > 0 && saisie === "" ? [{ choix: [{ texte: t("Retirer"), choisir: () => choisirValeur("") }] }] : []),
       ];
     },
     surFermeture: () => unique || choisies.join("\n") === valeur.join("\n") || choisirValeur(choisies.join("\n")),
@@ -474,7 +476,7 @@ function preparerChampsGroupe(definis, noms) {
     champs, trouver,
     async enregistrer(saisie, nom) {
       const defini = trouver(nom);
-      const ecrire = (texte) => (defini.type === "Case à cocher" ? modifierPropriete(texte, nom, saisie[nom] === "Oui") : ecrireChamp(texte, defini, lire(defini), saisie[nom]));
+      const ecrire = (texte) => (defini.type === "Case à cocher" ? modifierPropriete(texte, nom, saisie[nom] === t("Oui")) : ecrireChamp(texte, defini, lire(defini), saisie[nom]));
       const refus = verifierChamp(defini, enLignes(saisie[nom])) ?? modifierValeur(ecrire, editeurAffiche);
       const champ = champs.find((autre) => autre.nom === nom);
       if (!refus && champ.estOrganisation) await ajouterFiches(noms, champ, enLignes(saisie[nom]));
@@ -540,8 +542,8 @@ export async function preparerDescriptionIdee({ types, mandats, projets }) {
   return {
     champs: [
       creerChampType(types, categorie),
-      { nom: "mandat", libelle: "Mandat", type: "liens", valeur: classes, options: reunirNoms(classes, mandats), ...CHAMP_MANDATS },
-      { nom: "projet", libelle: "Projet", type: "liens", valeur: lies, options: reunirNoms(lies, projets), ...CHAMP_PROJETS },
+      { nom: "mandat", libelle: t("Mandat"), type: "liens", valeur: classes, options: reunirNoms(classes, mandats), ...CHAMP_MANDATS },
+      { nom: "projet", libelle: t("Projet"), type: "liens", valeur: lies, options: reunirNoms(lies, projets), ...CHAMP_PROJETS },
       ...creerChampsTextes(description),
       ...groupe.champs,
     ],
@@ -593,10 +595,10 @@ export function ouvrirProjets(ancre, lireProjets, ajouter) {
   const lireNoms = () => lireSuivi(lireTexte(editeurAffiche)).projets ?? [];
   ouvrirSelecteur(ancre, {
     titre: AJOUTER,
-    libelle: `${AJOUTER} : Projets`,
+    libelle: t`${AJOUTER} : Projets`,
     choisisEnTete: true,
     champ: true,
-    recherche: "Filtrer les projets",
+    recherche: t("Filtrer les projets"),
     lister(saisie) {
       const lies = lireNoms();
       const estLie = (nom) => lies.some((autre) => simplifier(autre) === simplifier(nom));
@@ -611,11 +613,11 @@ export function ouvrirProjets(ancre, lireProjets, ajouter) {
       const horsLigne = estHorsLigne();
       const connu = [...projets.map(({ nom }) => nom), ...lies].some((nom) => simplifier(nom) === simplifier(saisie));
       const ajout = { choix: [{
-        texte: `${saisie === "" || connu ? "Ajouter un projet" : `Ajouter « ${saisie} »`}${horsLigne ? " (hors ligne)" : ""}`,
+        texte: `${saisie === "" || connu ? t("Ajouter un projet") : t`Ajouter « ${saisie} »`}${horsLigne ? t(" (hors ligne)") : ""}`,
         inactif: horsLigne,
         choisir: () => ajouter(connu ? "" : saisie, (nom) => modifierValeur((texte) => modifierListe(texte, "projet", [...lireNoms(), `[[${nom}]]`]), editeurAffiche)),
       }] };
-      if (projets.length === 0 && lies.length === 0) return [{ message: "Aucun projet" }, ajout];
+      if (projets.length === 0 && lies.length === 0) return [{ message: t("Aucun projet") }, ajout];
       const { actifs, termines } = partagerProjets(projets.map(({ nom }) => nom), projets);
       const { inconnus } = partagerProjets(lies, projets); // retirés, ou sans accès : ils peuvent être retirés du mandat
       return [{ choix: [...creerChoix([...actifs.map(({ nom }) => nom), ...inconnus]), ...creerChoix(termines.map(({ nom }) => nom), true)] }, ajout];
@@ -633,10 +635,10 @@ export function ouvrirMotsCles(ancre, lireListes) {
   let creation = false; // la personne a choisi « Ajouter un mot-clé » : le champ attend son nom
   ouvrirSelecteur(ancre, {
     titre: AJOUTER,
-    libelle: `${AJOUTER} : Mots-clés`,
+    libelle: t`${AJOUTER} : Mots-clés`,
     choisisEnTete: true,
     champ: true,
-    recherche: "Filtrer les mots-clés",
+    recherche: t("Filtrer les mots-clés"),
     lister(saisie) {
       const cherche = epurerMotCle(saisie);
       const { motsCles = [] } = lireSuivi(lireTexte(editeurAffiche));
@@ -645,17 +647,17 @@ export function ouvrirMotsCles(ancre, lireListes) {
       const choix = connus.filter(({ motCle }) => contientTexte(motCle, cherche))
         .map(({ motCle }) => ({ texte: `#${motCle}`, actif: contientMotsCles(motsCles, [motCle]), choisir: basculer(motCle) }));
       if (cherche === "") {
-        if (creation) return [{ message: "Écrivez le nouveau mot-clé dans le champ." }];
-        return [{ choix }, { choix: [{ texte: "Ajouter un mot-clé", choisir() { creation = true; } }] }];
+        if (creation) return [{ message: t("Écrivez le nouveau mot-clé dans le champ.") }];
+        return [{ choix }, { choix: [{ texte: t("Ajouter un mot-clé"), choisir() { creation = true; } }] }];
       }
       if (contientMotsCles(connus.map(({ motCle }) => motCle), [cherche])) return [{ choix }];
       return [{ choix }, estMotCle(cherche)
-        ? { choix: [{ texte: `Ajouter « #${cherche} »`, choisir: basculer(cherche) }] }
-        : { message: "Un mot-clé contient des lettres, des chiffres, « - », « _ » ou « / », sans espace." }];
+        ? { choix: [{ texte: t`Ajouter « #${cherche} »`, choisir: basculer(cherche) }] }
+        : { message: t("Un mot-clé contient des lettres, des chiffres, « - », « _ » ou « / », sans espace.") }];
     },
   });
 }
 
 export const creerMenuModifier = (titre, ouvrirEdition) => (element) => !estModifiable() ? null : {
-  titre, commandes: [{ titre: "Modifier", executer: () => ouvrirEdition(element) }],
+  titre, commandes: [{ titre: t("Modifier"), executer: () => ouvrirEdition(element) }],
 };

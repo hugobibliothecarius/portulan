@@ -1,6 +1,7 @@
 // Synchronisation des notes personnelles entre les ordinateurs d'une même personne, par le serveur de l'équipe. Rien n'est envoyé avant que la personne applique un choix (voir choix-synchronisation.js).
 // Forme de synchronisation.json : { adresse du serveur: { revision, date, choix, notes: { identifiant: { revision, nom, supprimee, definitive, retiree } } } }. Le dernier texte commun de chaque note est dans le dossier « synchronisation ».
 // Une note changée sur deux ordinateurs réunit les deux textes. Une note supprimée sur un ordinateur, puis changée sur l'autre, est conservée.
+import { t } from "../shared/langue.js";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
 import { estIdentifiant, estNomPersonnel, SUPPRIMEE } from "../server/personnelles.js";
@@ -81,7 +82,7 @@ export function ouvrirSynchronisation({ bases, serveur, locales, demandes, estOu
       return void oublier(id, { revision, supprimee: true, ...(definitive && { definitive }) }); // une note changée ici depuis est envoyée de nouveau
     }
     const recue = verifier(await demandes.lire(id));
-    if (!estNomPersonnel(id, recue.nom) || typeof recue.texte !== "string") throw new Error(`Note refusée : ${recue.nom}`);
+    if (!estNomPersonnel(id, recue.nom) || typeof recue.texte !== "string") throw new Error(t`Note refusée : ${recue.nom}`);
     if (!presente() && locales.estRetiree(id) && recue.texte === base && recue.nom === connue?.nom) return void noter(id, recue); // supprimée ici : le serveur l'apprend ensuite
 
     if (!presente()) {
@@ -189,7 +190,7 @@ export function ouvrirSynchronisation({ bases, serveur, locales, demandes, estOu
   }
 
   // Une erreur de l'ordinateur a un code et un message en anglais, qui cite le chemin du fichier. Le détail est dans le dossier des journaux d'erreurs.
-  const decrireErreur = (erreur) => (erreur.code ? "Le fichier de la note n'a pas pu être lu ou écrit sur cet appareil" : erreur.message);
+  const decrireErreur = (erreur) => (erreur.code ? t("Le fichier de la note n'a pas pu être lu ou écrit sur cet appareil") : erreur.message);
   const grouperRaisons = () => [...Map.groupBy(echecs, ([, raison]) => raison)].map(([raison, notes]) => ({ raison, elements: notes.map(([titre]) => titre) }));
 
   async function essayerTout() {

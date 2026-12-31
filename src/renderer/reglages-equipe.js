@@ -1,5 +1,7 @@
 // Page « Réglages » de l'équipe : son nom, ses membres et ses espaces (voir sections-espaces.js), avec les champs de leurs notes (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
 // Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit le niveau d'accès de chaque espace.
+import { restituerReglages } from "../shared/valeurs.js";
+import { dans, t } from "../shared/langue.js";
 import { adresserSection, EQUIPE, REGLAGES } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
 import { afficherFil, situerOnglet } from "./barre.js"; // barre du haut
@@ -35,7 +37,7 @@ import { creerAbsence, creerLieu, creerTableauReglages, creerValeurCommandee, cr
 import { ACTIVE, ARRET, DESACTIVE, MODIFIER, OUVRIR, REESSAYER, REPRISE } from "../shared/verbes.js";
 import { ECRITURE, estLisible, INVISIBLE, NIVEAUX, TITRE } from "../shared/visibilite.js";
 
-const SANS_PROPRIETAIRE = "Ce groupe n'a pas de propriétaire. La personne qui gère le serveur peut en nommer un.";
+const SANS_PROPRIETAIRE = t("Ce groupe n'a pas de propriétaire. La personne qui gère le serveur peut en nommer un.");
 let equipe; // { nom, role, membres, invitations, visibilite, reglages, adresse, estSurAppareil }, dernière reçue, où role est celui de la personne, membres contient { id, nom, role }, invitations celles qui attendent une réponse, pour le propriétaire et les administrateurs, et visibilite le niveau de chaque type de note. reglages : voir listes-equipe.js. Un serveur plus ancien n'envoie ni ces niveaux ni ces réglages.
 
 let estCleConnue = Boolean(await window.pont.lireCle());
@@ -53,11 +55,11 @@ async function terminer(refus) {
 
 const ouvrirRetrait = ({ id, nom }, ancre) => ouvrirFormulaire({
   ancre,
-  titre: "Retirer le membre",
-  bouton: "Retirer",
+  titre: t("Retirer le membre"),
+  bouton: t("Retirer"),
   danger: true,
   champs: [],
-  effets: () => [{ texte: [fort(nom), " n'aura ", fort("plus accès"), " aux notes du groupe."] }],
+  effets: () => [{ texte: [fort(nom), t(" n'aura "), fort(t("plus accès")), t(" aux notes du groupe.")] }],
   enregistrer: async () => terminer(await window.pont.retirerMembre(id)),
 });
 
@@ -68,12 +70,12 @@ function ouvrirProprietaire({ id, nom }, ancre) {
   const ancien = equipe.membres.find(({ role }) => role === "proprietaire").nom; // la personne elle-même
   ouvrirFormulaire({
     ancre,
-    titre: "Changer le propriétaire",
-    bouton: "Changer",
+    titre: t("Changer le propriétaire"),
+    bouton: t("Changer"),
     champs: [],
     effets: () => [
-      { texte: [fort(nom), " remplacera ", fort(ancien), `, qui aura le rôle «\u00a0${ROLES.administrateur}\u00a0».`] },
-      { texte: [fort(ancien), " aura accès seulement à ", fort("ses projets et à ses mandats"), "."] },
+      { texte: [fort(nom), t(" remplacera "), fort(ancien), t`, qui aura le rôle «\u00a0${ROLES.administrateur}\u00a0».`] },
+      { texte: [fort(ancien), t(" aura accès seulement à "), fort(t("ses projets et à ses mandats")), "."] },
     ],
     enregistrer: () => donnerRole(id, "proprietaire"),
   });
@@ -97,7 +99,7 @@ function creerChampDirect({ valeur, libelle, enregistrer, facultatif = false, in
   const formulaire = creer("form", "champ-direct");
   const champ = creer("input", "");
   Object.assign(champ, { value: valeur, placeholder: indication, ariaLabel: libelle, required: !facultatif });
-  const bouton = creer("button", "bouton principal", "Enregistrer");
+  const bouton = creer("button", "bouton principal", t("Enregistrer"));
   const estChange = () => champ.value.trim() !== valeur;
   const actualiserBouton = () => { bouton.hidden = !estChange(); };
   actualiserBouton();
@@ -119,18 +121,18 @@ function creerChampDirect({ valeur, libelle, enregistrer, facultatif = false, in
   const reglerMotifBouton = surveillerChamps(formulaire, [bouton]);
   return formulaire;
 }
-const creerNom = () => creerTableauReglages({ titre: "titre-nom", rangees: [{ nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", equipe.nom) : creerChampDirect({ valeur: equipe.nom, libelle: "Nom du groupe", enregistrer: (nom) => window.pont.modifierEquipe({ nom }) })] }] });
+const creerNom = () => creerTableauReglages({ titre: "titre-nom", rangees: [{ nom: t("Nom"), cellules: [equipe.role === "membre" ? creer("span", "fixe", equipe.nom) : creerChampDirect({ valeur: equipe.nom, libelle: t("Nom du groupe"), enregistrer: (nom) => window.pont.modifierEquipe({ nom }) })] }] });
 // Une saisie en cours demeure quand la liste change pour une autre raison.
 const estSaisi = (zone) => trouver(zone).querySelector(".champ-direct button:not([hidden])") !== null;
 
 // Le port est celui que demande la configuration d'une adresse publique.
-const nommerEmplacement = () => (hote.local ? `Cet appareil, port ${hote.port}` : equipe.estSurAppareil ? (equipe.role === "proprietaire" ? "Un autre appareil" : "Appareil du propriétaire") : "Serveur dédié");
+const nommerEmplacement = () => (hote.local ? t`Cet appareil, port ${hote.port}` : equipe.estSurAppareil ? (equipe.role === "proprietaire" ? t("Un autre appareil") : t("Appareil du propriétaire")) : t("Serveur dédié"));
 // Le propriétaire déplace le serveur : l'autre emplacement ouvre une fenêtre de confirmation.
 function creerMenuEmplacement() {
   const bouton = creerValeurReglable(nommerEmplacement());
-  bouton.ariaLabel = `Emplacement du serveur : ${nommerEmplacement()}`;
+  bouton.ariaLabel = t`Emplacement du serveur : ${nommerEmplacement()}`;
   bouton.ariaHasPopup = "true";
-  bouton.addEventListener("click", () => ouvrirChoix(bouton, "Emplacement", [["Cet appareil", hote.local], ["Serveur dédié", !hote.local]].map(([titre, actif]) => ({
+  bouton.addEventListener("click", () => ouvrirChoix(bouton, dans("serveur", "Emplacement"), [[t("Cet appareil"), hote.local], [t("Serveur dédié"), !hote.local]].map(([titre, actif]) => ({
     contenu: [titre], actif, inactif: estHorsLigne(), choisir: () => actif || ouvrirDeplacer(bouton, { groupe: equipe.nom, versDedie: hote.local, aMembres: equipe.membres.length > 1 }),
   }))));
   return bouton;
@@ -145,37 +147,37 @@ async function afficherCle(bouton) {
 }
 function decrireCle() {
   const estCreee = Boolean(equipe.recuperation.signature);
-  return { nom: CLE, cellules: [creerValeurCommandee(estCreee ? `Conservée ${estCleConnue ? "sur" : "hors de"} cet appareil` : "Aucune", "clé de récupération", [
-    ...(estCreee && estCleConnue ? [{ titre: "Afficher", executer: afficherCle }] : []),
-    ...(estCreee ? [{ titre: "Remplacer", executer: (bouton) => ouvrirRemplacement(bouton, () => creerSaCle(bouton)) }]
-      : [{ titre: "Créer", executer: async (bouton) => signalerCommande(await creerSaCle(bouton)) }]),
+  return { nom: CLE, cellules: [creerValeurCommandee(estCreee ? t`Conservée ${estCleConnue ? t("sur") : t("hors de")} cet appareil` : t("Aucune"), t("clé de récupération"), [
+    ...(estCreee && estCleConnue ? [{ titre: t("Afficher"), executer: afficherCle }] : []),
+    ...(estCreee ? [{ titre: t("Remplacer"), executer: (bouton) => ouvrirRemplacement(bouton, () => creerSaCle(bouton)) }]
+      : [{ titre: t("Créer"), executer: async (bouton) => signalerCommande(await creerSaCle(bouton)) }]),
   ])] };
 }
 // Ce qui explique seulement est dans une infobulle. Un problème, ou une phrase avec un lien, demeure visible.
 function expliquerReglage(valeur, detailler) {
   if (equipe.estSurAppareil && hote.local) {
-    const lien = creer("a", "", "vos réglages");
+    const lien = creer("a", "", t("vos réglages"));
     lien.href = adresserSection(REGLAGES, "sauvegarde");
-    return detailler("Activez la sauvegarde automatique dans ", lien, ".");
+    return detailler(t("Activez la sauvegarde automatique dans "), lien, ".");
   }
-  return informer(valeur, !equipe.estSurAppareil ? "Le dossier des sauvegardes est à choisir sur le serveur."
-    : equipe.role === "proprietaire" ? "Activez la sauvegarde automatique sur l'appareil qui héberge le serveur." : "Le propriétaire active la sauvegarde automatique dans ses réglages.");
+  return informer(valeur, !equipe.estSurAppareil ? t("Le dossier des sauvegardes est à choisir sur le serveur.")
+    : equipe.role === "proprietaire" ? t("Activez la sauvegarde automatique sur l'appareil qui héberge le serveur.") : t("Le propriétaire active la sauvegarde automatique dans ses réglages."));
 }
 function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
   const contenu = creer("div", "");
   const detailler = (...textes) => { const detail = creer("div", "detail-erreur"); detail.append(...textes); contenu.append(detail); };
   if (probleme) {
-    contenu.append(equipe.role === "proprietaire" ? creerEchec("Aucune sauvegarde créée", "Sauvegarde", [
+    contenu.append(equipe.role === "proprietaire" ? creerEchec(t("Aucune sauvegarde créée"), t("Sauvegarde"), [
       { titre: REESSAYER, inactif: estHorsLigne(), executer: reessayerSauvegarde },
       ...(hote.local ? [{ titre: MODIFIER, executer: () => { location.href = adresserSection(REGLAGES, "sauvegarde"); } }] : []),
-    ]) : creer("div", "", "Aucune sauvegarde créée"));
-    detailler(probleme === "introuvable" ? `Le dossier ${dossier ?? "des sauvegardes"} est introuvable. Branchez son disque, puis réessayez.` : "La sauvegarde n'a pas pu être enregistrée. Vérifiez l'espace libre sur son disque, puis réessayez.");
-    if (date) detailler(`Dernière sauvegarde réussie : ${abaisser(nommerMoment(date))}`);
+    ]) : creer("div", "", t("Aucune sauvegarde créée")));
+    detailler(probleme === "introuvable" ? t`Le dossier ${dossier ?? t("des sauvegardes")} est introuvable. Branchez son disque, puis réessayez.` : t("La sauvegarde n'a pas pu être enregistrée. Vérifiez l'espace libre sur son disque, puis réessayez."));
+    if (date) detailler(t`Dernière sauvegarde réussie : ${abaisser(nommerMoment(date))}`);
     return contenu;
   }
-  const valeur = creer("div", "", date ? nommerMoment(date) : "Aucune sauvegarde");
+  const valeur = creer("div", "", date ? nommerMoment(date) : t("Aucune sauvegarde"));
   contenu.append(valeur);
-  if (estChiffree === false && date) detailler("Elle n'est pas chiffrée : le groupe n'a pas de clé de récupération.");
+  if (estChiffree === false && date) detailler(t("Elle n'est pas chiffrée : le groupe n'a pas de clé de récupération."));
   if (!estChoisie) expliquerReglage(valeur, detailler);
   return contenu;
 }
@@ -192,11 +194,11 @@ async function reessayerSauvegarde() {
 }
 
 // Copie de la sauvegarde d'un serveur dédié, dans un dossier de cet appareil (voir copie-serveur.js).
-const COPIE = "Copie de la sauvegarde";
+const COPIE = t("Copie de la sauvegarde");
 const nommerProblemeCopie = ({ probleme, nom }) => ({
-  introuvable: `Le dossier ${nom} est introuvable. ${nom.startsWith("OneDrive") ? "Démarrez OneDrive" : nom === "iCloud Drive" ? "Activez iCloud Drive" : "Branchez son disque"}, puis réessayez.`,
-  lisible: "La sauvegarde n'est pas chiffrée. Créez la clé de récupération, puis réessayez.",
-})[probleme] ?? "La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre sur cet appareil, puis réessayez.";
+  introuvable: t`Le dossier ${nom} est introuvable. ${nom.startsWith("OneDrive") ? t("Démarrez OneDrive") : nom === "iCloud Drive" ? t("Activez iCloud Drive") : t("Branchez son disque")}, puis réessayez.`,
+  lisible: t("La sauvegarde n'est pas chiffrée. Créez la clé de récupération, puis réessayez."),
+})[probleme] ?? t("La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre sur cet appareil, puis réessayez.");
 const reglerCopie = async (choix) => signalerCommande(await window.pont.choisirCopieServeur(choix));
 async function modifierCopie() {
   const choisi = await window.pont.choisirDossierSauvegarde("copie");
@@ -212,12 +214,12 @@ function creerCopie() {
     { contenu: [DESACTIVE], actif: !dossier, choisir: () => dossier && reglerCopie(ARRET) },
     { contenu: [ACTIVE], actif: Boolean(dossier), choisir: () => dossier || reglerCopie(REPRISE) },
   ]));
-  const activite = creer("div", "", probleme ? "" : date ? nommerMoment(date) : "Aucune copie");
+  const activite = creer("div", "", probleme ? "" : date ? nommerMoment(date) : t("Aucune copie"));
   if (probleme) {
     activite.append(
-      creerEchec("Aucune copie créée", COPIE, [{ titre: REESSAYER, inactif: estHorsLigne(), executer: () => window.pont.reessayerCopieServeur() }]),
+      creerEchec(t("Aucune copie créée"), COPIE, [{ titre: REESSAYER, inactif: estHorsLigne(), executer: () => window.pont.reessayerCopieServeur() }]),
       creer("div", "detail-erreur", nommerProblemeCopie(copie)),
-      ...(date ? [creer("div", "detail-erreur", `Dernière copie réussie : ${abaisser(nommerMoment(date))}`)] : []),
+      ...(date ? [creer("div", "detail-erreur", t`Dernière copie réussie : ${abaisser(nommerMoment(date))}`)] : []),
     );
   }
   const partie = creer("div", "sous-section");
@@ -226,13 +228,13 @@ function creerCopie() {
   partie.append(titre, creerTableauReglages({
     titre: titre.id,
     rangees: [
-      { nom: "État", cellules: [etat] },
+      { nom: t("État"), cellules: [etat] },
       ...(dossier ? [
-        { nom: "Emplacement", cellules: [creerValeurCommandee(creerLieu(lieu, chemin), COPIE, [
+        { nom: t("Emplacement"), cellules: [creerValeurCommandee(creerLieu(lieu, chemin), COPIE, [
           { titre: MODIFIER, executer: modifierCopie },
           ...(date ? [{ titre: OUVRIR, executer: async () => signalerCommande(await window.pont.ouvrirCopieServeur()) }] : []), // le dossier est créé avec la première copie
         ])] },
-        { nom: "Activité", cellules: [activite] },
+        { nom: t("Activité"), cellules: [activite] },
       ] : []),
     ],
   }));
@@ -242,7 +244,7 @@ function creerCopie() {
 const lireAdressePublique = () => equipe.adresse || hote.adresse;
 // Une adresse déjà connue se remplace, mais ne s'efface pas : elle reviendrait aussitôt.
 const creerChampAdresse = () => creerChampDirect({
-  valeur: afficherAdresse(lireAdressePublique()), libelle: "Adresse publique du serveur", facultatif: Boolean(equipe.adresse) || !hote.adresse, indication: "https://",
+  valeur: afficherAdresse(lireAdressePublique()), libelle: t("Adresse publique du serveur"), facultatif: Boolean(equipe.adresse) || !hote.adresse, indication: "https://",
   enregistrer: (adresse) => window.pont.modifierEquipe({ adresse }),
 });
 // Le serveur ne chiffre pas les notes : le chiffrement du disque les protège en cas de vol.
@@ -250,19 +252,19 @@ const OUTILS_CHIFFREMENT = { darwin: "FileVault", win32: "BitLocker", linux: "LU
 function creerChiffrement({ estChiffre, systeme }) {
   if (estChiffre) return creer("span", "fixe", ACTIVE);
   const contenu = creer("div", "");
-  const outil = OUTILS_CHIFFREMENT[systeme] ?? "le chiffrement du système";
-  const ordinateur = equipe.estSurAppareil && hote.local ? "cet appareil" : "l'ordinateur du serveur";
-  contenu.append(estChiffre === false ? creerEchec(DESACTIVE, "Chiffrement du disque", []) : creer("div", "", "Non vérifié"), creer("div", "detail-erreur", estChiffre === false
-    ? `Les notes du groupe sont lisibles si ${ordinateur} est volé. Activez ${outil} sur ${ordinateur}.`
-    : `Vérifiez que ${outil} est activé sur ${ordinateur}.`));
+  const outil = OUTILS_CHIFFREMENT[systeme] ?? t("le chiffrement du système");
+  const ordinateur = equipe.estSurAppareil && hote.local ? t("cet appareil") : t("l'ordinateur du serveur");
+  contenu.append(estChiffre === false ? creerEchec(DESACTIVE, t("Chiffrement du disque"), []) : creer("div", "", t("Non vérifié")), creer("div", "detail-erreur", estChiffre === false
+    ? t`Les notes du groupe sont lisibles si ${ordinateur} est volé. Activez ${outil} sur ${ordinateur}.`
+    : t`Vérifiez que ${outil} est activé sur ${ordinateur}.`));
   return contenu;
 }
 const creerServeur = () => creerTableauReglages({
   titre: "titre-serveur",
   rangees: [
-    { nom: "Emplacement", cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
-    ...(equipe.disque ? [{ nom: "Chiffrement du disque", cellules: [creerChiffrement(equipe.disque)] }] : []), // donné au propriétaire seulement
-    { nom: "Adresse publique", cellules: [equipe.role === "membre" ? (lireAdressePublique() ? creer("span", "fixe", afficherAdresse(lireAdressePublique())) : creerAbsence("Aucune")) : creerChampAdresse()] },
+    { nom: dans("serveur", "Emplacement"), cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
+    ...(equipe.disque ? [{ nom: t("Chiffrement du disque"), cellules: [creerChiffrement(equipe.disque)] }] : []), // donné au propriétaire seulement
+    { nom: t("Adresse publique"), cellules: [equipe.role === "membre" ? (lireAdressePublique() ? creer("span", "fixe", afficherAdresse(lireAdressePublique())) : creerAbsence(t("Aucune"))) : creerChampAdresse()] },
   ],
 });
 // La rangée « Activité » a le même nom dans les réglages de la personne.
@@ -270,19 +272,19 @@ const aSauvegarde = () => Boolean(equipe.sauvegarde || equipe.recuperation); // 
 const creerSauvegardes = () => [creerTableauReglages({
   titre: "titre-sauvegarde",
   rangees: [
-    ...(equipe.sauvegarde ? [{ nom: "Activité", cellules: [creerSauvegarde(equipe.sauvegarde)] }] : []),
+    ...(equipe.sauvegarde ? [{ nom: t("Activité"), cellules: [creerSauvegarde(equipe.sauvegarde)] }] : []),
     ...(equipe.recuperation ? [decrireCle()] : []), // présente pour le propriétaire seulement
   ],
 }), ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? [creerCopie()] : [])]; // le dossier est donné au propriétaire seulement
 
-const MOTIF_PROPRIETAIRE = "Pour ne plus être propriétaire, choisissez ce rôle pour un autre membre."; // le propriétaire ne règle pas ses propres droits
+const MOTIF_PROPRIETAIRE = t("Pour ne plus être propriétaire, choisissez ce rôle pour un autre membre."); // le propriétaire ne règle pas ses propres droits
 // La valeur attribuée à un membre est celle de ses nouveaux projets.
 function creerMenuAttribution(membre) {
   const champ = trouverAttribution();
   const actuelle = nommerAttribution(membre) ?? "";
-  const nommer = (valeur) => valeur || "Aucune";
+  const nommer = (valeur) => valeur || t("Aucune");
   const bouton = creerValeurReglable(nommer(actuelle));
-  bouton.ariaLabel = `${nommer(actuelle)}, ${champ.nom} : ${membre.nom}`;
+  bouton.ariaLabel = t`${nommer(actuelle)}, ${champ.nom} : ${membre.nom}`;
   bouton.ariaHasPopup = "true";
   bouton.addEventListener("click", () => ouvrirChoix(bouton, champ.nom, ["", ...listerAttribuables(champ)].map((valeur) => ({
     contenu: [nommer(valeur)], actif: valeur === actuelle, inactif: estHorsLigne(),
@@ -300,10 +302,10 @@ const listerMembres = () => trierMembres(equipe.membres).map((membre) => ({
   ...(equipe.role === "proprietaire" && estReglable(membre) ? { listerRoles: listerRoles(membre) } : equipe.role !== "membre" && { motif: equipe.role === "proprietaire" ? MOTIF_PROPRIETAIRE : GERE }),
   // Un membre qui a perdu ses appareils demande un lien au propriétaire.
   ...(equipe.role === "proprietaire" && estReglable(membre) && {
-    commandes: (ancre) => [{ titre: "Ajouter un appareil", inactif: estHorsLigne(), executer: () => ouvrirAjout(ancre, membre) }],
+    commandes: (ancre) => [{ titre: t("Ajouter un appareil"), inactif: estHorsLigne(), executer: () => ouvrirAjout(ancre, membre) }],
   }),
   ...(equipe.role !== "membre" && estReglable(membre) && {
-    retrait: (ancre) => ({ titre: "Retirer du groupe", inactif: estHorsLigne(), executer: () => ouvrirRetrait(membre, ancre) }),
+    retrait: (ancre) => ({ titre: t("Retirer du groupe"), inactif: estHorsLigne(), executer: () => ouvrirRetrait(membre, ancre) }),
   }),
 }));
 // Une personne invitée a déjà son rôle, que le propriétaire peut changer. Personne n'est invité comme propriétaire.
@@ -326,22 +328,22 @@ const choisirNiveau = async (type, niveau) => signalerCommande(await terminer(aw
 // Les notes du groupe sont sur le serveur : un niveau plus fermé les retire aussitôt des appareils des autres membres. Une confirmation dit ce qu'ils ne liront plus.
 const EFFETS_GROUPE = {
   [TITRE]: [
-    { texte: ["Les autres membres verront seulement les ", fort("métadonnées"), " des notes du groupe."] },
-    { texte: ["Les ", fort("ressources"), " du groupe ne seront plus visibles."] },
-    { texte: ["Chaque membre conservera l'accès à ", fort("ses notes"), "."] },
+    { texte: [t("Les autres membres verront seulement les "), fort(t("métadonnées")), t(" des notes du groupe.")] },
+    { texte: [t("Les "), fort(t("ressources")), t(" du groupe ne seront plus visibles.")] },
+    { texte: [t("Chaque membre conservera l'accès à "), fort(t("ses notes")), "."] },
   ],
   [INVISIBLE]: [
-    { texte: ["Les autres membres ne verront ", fort("plus aucune note"), " du groupe."] },
-    { texte: ["Les ", fort("ressources"), " du groupe ne seront plus visibles."] },
-    { texte: ["Chaque membre conservera l'accès à ", fort("ses notes"), "."] },
+    { texte: [t("Les autres membres ne verront "), fort(t("plus aucune note")), t(" du groupe.")] },
+    { texte: [t("Les "), fort(t("ressources")), t(" du groupe ne seront plus visibles.")] },
+    { texte: [t("Chaque membre conservera l'accès à "), fort(t("ses notes")), "."] },
   ],
 };
 function choisirNiveauGroupe(ancre, niveau, choisi) {
   if (estLisible(choisi) || NIVEAUX.indexOf(choisi) > NIVEAUX.indexOf(niveau)) return choisirNiveau(GROUPE, choisi);
   return ouvrirFormulaire({
     ancre,
-    titre: "Changer le niveau d'accès",
-    bouton: "Changer",
+    titre: t("Changer le niveau d'accès"),
+    bouton: t("Changer"),
     champs: [],
     effets: () => EFFETS_GROUPE[choisi],
     enregistrer: async () => terminer(await window.pont.modifierVisibilite({ type: GROUPE, niveau: choisi })),
@@ -352,7 +354,7 @@ function creerNiveau(type, nom) {
   const niveau = equipe.visibilite?.[type] ?? ECRITURE; // un serveur plus ancien ne donne pas celui du groupe, et ne le change pas
   if (equipe.role !== "proprietaire" || !equipe.visibilite?.[type]) return creer("span", "fixe", nommerNiveau(niveau));
   const bouton = creerValeurReglable(nommerNiveau(niveau));
-  bouton.ariaLabel = `${nommerNiveau(niveau)}, ${ACCES_MEMBRES} : ${nom}`;
+  bouton.ariaLabel = t`${nommerNiveau(niveau)}, ${ACCES_MEMBRES} : ${nom}`;
   bouton.ariaHasPopup = "true";
   bouton.addEventListener("click", () => ouvrirChoix(bouton, ACCES_MEMBRES, listerChoixNiveaux(type, niveau, (choisi) => (type === GROUPE ? choisirNiveauGroupe(bouton, niveau, choisi) : choisirNiveau(type, choisi)))));
   return bouton;
@@ -360,14 +362,14 @@ function creerNiveau(type, nom) {
 
 // Remplace tous les réglages. Après un refus aussi, la page demande la liste : une autre personne a pu la modifier.
 async function changerListes(reglages, niveaux) {
-  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux });
+  const refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages), niveaux });
   const liste = await actualiser();
   return refus || verifierConservation(reglages, liste);
 }
 const lireContexte = () => ({ equipe, changer: changerListes, signaler: signalerCommande, estInactif: estHorsLigne, creerNiveau, ouvrir: ouvrirEspace });
 // Applique un profil. Le partage suit les listes : un refus au milieu est annoncé, et la page montre ce que le serveur a conservé.
 async function importer({ reglages, niveaux, nouveaux }) {
-  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages, niveaux: nouveaux });
+  let refus = await window.pont.modifierReglages({ avant: equipe.reglages, reglages: restituerReglages(reglages), niveaux: nouveaux });
   refus ||= verifierConservation(reglages, await actualiser());
   for (const niveau of niveaux) refus ||= await window.pont.modifierVisibilite(niveau);
   await actualiser();
@@ -401,12 +403,12 @@ function afficherEspace() {
   retour.textContent = espace.nom;
   retour.href = adresserEspaceRegle(cle);
   trouver("titre-espace").textContent = nom;
-  const creerNomRegle = (libelle, renommer) => ({ nom: "Nom", cellules: [equipe.role === "membre" ? creer("span", "fixe", nom) : creerChampDirect({ valeur: nom, libelle, enregistrer: renommer })] });
+  const creerNomRegle = (libelle, renommer) => ({ nom: t("Nom"), cellules: [equipe.role === "membre" ? creer("span", "fixe", nom) : creerChampDirect({ valeur: nom, libelle, enregistrer: renommer })] });
   const rangees = champ ? [
-    creerNomRegle("Nom du champ", champ.renommer),
-    { nom: "Type", cellules: [creer("span", "fixe", nommerTypeChamp(champ.type))] },
-    ...(champ.fixes ? [{ nom: "Valeurs", cellules: [creer("span", "fixe", champ.fixes)] }] : []),
-  ] : [creerNomRegle("Nom de l'espace", (nouveau) => creerEspaces(contexte).renommer(cle, nouveau)), { nom: ACCES_MEMBRES, cellules: [creerNiveau(cle, nom)] }];
+    creerNomRegle(t("Nom du champ"), champ.renommer),
+    { nom: t("Type"), cellules: [creer("span", "fixe", nommerTypeChamp(champ.type))] },
+    ...(champ.fixes ? [{ nom: t("Valeurs"), cellules: [creer("span", "fixe", champ.fixes)] }] : []),
+  ] : [creerNomRegle(t("Nom de l'espace"), (nouveau) => creerEspaces(contexte).renommer(cle, nouveau)), { nom: ACCES_MEMBRES, cellules: [creerNiveau(cle, nom)] }];
   const zone = trouver("champs-espace");
   return [
     ...(!estAutre && estSaisi("reglages-espace") ? [] : [remplacer(trouver("reglages-espace"), creerTableauReglages({ titre: "titre-espace", rangees }))]),
@@ -444,7 +446,7 @@ function afficher(liste) {
   affichee = empreinte;
   equipe = liste.equipe;
   afficherAbsence(trouverAbsence(liste), trouver("contenu"));
-  afficherFil([situerOnglet(EQUIPE), { titre: "Réglages" }]);
+  afficherFil([situerOnglet(EQUIPE), { titre: t("Réglages") }]);
   if (!equipe) return signalerMessage("equipe", "");
   trouver("inviter").hidden = !equipe.invitations; // un serveur plus ancien n'en a pas
   trouver("section-serveur").hidden = equipe.adresse === undefined; // un serveur plus ancien
@@ -475,8 +477,8 @@ async function actualiser() {
 const creerProfil = () => creerTableauReglages({
   titre: "titre-profil",
   rangees: [
-    { nom: "Importation", cellules: [creerValeurCommandee("", "profil", [{ titre: "Importer", executer: (bouton) => ouvrirImportation(bouton, { lireEquipe: () => equipe, changer: importer }) }])] },
-    { nom: "Exportation", cellules: [creerValeurCommandee("", "profil", [{ titre: "Exporter", executer: () => exporterProfil(equipe) }])] },
+    { nom: t("Importation"), cellules: [creerValeurCommandee("", "profil", [{ titre: t("Importer"), executer: (bouton) => ouvrirImportation(bouton, { lireEquipe: () => equipe, changer: importer }) }])] },
+    { nom: t("Exportation"), cellules: [creerValeurCommandee("", "profil", [{ titre: t("Exporter"), executer: () => exporterProfil(equipe) }])] },
   ],
 });
 trouver("profil").append(creerProfil());

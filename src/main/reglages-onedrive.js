@@ -1,6 +1,7 @@
 // Adresse Web des documents de la personne, lue dans les réglages que OneDrive conserve sur l'appareil. Rien n'y est écrit, et aucun compte n'est relié à Portulan.
 // Microsoft ne documente pas ces fichiers. Sans adresse reconnue, l'utilisateur inscrit la sienne dans « Réglages ».
 // Forme : settings/Business1/ClientPolicy.ini, avec la ligne « DavUrlNamespace = https://exemple-my.sharepoint.com/personal/alice/Documents/ ». Un dossier par compte d'une organisation. ClientPolicy_….ini décrit une bibliothèque partagée.
+import { t } from "../shared/langue.js";
 import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
@@ -81,5 +82,5 @@ export async function lireAdresseChoisie({ choisi, chemin, estSeul }) {
     const adresse = await choisirAdresse(comptes, { chemin, estSeul });
     if (adresse) return { adresse };
   }
-  return { erreur: estBloquee ? "macOS a bloqué la lecture de ce dossier" : "Aucune URL de OneDrive dans ce dossier" };
+  return { erreur: estBloquee ? t("macOS a bloqué la lecture de ce dossier") : t("Aucune URL de OneDrive dans ce dossier") };
 }

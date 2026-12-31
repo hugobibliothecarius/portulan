@@ -1,5 +1,6 @@
 // Recherche dans toutes les notes : le champ de la barre du haut et la fenêtre qu'il ouvre.
 // Au clavier : « / » hors d'une saisie, ou la touche choisie dans « Réglages », ou Maj+Cmd+F (Ctrl+Maj+F sous Windows), partout.
+import { t } from "../shared/langue.js";
 import { contientTexte, correspond, ecrireRecherche, lireRecherche, partagerPassage, partagerRecherche, retenirProprietes } from "../shared/chercher.js";
 import { adresserListe, adresserNote, adresserProjet, CONTACTS, EQUIPE, IDEES, MANDATS, RESSOURCES } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne } from "./banniere.js";
@@ -23,17 +24,17 @@ import { decrireTitre } from "../shared/types.js";
 const NOMBRE = 5; // notes proposées au plus
 const RECENTES = "notes-recentes"; // { projet, id } des dernières notes ouvertes sur cet ordinateur. Leur nom n'y est pas.
 const SYNTAXE = [
-  ['projet:"Titre du projet"', "notes d'un projet"],
-  ["type:rencontre", "notes d'un type"],
-  ['état:"En cours"', "projets, mandats ou idées qui ont cet état"],
-  ["priorité:1,2", "projets qui ont une de ces priorités, sous Projets"],
-  ['responsable:"Nom"', "projets ou mandats d'une personne"],
-  ['organisation:"Nom"', "personnes d'une organisation, sous Contacts"],
-  ['unité:"Nom"', "personnes d'une unité, sous Contacts"],
-  ['association:"Titre"', "ressources d'une note, sous Ressources"],
-  ["#mot-clé", "notes qui ont ce mot-clé"],
-  ["#un,#deux", "notes qui ont l'un ou l'autre"],
-  ["#un #deux mot", "tous les éléments sont exigés"],
+  [t('projet:"Titre du projet"'), t("notes d'un projet")],
+  [t("type:rencontre"), t("notes d'un type")],
+  [t('état:"En cours"'), t("projets, mandats ou idées qui ont cet état")],
+  [t("priorité:1,2"), t("projets qui ont une de ces priorités, sous Projets")],
+  [t('responsable:"Nom"'), t("projets ou mandats d'une personne")],
+  [t('organisation:"Nom"'), t("personnes d'une organisation, sous Contacts")],
+  [t('unité:"Nom"'), t("personnes d'une unité, sous Contacts")],
+  [t('association:"Titre"'), t("ressources d'une note, sous Ressources")],
+  [t("#mot-clé"), t("notes qui ont ce mot-clé")],
+  [t("#un,#deux"), t("notes qui ont l'un ou l'autre")],
+  [t("#un #deux mot"), t("tous les éléments sont exigés")],
 ];
 
 const lireRecentes = () => JSON.parse(localStorage.getItem(RECENTES) ?? "[]");
@@ -55,11 +56,11 @@ export function situerRecherche(projet, note, sorte) {
 }
 
 const fenetre = creer("dialog", "recherche");
-fenetre.ariaLabel = "Rechercher dans toutes les notes";
+fenetre.ariaLabel = t("Rechercher dans toutes les notes");
 const cadre = creer("div", "champ-recherche");
 const champ = creer("input", "");
 champ.type = "search";
-champ.ariaLabel = "Rechercher dans toutes les notes";
+champ.ariaLabel = t("Rechercher dans toutes les notes");
 champ.role = "combobox";
 champ.ariaExpanded = "true";
 champ.ariaAutoComplete = "list";
@@ -67,9 +68,9 @@ champ.setAttribute("aria-controls", "propositions");
 const liste = creer("div", "");
 liste.id = "propositions";
 liste.role = "listbox";
-liste.ariaLabel = "Suggestions";
+liste.ariaLabel = t("Suggestions");
 const pied = creer("footer", "");
-const syntaxe = creer("button", "", "Syntaxe de la recherche");
+const syntaxe = creer("button", "", t("Syntaxe de la recherche"));
 syntaxe.type = "button";
 syntaxe.ariaExpanded = "false";
 const aide = creer("dl", "");
@@ -146,7 +147,7 @@ const listerNotes = () => projets.flatMap((source) => source.notes.filter((note)
     const { projets: classes = [] } = suivi;
     return { projet, id, nom, source, motsCles: suivi.motsCles, projets: classes, proprietes: lireProprietesMandat({ ...suivi, projets: classes, source }), estProjet: true, etiquettes: creerArchive(estMandatClos(suivi)), chemin: sortes.nommerSorte(sortes.MANDATS) };
   }
-  if (sortes.estEspaceEquipe(source)) return { projet, id, nom, source, motsCles, projets: note.projets ?? [], type: type === sortes.RESSOURCE ? undefined : decrire(note).type, estProjet: false, etiquettes: [], chemin: sortes.NOM_EQUIPE };
+  if (sortes.estEspaceEquipe(source)) return { projet, id, nom, source, motsCles, projets: note.projets ?? [], type: type === sortes.RESSOURCE ? undefined : decrire(note).type, estProjet: false, etiquettes: [], chemin: sortes.nommerGroupe() };
   const estProjet = nom === nomProjet;
   const contenant = sortes.estMandatEquipe(source) ? sortes.MANDATS : sortes.PROJETS;
   return { projet, id, nom, source, projets: contenant === sortes.MANDATS ? [] : [nomProjet], ...(estProjet ? { type: suivi.type, motsCles: suivi.motsCles } : { type, motsCles }), estProjet, etiquettes: creerArchive(estProjet && estClos({ suivi })), chemin: estProjet ? sortes.nommerSorte(contenant) : `${sortes.nommerSorte(contenant)} / ${[nomProjet, source.precision].filter(Boolean).join(", ")}` };
@@ -159,7 +160,7 @@ const colorer = (texte) => partagerRecherche(texte).map(({ texte: partie, estVal
 
 // Alterne les sortes de notes : les nombreuses notes de Journal ne cachent pas celles des projets, des mandats et de l'équipe.
 function alterner(notes) {
-  const sortesNotes = [...Map.groupBy(notes, ({ projet, chemin }) => (sortes.estLocale(projet) || [sortes.nommerSorte(sortes.MANDATS), sortes.NOM_EQUIPE].includes(chemin) ? chemin : "")).values()];
+  const sortesNotes = [...Map.groupBy(notes, ({ projet, chemin }) => (sortes.estLocale(projet) || [sortes.nommerSorte(sortes.MANDATS), sortes.nommerGroupe()].includes(chemin) ? chemin : "")).values()];
   const longueur = Math.max(0, ...sortesNotes.map((groupe) => groupe.length));
   return Array.from({ length: longueur }, (_, position) => sortesNotes.map((groupe) => groupe[position])).flat().filter(Boolean);
 }
@@ -184,29 +185,29 @@ function actualiser() {
   const recherche = lireRecherche(texte);
   const dansProjet = projetAffiche && ecrireRecherche({ ...recherche, projets: [{ texte: projetAffiche, exact: true }] });
   const ailleurs = ecrireRecherche({ ...recherche, projets: [] });
-  const proposer = (cherche, precision, adresse = adresserListe(cherche)) => creerProposition({ titre: precision, image: creerSigne("recherche"), contenu: cherche ? colorer(cherche) : ["Toutes les notes"], precision, adresse });
-  const partout = () => proposer(ailleurs, "Rechercher dans tous les projets");
-  const proposerSorte = (page, sorte, cherche = ailleurs) => proposer(cherche, `Rechercher dans ${sortes.nommerSorte(sorte)}`, adresserListe(cherche, { page }));
+  const proposer = (cherche, precision, adresse = adresserListe(cherche)) => creerProposition({ titre: precision, image: creerSigne("recherche"), contenu: cherche ? colorer(cherche) : [t("Toutes les notes")], precision, adresse });
+  const partout = () => proposer(ailleurs, t("Rechercher dans tous les projets"));
+  const proposerSorte = (page, sorte, cherche = ailleurs) => proposer(cherche, t`Rechercher dans ${sortes.nommerSorte(sorte)}`, adresserListe(cherche, { page }));
   const aType = ({ sorte }) => sorte !== sortes.MANDATS && !sortes.estAjoute(sorte);
   const locales = [...sortes.listerEspaces().filter((espace) => espace.sorte !== sortes.PROJETS && (recherche.types.length === 0 || aType(espace))).map(({ page, sorte }) => [page, sorte]), ...(projets.some(sortes.estEspaceEquipe) ? [[EQUIPE, sortes.NOM_EQUIPE]] : [])]
     .sort(([, a], [, b]) => (b === sorteAffichee) - (a === sorteAffichee));
   const autres = () => locales.map(([page, sorte]) => proposerSorte(page, sorte));
-  const ici = () => proposer(dansProjet, "Rechercher dans ce projet");
+  const ici = () => proposer(dansProjet, t("Rechercher dans ce projet"));
   let recherches;
   const nommerEtats = (cible) => (estPresent(cible, "etat") ? listerEtats(cible) : []).map(({ nom }) => nom);
   const estEtat = (noms) => recherche.etats.some((etat) => noms.some((nom) => contientTexte(nom, etat.texte)));
   const [estEtatMandat, estEtatIdee] = ["mandats", "idees"].map(nommerEtats).map(estEtat);
   if (estEtatMandat || estEtatIdee) recherches = [ // « En attente » est un état des projets et des mandats
-    estEtat(nommerEtats("projets")) && proposer(texte, "Rechercher dans tous les projets"),
+    estEtat(nommerEtats("projets")) && proposer(texte, t("Rechercher dans tous les projets")),
     estEtatMandat && proposerSorte(MANDATS, sortes.MANDATS, texte),
     estEtatIdee && proposerSorte(IDEES, sortes.IDEES, texte),
   ].filter(Boolean);
-  else if (recherche.responsables.length > 0 && recherche.priorites.length === 0) recherches = [proposer(texte, "Rechercher dans tous les projets"), proposerSorte(MANDATS, sortes.MANDATS, texte)];
-  else if ([recherche.etats, recherche.priorites].some((valeurs) => valeurs.length > 0)) recherches = [proposer(texte, "Rechercher dans tous les projets")]; // seuls les projets ont ces propriétés
+  else if (recherche.responsables.length > 0 && recherche.priorites.length === 0) recherches = [proposer(texte, t("Rechercher dans tous les projets")), proposerSorte(MANDATS, sortes.MANDATS, texte)];
+  else if ([recherche.etats, recherche.priorites].some((valeurs) => valeurs.length > 0)) recherches = [proposer(texte, t("Rechercher dans tous les projets"))]; // seuls les projets ont ces propriétés
   else if ([recherche.unites, recherche.organisations].some((valeurs) => valeurs.length > 0)) recherches = [proposerSorte(CONTACTS, sortes.CONTACTS, texte)]; // seuls les contacts ont ces propriétés
   else if (recherche.associations.length > 0) recherches = [proposerSorte(RESSOURCES, sortes.RESSOURCES, texte)];
   else if (sorteAffichee && recherche.projets.length === 0) recherches = [...autres(), partout()];
-  else if (!dansProjet) recherches = [recherche.projets.length > 0 ? proposer(texte, "Rechercher dans un projet") : partout(), ...autres()];
+  else if (!dansProjet) recherches = [recherche.projets.length > 0 ? proposer(texte, t("Rechercher dans un projet")) : partout(), ...autres()];
   else recherches = recherche.projets.length > 0 ? [ici(), partout(), ...autres()] : [partout(), ici(), ...autres()];
 
   const notes = listerNotes();
@@ -215,7 +216,7 @@ function actualiser() {
     ? trouverNotes(notes, recherche).slice(0, NOMBRE).map((note) => proposerNote(creerNomTrouve(note, recherche.mots), note))
     : lireRecentes().filter((note) => note.id !== noteAffichee).map((recente) => notes.find((note) => estMeme(note, recente))).filter(Boolean).slice(0, NOMBRE)
       .map((note) => proposerNote([note.nom], note));
-  liste.replaceChildren(creerGroupe("", recherches), ...(trouvees.length > 0 ? [creerGroupe(cherche ? "Notes" : "Notes récentes", trouvees)] : []));
+  liste.replaceChildren(creerGroupe("", recherches), ...(trouvees.length > 0 ? [creerGroupe(cherche ? t("Notes") : t("Notes récentes"), trouvees)] : []));
   choisir(Math.min(rang, propositions.length - 1));
 }
 

@@ -1,4 +1,5 @@
 // Tableau d'une page « Réglages » : une rangée par élément. Ce qui se règle est un bouton sans cadre, suivi d'un triangle : son fond apparaît au survol.
+import { t } from "../shared/langue.js";
 import { creer } from "./commun.js";
 import { associerMenu, creerActions } from "./contexte.js";
 import { ouvrirChoix } from "./formulaire.js";
@@ -59,7 +60,7 @@ export function creerTableauReglages({ titre, colonnes, rangees, menu, vide, cla
     entete.append(...colonnes.map((nom) => creer("th", "", nom)));
     if (aActions) {
       const colonne = creer("th", "");
-      colonne.append(creer("span", "lecteur-ecran", "Actions"));
+      colonne.append(creer("span", "lecteur-ecran", t("Actions")));
       entete.append(colonne);
     }
     for (const colonne of entete.cells) colonne.scope = "col";
@@ -98,7 +99,7 @@ function creerRangee({ nom, contenu = [nom], cellules, lister, motif, commandes,
     const bouton = creerValeurReglable(valeur);
     ancre = bouton;
     reglerMotif(bouton, motif);
-    bouton.ariaLabel = `${valeur}, ${menu} : ${nom}`; // le texte affiché vient en premier
+    bouton.ariaLabel = t`${valeur}, ${menu} : ${nom}`; // le texte affiché vient en premier
     if (!motif) {
       bouton.setAttribute("aria-haspopup", "true");
       bouton.addEventListener("click", () => ouvrirChoix(bouton, menu, retrait ? ajouterRetrait(lister(bouton), menu, retrait(bouton)) : lister(bouton)));

@@ -1,12 +1,13 @@
 // Encadrés dans Milkdown : une citation qui commence par « [!NOTE] ». Écriture commune à GitHub et à Obsidian.
+import { t } from "../shared/langue.js";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { creerSigne } from "./pictogrammes.js";
 
 // Les cinq sortes de GitHub : classe, pictogramme et nom. Obsidian en a d'autres : elles ont l'apparence de « Note ».
-const NOTE = ["note", "information", "Note"];
-const SORTES = { TIP: ["conseil", "idees", "Conseil"], IMPORTANT: ["important", "important", "Important"], WARNING: ["avertissement", "avertissement", "Avertissement"], CAUTION: ["attention", "attention", "Attention"] };
+const NOTE = ["note", "information", t("Note")];
+const SORTES = { TIP: ["conseil", "idees", t("Conseil")], IMPORTANT: ["important", "important", t("Important")], WARNING: ["avertissement", "avertissement", t("Avertissement")], CAUTION: ["attention", "attention", t("Attention")] };
 
 // Le nom de la sorte remplace son signe, sauf pendant la modification de cette ligne. Un titre écrit après le signe remplace ce nom.
 function decorer(citation, position, { from, to }) {

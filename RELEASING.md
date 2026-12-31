@@ -1,53 +1,53 @@
-# Publication d'une version
+# Releasing
 
-GitHub crée une version de Portulan à partir d'une étiquette (`tag`), puis le responsable du projet la publie à la main.
+GitHub builds a Portulan release from a tag, then the project maintainer publishes it by hand.
 
-## Introduction
+## Overview
 
-Une version contient dix fichiers :
+A release contains ten files:
 
-| Fichiers | Utilité |
+| Files | Purpose |
 | --- | --- |
-| `Portulan-X.Y.Z-mac-arm64.dmg`, `Portulan-X.Y.Z-win.exe` | Installation de l'application |
-| `Portulan-X.Y.Z-mac-arm64.zip`, deux fichiers `.blockmap`, `latest-mac.yml`, `latest.yml` | Mise à jour à partir de l'application |
-| `portulan-serveur-X.Y.Z-mac-arm64`, `portulan-serveur-X.Y.Z-linux-x64`, `portulan-serveur-X.Y.Z-win-x64.exe` | Serveur dédié |
+| `Portulan-X.Y.Z-mac-arm64.dmg`, `Portulan-X.Y.Z-win.exe` | Installing the app |
+| `Portulan-X.Y.Z-mac-arm64.zip`, two `.blockmap` files, `latest-mac.yml`, `latest.yml` | Updating from the app |
+| `portulan-serveur-X.Y.Z-mac-arm64`, `portulan-serveur-X.Y.Z-linux-x64`, `portulan-serveur-X.Y.Z-win-x64.exe` | Dedicated server |
 
-Les fichiers pour macOS et Windows sont signés. Une version publiée est immuable : son étiquette et ses fichiers ne changent plus.
+The macOS and Windows files are signed. A published release is immutable: its tag and files can no longer change.
 
-Dans les commandes, `X.Y.Z` est le numéro de la version, par exemple `0.1.0`.
+In the commands, `X.Y.Z` is the version number, such as `0.1.0`.
 
-## Prérequis
+## Requirements
 
-- Vous avez le droit d'écrire dans le dépôt GitHub et d'approuver les signatures.
-- Git, Node.js et l'outil `gh` de GitHub sont installés sur votre ordinateur, et `gh` est connecté à votre compte.
-- Votre copie du dépôt GitHub est sur la branche `main`, à jour et sans modification en cours.
-- Aucune alerte de sécurité ouverte n'empêche la publication, selon la [« Politique de sécurité »](SECURITY.md#traitement-des-alertes).
+- You can write to the repository and approve signatures.
+- Git, Node.js, and GitHub's `gh` tool are installed on your computer, and `gh` is signed in to your account.
+- Your copy of the repository is on the `main` branch, up to date, with no uncommitted changes.
+- No open security alert blocks the release, according to the [Security policy](SECURITY.md#handling-alerts).
 
-## Test signé
+## Signed test
 
-Ce test crée les fichiers signés sans rien publier. Il montre que les signatures d'Apple et de Microsoft fonctionnent avant la création de l'étiquette.
+This test builds the signed files without publishing anything. It shows that the Apple and Microsoft signatures work before you create the tag.
 
-1. Lancez les deux workflows :
+1. Run both workflows:
 
    ```bash
    gh workflow run build-installers.yml --ref main -f sign=true
    gh workflow run build-server.yml --ref main -f sign=true
    ```
 
-2. Dans l'onglet **Actions** du dépôt GitHub, ouvrez chaque exécution. Cliquez sur **Review deployments**, cochez `signature`, puis cliquez sur **Approve and deploy**.
-3. Quand les deux exécutions ont réussi, téléchargez `installer-macOS` et `installer-Windows` au bas de la page « Build installers ».
-4. Installez-les sur un Mac et sous Windows, puis vérifiez que Portulan s'ouvre.
+2. In the repository's **Actions** tab, open each run. Click **Review deployments**, select `signature`, then click **Approve and deploy**.
+3. When both runs have succeeded, download `installer-macOS` and `installer-Windows` at the bottom of the Build installers page.
+4. Install them on a Mac and on Windows, then check that Portulan opens.
 
-## Préparation
+## Preparation
 
-1. Dans `CHANGELOG.md`, ajoutez en haut la section de la version, avec la date de publication : `## X.Y.Z (AAAA-MM-JJ)`. Écrivez les notes en anglais, puis en français sous le titre `### Français`. Ce texte devient celui de la page de la version.
-2. Changez le numéro de la version dans `package.json` et `package-lock.json` :
+1. In `CHANGELOG.md`, add the version's section at the top, with the release date: `## X.Y.Z (YYYY-MM-DD)`. Write the notes in English, then in French under the heading `### Français`. This text becomes the release page.
+2. Change the version number in `package.json` and `package-lock.json`:
 
    ```bash
    npm version X.Y.Z --no-git-tag-version
    ```
 
-3. Créez le commit, puis envoyez-le :
+3. Create the commit, then push it:
 
    ```bash
    git add CHANGELOG.md package.json package-lock.json
@@ -55,58 +55,58 @@ Ce test crée les fichiers signés sans rien publier. Il montre que les signatur
    git push origin main
    ```
 
-4. Dans l'onglet **Actions**, vérifiez que les tests de ce commit ont réussi.
+4. In the **Actions** tab, check that the tests for this commit passed.
 
-## Création du brouillon
+## Creating the draft
 
-1. Créez l'étiquette, puis envoyez-la. L'envoi lance les tests, les signatures et la création du brouillon :
+1. Create the tag, then push it. Pushing it starts the tests, the signatures, and the draft:
 
    ```bash
    git tag -a vX.Y.Z -m "Version X.Y.Z"
    git push origin vX.Y.Z
    ```
 
-2. Dans l'onglet **Actions**, ouvrez l'exécution « Release », puis approuvez les signatures, comme pour le test signé.
-3. Vérifiez que la tâche « Test macOS server » a réussi. Le brouillon est créé même si elle échoue. Dans ce cas, testez le fichier du brouillon sur un Mac à puce Apple avant de publier.
+2. In the **Actions** tab, open the Release run, then approve the signatures, as in the signed test.
+3. Check that the Test macOS server job succeeded. The draft is created even if this job fails. If it does, test the draft's file on a Mac with Apple silicon before you publish.
 
-Si une tâche s'arrête parce que GitHub n'a aucune machine libre, cliquez sur **Re-run failed jobs** dans les trois jours. Après ce délai, GitHub supprime les fichiers déjà créés.
+If a job stops because GitHub has no machine available, click **Re-run failed jobs** within three days. After that, GitHub deletes the files already built.
 
-## Publication
+## Publishing
 
-1. Ouvrez le brouillon :
+1. Open the draft:
 
    ```bash
    gh release view vX.Y.Z --web
    ```
 
-2. Relisez les notes et vérifiez que les dix fichiers sont présents.
-3. Publiez la version :
+2. Read the notes again and check that all ten files are there.
+3. Publish the release:
 
    ```bash
    gh release edit vX.Y.Z --draft=false --latest
    ```
 
-4. Vérifiez que la version est immuable et que son attestation est valide :
+4. Check that the release is immutable and that its attestation is valid:
 
    ```bash
    gh release verify vX.Y.Z
    ```
 
-5. Ouvrez une version antérieure de Portulan, installez la mise à jour proposée, puis vérifiez le numéro dans **À propos**.
+5. Open an earlier version of Portulan, install the update it offers, then check the number in **About**.
 
-Si le site a changé, publiez-le avec la commande `gh workflow run deploy-site.yml --ref main`.
+If the site has changed, publish it with the command `gh workflow run deploy-site.yml --ref main`.
 
-## Correction
+## Fixing a release
 
-Un brouillon peut être supprimé. Les fichiers d'une version publiée ne peuvent plus changer : publiez une nouvelle version, avec un numéro plus élevé. Seul le texte des notes peut être modifié.
+You can delete a draft. The files of a published release can no longer change: publish a new release with a higher number. Only the text of the notes can be edited.
 
-## Architecture fonctionnelle
+## How it works
 
-Le workflow `release.yml` comprend quatre étapes, et un échec empêche la création du brouillon :
+The `release.yml` workflow has four steps, and a failure prevents the draft from being created:
 
-1. La préparation vérifie que l'étiquette a la forme `vX.Y.Z`, que son numéro est celui de `package.json`, que son commit est dans `main` et que `CHANGELOG.md` contient des notes datées.
-2. Les tests automatiques sont lancés.
-3. `build-installers.yml` et `build-server.yml` créent et signent les fichiers, vérifient les signatures et ajoutent une attestation. L'attestation est la preuve que GitHub a créé le fichier à partir de ce code.
-4. Le brouillon est créé si les dix fichiers attendus sont présents.
+1. Preparation checks that the tag has the form `vX.Y.Z`, that its number matches `package.json`, that its commit is in `main`, and that `CHANGELOG.md` contains dated notes.
+2. The automated tests run.
+3. `build-installers.yml` and `build-server.yml` build and sign the files, verify the signatures, and add an attestation. An attestation is proof that GitHub built the file from this code.
+4. The draft is created if all ten expected files are there.
 
-Après la publication, une dernière tâche vérifie que la version est immuable.
+After the release is published, a final job checks that it is immutable.

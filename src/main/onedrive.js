@@ -3,6 +3,7 @@
 // de la personne (voir adresses-onedrive.js), absente si Portulan ne l'a pas trouvée et si la personne ne l'a pas inscrite. estLue : Portulan l'a trouvée dans les réglages de OneDrive. dossiers : { [cle]: { nom, chemin, estLocal } }, ceux qui suivent le titre de leur note. estLocal : sans adresse, le lien n'est pas dans la note, et cet appareil seulement le connaît, comme pour iCloud Drive. Il est écrit dans la note quand la personne inscrit l'adresse (voir completer). Une note est décrite ainsi : { cle, domaine, nom }, où domaine peut avoir plusieurs niveaux, comme « Journal/2026/2026-12 ». Sans nom, la note n'a pas son propre dossier : ses documents vont dans celui de son domaine, avec ceux des autres notes (voir listerDossiers, principal.js). groupe : nom du dossier du groupe, absent si la personne a choisi un autre dossier.
 // deplacements : [{ ancien, nouveau, restantes }], adresses à corriger dans les notes après un nouveau nom du groupe. restantes : clés des notes à vérifier.
 // onedrive est absent tant que la personne ne l'a pas activé, et après une désactivation : ses réglages sont alors dans onedrivePrecedent, pour une nouvelle activation.
+import { t } from "../shared/langue.js";
 import { mkdirSync, realpathSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { adresserDossier, lireRacine, remplacerAdresse, situerAdresse } from "../shared/adresses-onedrive.js";
@@ -10,7 +11,7 @@ import { choisirChemin, deplacerDossier, estApplication, estDossier, listerNivea
 import { lireAdresseChoisie, lireAdresseOneDrive, situerProtege } from "./reglages-onedrive.js";
 import { trouverDossiers } from "./sauvegarde.js";
 
-const INTROUVABLE = "Le dossier OneDrive est introuvable sur cet appareil.";
+const INTROUVABLE = t("Le dossier OneDrive est introuvable sur cet appareil.");
 // Un clic ouvre seulement ces fichiers dans leur application. Un autre participant peut écrire l'adresse et le fichier : un programme n'est jamais lancé.
 const OUVRABLES = new Set([".docx", ".doc", ".xlsx", ".xls", ".csv", ".pptx", ".ppt", ".pdf", ".md", ".txt", ".drawio", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tif", ".tiff", ".mp4", ".mov", ".m4v", ".mp3", ".m4a", ".wav"]);
 
@@ -36,7 +37,7 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
     const [presents, niveaux] = [comptes(), listerNiveaux(lireGroupe())];
     const offerts = presents.map(({ nom, chemin }) => ({ dossier: join(chemin, ...niveaux), titre: niveaux.join(" / "), compte: nom }));
     if (dossier && !offerts.some((offert) => offert.dossier === dossier)) {
-      offerts.push({ dossier, titre: nommer(dossier), ...(trouverCompte(dossier) ? { compte: trouverCompte(dossier).nom } : { absence: "Introuvable sur cet appareil" }) });
+      offerts.push({ dossier, titre: nommer(dossier), ...(trouverCompte(dossier) ? { compte: trouverCompte(dossier).nom } : { absence: t("Introuvable sur cet appareil") }) });
     }
     return { offerts, dossier, adresse, estLue, protege: adresse ? undefined : protege, racine: presents[0]?.chemin, precedent: integrations.lire().onedrivePrecedent, liens: listerLocaux() };
   }
@@ -46,7 +47,7 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
   // adresse : celle que la personne inscrit, une chaîne vide si elle l'efface, ou undefined. Elle est alors cherchée sur l'appareil, sauf si elle est déjà connue pour ce compte.
   async function activer({ dossier, adresse }) {
     const compte = trouverCompte(dossier);
-    if (!compte) return "Ce dossier n'est pas dans OneDrive.";
+    if (!compte) return t("Ce dossier n'est pas dans OneDrive.");
     const connue = integrations.lire().onedrive ?? integrations.lire().onedrivePrecedent;
     if (adresse !== undefined && adresse !== connue?.adresse) return enregistrer(dossier, adresse, false);
     if (connue?.adresse && trouverCompte(connue.dossier)?.chemin === compte.chemin) return enregistrer(dossier, connue.adresse, connue.estLue);
@@ -63,7 +64,7 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
   }
   function enregistrer(dossier, adresse, estLue) {
     const racine = adresse ? lireRacine(adresse) : undefined;
-    if (adresse && !racine) return "Cette URL n'est pas celle d'un dossier OneDrive de votre organisation.";
+    if (adresse && !racine) return t("Cette URL n'est pas celle d'un dossier OneDrive de votre organisation.");
     const { onedrive, onedrivePrecedent } = integrations.lire();
     const [actuel, groupe] = [onedrive ?? onedrivePrecedent, lireGroupe()];
     const suivi = dossier === actuel?.dossier ? actuel.groupe : dossier === join(trouverCompte(dossier).chemin, ...listerNiveaux(groupe)) ? groupe : undefined;
@@ -112,17 +113,17 @@ export function ouvrirOneDrive({ bases, integrations = ouvrirIntegrations(bases)
   // Retourne { adresse }, absente si elle n'est pas connue, ou { erreur }.
   function creer(cle, notes) {
     const note = notes.find((autre) => autre.cle === cle);
-    if (!note) return { erreur: "Le dossier de cette note est introuvable." };
+    if (!note) return { erreur: t("Le dossier de cette note est introuvable.") };
     const { dossier, adresse } = integrations.lire().onedrive ?? {};
     const compte = dossier && trouverCompte(dossier);
     if (!compte || !estDossier(compte.chemin)) return { erreur: INTROUVABLE }; // OneDrive retiré de l'ordinateur : son dossier n'est pas recréé
-    if (note.nom !== undefined && estRefuse(note.nom)) return { erreur: "OneDrive n'accepte pas ce titre." };
+    if (note.nom !== undefined && estRefuse(note.nom)) return { erreur: t("OneDrive n'accepte pas ce titre.") };
     const chemin = choisirChemin({ dossier, note, notes, registre: integrations.lire().dossiers });
     try {
       mkdirSync(chemin, { recursive: true });
     } catch (erreur) {
       console.error("Dossier OneDrive non créé :", erreur.message);
-      return { erreur: erreur.code === "EEXIST" ? "Un fichier a déjà ce nom dans OneDrive." : "Le dossier n'a pas pu être créé dans OneDrive." };
+      return { erreur: erreur.code === "EEXIST" ? t("Un fichier a déjà ce nom dans OneDrive.") : t("Le dossier n'a pas pu être créé dans OneDrive.") };
     }
     if (!adresse) {
       inscrire(cle, { nom: note.nom, chemin, estLocal: true });

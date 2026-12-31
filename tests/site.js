@@ -3,10 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { creerLien, LIEN_APPLICATION, lireLien } from "../src/shared/lien-invitation.js";
-import { decrireLien } from "../site/textes.js";
+import { decrireLien, lireTextes } from "../site/textes.js";
 
 const INVITATION = { nom: "David Lavoie", groupe: "Archives orales", auteur: "Alice Martin", expire: "2027-01-04T17:00:00Z", estExpiree: false };
-const decrire = (contenu, statut = 200) => decrireLien({ statut, contenu: { ...INVITATION, ...contenu } });
+const decrire = (contenu, statut = 200) => decrireLien({ statut, contenu: { ...INVITATION, ...contenu } }, "fr");
 
 test("la page nomme le groupe, la personne qui invite et la fin de la validité", () => {
   assert.deepEqual(decrire(), { titre: "Archives orales", message: "Alice Martin vous invite à rejoindre ce groupe. L'invitation est valide jusqu'au 4 janv. 2027.", etape: "2. Rejoindre le groupe", estOuvrable: true });
@@ -15,10 +15,17 @@ test("la page nomme le groupe, la personne qui invite et la fin de la validité"
 });
 
 test("l'installation demeure offerte si le serveur ne répond pas, mais non pour un lien qui n'est plus valide", () => {
-  for (const reponse of [undefined, { statut: 500, contenu: {} }, { statut: 400, contenu: {} }]) assert.equal(decrireLien(reponse).estOuvrable, true);
-  assert.equal(decrireLien(null).etape, "", "sans lien, l'installation seule");
+  for (const reponse of [undefined, { statut: 500, contenu: {} }, { statut: 400, contenu: {} }]) assert.equal(decrireLien(reponse, "fr").estOuvrable, true);
+  assert.equal(decrireLien(null, "fr").etape, "", "sans lien, l'installation seule");
   for (const absente of [decrire({ estExpiree: true }), decrire({ erreur: "Cette invitation n'est plus valide." }, 404)]) assert.equal(absente.etape, undefined);
   assert.equal(decrire({ estExpiree: true }).message, "Alice Martin peut renouveler l'invitation.");
+});
+
+test("la page a les mêmes textes en anglais", () => {
+  assert.deepEqual(Object.keys(lireTextes("en")), Object.keys(lireTextes("fr")));
+  assert.deepEqual(decrireLien({ statut: 200, contenu: INVITATION }, "en"), { titre: "Archives orales", message: "Alice Martin invited you to join this group. The invite is valid until Jan 4, 2027.", etape: "2. Join the group", estOuvrable: true });
+  const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  for (const [, cle, texte] of page.matchAll(/data-texte="([^"]+)"[^>]*>([^<]+)</g)) assert.equal(lireTextes("fr")[cle], texte);
 });
 
 test("le lien vers l'application contient le même serveur et le même code", () => {

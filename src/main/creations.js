@@ -1,6 +1,7 @@
 // Notes créées sans serveur. Elles sont ouvertes et modifiables sur l'ordinateur, puis le serveur les crée à son retour.
 // Forme de creations.json : { adresse du serveur: { identifiant: { projet, nom, description, date, proprietes } } }. Seule une note créée par une version précédente a une description.
 // proprietes : celles que la liste affiche, comme le type d'une rencontre de l'équipe.
+import { t } from "../shared/langue.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { reunirAccessibles } from "../shared/espace.js";
 import { situerRegistre } from "../server/fichiers-internes.js";
@@ -18,7 +19,7 @@ export function ouvrirCreations(bases, serveur) {
   // Retourne un message si la note ne peut pas être créée. liste : dernière liste des projets, complétée.
   function ajouter(id, { projet, nom, proprietes }, liste) {
     const trouve = reunirAccessibles(liste).find((autre) => autre.id === projet);
-    if (trouve?.droit !== "modification") return "Accès refusé";
+    if (trouve?.droit !== "modification") return t("Accès refusé");
     const noms = [trouve.nom, ...trouve.notes.map((note) => note.nom)];
     const demande = nom.normalize("NFC");
     const erreur = verifierNouveauNom(demande, noms);

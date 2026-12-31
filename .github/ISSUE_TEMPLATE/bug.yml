@@ -1,0 +1,35 @@
+name: Bug
+description: Report something that doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Don't include invite links, recovery keys, or note content.
+  - type: textarea
+    id: constat
+    attributes:
+      label: What happens
+      description: What you expected, what you see, and the exact text of the error message, if there is one
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open…
+        2. Click…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Portulan version and system
+      description: Shown in the “About Portulan” window.
+    validations:
+      required: true
+  - type: dropdown
+    id: serveur
+    attributes:
+      label: Location of the group server
+      options: [This device, Dedicated server, Unknown]

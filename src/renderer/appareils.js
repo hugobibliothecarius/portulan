@@ -1,4 +1,5 @@
 // Section « Appareils » de la page « Réglages » : ceux qui sont liés au profil de la personne, dans le groupe affiché. Chacun a son propre accès : un appareil perdu est retiré seul.
+import { t } from "../shared/langue.js";
 import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
 import { creer, marquerAjout, trouver } from "./commun.js";
 import { fort } from "./effets.js";
@@ -13,13 +14,13 @@ export async function ouvrirAjout(ancre, membre) {
   if (erreur) return signalerCommande(erreur);
   ouvrirFormulaire({
     ancre,
-    titre: "Ajouter un appareil",
-    bouton: "Copier le lien",
-    champs: [{ nom: "lien", libelle: membre ? `Lien à transmettre à ${membre.nom}` : "Lien à coller dans « Rejoindre un groupe », sur l'autre appareil", valeur: lien, lecture: true }],
+    titre: t("Ajouter un appareil"),
+    bouton: t("Copier le lien"),
+    champs: [{ nom: "lien", libelle: membre ? t`Lien à transmettre à ${membre.nom}` : t("Lien à coller dans « Rejoindre un groupe », sur l'autre appareil"), valeur: lien, lecture: true }],
     effets: () => [
-      ...(membre ? [{ texte: ["Ce lien donne accès à ", fort(`toutes les notes de ${membre.nom}`), " sur le serveur."] }] : []),
-      { texte: ["Ce lien à usage unique ", fort(membre ? "expire dans 24 heures" : "expire dans 15 minutes"), "."] },
-      ...(estLocal ? [{ signe: "avertissement", texte: ["Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil."] }] : []),
+      ...(membre ? [{ texte: [t("Ce lien donne accès à "), fort(t`toutes les notes de ${membre.nom}`), t(" sur le serveur.")] }] : []),
+      { texte: [t("Ce lien à usage unique "), fort(membre ? t("expire dans 24 heures") : t("expire dans 15 minutes")), "."] },
+      ...(estLocal ? [{ signe: "avertissement", texte: [t("Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil.")] }] : []),
     ],
     enregistrer: () => void window.pont.copier(lien),
   });
@@ -41,28 +42,28 @@ export function relierAppareils(nommerMoment) {
   const ouvrirNom = ({ id, nom }, ancre) => ouvrirFormulaire({
     ancre,
     titre: nommerFenetre(MODIFIER, nom),
-    champs: [{ nom: "nom", libelle: "Nom", valeur: nom, requis: true }],
+    champs: [{ nom: "nom", libelle: t("Nom"), valeur: nom, requis: true }],
     enregistrer: (saisie) => terminer({ action: "nommer", id, nom: saisie.nom }),
   });
   const ouvrirRetrait = ({ id, nom }, ancre) => ouvrirFormulaire({
     ancre,
-    titre: nommerFenetre("Retirer", nom),
-    bouton: "Retirer",
+    titre: nommerFenetre(t("Retirer"), nom),
+    bouton: t("Retirer"),
     danger: true,
     champs: [],
     effets: () => [
-      { texte: ["Cet appareil n'aura ", fort("plus accès au groupe"), "."] },
-      { texte: ["Les notes du groupe en seront supprimées à sa prochaine connexion."] },
+      { texte: [t("Cet appareil n'aura "), fort(t("plus accès au groupe")), "."] },
+      { texte: [t("Les notes du groupe en seront supprimées à sa prochaine connexion.")] },
     ],
     enregistrer: () => terminer({ action: "retirer", id }),
   });
   const decrire = (appareil) => ({
     nom: appareil.nom,
-    contenu: [appareil.nom, ...(appareil.estActuel ? [creer("span", "etiquette", "Cet appareil")] : []), ...(appareil.par ? [creer("span", "etiquette", `Ajouté par ${appareil.par}`)] : [])],
+    contenu: [appareil.nom, ...(appareil.estActuel ? [creer("span", "etiquette", t("Cet appareil"))] : []), ...(appareil.par ? [creer("span", "etiquette", t`Ajouté par ${appareil.par}`)] : [])],
     cellules: [nommerMoment(appareil.connexion)],
     commandes: (ancre) => [
       { titre: MODIFIER, inactif: estHorsLigne(), executer: () => ouvrirNom(appareil, ancre) },
-      ...(appareil.estActuel ? [] : [{ titre: "Retirer", inactif: estHorsLigne(), executer: () => ouvrirRetrait(appareil, ancre) }]),
+      ...(appareil.estActuel ? [] : [{ titre: t("Retirer"), inactif: estHorsLigne(), executer: () => ouvrirRetrait(appareil, ancre) }]),
     ],
   });
 
@@ -75,7 +76,7 @@ export function relierAppareils(nommerMoment) {
     const affiches = JSON.stringify(appareils);
     if (affiches === trouver("appareils").dataset.affiches) return; // le focus du clavier est conservé
     trouver("appareils").dataset.affiches = affiches;
-    trouver("appareils").replaceChildren(creerTableauReglages({ titre: "titre-appareils", colonnes: ["Nom", "Dernière connexion"], rangees: appareils.map(decrire) }));
+    trouver("appareils").replaceChildren(creerTableauReglages({ titre: "titre-appareils", colonnes: [t("Nom"), t("Dernière connexion")], rangees: appareils.map(decrire) }));
   }
   return afficher;
 }

@@ -1,4 +1,5 @@
 // Relie un éditeur à la note partagée par le serveur et à son fichier .md.
+import { t } from "../shared/langue.js";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { HocuspocusProvider } from "@hocuspocus/provider";
@@ -218,7 +219,7 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
     signalerRefus(true);
     changerDroit(false);
     surSynchronisation(true); // le refus vient du serveur : il est joignable
-    surEtat("Accès refusé", true);
+    surEtat(t("Accès refusé"), true);
   }
 
   // Demande l'adresse du serveur, l'identifiant de la note et le jeton au processus principal, puis se connecte.

@@ -1,5 +1,6 @@
 // Cases à cocher d'une liste et commandes au haut de son cadre : la même forme dans toutes les pages qui en ont.
 // La case du haut coche toutes les lignes affichées. Le nombre de lignes cochées remplace les totaux, et les commandes le suivent. Sans ligne cochée, il n'y a aucune commande.
+import { t } from "../shared/langue.js";
 import { compter, creer, creerBoutonAction, trouver } from "./commun.js";
 
 function creerProgression(nom) {
@@ -20,7 +21,7 @@ export function installerSelection({ noms, lister, listerCommandes }) {
   let progression; // élément qui remplace les commandes pendant un long travail
 
   function creerCoche({ id }, nom) {
-    const coche = Object.assign(creer("input", ""), { type: "checkbox", checked: coches.has(id), ariaLabel: `Sélectionner : ${nom}` });
+    const coche = Object.assign(creer("input", ""), { type: "checkbox", checked: coches.has(id), ariaLabel: t`Sélectionner : ${nom}` });
     coche.addEventListener("change", () => {
       if (coche.checked) coches.add(id);
       else coches.delete(id);
@@ -97,7 +98,7 @@ export function installerSelection({ noms, lister, listerCommandes }) {
     else {
       progression ??= creerProgression(nom);
       progression.querySelector("progress").value = part;
-      progression.querySelector("span").textContent = `${nom} : ${Math.round(part * 100)}\u00a0%`;
+      progression.querySelector("span").textContent = t`${nom} : ${Math.round(part * 100)}\u00a0%`;
     }
     actualiser();
   }

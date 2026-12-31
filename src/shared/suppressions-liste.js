@@ -1,4 +1,5 @@
 // Corbeille : délai de restauration, le même sur le serveur et sur l'ordinateur, et contenu de la page « Corbeille ».
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, normaliser, retenirProprietes } from "./chercher.js";
 import { estChoisie } from "./choix-synchronisation.js";
 import { ESPACE, estEspaceEquipe, estMandatEquipe, estNotePartagee, lireSorte, MANDATS, nommerProjet, nommerSorte, PROJETS, reunirAccessibles } from "./espace.js";
@@ -25,11 +26,11 @@ export const offreSuppressionProjet = (liste) => liste?.projetsSupprimes !== und
 
 // Un projet ou un mandat supprimé avec ses notes forme un seul élément de la corbeille. nature : « projet » ou « mandat », absente pour une note. nombre : ses autres notes. titres : ces notes, [{ id, titre }]. Un serveur plus ancien ne les envoie pas.
 const decrireProjet = ({ id, nom, sorte: nature = "projet", notes: nombre, titres = [], date, personne, responsable, motsCles = [] }) => ({
-  id, projet: id, titre: nom, nature, nombre, titres, date, motsCles, type: nature === "projet" ? "Projet" : "Mandat", origine: nommerSorte(nature === "projet" ? PROJETS : MANDATS),
+  id, projet: id, titre: nom, nature, nombre, titres, date, motsCles, type: nature === "projet" ? t("Projet") : t("Mandat"), origine: nommerSorte(nature === "projet" ? PROJETS : MANDATS),
   personne: personne ?? "", portee: nature, effacable: true, responsable,
 });
 // Ce que contient l'élément, à côté de son titre : « Projet et 5 notes ». Une chaîne vide pour une note.
-export const nommerContenu = ({ nature, type, nombre }) => (nature ? `${type}${nombre > 0 ? ` et ${nombre} note${nombre > 1 ? "s" : ""}` : ""}` : "");
+export const nommerContenu = ({ nature, type, nombre }) => (nature ? `${type}${nombre > 0 ? t` et ${nombre} note${nombre > 1 ? "s" : ""}` : ""}` : "");
 
 // Réunit les projets et les mandats, les notes de projet et les notes hors projet que la personne peut restaurer : [{ projet, id, titre, type, origine, personne, date, motsCles, portee, effacable, responsable, synchronisee }].
 // liste : celle du serveur. Il décrit seulement les notes restaurables. locales : notes supprimées de cet ordinateur. origine : titre du projet, ou sorte de la note.
@@ -63,5 +64,5 @@ export function contientTitre({ titres = [] }, filtre) {
   return titres.some(({ titre }) => mots.some((mot) => normaliser(titre).includes(normaliser(mot))));
 }
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 export const trierSupprimees = (notes, { colonne, croissant }) => notes.toSorted((a, b) => (croissant ? 1 : -1) * comparer(a[colonne], b[colonne]) || comparer(a.titre, b.titre));

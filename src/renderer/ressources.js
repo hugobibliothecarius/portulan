@@ -1,4 +1,5 @@
 // Page « Ressources » : les notes, fichiers, pages web et dossiers associés aux notes de la personne, dans une seule liste.
+import { t } from "../shared/langue.js";
 import { RESSOURCES } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
 import { creer, creerArchive, creerCelluleResponsables, creerMotsCles, creerNomNote, creerPrecision, lireListe, relierAjouts, SANS_RESULTAT, suivreServeur, surligner, trouver } from "./commun.js";
@@ -83,7 +84,7 @@ const listerPortees = () => Object.entries(PORTEES_RESSOURCES).filter(([portee])
 
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Ressources affichées",
+    titre: t("Ressources affichées"),
     // Sans « Toutes », le bouton apparaît avec la première ressource archivée.
     estUtile: () => offreToutes || choix.portee === "archives" || ressources.some(PORTEES_RESSOURCES.archives.retenir),
     lire: () => PORTEES_RESSOURCES[choix.portee].titre,
@@ -92,10 +93,10 @@ const actualiserOutils = installerOutils({
   }],
   noms: ["ressource", "ressources"], // aucun total par format : ils sont trop nombreux
   proprietes: [
-    { cle: "associees", enTotaux: true, valeurs: ["oui", "non"], noms: { oui: ["associée", "associées"], non: ["non associée", "non associées"] }, lire: (ressource) => [estAssociee(ressource)] },
-    { cle: "types", titre: "Type", vide: "Aucune ressource", champ: "Filtrer les types", lire: ({ format }) => [format.nom] },
-    { cle: "associations", titre: "Association", vide: "Aucune ressource", champ: "Filtrer les notes", lire: ({ associations }) => associations.map(({ nom }) => nom) },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucune ressource n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "associees", enTotaux: true, valeurs: [t("oui"), t("non")], noms: { [t("oui")]: [t("associée"), t("associées")], [t("non")]: [t("non associée"), t("non associées")] }, lire: (ressource) => [estAssociee(ressource)] },
+    { cle: "types", titre: t("Type"), vide: t("Aucune ressource"), champ: t("Filtrer les types"), lire: ({ format }) => [format.nom] },
+    { cle: "associations", titre: t("Association"), vide: t("Aucune ressource"), champ: t("Filtrer les notes"), lire: ({ associations }) => associations.map(({ nom }) => nom) },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune ressource n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => filtrer(filtre),
@@ -124,12 +125,12 @@ function afficherRessources() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Vos ressources apparaîtront ici", "Une ressource est une note, un fichier, une page web ou un dossier."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miennes: ["Aucune ressource dans « Mes ressources »", "Pour voir les autres ressources, choisissez « Toutes » ou « Archivées »."],
-  seules: ["Aucune ressource active", "Pour voir les ressources archivées, choisissez « Archivées »."],
-  toutes: ["Aucune ressource active", "Pour voir les ressources archivées, choisissez « Archivées »."],
-  archives: ["Aucune ressource archivée", "Une ressource apparaît ici quand vous l'archivez, ou quand toutes ses notes sont archivées."],
+  liste: [t("Vos ressources apparaîtront ici"), t("Une ressource est une note, un fichier, une page web ou un dossier.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miennes: [t("Aucune ressource dans « Mes ressources »"), t("Pour voir les autres ressources, choisissez « Toutes » ou « Archivées ».")],
+  seules: [t("Aucune ressource active"), t("Pour voir les ressources archivées, choisissez « Archivées ».")],
+  toutes: [t("Aucune ressource active"), t("Pour voir les ressources archivées, choisissez « Archivées ».")],
+  archives: [t("Aucune ressource archivée"), t("Une ressource apparaît ici quand vous l'archivez, ou quand toutes ses notes sont archivées.")],
 };
 function trouverRaison() {
   if (ressources.length === 0) return "liste";

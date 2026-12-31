@@ -2,6 +2,7 @@
 // toute l'application : ils apparaissent dans toutes les pages. Un avis propre à une note apparaît seulement dans cette note. Seuls la couleur et le signe changent :
 // jaune pour un problème, gris pour une information. Un avis qui décrit un état, comme « Hors ligne », disparaît avec cet état. Les autres se ferment.
 // Présentation de Primer : https://primer.style/product/components/banner. Les erreurs d'un formulaire restent dans le formulaire.
+import { t } from "../shared/langue.js";
 import { adresserActivite, adresserNote, adresserProjet } from "../shared/adresses.js";
 import { accorder } from "./effacement.js";
 import { estLocale } from "../shared/espace.js";
@@ -11,9 +12,9 @@ import { HORS_LIGNE } from "../shared/projets.js";
 import { nommerTitre } from "../shared/types.js";
 import { RESTAURER } from "../shared/verbes.js";
 
-const SAUVEGARDE = "Sauvegarde automatique";
-const creerRenvoi = (type) => ({ titre: "Voir", adresse: adresserActivite(type) }); // action de tout avis d'erreur : l'activité permet de la résoudre
-const COUPURE = "Hors ligne : modifications enregistrées sur cet appareil. La synchronisation reprendra lorsque la connexion au serveur sera rétablie.";
+const SAUVEGARDE = t("Sauvegarde automatique");
+const creerRenvoi = (type) => ({ titre: t("Voir"), adresse: adresserActivite(type) }); // action de tout avis d'erreur : l'activité permet de la résoudre
+const COUPURE = t("Hors ligne : modifications enregistrées sur cet appareil. La synchronisation reprendra lorsque la connexion au serveur sera rétablie.");
 
 // Avis de toute l'application : dernier état connu dans la fenêtre, conservé d'une page à l'autre (sessionStorage).
 // La page suivante l'affiche dès son ouverture, puis reçoit l'état actuel du processus principal.
@@ -56,7 +57,7 @@ function creerBanniere({ nom, texte, lien, information = false, action, fermer }
   }
   if (fermer) {
     const croix = creerBouton("bouton-croix", "", fermer);
-    croix.ariaLabel = croix.dataset.infobulle = "Fermer";
+    croix.ariaLabel = croix.dataset.infobulle = t("Fermer");
     croix.append(creerSigne("retrait"));
     banniere.append(croix);
   }
@@ -80,7 +81,7 @@ export function surCoupure(action) {
 }
 
 // Une recherche faite sans le serveur, ou avec un serveur plus ancien, lit seulement les copies de l'ordinateur.
-export const decrireLimite = () => (estHorsLigne() ? "Hors ligne : la" : "La") + " recherche est limitée aux fichiers de cet appareil.";
+export const decrireLimite = () => (estHorsLigne() ? t("Hors ligne : la") : t("La")) + t(" recherche est limitée aux fichiers de cet appareil.");
 
 // Un seul avis à la fois, selon Primer : https://primer.style/product/components/banner/guidelines. Le suivant apparaît quand le premier disparaît.
 // Ordre : la réponse à ce que la personne vient de faire, qui se ferme; l'état du groupe, qui explique une coupure; un état durable; les erreurs, réunies en un avis; les annonces, un problème avant une information, comme un partage activé.
@@ -97,8 +98,8 @@ function choisirAvis() {
   const etat = presents.find(({ durable, information }) => durable && !information); // un téléchargement en cours ne cache pas une erreur
   if (etat) return etat;
   const echec = decrireEchecs();
-  if (echec && sauvegarde) return { nom: "Erreurs", texte: "Deux erreurs : synchronisation et sauvegarde automatique.", action: creerRenvoi("synchronisation") };
-  if (echec) return { nom: "Synchronisation", texte: echec, action: creerRenvoi("synchronisation") };
+  if (echec && sauvegarde) return { nom: t("Erreurs"), texte: t("Deux erreurs : synchronisation et sauvegarde automatique."), action: creerRenvoi("synchronisation") };
+  if (echec) return { nom: t("Synchronisation"), texte: echec, action: creerRenvoi("synchronisation") };
   if (sauvegarde) return { nom: SAUVEGARDE, texte: sauvegarde, action: creerRenvoi("sauvegarde") };
   return presents.find(({ information }) => !information) ?? presents[0];
 }
@@ -106,10 +107,10 @@ function choisirAvis() {
 function decrireEchecs() {
   if (!echecs || estHorsLigne()) return "";
   const { estArretee, titres } = echecs;
-  const debut = estArretee ? "Vos notes n'ont pas été synchronisées."
-    : titres.length > 1 ? `${titres.length} notes n'ont pas été synchronisées.`
-    : titres.length === 1 ? `La note «\u00a0${titres[0]}\u00a0» n'a pas été synchronisée.` : "";
-  return debut && `${debut} Un nouvel essai aura lieu automatiquement.`;
+  const debut = estArretee ? t("Vos notes n'ont pas été synchronisées.")
+    : titres.length > 1 ? t`${titres.length} notes n'ont pas été synchronisées.`
+    : titres.length === 1 ? t`La note «\u00a0${titres[0]}\u00a0» n'a pas été synchronisée.` : "";
+  return debut && t`${debut} Un nouvel essai aura lieu automatiquement.`;
 }
 async function suivreEchecs() {
   echecs = (await window.pont.lireSynchronisation()).echecs;
@@ -145,14 +146,14 @@ export function signalerMessage(source, texte, { durable = false, estPrioritaire
 // Annonce une note ajoutée sans quitter la page. page : « Idées » ou « Contacts ». Le prochain ajout remplace cet avis.
 export function signalerAjout(page, titre, adresse) {
   messages.delete("ajout");
-  messages.set("ajout", { texte: `Ajout dans ${page} :`, lien: { titre, adresse }, information: true });
+  messages.set("ajout", { texte: t`Ajout dans ${page} :`, lien: { titre, adresse }, information: true });
   actualiser();
 }
 
 // Annonce l'importation de pages de OneNote : l'avis mène à une note seule, ou donne leur nombre. notes : [{ titre, adresse }].
 export function signalerImportation(notes) {
   messages.delete("ajout");
-  messages.set("ajout", notes.length > 1 ? { texte: `${notes.length} notes importées.`, information: true } : { texte: "Note importée :", lien: notes[0], information: true });
+  messages.set("ajout", notes.length > 1 ? { texte: t`${notes.length} notes importées.`, information: true } : { texte: t("Note importée :"), lien: notes[0], information: true });
   actualiser();
 }
 
@@ -161,7 +162,7 @@ function signalerSuppression(supprimee) {
   const { titre, estRestaurable } = supprimee;
   messages.delete("suppression");
   messages.set("suppression", {
-    texte: accorder([supprimee], ({ le, e }) => `${le} «\u00a0${titre}\u00a0» a été supprimé${e}.`), information: true, action: estRestaurable ? { titre: RESTAURER, agir: () => restaurer(supprimee) } : undefined,
+    texte: accorder([supprimee], ({ le, e }) => t`${le} «\u00a0${titre}\u00a0» a été supprimé${e}.`), information: true, action: estRestaurable ? { titre: RESTAURER, agir: () => restaurer(supprimee) } : undefined,
   });
   actualiser();
 }
@@ -169,7 +170,7 @@ function signalerSuppression(supprimee) {
 export function signalerRetrait(ids) {
   messages.delete("ajout"); // une importation et un retrait se remplacent
   messages.set("ajout", {
-    texte: ids.length > 1 ? `${ids.length} pages retirées.` : "Page retirée.", information: true,
+    texte: ids.length > 1 ? t`${ids.length} pages retirées.` : t("Page retirée."), information: true,
     action: { titre: RESTAURER, async agir() {
       await window.pont.retirerPages(ids, false);
       signalerMessage("ajout", "");
@@ -208,14 +209,14 @@ export async function restaurer(...notes) {
   signalerCommande(refus[0]);
   if (restaurees.length === 0) return;
   messages.delete("suppression");
-  const suite = restaurees.every(({ place }) => place) ? " dans « Ressources »" : ""; // la note n'est plus dans un projet
-  messages.set("suppression", accorder(restaurees, ({ nom, noms, e }) => (restaurees.length > 1 ? { texte: `${restaurees.length} ${noms} restauré${e}s${suite}.`, information: true } : { texte: `${nom} restauré${e}${suite} :`, lien: restaurees[0], information: true })));
+  const suite = restaurees.every(({ place }) => place) ? t(" dans « Ressources »") : ""; // la note n'est plus dans un projet
+  messages.set("suppression", accorder(restaurees, ({ nom, noms, e }) => (restaurees.length > 1 ? { texte: t`${restaurees.length} ${noms} restauré${e}s${suite}.`, information: true } : { texte: t`${nom} restauré${e}${suite} :`, lien: restaurees[0], information: true })));
   actualiser();
 }
 // Annonce la suppression définitive de notes, de projets ou de mandats, sans offre de les restaurer.
 export function signalerEffacement(notes) {
   messages.delete("suppression");
-  messages.set("suppression", { texte: accorder(notes, ({ le, noms, e }) => (notes.length > 1 ? `${notes.length} ${noms} ont été supprimé${e}s définitivement.` : `${le} «\u00a0${notes[0].titre}\u00a0» a été supprimé${e} définitivement.`)), information: true });
+  messages.set("suppression", { texte: accorder(notes, ({ le, noms, e }) => (notes.length > 1 ? t`${notes.length} ${noms} ont été supprimé${e}s définitivement.` : t`${le} «\u00a0${notes[0].titre}\u00a0» a été supprimé${e} définitivement.`)), information: true });
   actualiser();
 }
 // Refus d'une commande : il est affiché de nouveau à chaque essai, et une commande acceptée le retire.

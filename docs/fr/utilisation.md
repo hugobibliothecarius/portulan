@@ -303,7 +303,9 @@ Pour ouvrir vos réglages, cliquez sur votre photo ou vos initiales, puis sur **
 
 ### Apparence
 
-La section « Apparence » contient le thème, la police, la taille du texte et le format des dates.
+La section « Apparence » contient la langue, le thème, la police, la taille du texte et le format des dates.
+
+À la première ouverture, Portulan suit la langue de votre système. Chaque membre choisit la sienne, même dans un groupe commun. Un changement de langue prend effet au prochain lancement.
 
 Le format des dates vaut pour toutes les dates affichées. Les fichiers de vos notes conservent la forme `AAAA-MM-JJ`.
 

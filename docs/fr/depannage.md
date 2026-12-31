@@ -112,4 +112,4 @@ Portulan écrit ses erreurs sur votre appareil, dans un fichier par jour, et con
 
 Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des journaux d'erreurs**. Sous Windows, cliquez d'abord sur le bouton des menus (`☰`), en haut à gauche de la fenêtre.
 
-Pour signaler un bogue, consultez [« Contribution »](../CONTRIBUTING.md).
+Pour signaler un bogue, consultez [« Contribution »](CONTRIBUTING.md).

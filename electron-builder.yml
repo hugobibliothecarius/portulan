@@ -7,7 +7,7 @@ extraMetadata:
 copyright: © 2026 Hugo Bernier
 publish: null # une version signée reçoit l'adresse des versions dans build-installers.yml, et peut alors se mettre à jour
 protocols: # un lien « portulan:// » ouvre l'application : voir src/shared/lien-invitation.js
-  name: Invitation à un groupe de Portulan
+  name: Portulan group invite
   schemes: [portulan]
 npmRebuild: false # aucune dépendance à compiler
 directories:
@@ -29,9 +29,11 @@ mac:
   identity: "-" # signature sans certificat, exigée par les puces d'Apple. À remplacer par le certificat « Developer ID ».
   hardenedRuntime: false # exigé par cette signature provisoire, à rétablir avec le certificat
   entitlements: installateur/droits.mac.plist # ceux d'electron-builder, avec la commande d'autres applications
-  extendInfo: # textes que macOS affiche avec une demande d'autorisation : Things, puis les réglages de OneDrive (voir src/main/reglages-onedrive.js)
-    NSAppleEventsUsageDescription: Portulan crée et met à jour vos projets dans Things.
-    NSAppDataUsageDescription: Portulan lit une seule fois l'URL de votre OneDrive.
+  extendInfo: # textes que macOS affiche avec une demande d'autorisation : Things, puis les réglages de OneDrive (voir src/main/reglages-onedrive.js). Leur traduction française est dans fr.lproj
+    NSAppleEventsUsageDescription: Portulan creates and updates your projects in Things.
+    NSAppDataUsageDescription: Portulan reads your OneDrive URL once.
+  extraResources:
+    - { from: installateur/fr.lproj, to: fr.lproj }
 
 # Fenêtre du fichier .dmg. Elle prend la taille du fond, créé à partir de fond-dmg.svg en deux tailles : macOS emploie @2x pour un écran Retina.
 dmg:
@@ -52,6 +54,5 @@ nsis:
   artifactName: ${productName}-${version}-${os}.${ext}
   oneClick: true
   perMachine: false
-  language: "1036" # français : la version canadienne de NSIS est incomplète
-  installerLanguages: [fr_FR]
+  installerLanguages: [en_US, fr_FR] # celle du système, sinon la première. La version canadienne du français est incomplète dans NSIS
   deleteAppDataOnUninstall: false # les notes et les réglages demeurent

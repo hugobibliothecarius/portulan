@@ -1,10 +1,11 @@
 // Calendrier d'un champ de date. Celui du navigateur a une couleur et une langue que l'application ne règle pas.
+import { lireRegion, t } from "../shared/langue.js";
 import { creer, lireDate } from "./commun.js";
 import { ajouterMois, deplacer, listerSemaines } from "./mois.js";
 import { creerSigne } from "./pictogrammes.js";
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const ecrireDate = (date, options) => new Date(`${date}T00:00:00Z`).toLocaleDateString("fr-CA", { ...options, timeZone: "UTC" });
+const ecrireDate = (date, options) => new Date(`${date}T00:00:00Z`).toLocaleDateString(lireRegion(), { ...options, timeZone: "UTC" });
 
 function creerBouton(classe, contenu, agir) {
   const bouton = creer("button", classe);
@@ -22,7 +23,7 @@ export function creerCalendrier(date, choisir, retirer) {
   const element = creer("div", "liste-ouverte calendrier");
   element.popover = "auto"; // Échap ou un clic ailleurs le ferme
   element.role = "dialog";
-  element.ariaLabel = "Choisir une date";
+  element.ariaLabel = t("Choisir une date");
 
   const retenir = (jour) => {
     element.hidePopover();
@@ -40,7 +41,7 @@ export function creerCalendrier(date, choisir, retirer) {
     return bouton;
   };
   const entete = creer("div", "entete-calendrier");
-  entete.append(titre, creerFleche("precedent", "Mois précédent", -1), creerFleche("suivant", "Mois suivant", 1));
+  entete.append(titre, creerFleche("precedent", t("Mois précédent"), -1), creerFleche("suivant", t("Mois suivant"), 1));
 
   const grille = creer("table", "");
   grille.role = "grid";
@@ -85,7 +86,7 @@ export function creerCalendrier(date, choisir, retirer) {
   });
   afficher(atteint);
   const pied = creer("div", "pied-calendrier");
-  pied.append(creerBouton("bouton", "Aujourd'hui", () => retenir(aujourdhui)), ...(retirer ? [creerBouton("bouton", "Retirer", effacer)] : []));
+  pied.append(creerBouton("bouton", t("Aujourd'hui"), () => retenir(aujourdhui)), ...(retirer ? [creerBouton("bouton", t("Retirer"), effacer)] : []));
   element.append(entete, grille, pied);
   element.addEventListener("toggle", ({ newState }) => (newState === "closed" ? element.remove() : atteindre()));
   return element;

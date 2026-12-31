@@ -1,4 +1,5 @@
 // Page « Idées » : les idées de la personne, de la plus récemment modifiée à la plus ancienne.
+import { t } from "../shared/langue.js";
 import { IDEES } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
 import { creer, creerArchive, creerCelluleResponsables, creerEtat, creerMotsCles, creerNomNote, creerTitreNote, lireListe, relierAjouts, SANS_RESULTAT, suivreServeur, surligner, trouver } from "./commun.js";
@@ -75,19 +76,19 @@ const listerPortees = () => Object.entries(PORTEES_IDEES).filter(([portee]) => o
 
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Idées affichées",
+    titre: t("Idées affichées"),
     // Sans partage, le bouton apparaît avec la première idée archivée.
     estUtile: () => offreToutes || choix.portee === "archives" || idees.some(PORTEES_IDEES.archives.retenir),
     lire: () => PORTEES_IDEES[choix.portee].titre,
     lister: () => [{ choix: listerPortees().map(([portee, { titre }]) => ({ valeur: portee, texte: titre, nombre: retenir(choix.filtre, portee).length, actif: portee === choix.portee })) }],
     choisir: (portee) => modifierChoix({ portee }),
   }],
-  noms: ["idée", "idées"], // aucun total par type : les types sont écrits par la personne
+  noms: [t("idée"), t("idées")], // aucun total par type : les types sont écrits par la personne
   proprietes: [
-    { cle: "types", get titre() { return nommerChamp("idees", "categorie"); }, estUtile: () => estAffichee("type"), vide: "Aucune idée n'a de type.", champ: "Filtrer les types", lire: ({ categorie }) => [categorie] },
-    { cle: "etats", get titre() { return nommerChamp("idees", "etat"); }, estUtile: () => estAffichee("etat"), vide: "Aucune idée", lire: (idee) => [lireEtatIdee(idee)], get ordre() { return listerEtats("idees").map(({ nom }) => nom); } },
-    { cle: "projets", titre: "Projet", vide: "Aucune idée n'est liée à un projet.", champ: "Filtrer les projets", lire: ({ projets }) => projets },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucune idée n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
+    { cle: "types", get titre() { return nommerChamp("idees", "categorie"); }, estUtile: () => estAffichee("type"), vide: t("Aucune idée n'a de type."), champ: t("Filtrer les types"), lire: ({ categorie }) => [categorie] },
+    { cle: "etats", get titre() { return nommerChamp("idees", "etat"); }, estUtile: () => estAffichee("etat"), vide: t("Aucune idée"), lire: (idee) => [lireEtatIdee(idee)], get ordre() { return listerEtats("idees").map(({ nom }) => nom); } },
+    { cle: "projets", titre: t("Projet"), vide: t("Aucune idée n'est liée à un projet."), champ: t("Filtrer les projets"), lire: ({ projets }) => projets },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune idée n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => filtrer(filtre),
@@ -120,12 +121,12 @@ function afficherIdees() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Vos idées apparaîtront ici", "Une idée retenue peut être transformée en projet."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miennes: ["Aucune idée dans « Mes idées »", "Pour voir les autres idées, choisissez « Toutes » ou « Archivées »."],
-  seules: ["Aucune idée active", "Pour voir les idées archivées, choisissez « Archivées »."],
-  toutes: ["Aucune idée active", "Pour voir les idées archivées, choisissez « Archivées »."],
-  archives: ["Aucune idée archivée", "Une idée archivée apparaît ici."],
+  liste: [t("Vos idées apparaîtront ici"), t("Une idée retenue peut être transformée en projet.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miennes: [t("Aucune idée dans « Mes idées »"), t("Pour voir les autres idées, choisissez « Toutes » ou « Archivées ».")],
+  seules: [t("Aucune idée active"), t("Pour voir les idées archivées, choisissez « Archivées ».")],
+  toutes: [t("Aucune idée active"), t("Pour voir les idées archivées, choisissez « Archivées ».")],
+  archives: [t("Aucune idée archivée"), t("Une idée archivée apparaît ici.")],
 };
 function trouverRaison() {
   if (idees.length === 0) return "liste";

@@ -1,5 +1,6 @@
 // Copies de sauvegarde de OneNote sur l'ordinateur : leur dossier, et la plus récente de chaque section.
 // OneNote donne à un bloc-notes un dossier, et à chaque section un fichier « Section (date).one ». Il conserve plusieurs copies d'une même section.
+import { lireLangue } from "../shared/langue.js";
 import { readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
@@ -43,7 +44,7 @@ export function listerCopies(chemins) {
 
 // Lit des sections, l'une après l'autre, dans un processus à part (voir onenote-lecture.js). surSection({ chemin, pages, erreur }) : appelée pour chacune.
 export const lireCopies = (chemins, surSection) => new Promise((resoudre, rejeter) => {
-  const lecture = new Worker(new URL("./onenote-lecture.js", import.meta.url), { workerData: { chemins } });
+  const lecture = new Worker(new URL("./onenote-lecture.js", import.meta.url), { workerData: { chemins, langue: lireLangue() } });
   lecture.on("message", surSection);
   lecture.once("error", rejeter);
   lecture.once("exit", resoudre);

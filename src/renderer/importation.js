@@ -1,4 +1,5 @@
 // Section « Profil » de la page « Réglages » : exporte les réglages dans un fichier, et importe ceux d'un autre fichier après un aperçu.
+import { t } from "../shared/langue.js";
 import { signalerCommande } from "./banniere.js";
 import { creer } from "./commun.js";
 import { ouvrirFormulaire } from "./formulaire.js";
@@ -29,15 +30,15 @@ export function ouvrirImportation(ancre, { lireEquipe, changer }) {
     const { profil, erreur } = fichier.erreur ? fichier : lireProfil(fichier.texte);
     choisi = erreur ? { erreur } : comparerProfil(profil, lireEquipe(), await window.pont.demanderUsages());
     if (choisi.erreur) return { nom: fichier.nom, apercu: [creer("p", "retard", choisi.erreur)] };
-    const groupes = [["À ajouter", choisi.ajouts, "ajout"], ["À modifier", choisi.modifications, "modification"], ["À supprimer", choisi.suppressions, "retrait"], ["Conservés (absents du fichier)", choisi.conserves, ""]].filter(([, lignes]) => lignes.length > 0);
+    const groupes = [[t("À ajouter"), choisi.ajouts, "ajout"], [t("À modifier"), choisi.modifications, "modification"], [t("À supprimer"), choisi.suppressions, "retrait"], [t("Conservés (absents du fichier)"), choisi.conserves, ""]].filter(([, lignes]) => lignes.length > 0);
     const estIdentique = [choisi.ajouts, choisi.modifications, choisi.suppressions].every((lignes) => lignes.length === 0);
-    return { nom: fichier.nom, apercu: [...(estIdentique ? [creer("p", "", "Le groupe a déjà les réglages de ce fichier.")] : []), ...groupes.map((groupe) => creerGroupe(...groupe))] };
+    return { nom: fichier.nom, apercu: [...(estIdentique ? [creer("p", "", t("Le groupe a déjà les réglages de ce fichier."))] : []), ...groupes.map((groupe) => creerGroupe(...groupe))] };
   }
   ouvrirFormulaire({
     ancre,
-    titre: "Importer un profil",
-    bouton: "Importer",
-    champs: [{ nom: "fichier", libelle: "Fichier", type: "fichier", requis: true, choisir }],
+    titre: t("Importer un profil"),
+    bouton: t("Importer"),
+    champs: [{ nom: "fichier", libelle: t("Fichier"), type: "fichier", requis: true, choisir }],
     enregistrer: () => choisi.erreur ?? changer(choisi),
   });
 }

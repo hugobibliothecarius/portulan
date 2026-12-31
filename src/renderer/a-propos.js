@@ -1,16 +1,17 @@
 // Fenêtre « À propos » : ouverte par le menu de la pastille et par le menu de l'application. Les renseignements viennent de logiciels.js.
+import { estAnglais, t } from "../shared/langue.js";
 import { signalerCommande } from "./banniere.js";
 import { creer } from "./commun.js";
 import { ouvrirPanneau } from "./formulaire.js";
 import { METTRE_A_JOUR, REDEMARRER } from "../shared/verbes.js";
 import { A_JOUR, DISPONIBLE, ECHEC, EN_COURS, PRETE } from "../shared/nouvelle-version.js";
 
-const TITRE = "À propos";
+const TITRE = t("À propos");
 const AUTEUR = { nom: "Hugo Bernier", adresse: "https://hugobernier.info" };
-const SLOGAN = "Le port d'attache de vos notes, vos projets et votre équipe.";
+const SLOGAN = t("Le port d'attache de vos notes, vos projets et votre équipe.");
 const DROITS = `© 2026 ${AUTEUR.nom}`;
-const IA = { nom: "Claude", adresse: "https://github.com/portulan-org/portulan/blob/main/DECLARATION-IA.md" };
-const REMERCIEMENTS = "Merci aux bibliothèques de l'Université de Montréal pour leur soutien lors des phases initiales d'exploration et d'expérimentation ayant inspiré ce projet.";
+const IA = { nom: "Claude", adresse: `https://github.com/portulan-org/portulan/blob/main/${estAnglais() ? "AI-DISCLOSURE.md" : "docs/fr/DECLARATION-IA.md"}` };
+const REMERCIEMENTS = t("Merci aux bibliothèques de l'Université de Montréal pour leur soutien lors des phases initiales d'exploration et d'expérimentation ayant inspiré ce projet.");
 
 // Logo et slogan. Le logo suit le thème, comme celui de la barre du haut.
 export function creerMarque() {
@@ -48,10 +49,10 @@ function creerBouton(texte, agir) {
 function afficherEtat({ etape, version }) {
   const creerMiseAJour = () => creerBouton(`${METTRE_A_JOUR} (${version})`, () => window.pont.telechargerVersion());
   const contenus = {
-    [A_JOUR]: () => creer("span", "discret", "À jour"),
+    [A_JOUR]: () => creer("span", "discret", t("À jour")),
     [DISPONIBLE]: creerMiseAJour,
     [ECHEC]: creerMiseAJour,
-    [EN_COURS]: () => creer("div", "discret", "Mise à jour en cours"),
+    [EN_COURS]: () => creer("div", "discret", t("Mise à jour en cours")),
     [PRETE]: () => creerBouton(REDEMARRER, () => window.pont.redemarrer()),
   };
   const aFocus = etatVersion.contains(document.activeElement);
@@ -61,7 +62,7 @@ function afficherEtat({ etape, version }) {
 window.pont.surMiseAJour((etat) => etatVersion?.isConnected && afficherEtat(etat));
 
 function creerVersion(version, miseAJour) {
-  const partie = creerRenseignement("Version", version, "partie version-portulan");
+  const partie = creerRenseignement(t("Version"), version, "partie version-portulan");
   etatVersion = creer("span", "etat-version");
   etatVersion.ariaLive = "polite";
   partie.querySelector("dd").append(" ", etatVersion);
@@ -71,8 +72,8 @@ function creerVersion(version, miseAJour) {
 
 // Sous le slogan, au-dessus de la mention des droits. « Claude » ouvre la déclaration d'utilisation de l'IA.
 function creerAttribution() {
-  const attribution = creer("p", "discret", "Conception et direction\u00a0: ");
-  attribution.append(creerLien(AUTEUR.nom, AUTEUR.adresse, "lien-discret"), " — Code généré par ", creerLien(IA.nom, IA.adresse, "lien-discret"), " sous sa supervision");
+  const attribution = creer("p", "discret", t("Conception et direction\u00a0: "));
+  attribution.append(creerLien(AUTEUR.nom, AUTEUR.adresse, "lien-discret"), t(" — Code généré par "), creerLien(IA.nom, IA.adresse, "lien-discret"), t(" sous sa supervision"));
   return attribution;
 }
 
@@ -90,10 +91,10 @@ function creerLien(nom, adresse, classe = "lien") {
 
 function creerLogiciels(logiciels) {
   const partie = creer("section", "partie logiciels");
-  const titre = creer("h3", "", "Crédits");
+  const titre = creer("h3", "", t("Crédits"));
   titre.id = "titre-logiciels";
   const entete = creer("header", "");
-  entete.append(titre, creer("span", "discret", `${logiciels.length} logiciels libres`));
+  entete.append(titre, creer("span", "discret", t`${logiciels.length} logiciels libres`));
   const liste = creer("ul", "");
   partie.setAttribute("aria-labelledby", titre.id);
   partie.tabIndex = 0; // la liste défile aussi au clavier
@@ -116,10 +117,10 @@ export async function ouvrirAPropos(ancre) {
   contenu.append(
     creerIdentite(),
     creerVersion(version, miseAJour),
-    creerRenseignement("Licence", licence, "partie"),
-    creerRenseignement("Système", systeme, "partie"),
-    creerRenseignement("Architecture", architecture, "partie"),
-    creerRenseignement("Remerciements", REMERCIEMENTS, "partie remerciements"),
+    creerRenseignement(t("Licence"), licence, "partie"),
+    creerRenseignement(t("Système"), systeme, "partie"),
+    creerRenseignement(t("Architecture"), architecture, "partie"),
+    creerRenseignement(t("Remerciements"), REMERCIEMENTS, "partie remerciements"),
     creerLogiciels(logiciels),
   );
   ouvrirPanneau({ ancre, titre: TITRE, contenu, classe: "a-propos" });

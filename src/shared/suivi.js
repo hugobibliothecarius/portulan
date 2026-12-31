@@ -1,5 +1,6 @@
 // Suivi d'un projet, lu dans l'entête YAML de sa note. La note n'est jamais modifiée ici.
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
+import { t } from "./langue.js";
 import { PROPRIETES_LIENS, regrouperLiens } from "./liens.js";
 import { trierMotsCles } from "./mots-cles.js";
 
@@ -32,7 +33,7 @@ export const RESERVEES = [
   "projet", "mandat", "participants", "organisateur", "formateur", "origine", "evaluation",
 ];
 
-const signaler = (ligne) => ({ erreur: `Métadonnées illisibles, ligne ${ligne}` });
+const signaler = (ligne) => ({ erreur: t`Métadonnées illisibles, ligne ${ligne}` });
 
 // Retourne les propriétés remplies, ou { erreur } avec le numéro de la ligne en cause.
 // Pour cles : toutes les propriétés qui n'ont pas déjà un rôle, dans une note d'un espace que le groupe a ajouté.
@@ -130,5 +131,5 @@ export function lireTextesProprietes({ objectif, description = {}, champs: rempl
     ...champs.filter(({ type }) => type !== "Case à cocher").map(({ cle, nom }) => [nom, remplis[cle]?.join(", ")]),
     ["Responsable", responsables?.join(", ")], ["Participants", participants?.join(", ")], ...retenir({ formateur: formateurs ?? [], organisateur: organisateurs ?? [] }, { formateur: "Formateur", organisateur: "Organisateur" }), ["Attentes", attentes?.join(", ")],
     ...retenir(renseignements, LIBELLES_CONTACT),
-  ].filter(([, texte]) => texte).map(([libelle, texte]) => ({ libelle, texte }));
+  ].filter(([, texte]) => texte).map(([libelle, texte]) => ({ libelle: t(libelle), texte }));
 }

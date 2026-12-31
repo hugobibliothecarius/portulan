@@ -243,3 +243,9 @@ test("l'état du chiffrement du disque se lit dans la réponse de chaque systèm
   assert.deepEqual(["1", "2", "5", ""].map(lireBitLocker), [true, false, null, null]);
   assert.deepEqual(["lvm\ncrypt\npart\ndisk", "part\ndisk", ""].map(lireTypes), [true, false, null]);
 });
+
+test("le serveur répond dans la langue de chaque personne, et en français à une application plus ancienne", async (t) => {
+  await preparer(t);
+  const lire = async (langue) => (await (await fetch(`${ADRESSE}/projets`, { headers: { Authorization: "Bearer inconnu", ...(langue && { "Accept-Language": langue }) } })).json()).erreur;
+  assert.deepEqual(await Promise.all(["en", "fr", "en-US,en;q=0.9,fr;q=0.8", undefined].map(lire)), ["Access denied", "Accès refusé", "Access denied", "Accès refusé"]);
+});

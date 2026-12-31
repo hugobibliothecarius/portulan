@@ -9,6 +9,7 @@
 // partages : mandats envoyés à l'équipe, et ressources placées dans un projet, avec l'identifiant de leur note. Le serveur les conserve ensuite.
 // Un identifiant à la fois dans notes et dans partages est celui d'un envoi interrompu : la note est sur le serveur, et son ancien fichier est encore à retirer (voir terminerPartages).
 // Ce registre est distinct de noms.json : copies.js y retire de l'ordinateur toute note que le serveur ne connaît pas.
+import { t } from "../shared/langue.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -106,7 +107,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   const lireTexte = (id) => {
     const nom = lireChemin(id);
     const texte = nom === undefined ? readFileSync(cheminSupprimee(id), "utf8") : dossiers.lire(`${ESPACE}/${nom}`);
-    if (texte === null && id !== NON_ASSOCIEES) throw new Error("Fichier absent");
+    if (texte === null && id !== NON_ASSOCIEES) throw new Error(t("Fichier absent"));
     return (texte ?? "").replaceAll("\r\n", "\n");
   };
   // Enregistre le texte d'une note, ou du fichier des ressources non associées, modifié à partir d'une autre page.
@@ -171,7 +172,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   function placerAttente(id, domaine, { estPrete = false, calculer = (texte) => texte, titre = finDe(notes[id]) }, deplacer) {
     const ancien = notes[id];
     const texte = calculer(lireTexte(id));
-    if (texte === null) return "Corrigez les métadonnées de cette page en mode source";
+    if (texte === null) return t("Corrigez les métadonnées de cette page en mode source");
     const dossier = estPrete ? domaine : `${IMPORTATION}/${domaine}`;
     const nom = ancien === `${dossier}/${titre}` ? ancien : nommerLibre(dossier, titre);
     deplacer(`${ESPACE}/${nom}`, () => {
@@ -231,8 +232,8 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // entete : autres propriétés du formulaire (voir composerNote).
   // Un titre de Journal déjà pris reçoit la date de la note, puis un numéro. Retourne { id }, ou { erreur }.
   function creer({ titre, type, date, entete }) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
-    if (!Object.hasOwn(TYPES, type)) return { erreur: "Ce type de note n'existe pas" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!Object.hasOwn(TYPES, type)) return { erreur: t("Ce type de note n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, []);
     if (erreur) return { erreur };
@@ -242,7 +243,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Un mandat classe des projets. Deux mandats ne peuvent pas avoir le même nom. Retourne { id }, ou { erreur }.
   function creerMandat({ nom, date, etat }) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
     const demande = nom.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(MANDATS).map(finDe));
     if (erreur) return { erreur };
@@ -254,8 +255,8 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // connus : noms qui ont déjà une fiche sur le serveur.
   // Pour une organisation, personnes : noms à y inscrire. Une personne sans fiche en reçoit une, et l'organisation est écrite dans la fiche de chaque personne.
   function creerContact({ genre, date, personnes = [], connus = [], entete = "", ...demande }) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
-    if (!Object.hasOwn(TYPES_CONTACT, genre)) return { erreur: "Ce type de contact n'existe pas" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!Object.hasOwn(TYPES_CONTACT, genre)) return { erreur: t("Ce type de contact n'existe pas") };
     const noms = genre === PERSONNE ? ["prenom", "nom"] : ["nom"];
     const titre = noms.map((nom) => demande[nom]).filter(Boolean).join(" ").normalize("NFC");
     const erreur = verifierNouveauNom(titre, [...listerNoms(CONTACTS).map(finDe), ...connus], "nom");
@@ -280,8 +281,8 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Idée : son texte est la description de la demande. Deux idées ne peuvent pas avoir le même nom. Une propriété vide n'est pas écrite.
   // demande : { titre, etat, categorie, description, date, entete }, où etat est absent si le groupe a supprimé ce champ. listes : celles du groupe (voir listes-equipe.js). Retourne { id }, ou { erreur }.
   function creerIdee({ titre, etat, categorie, description = "", date, entete: autres = "" }, listes) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
-    if (etat && !trouverEtat("idees", etat, listes)) return { erreur: "Cet état d'une idée n'existe pas" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (etat && !trouverEtat("idees", etat, listes)) return { erreur: t("Cet état d'une idée n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(IDEES).map(finDe));
     if (erreur) return { erreur };
@@ -293,7 +294,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Ressource écrite comme une note. Deux ressources ne peuvent pas avoir le même titre. Retourne { id }, ou { erreur }.
   function creerRessource({ titre, date, entete }) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(RESSOURCES).map(finDe));
     if (erreur) return { erreur };
@@ -302,8 +303,8 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Note d'un espace que le groupe a ajouté. espace : sa clé et son nom. Deux notes d'un espace ne peuvent pas avoir le même titre. entete : propriétés du formulaire. Retourne { id }, ou { erreur }.
   function creerNote({ espace, titre, date, entete }) {
-    if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
-    if (!estAjoute(espace.cle)) return { erreur: "Cet espace n'existe pas" };
+    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estAjoute(espace.cle)) return { erreur: t("Cet espace n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(espace.cle).map(finDe));
     if (erreur) return { erreur };
@@ -322,7 +323,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       const actuel = trouverSection(texte, "Ressources")?.elements.find(({ adresse }) => simplifier(trouverChemin(adresse, { projet: ESPACE, dossier, noms }) ?? "") === simplifier(chemin));
       if (Boolean(actuel) === choisies.includes(id)) continue;
       const resultat = actuel ? reporterRessource(texte, actuel) : reporterRessource(texte, undefined, { titre, adresse: ecrireAdresse(`${ESPACE}/${dossier}`, chemin), description: "" });
-      if (resultat.erreur) return { erreur: `« ${nommerTitreComplet({ nom, type })} » : ${resultat.erreur}` };
+      if (resultat.erreur) return { erreur: t`« ${nommerTitreComplet({ nom, type })} » : ${resultat.erreur}` };
       ecritures.push(() => deposer(nom, resultat.texte));
     }
     return { ecrire: () => ecritures.forEach((ecrire) => ecrire()) };
@@ -332,7 +333,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   function inscrireNom(id, { prenom, nom }) {
     const texte = lireTexte(id);
     const nouveau = Object.entries({ prenom, nom }).reduce((resultat, [cle, valeur]) => (resultat === null ? null : modifierPropriete(resultat, cle, valeur)), texte);
-    if (nouveau === null) return "Corrigez les métadonnées de cette note en mode source";
+    if (nouveau === null) return t("Corrigez les métadonnées de cette note en mode source");
     if (nouveau !== texte) deposer(notes[id], nouveau);
     return "";
   }
@@ -363,7 +364,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       const estMeme = (autre) => simplifier(autre) === simplifier(projet);
       if (projets.some(estMeme) === choisis.includes(id)) continue;
       const texte = modifierListe(lireTexte(id), "projet", choisis.includes(id) ? [...projets, `[[${projet}]]`] : projets.filter((autre) => !estMeme(autre)));
-      if (texte === null) return `Corrigez les métadonnées de la note « ${finDe(nom)} » en mode source`;
+      if (texte === null) return t`Corrigez les métadonnées de la note « ${finDe(nom)} » en mode source`;
       deposer(nom, texte);
     }
     return "";
@@ -459,7 +460,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Retourne un message, ou une chaîne vide.
   function renommer(id, titre, deplacer) {
     const ancien = lireNomNote(id);
-    if (!ancien) return "Cette note n'existe plus";
+    if (!ancien) return t("Cette note n'existe plus");
     const demande = titre.normalize("NFC");
     const dossier = lireDossier(ancien);
     const erreur = verifierNouveauNom(demande, listerNoms(dossier.slice(0, -1)).filter((nom) => nom !== ancien).map(finDe), dossier.endsWith(`${CONTACTS}/`) ? "nom" : "titre");
@@ -506,7 +507,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Ajoute le texte d'une note à la fin d'une autre, puis place la première dans la corbeille de l'ordinateur.
   async function fusionner(id, cible) {
     const [ajout, conservee] = [lireNomNote(id), lireNomNote(cible)];
-    if (!ajout || !conservee || id === cible) return "Cette note n'existe plus";
+    if (!ajout || !conservee || id === cible) return t("Cette note n'existe plus");
     const [texte, ajoute] = [lireTexte(cible), lireTexte(id)];
     const reuni = reunir(texte, ajoute);
     const completer = { [MANDATS]: (contenu) => reunirClassement(contenu, ajoute), [CONTACTS]: (contenu) => completerContact(contenu, ajoute), [IDEES]: (contenu) => completerIdee(contenu, ajoute) }[lireSorte(conservee)] ?? ((contenu) => contenu);
@@ -549,7 +550,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       delete suppressions[id];
       conserver();
       console.error(`Note « ${nom} » non supprimée :`, erreur.message);
-      return "La note n'est pas supprimée : l'appareil a refusé la suppression.";
+      return t("La note n'est pas supprimée : l'appareil a refusé la suppression.");
     }
     rmSync(cheminBase(nom), { force: true });
     delete notes[id];
@@ -564,7 +565,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Les liens retirés à la suppression ne reviennent pas. Retourne { id, nom }, ou { erreur }.
   function restaurer(id) {
     if (lireNomNote(id)) return { id, nom: notes[id] }; // la même demande, reçue deux fois
-    if (!estSupprimee(id) || !estDansDelai(suppressions[id]) || !existsSync(cheminSupprimee(id))) return { erreur: "Cette note ne peut plus être restaurée" };
+    if (!estSupprimee(id) || !estDansDelai(suppressions[id]) || !existsSync(cheminSupprimee(id))) return { erreur: t("Cette note ne peut plus être restaurée") };
     const { nom: ancien } = suppressions[id];
     const pris = listerNoms(lireSorte(ancien)).map(finDe);
     const titre = finDe(ancien);
@@ -576,7 +577,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       delete notes[id];
       conserver();
       console.error(`Note « ${ancien} » non restaurée :`, erreur.message);
-      return { erreur: "La note n'est pas restaurée : l'appareil a refusé de déplacer son fichier." };
+      return { erreur: t("La note n'est pas restaurée : l'appareil a refusé de déplacer son fichier.") };
     }
     rmSync(dossierSupprimee(id), { recursive: true, force: true });
     delete suppressions[id];
@@ -587,12 +588,12 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Supprime définitivement une note déjà supprimée : son fichier ne va pas dans la corbeille de l'ordinateur. Son nom demeure connu : un lien dit encore que la note a été supprimée.
   // Retourne un message, ou une chaîne vide.
   function effacer(id) {
-    if (!estSupprimee(id)) return "Cette note n'est plus supprimée";
+    if (!estSupprimee(id)) return t("Cette note n'est plus supprimée");
     try {
       rmSync(dossierSupprimee(id), { recursive: true, force: true });
     } catch (erreur) {
       console.error(`Note « ${suppressions[id].nom} » non supprimée définitivement :`, erreur.message);
-      return "La note n'est pas supprimée définitivement : l'appareil a refusé d'effacer son fichier.";
+      return t("La note n'est pas supprimée définitivement : l'appareil a refusé d'effacer son fichier.");
     }
     suppressions[id] = { nom: suppressions[id].nom, effacee: true };
     conserver();
@@ -644,7 +645,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       delete partages[id];
       conserver();
       console.error(`Note « ${ancien} » non retirée :`, erreur.message);
-      return "La note est sur le serveur, mais l'appareil a refusé de supprimer l'ancien fichier";
+      return t("La note est sur le serveur, mais l'appareil a refusé de supprimer l'ancien fichier");
     }
     rmSync(cheminBase(ancien), { force: true });
     if (!estEnLot) suivreDeplacement(`${ESPACE}/${ancien}`, `${projet}/${titre}`, [ancien]);

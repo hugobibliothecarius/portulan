@@ -1,6 +1,7 @@
 // Outils d'une liste, les mêmes dans toutes les pages. Au-dessus de la liste : la portée, s'il y en a une, le champ et le bouton « Ajouter ».
 // Au-dessus de son cadre, à droite du champ : un bouton par propriété. Au haut du cadre : les totaux.
 // Chaque valeur cochée s'écrit dans le champ, qui contient tous les filtres.
+import { t } from "../shared/langue.js";
 import { basculerValeur, contientTexte, estVide, lireRecherche, lireReunion, partagerRecherche, reunirMotsCles } from "../shared/chercher.js";
 import { compter, creer, trouver } from "./commun.js";
 import { choisirSeule, compterTypes, listerValeurs } from "./filtres.js";
@@ -31,14 +32,14 @@ function creerBoutonMenu(texte, ouvrir, classe = "") {
 export function installerOutils({ portees, noms, lireNoms = () => noms, proprietes, lireFiltre, filtrer, retenir }) {
   const boutons = portees.map(({ titre, nomme = false, estUtile = () => true, lire, lister, choisir }) => {
     const { bouton, libelle } = creerBoutonMenu("", (ancre) => ouvrirSelecteur(ancre, {
-      libelle: `${FILTRER} : ${titre}`,
+      libelle: t`${FILTRER} : ${titre}`,
       unique: true,
       lister: () => lister().map((groupe) => ({
         titre: groupe.titre, choix: groupe.choix.map(({ valeur, texte, nombre, actif }) => ({ texte, precision: nombre, actif, choisir: () => choisir(valeur) })),
       })),
     }), "portee");
     return { bouton, afficher() {
-      const complet = `${titre} : ${lire()}`;
+      const complet = t`${titre} : ${lire()}`;
       bouton.hidden = !estUtile();
       libelle.textContent = nomme ? complet : lire();
       if (!nomme) bouton.ariaLabel = complet;
@@ -53,13 +54,13 @@ export function installerOutils({ portees, noms, lireNoms = () => noms, propriet
     const { bouton, libelle } = creerBoutonMenu(propriete.titre, (ancre) => ouvrirSelecteur(ancre, {
       // Sans deuxième mot-clé, la case ne change pas la liste : elle n'est pas offerte.
       condition: cle === "motsCles" && {
-        texte: "Tous requis",
-        annonce: "Case « Tous requis » offerte à la fin du menu",
+        texte: t("Tous requis"),
+        annonce: t("Case « Tous requis » offerte à la fin du menu"),
         lire: () => (lireFacon() ? estEnsemble() : undefined),
         basculer() { filtrer(reunirMotsCles(lireFiltre(), !estEnsemble())); },
       },
       titre: FILTRER,
-      libelle: `${FILTRER} : ${propriete.titre}`,
+      libelle: t`${FILTRER} : ${propriete.titre}`,
       champ: champ !== undefined,
       recherche: champ,
       lister(cherche) {
@@ -86,7 +87,7 @@ export function installerOutils({ portees, noms, lireNoms = () => noms, propriet
     if (types.length === 0) return totaux.replaceChildren(creer("span", "total", compter(total, ...lireNoms())));
     const rang = [...totaux.children].indexOf(document.activeElement);
     totaux.replaceChildren(...[{ nombre: total, actif: estEntier }, ...types].map(({ valeur, nombre, actif }) => {
-      const nommer = valeur === undefined ? lireNoms() : type.noms[valeur] ?? [`« ${valeur} »`, `« ${valeur} »`]; // type écrit par la personne
+      const nommer = valeur === undefined ? lireNoms() : type.noms[valeur] ?? [t`« ${valeur} »`, t`« ${valeur} »`]; // type écrit par la personne
       const bouton = creer("button", "total", "");
       bouton.type = "button";
       bouton.ariaPressed = String(actif);
@@ -132,7 +133,7 @@ function creerAilleurs(ailleurs) {
       element.type = "button";
       element.addEventListener("click", choisir);
     }
-    return [rang > 0 ? ", " : "Aussi dans : ", element, ` (${nombre})`];
+    return [rang > 0 ? ", " : t("Aussi dans : "), element, ` (${nombre})`];
   });
 }
 

@@ -1,5 +1,6 @@
 // Lit une section de OneNote hors du processus principal : une longue section n'arrête pas l'application.
 // Chaque section a sa propre copie du lecteur : un fichier abîmé, qui l'arrête, n'empêche pas de lire les autres.
+import "./langue-fil.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";

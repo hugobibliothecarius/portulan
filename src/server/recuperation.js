@@ -4,6 +4,7 @@
 // registres/recuperation.json : { personne, date, chiffrement, signature }. personne : le propriétaire qui a créé la clé. chiffrement et signature : clés publiques, en base64url.
 // Le chiffrement emploie seulement les fonctions de Node.js : HKDF-SHA-256 et AES-256-GCM.
 // Limite : la clé publique permet à quiconque la connaît de créer une sauvegarde que la clé ouvre. Une sauvegarde ne prouve donc pas qui l'a créée.
+import { t } from "../shared/langue.js";
 import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSync, randomBytes, sign, timingSafeEqual, verify } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { remplacerFichier } from "./conservation.js";
@@ -72,9 +73,9 @@ export function ouvrirChiffrement(chiffrement) {
 // Retourne le contenu, ou lance une erreur. Rien n'est retourné avant la vérification du sceau.
 export function dechiffrer(octets, cle) {
   const debut = MARQUE.length + EMPREINTE + 32;
-  if (octets.length < debut + SCEAU || !MARQUE.equals(octets.subarray(0, MARQUE.length))) throw new Error("La sauvegarde est abîmée.");
+  if (octets.length < debut + SCEAU || !MARQUE.equals(octets.subarray(0, MARQUE.length))) throw new Error(t("La sauvegarde est abîmée."));
   const entete = octets.subarray(0, debut);
-  if (!nommer(lirePubliques(cle).chiffrement).equals(entete.subarray(MARQUE.length, MARQUE.length + EMPREINTE))) throw new Error("Cette clé n'est pas celle de cette sauvegarde.");
+  if (!nommer(lirePubliques(cle).chiffrement).equals(entete.subarray(MARQUE.length, MARQUE.length + EMPREINTE))) throw new Error(t("Cette clé n'est pas celle de cette sauvegarde."));
   try {
     const publique = lirePublique(entete.subarray(debut - 32).toString("base64url"), "X25519");
     const dechiffreur = createDecipheriv("aes-256-gcm", ...preparer(lirePrivee(cle, "X25519"), publique, entete));
@@ -82,7 +83,7 @@ export function dechiffrer(octets, cle) {
     dechiffreur.setAuthTag(octets.subarray(-SCEAU));
     return Buffer.concat([dechiffreur.update(octets.subarray(debut, -SCEAU)), dechiffreur.final()]);
   } catch {
-    throw new Error("La sauvegarde est abîmée.");
+    throw new Error(t("La sauvegarde est abîmée."));
   }
 }
 

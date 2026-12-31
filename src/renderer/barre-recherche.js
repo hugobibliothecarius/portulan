@@ -1,4 +1,5 @@
 // Barre de recherche d'une note dans CodeMirror, par Cmd+F ou Ctrl+F. Le module fournit les commandes et surligne les résultats.
+import { t } from "../shared/langue.js";
 import { EditorState } from "@codemirror/state";
 import { keymap, runScopeHandlers } from "@codemirror/view";
 import { closeSearchPanel, findNext, findPrevious, getSearchQuery, openSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
@@ -7,12 +8,12 @@ import { RechercheSansAccents, sansAccents } from "./recherche.js";
 
 // Le module affiche ces textes en anglais : ils sont traduits ici.
 const LIBELLES = {
-  "Go to line": "Aller à la ligne",
-  go: "Aller",
-  "current match": "résultat actuel",
-  "on line": "à la ligne",
-  "replaced match on line $": "résultat remplacé à la ligne $",
-  "replaced $ matches": "$ résultats remplacés",
+  "Go to line": t("Aller à la ligne"),
+  go: t("Aller"),
+  "current match": t("résultat actuel"),
+  "on line": t("à la ligne"),
+  "replaced match on line $": t("résultat remplacé à la ligne $"),
+  "replaced $ matches": t("$ résultats remplacés"),
 };
 
 function creerBarre(vue) {

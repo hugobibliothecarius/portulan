@@ -1,4 +1,5 @@
 // Page « Journal » : notes du jour, rencontres, évènements et notes sans projet, réunies par mois. Les rencontres de l'équipe y apparaissent aussi, et les notes que les autres membres ont rendues visibles.
+import { t } from "../shared/langue.js";
 import { JOURNAL } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
 import { creerPastille, lireListe, suivreServeur } from "./commun.js";
@@ -23,8 +24,8 @@ const page = installerPageNotes({
   colonnes: { type: ({ type }) => type, responsable: ({ responsables }) => responsables.map((nom) => creerPastille(nom)) },
   proprietes: ["types", "projets", "motsCles"],
   vides: {
-    liste: ["Vos notes apparaîtront ici", "Ajoutez une note, une rencontre ou un évènement."],
-    miennes: ["Aucune note dans « Mes notes »", "Pour voir les notes des autres membres, choisissez « Toutes »."],
+    liste: [t("Vos notes apparaîtront ici"), t("Ajoutez une note, une rencontre ou un évènement.")],
+    miennes: [t("Aucune note dans « Mes notes »"), t("Pour voir les notes des autres membres, choisissez « Toutes ».")],
   },
   ajouter: ouvrirNouvelleNoteJournal,
 });

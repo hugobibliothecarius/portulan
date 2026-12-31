@@ -7,7 +7,7 @@ La sécurité de vos notes dépend de Portulan, de l'ordinateur qui sert de serv
 Le groupe choisit l'ordinateur qui conserve ses notes partagées. Le projet Portulan ne gère aucun serveur et ne reçoit pas vos notes. La protection du serveur, des appareils et des sauvegardes revient donc aux membres du groupe.
 
 > [!WARNING]
-> Portulan est fourni sans garantie, selon les conditions de sa [licence](../LICENSE). Aucune personne externe au projet n'a vérifié sa sécurité.
+> Portulan est fourni sans garantie, selon les conditions de sa [licence](../../LICENSE). Sa sécurité n'a fait l'objet d'aucun audit externe.
 
 ## Emplacement des notes
 
@@ -113,7 +113,7 @@ Les protections du serveur sont décrites dans [« Serveur dédié »](serveur
 
 ## Signalement d'une faille
 
-Signalez une faille en privé, selon la [« Politique de sécurité »](../SECURITY.md).
+Signalez une faille en privé, selon la [« Politique de sécurité »](SECURITY.md).
 
 ## Sources
 

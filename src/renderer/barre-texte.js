@@ -1,4 +1,5 @@
 // Barre de mise en forme d'une note, au-dessus de son texte. Elle demeure visible pendant le défilement.
+import { t } from "../shared/langue.js";
 import { INSERER, METTRE_EN_FORME, PARAGRAPHE } from "../shared/commandes-texte.js";
 import { estOfferte } from "./commandes-visuelles.js";
 import { creer } from "./commun.js";
@@ -11,7 +12,7 @@ const TITRES = ["texte", "titre-1", "titre-2", "titre-3", "titre-4"];
 // Boutons, par groupe. Les commandes moins fréquentes sont au clic droit et dans le menu Édition.
 const GROUPES = [["gras", "italique", "barre", "code"], ["puces", "numeros", "taches", "citation"], ["lien", "tableau", "note-de-bas", "filet"]];
 // Commandes qui ont leur propre raccourci, hors de commandes-texte.js. signe : icône, si elle n'a pas le nom de la commande.
-const PROPRES = { lien: { titre: "Insérer un lien" }, commenter: { titre: "Commenter", signe: "commentaire" } };
+const PROPRES = { lien: { titre: t("Insérer un lien") }, commenter: { titre: t("Commenter"), signe: "commentaire" } };
 const trouverCommande = (cle) => PROPRES[cle] ?? COMMANDES.find((commande) => commande.cle === cle);
 
 // executer(cle) : exécute une commande dans le texte. commentaire : { estOffert(), ouvrir() }, pour commenter le passage sélectionné.
@@ -19,7 +20,7 @@ const trouverCommande = (cle) => PROPRES[cle] ?? COMMANDES.find((commande) => co
 export function creerBarre(executer, commentaire) {
   const element = creer("div", "barre-texte");
   element.role = "toolbar";
-  element.ariaLabel = "Mise en forme";
+  element.ariaLabel = t("Mise en forme");
   let forme;
 
   const choix = creer("button", "choix-forme");
@@ -84,9 +85,9 @@ export function creerBarre(executer, commentaire) {
     fermer: () => choix.ariaExpanded === "true" && document.querySelector(".liste-choix:popover-open")?.hidePopover(),
     actualiser(etat) {
       ({ forme } = etat);
-      const titre = forme?.startsWith("titre-") ? `Titre ${forme.at(-1)}` : "Texte";
+      const titre = forme?.startsWith("titre-") ? t`Titre ${forme.at(-1)}` : t("Texte");
       nom.textContent = titre;
-      choix.ariaLabel = `Paragraphe : ${titre}`;
+      choix.ariaLabel = t`Paragraphe : ${titre}`;
       choix.ariaDisabled = String(!estOfferte("texte", etat));
       commenter.hidden = !commentaire.estOffert();
       for (const [cle, bouton] of boutons) {

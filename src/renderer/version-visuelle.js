@@ -1,4 +1,5 @@
 // Affiche dans Milkdown le texte d'une version, en lecture seule, avec ses écarts : ajouté en vert et souligné, retiré en rouge et barré.
+import { t } from "../shared/langue.js";
 import { defaultValueCtx, editorViewCtx, editorViewOptionsCtx, rootCtx, sourceParserCtx } from "@milkdown/kit/core";
 import { DOMSerializer } from "@milkdown/kit/prose/model";
 import { Plugin } from "@milkdown/kit/prose/state";
@@ -108,7 +109,7 @@ export async function afficherVersion(parent, ancien, nouveau, ouvrir) {
       ctx.set(defaultValueCtx, nouveau);
       ctx.set(editorViewOptionsCtx, {
         editable: () => false,
-        attributes: { "aria-label": "Texte de la version", role: "document" },
+        attributes: { "aria-label": t("Texte de la version"), role: "document" },
         nodeViews: NOEUDS,
         markViews: MARQUES,
         handleDOMEvents: suivreLiens(ouvrir),

@@ -1,4 +1,5 @@
 // Valeurs d'un champ, dans sa page : une rangée par valeur. Chaque changement est enregistré aussitôt, sans **Enregistrer**.
+import { t } from "../shared/langue.js";
 import { creer, creerBoutonAction } from "./commun.js";
 import { associerMenu } from "./contexte.js";
 import { ajouterPoignee } from "./deplacement.js";
@@ -20,16 +21,16 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
 
   const section = creer("section", "liste-equipe");
   const entete = creer("header", "");
-  const intitule = creer("h3", "", "Valeurs");
+  const intitule = creer("h3", "", t("Valeurs"));
   intitule.id = "titre-valeurs";
   entete.append(intitule);
 
   // Texte qui se modifie à sa place. repere : retrouve le même texte dans la page affichée de nouveau.
   function creerTexte({ texte, libelle, repere, requis = false, modifier }) {
-    if (!estModifiable) return texte || creerAbsence("Aucune");
-    const bouton = creerValeurReglable(texte || creerAbsence("Aucune"));
+    if (!estModifiable) return texte || creerAbsence(t("Aucune"));
+    const bouton = creerValeurReglable(texte || creerAbsence(t("Aucune")));
     bouton.lastElementChild.remove(); // le triangle annonce un menu
-    bouton.ariaLabel = `${texte || "Aucune"}, ${libelle}`;
+    bouton.ariaLabel = `${texte || t("Aucune")}, ${libelle}`;
     bouton.dataset.repere = repere;
     bouton.addEventListener("click", () => ouvrirSaisie({
       valeur: texte, libelle, requis,
@@ -46,7 +47,7 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
     return bouton;
   }
   function creerNom({ nom }, rang) {
-    const texte = creerTexte({ texte: nom, libelle: "Nom", repere: `nom-${rang}`, requis: true, modifier: (nouveau) => remplacer(rang, { nom: nouveau }) });
+    const texte = creerTexte({ texte: nom, libelle: t("Nom"), repere: `nom-${rang}`, requis: true, modifier: (nouveau) => remplacer(rang, { nom: nouveau }) });
     if (!numerotees) return texte;
     const ensemble = creer("div", "valeur-numerotee");
     ensemble.append(creer("span", "numero", String(rang + 1)), texte);
@@ -56,7 +57,7 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
     const titre = nommerOption(colonne, valeur[propriete]);
     if (!estModifiable) return titre;
     const bouton = creerValeurReglable(titre);
-    bouton.ariaLabel = `${titre}, ${colonne.titre} : ${valeur.nom}`;
+    bouton.ariaLabel = t`${titre}, ${colonne.titre} : ${valeur.nom}`;
     bouton.ariaHasPopup = "true";
     bouton.addEventListener("click", () => ouvrirChoix(bouton, colonne.titre, colonne.options.map((option) => ({
       contenu: [option.titre], actif: option.valeur === valeur[propriete], choisir: () => option.valeur === valeur[propriete] || executer(remplacer(rang, { [propriete]: option.valeur })),
@@ -65,32 +66,32 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
   }
 
   const ouvrirAjout = (ancre) => ouvrirFormulaire({
-    ancre, titre: "Ajouter une valeur", bouton: AJOUTER,
+    ancre, titre: t("Ajouter une valeur"), bouton: AJOUTER,
     champs: [
-      { nom: "nom", libelle: "Nom", requis: true },
+      { nom: "nom", libelle: t("Nom"), requis: true },
       ...[["detail", detail], ["choix", choix]].filter(([, colonne]) => colonne).map(([nom, { titre, options, defaut }]) => ({ nom, libelle: titre, ...(options && { type: "choix", options, valeur: defaut ?? options[0].valeur }) })),
     ],
     enregistrer: (valeur) => enregistrer([...saisies, valeur]),
   });
   const ouvrirSuppression = (ancre, rang) => ouvrirFormulaire({
-    ancre, titre: nommerFenetre("Supprimer la valeur", valeurs[rang].nom), bouton: SUPPRIMER, danger: true, champs: [],
-    effets: () => [{ texte: ["Cette valeur ", fort("demeurera"), " inscrite dans les notes qui la contiennent."] }],
+    ancre, titre: nommerFenetre(t("Supprimer la valeur"), valeurs[rang].nom), bouton: SUPPRIMER, danger: true, champs: [],
+    effets: () => [{ texte: [t("Cette valeur "), fort(t("demeurera")), t(" inscrite dans les notes qui la contiennent.")] }],
     enregistrer: () => enregistrer(saisies.toSpliced(rang, 1)),
   });
 
   if (estModifiable) {
     const bouton = creerBoutonAction({ titre: AJOUTER, signe: "plus" });
-    bouton.ariaLabel = `Ajouter une valeur : ${nomChamp}`;
+    bouton.ariaLabel = t`Ajouter une valeur : ${nomChamp}`;
     bouton.addEventListener("click", () => ouvrirAjout(bouton));
     entete.append(bouton);
   }
   const tableau = creerTableauReglages({
-    titre: intitule.id, colonnes: ["Nom", detail.titre, ...(choix ? [choix.titre] : [])], classe: choix ? "valeurs-champ avec-choix" : "valeurs-champ", vide: "Aucune",
+    titre: intitule.id, colonnes: [t("Nom"), detail.titre, ...(choix ? [choix.titre] : [])], classe: choix ? "valeurs-champ avec-choix" : "valeurs-champ", vide: t("Aucune"),
     rangees: saisies.map((valeur, rang) => ({
       nom: valeur.nom,
       contenu: [creerNom(valeur, rang)],
       cellules: [
-        detail.options ? creerMenu(detail, valeur, rang, "detail") : creerTexte({ texte: valeur.detail, libelle: `${detail.titre} : ${valeur.nom}`, repere: `detail-${rang}`, modifier: (texte) => remplacer(rang, { detail: texte }) }),
+        detail.options ? creerMenu(detail, valeur, rang, "detail") : creerTexte({ texte: valeur.detail, libelle: t`${detail.titre} : ${valeur.nom}`, repere: `detail-${rang}`, modifier: (texte) => remplacer(rang, { detail: texte }) }),
         ...(choix ? [creerMenu(choix, valeur, rang, "choix")] : []),
       ],
       ...(estModifiable && { commandes: () => [] }), // remplacées ci-dessous, avec les déplacements
@@ -110,7 +111,7 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
     associerMenu(ligne, () => {
       const inactif = estInactif();
       const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === saisies.length - 1), placer("Déplacer en haut", 0, rang === 0)] }];
+      const deplacements = [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === saisies.length - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
       const estSupprimable = !numerotees || rang === saisies.length - 1;
       return { titre: valeur.nom, commandes: [
         { titre: MODIFIER, inactif, executer: () => ligne.querySelector("[data-repere]").click() },

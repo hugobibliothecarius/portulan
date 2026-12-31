@@ -1,11 +1,13 @@
 // Propriétés des notes d'un coffre d'Obsidian, et métadonnée de Portulan qui reçoit chacune. Ce sont les champs du groupe. Dans Journal, Ressources, Idées et Contacts, Portulan reconnaît déjà les siens : seuls ceux que le groupe a créés sont à associer.
 // Une correspondance est { propriété du coffre: clé du champ }. Une clé vide est le choix « Aucun » : la propriété demeure dans la note, sans être affichée.
+import { lireLangue, t } from "./langue.js";
 import { listerAssociations } from "./coffre.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
 import { completer, estFourni, estSelection, listerDisposition, LIVREES, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 import { estDate, LIBELLES, LIBELLES_CONTACT, lireNom, RESERVEES } from "./suivi.js";
+import { traduireNom } from "./valeurs.js";
 
 // Propriétés d'Obsidian et de l'ancien tableau de suivi, sans valeur à afficher.
 // L'état, l'échéance et la priorité ont une seule valeur, dont l'application dépend. Des noms courants en français et en anglais les proposent.
@@ -29,7 +31,7 @@ const PROPRES_AJOUTE = { creation: "Création" };
 const nommerReconnue = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : (PROPRES[domaine] ?? PROPRES_AJOUTE)[nom]);
 // Un champ de Portulan a le nom que le groupe lui a donné. S'il l'a supprimé, la propriété n'est pas reconnue. listes : celles du groupe.
 function nommerPropre(note, nom, listes) {
-  const reconnue = nommerReconnue(note, nom);
+  const reconnue = t(nommerReconnue(note, nom));
   const cible = CIBLES[note.domaine];
   const cle = { seance: "date" }[nom] ?? nom;
   if (!reconnue || !estReconnu(cible, { cle })) return reconnue;
@@ -88,7 +90,7 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
     }
   }
   const libres = new Map([...champs].filter(([cle]) => !proprietes.has(cle)));
-  const lues = [...proprietes].map(([nom, avec]) => ({ nom, notes: avec, valeurs: reunirValeurs(avec) })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  const lues = [...proprietes].map(([nom, avec]) => ({ nom, notes: avec, valeurs: reunirValeurs(avec) })).sort((a, b) => a.nom.localeCompare(b.nom, lireLangue()));
   for (const propriete of lues) {
     const choisie = choix[propriete.nom];
     if (champs.has(propriete.nom)) propriete.choisi = propriete.nom;
@@ -103,7 +105,7 @@ export function analyserMetadonnees(notes, reglages, choix = {}) {
   return { proprietes: lues, champs: [...champs.values()] };
 }
 // Texte d'une valeur du coffre : un oui ou un non, comme dans une case à cocher.
-const nommerValeurLue = (valeur) => ({ true: "Oui", false: "Non" }[valeur] ?? valeur);
+const nommerValeurLue = (valeur) => ({ true: t("Oui"), false: t("Non") }[valeur] ?? valeur);
 
 // Correspondance qui s'applique à une note : { champs, absentes }. champs : { propriété: clé }. absentes : propriétés qu'aucun champ de la note n'affiche.
 export function choisirChamps(note, reglages, proprietes) {
@@ -162,13 +164,13 @@ export function decrireMetadonnees(note, reglages, proprietes, { champs = {}, at
     const estAttribuee = attribution && champ?.nom === attribution.nom && attribution.valeur;
     return [{
       propriete, valeurs, metadonnee: champ?.nom, estReglable: offerts.length > 0 && champ?.cle !== propriete,
-      avis: voulu ? [`«\u00a0${voulu.nom}\u00a0» a déjà une valeur.`] : listerHorsListe(champ, textes.map(lireNom)).map((valeur) => (estAttribuee ? `«\u00a0${valeur}\u00a0» devient «\u00a0${attribution.valeur}\u00a0».` : `«\u00a0${valeur}\u00a0» n'est pas dans la liste.`)),
+      avis: voulu ? [t`«\u00a0${traduireNom("champs", voulu.nom)}\u00a0» a déjà une valeur.`] : listerHorsListe(champ, textes.map(lireNom)).map((valeur) => (estAttribuee ? t`«\u00a0${valeur}\u00a0» devient «\u00a0${attribution.valeur}\u00a0».` : t`«\u00a0${valeur}\u00a0» n'est pas dans la liste.`)),
     }];
   });
   return [
     ...lignes,
     ...(attribution?.valeur && attribution.perdues.length === 0 ? [{ valeurs: [attribution.valeur], metadonnee: attribution.nom, avis: [] }] : []),
-    ...listerAssociations(note).slice(0, 1).map(({ titre }) => ({ valeurs: [titre], metadonnee: "Association", avis: [] })),
-    ...(note.archive && !lireProprietes(note.texte).archive?.length ? [{ valeurs: ["Oui"], metadonnee: "Archive", avis: [] }] : []),
+    ...listerAssociations(note).slice(0, 1).map(({ titre }) => ({ valeurs: [titre], metadonnee: t("Association"), avis: [] })),
+    ...(note.archive && !lireProprietes(note.texte).archive?.length ? [{ valeurs: [t("Oui")], metadonnee: t("Archive"), avis: [] }] : []),
   ];
 }

@@ -1,4 +1,5 @@
 // Panneau de recherche d'une note : le même dans CodeMirror et dans Milkdown. Deux rangées aux mêmes colonnes : chercher, puis remplacer.
+import { t } from "../shared/langue.js";
 import { compter, creer } from "./commun.js";
 import { creerSigne } from "./pictogrammes.js";
 import { LIMITE } from "./recherche.js";
@@ -13,8 +14,8 @@ function creerChamp(nom, libelle) {
 // Retourne { element, champ, afficher }. afficher({ search, replace, resultats, from, to }) : resultats est null au-delà de LIMITE, et from et to sont les bornes de la sélection.
 export function creerPanneau(commandes, modifiable) {
   const element = creer("div", "cm-search");
-  const cherche = creerChamp("search", "Rechercher");
-  const remplace = creerChamp("replace", "Remplacer par");
+  const cherche = creerChamp("search", t("Rechercher"));
+  const remplace = creerChamp("replace", t("Remplacer par"));
   const compte = creer("span", "compte");
   compte.setAttribute("role", "status");
   const zone = creer("div", "champ-compte");
@@ -27,15 +28,15 @@ export function creerPanneau(commandes, modifiable) {
     return bouton;
   };
   const croix = creerCommande("", commandes.fermer, "bouton-croix");
-  croix.ariaLabel = croix.dataset.infobulle = "Fermer";
+  croix.ariaLabel = croix.dataset.infobulle = t("Fermer");
   croix.append(creerSigne("retrait"));
   const grouper = (...boutons) => {
     const groupe = creer("div", "commandes");
     groupe.append(...boutons);
     return groupe;
   };
-  element.append(zone, grouper(creerCommande("Précédent", commandes.precedent), creerCommande("Suivant", commandes.suivant)), croix);
-  if (modifiable) element.append(remplace, grouper(creerCommande("Remplacer", commandes.remplacer), creerCommande("Tout remplacer", commandes.toutRemplacer)));
+  element.append(zone, grouper(creerCommande(t("Précédent"), commandes.precedent), creerCommande(t("Suivant"), commandes.suivant)), croix);
+  if (modifiable) element.append(remplace, grouper(creerCommande(t("Remplacer"), commandes.remplacer), creerCommande(t("Tout remplacer"), commandes.toutRemplacer)));
 
   element.addEventListener("input", () => commandes.chercher({ search: cherche.value, replace: remplace.value }));
   element.addEventListener("keydown", (evenement) => {
@@ -54,9 +55,9 @@ export function creerPanneau(commandes, modifiable) {
       if (remplace.value !== replace) remplace.value = replace;
       const rang = resultats?.findIndex((resultat) => resultat.from === from && resultat.to === to) ?? -1;
       if (search === "") compte.textContent = "";
-      else if (!resultats) compte.textContent = `Plus de ${LIMITE}`;
-      else if (resultats.length === 0) compte.textContent = "Aucun résultat";
-      else compte.textContent = rang < 0 ? compter(resultats.length, "résultat", "résultats") : `${rang + 1} sur ${resultats.length}`;
+      else if (!resultats) compte.textContent = t`Plus de ${LIMITE}`;
+      else if (resultats.length === 0) compte.textContent = t("Aucun résultat");
+      else compte.textContent = rang < 0 ? compter(resultats.length, t("résultat"), t("résultats")) : t`${rang + 1} sur ${resultats.length}`;
     },
   };
 }

@@ -2,6 +2,7 @@
 // Ce serveur se ferme avant l'ouverture de l'autre : le groupe n'est jamais modifié à deux endroits.
 // registres/deplacement.json : présent après la fermeture. Il contient { adresse }, celle du nouveau serveur, ou {} si elle n'est pas encore connue. Les données demeurent ici.
 // reception : sur le nouveau serveur, fichiers reçus. Le dossier devient « reception-complete » quand ils sont tous vérifiés et acceptés.
+import { t } from "../shared/langue.js";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, utimesSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,7 +43,7 @@ export function listerFichiers(donnees) {
 // Un chemin reçu ne sort jamais du dossier, et désigne un fichier du serveur.
 function verifierChemin(chemin) {
   const parties = typeof chemin === "string" ? chemin.split("/") : [];
-  if (!DOSSIERS_GROUPE.includes(parties[0]) || parties.length < 2 || estPropre(chemin) || parties.some((partie) => partie === "" || partie === "." || partie === ".." || /[\\:\0]/.test(partie))) throw new Error("Fichier inconnu.");
+  if (!DOSSIERS_GROUPE.includes(parties[0]) || parties.length < 2 || estPropre(chemin) || parties.some((partie) => partie === "" || partie === "." || partie === ".." || /[\\:\0]/.test(partie))) throw new Error(t("Fichier inconnu."));
 }
 const estPosition = (debut) => Number.isSafeInteger(debut) && debut >= 0;
 
@@ -52,7 +53,7 @@ export function lirePartie(donnees, { chemin, debut }) {
   return lireOctets(joindre(donnees, chemin), debut);
 }
 export function lireOctets(chemin, debut) {
-  if (!estPosition(debut)) throw new Error("Demande incomplète");
+  if (!estPosition(debut)) throw new Error(t("Demande incomplète"));
   const fichier = openSync(chemin, "r");
   try {
     const partie = Buffer.alloc(PARTIE);
@@ -65,7 +66,7 @@ export function lireOctets(chemin, debut) {
 // La même partie peut être reçue deux fois, si la réponse s'est perdue.
 export function recevoirPartie(donnees, { chemin, debut, contenu }) {
   verifierChemin(chemin);
-  if (!estPosition(debut) || typeof contenu !== "string") throw new Error("Demande incomplète");
+  if (!estPosition(debut) || typeof contenu !== "string") throw new Error(t("Demande incomplète"));
   const cible = joindre(join(donnees, "reception"), chemin);
   mkdirSync(dirname(cible), { recursive: true, mode: 0o700 });
   if (debut === 0) writeFileSync(cible, "", { mode: 0o600 });
@@ -83,9 +84,9 @@ export const oublierReception = (donnees) => rmSync(join(donnees, "reception"), 
 // Vérifie que chaque fichier est arrivé intact, et qu'aucun autre n'est présent. fichiers : la liste de l'ancien serveur.
 export function verifierReception(donnees, fichiers) {
   const reception = join(donnees, "reception");
-  if (!Array.isArray(fichiers) || fichiers.length === 0) throw new Error("Demande incomplète");
+  if (!Array.isArray(fichiers) || fichiers.length === 0) throw new Error(t("Demande incomplète"));
   const recus = new Map(listerFichiers(reception).map((recu) => [recu.chemin, recu.empreinte]));
-  if (recus.size !== fichiers.length || fichiers.some(({ chemin, empreinte }) => recus.get(chemin) !== empreinte)) throw new Error("Les données reçues sont incomplètes.");
+  if (recus.size !== fichiers.length || fichiers.some(({ chemin, empreinte }) => recus.get(chemin) !== empreinte)) throw new Error(t("Les données reçues sont incomplètes."));
   for (const { chemin, date } of fichiers) if (Number.isFinite(date)) utimesSync(joindre(reception, chemin), date / 1000, date / 1000); // la date d'une note indique si une copie est à refaire
 }
 

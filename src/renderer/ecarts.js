@@ -1,4 +1,5 @@
 // Écarts entre deux textes d'une note : ses propriétés d'un côté, son texte de l'autre.
+import { t } from "../shared/langue.js";
 import { isScalar, isSeq, parseDocument } from "yaml";
 import { LIBELLES, LIBELLES_CONTACT, lireEcrit, lireNom } from "../shared/suivi.js";
 import { lireListes, nommerChamp } from "../shared/listes-equipe.js";
@@ -6,8 +7,8 @@ import { comparerTextes } from "../shared/fusion.js";
 
 const ENTETE = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)\n*/m;
 const NOMS = {
-  ...LIBELLES_CONTACT, ...LIBELLES, objectif: "Objectif", responsable: "Responsable",
-  participants: "Participants", formateur: "Formateur", organisateur: "Organisateur", categorie: "Catégorie", attentes: "Attentes", tags: "Mots-clés", projet: "Projets", mandat: "Mandats",
+  ...LIBELLES_CONTACT, ...LIBELLES, objectif: t("Objectif"), responsable: t("Responsable"),
+  participants: t("Participants"), formateur: t("Formateur"), organisateur: t("Organisateur"), categorie: t("Catégorie"), attentes: t("Attentes"), tags: t("Mots-clés"), projet: t("Projets"), mandat: t("Mandats"),
 };
 
 const CIBLES = ["projets", "contacts", "journal", "ressources"];

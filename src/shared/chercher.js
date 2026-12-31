@@ -1,5 +1,7 @@
 // Recherche dans les notes. Le serveur et l'application appliquent la même règle : le serveur lit ses notes, et l'application
 // lit les copies .md quand le serveur ne répond pas.
+import { estAnglais, t } from "./langue.js";
+import { listerPendants } from "./valeurs.js";
 import { couperApres, couperAvant, epurer } from "./mentions.js";
 import { contientMotsCles, epurerMotCle } from "./mots-cles.js";
 import { estAjoute, lireSorte, trouverType } from "./espace.js";
@@ -27,35 +29,35 @@ export const ecrireMotif = (texte) => normaliser(texte).replace(/oe|ae|./gsu, (p
 // Vrai si un texte contient ce qui est cherché. Règle des champs qui réduisent une liste de choix.
 export const contientTexte = (texte, cherche) => normaliser(texte).includes(normaliser(cherche));
 
-// Propriétés qui se cherchent, dans l'ordre où elles s'écrivent. cle : leur nom dans une recherche lue.
+// Propriétés qui se cherchent, dans l'ordre où elles s'écrivent. mot, en : le mot français et le mot anglais. Les deux sont lus, et celui de la langue de la personne est écrit. cle : leur nom dans une recherche lue.
 // partiel : sans guillemets, une partie de la valeur suffit. Les autres valeurs, qui viennent d'une liste fermée, sont entières.
 const FOURNIS = [
-  { mot: "projet", cle: "projets", partiel: true },
-  { mot: "type", cle: "types" },
-  { mot: "état", cle: "etats" },
-  { mot: "priorité", cle: "priorites" },
-  { mot: "responsable", cle: "responsables", partiel: true },
-  { mot: "personne", cle: "personnes", partiel: true }, // auteurs des commentaires d'une notification
-  { mot: "unité", cle: "unites", partiel: true },
-  { mot: "organisation", cle: "organisations", partiel: true },
-  { mot: "association", cle: "associations", partiel: true },
-  { mot: "origine", cle: "origines", partiel: true },
-  { mot: "espace", cle: "espaces" },
-  { mot: "section", cle: "sections", partiel: true }, // section de OneNote d'une page à préparer
-  { mot: "dossier", cle: "dossiers", partiel: true }, // dossier d'une note d'Obsidian à importer
-  { mot: "associée", cle: "associees" }, // « oui » ou « non »
+  { mot: "projet", en: "project", cle: "projets", partiel: true },
+  { mot: "type", en: "type", cle: "types" },
+  { mot: "état", en: "status", cle: "etats" },
+  { mot: "priorité", en: "priority", cle: "priorites" },
+  { mot: "responsable", en: "lead", cle: "responsables", partiel: true },
+  { mot: "personne", en: "person", cle: "personnes", partiel: true }, // auteurs des commentaires d'une notification
+  { mot: "unité", en: "department", cle: "unites", partiel: true },
+  { mot: "organisation", en: "organization", cle: "organisations", partiel: true },
+  { mot: "association", en: "link", cle: "associations", partiel: true },
+  { mot: "origine", en: "origin", cle: "origines", partiel: true },
+  { mot: "espace", en: "workspace", cle: "espaces" },
+  { mot: "section", en: "section", cle: "sections", partiel: true }, // section de OneNote d'une page à préparer
+  { mot: "dossier", en: "folder", cle: "dossiers", partiel: true }, // dossier d'une note d'Obsidian à importer
+  { mot: "associée", en: "linked", cle: "associees" }, // « oui » ou « non »
 ];
 let CHAMPS = FOURNIS;
 // Ajoute les champs d'un espace que le groupe a ajouté, pour la page de cet espace : « etat_2:"En vigueur" ». cles : leurs propriétés, qui remplacent un mot de Portulan si elles sont les mêmes.
 export const nommerFiltre = (cle) => `champ-${cle}`; // cle, dans une recherche lue
 export function employerChamps(cles) {
-  CHAMPS = [...cles.map((cle) => ({ mot: cle, cle: nommerFiltre(cle), partiel: true })), ...FOURNIS.filter(({ mot }) => !cles.includes(normaliser(mot)))];
+  CHAMPS = [...cles.map((cle) => ({ mot: cle, cle: nommerFiltre(cle), partiel: true })), ...FOURNIS.filter(({ mot, en }) => !cles.includes(normaliser(mot)) && !cles.includes(en))];
   PARTIE = composerPartie();
 }
 const ANCIENS = { domaine: "espace" }; // mot d'une version précédente, qu'une recherche conservée contient peut-être
 // « état:"En cours","En attente" », « projet:guide », « #mot-clé,#autre », ou un mot. Une virgule veut dire « ou ».
 const VALEUR = '(?:"[^"]*"?|[^\\s",]+)';
-const composerPartie = () => new RegExp(`(${[...CHAMPS.flatMap(({ mot }) => [mot, normaliser(mot)]), ...Object.keys(ANCIENS)].join("|")}):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
+const composerPartie = () => new RegExp(`(${[...CHAMPS.flatMap(({ mot, en = mot }) => [mot, normaliser(mot), en]), ...Object.keys(ANCIENS)].join("|")}):((?:${VALEUR}|,)*)|#([^\\s,]+(?:,[^\\s,]*)*)|(\\S+)`, "giu");
 let PARTIE = composerPartie();
 
 // Lit une recherche. Retourne { projets, types, etats, priorites, responsables, personnes, unites, organisations, associations, origines, dossiers, associees, motsCles, mots }.
@@ -70,7 +72,7 @@ export function lireRecherche(texte) {
     }
     else if (mot) recherche.mots.push(mot);
     else if (nom) {
-      const { cle } = CHAMPS.find((champ) => normaliser(champ.mot) === normaliser(ANCIENS[nom.toLowerCase()] ?? nom));
+      const { cle } = CHAMPS.find(({ mot, en }) => [normaliser(mot), en].includes(normaliser(ANCIENS[nom.toLowerCase()] ?? nom)));
       for (const [valeur] of valeurs.matchAll(new RegExp(VALEUR, "gu"))) {
         const exact = valeur.startsWith('"');
         const propre = valeur.replaceAll('"', "");
@@ -84,7 +86,7 @@ export function lireRecherche(texte) {
 // Écrit une recherche, dans l'ordre : propriétés, mots-clés, mots.
 const entourer = ({ texte, exact }) => (exact ? `"${texte}"` : texte);
 export const ecrireRecherche = ({ motsCles = [], mots = [], ...proprietes }) => [
-  ...CHAMPS.filter(({ cle }) => proprietes[cle]?.length > 0).map(({ mot, cle }) => `${mot}:${proprietes[cle].map(entourer).join(",")}`),
+  ...CHAMPS.filter(({ cle }) => proprietes[cle]?.length > 0).map(({ mot, en, cle }) => `${estAnglais() && en ? en : mot}:${proprietes[cle].map(entourer).join(",")}`),
   ...motsCles.map((groupe) => groupe.map((motCle) => `#${motCle}`).join(",")),
   ...mots,
 ].join(" ");
@@ -114,8 +116,8 @@ function designe(cle, valeurs, cherchees) {
   const { partiel } = CHAMPS.find((champ) => champ.cle === cle);
   const connues = valeurs.map(reduireValeur);
   return cherchees.length === 0 || cherchees.some(({ texte, exact }) => {
-    const cherche = reduireValeur(texte);
-    return connues.some((connue) => (partiel && !exact ? connue.includes(cherche) : connue === cherche));
+    // Une valeur fournie peut être écrite dans une langue, et cherchée dans l'autre : « En cours », « In progress ».
+    return [texte, ...listerPendants(texte)].map(reduireValeur).some((cherche) => connues.some((connue) => (partiel && !exact ? connue.includes(cherche) : connue === cherche)));
   });
 }
 // proprietes : { projets, types, etats, priorites, responsables, personnes, unites, organisations, associations, origines, associees }, où chacune est la liste des valeurs d'une note. Une propriété
@@ -221,7 +223,7 @@ function trouverPassageNote(corps, proprietes, mots) {
   if (passage) return passage;
   for (const { libelle, texte } of proprietes) {
     const trouve = trouverPassage(texte, mots);
-    if (trouve) return { ...trouve, avant: `${libelle}\u00a0: ${trouve.avant}` };
+    if (trouve) return { ...trouve, avant: t`${libelle}\u00a0: ${trouve.avant}` };
   }
   return undefined;
 }

@@ -1,4 +1,5 @@
 // Écran d'accueil : affiche les projets de la personne.
+import { t } from "../shared/langue.js";
 import { ACCES_EXPIRE } from "../shared/libelles.js";
 import { adresserNote, adresserProjet, PROJETS } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne, estSignale, signalerMessage, surCoupure } from "./banniere.js";
@@ -109,17 +110,17 @@ function creerRangeeNote(projet, { id, nom, motsCles }) {
 const retenir = (filtre, portee = choix.portee) => retenirProjets(projets, { ...choix, filtre, portee, passages, aujourdhui: lireDate() });
 const actualiserOutils = installerOutils({
   portees: [{
-    titre: "Projets affichés",
+    titre: t("Projets affichés"),
     lire: () => PORTEES[choix.portee].titre,
     lister: () => [{ choix: Object.entries(PORTEES).map(([valeur, { titre }]) => ({ valeur, texte: titre, nombre: retenir(choix.filtre, valeur).length, actif: valeur === choix.portee })) }],
     choisir: (portee) => modifierChoix({ portee, estChoisie: true }),
   }],
   noms: ["projet", "projets"],
   proprietes: [
-    { cle: "etats", get titre() { return nommerChamp("projets", "etat"); }, estUtile: () => estAffichee("etat"), vide: "Aucun projet n'a d'état.", lire: (projet) => [evaluer(projet, lireDate()).etat], get ordre() { return ordonnerEtats(); } },
-    { cle: "priorites", get titre() { return nommerChamp("projets", "priorite"); }, estUtile: () => estAffichee("priorite"), vide: "Aucun projet n'a de priorité.", lire: ({ suivi }) => [suivi.priorite], nommer: nommerPriorite, dessiner: dessinerPriorite, decrire: decrirePriorite },
-    { cle: "responsables", titre: "Responsable", vide: "Aucun projet n'a de responsable.", champ: "Filtrer les responsables", lire: listerResponsables },
-    { cle: "motsCles", titre: "Mots-clés", vide: "Aucun projet n'a de mot-clé.", champ: "Filtrer les mots-clés", lire: ({ suivi, notes }) => [...suivi.motsCles ?? [], ...notes.flatMap(({ motsCles = [] }) => motsCles)], nommer: (motCle) => `#${motCle}` },
+    { cle: "etats", get titre() { return nommerChamp("projets", "etat"); }, estUtile: () => estAffichee("etat"), vide: t("Aucun projet n'a d'état."), lire: (projet) => [evaluer(projet, lireDate()).etat], get ordre() { return ordonnerEtats(); } },
+    { cle: "priorites", get titre() { return nommerChamp("projets", "priorite"); }, estUtile: () => estAffichee("priorite"), vide: t("Aucun projet n'a de priorité."), lire: ({ suivi }) => [suivi.priorite], nommer: nommerPriorite, dessiner: dessinerPriorite, decrire: decrirePriorite },
+    { cle: "responsables", titre: t("Responsable"), vide: t("Aucun projet n'a de responsable."), champ: t("Filtrer les responsables"), lire: listerResponsables },
+    { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucun projet n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ suivi, notes }) => [...suivi.motsCles ?? [], ...notes.flatMap(({ motsCles = [] }) => motsCles)], nommer: (motCle) => `#${motCle}` },
   ],
   lireFiltre: () => choix.filtre,
   filtrer: (filtre) => filtrer(filtre),
@@ -178,23 +179,23 @@ async function chercherTextes() {
 
 // Une liste vide dit pourquoi, et quoi faire. « Vos projets apparaîtront ici » vaut seulement si la personne n'a encore aucun projet.
 const VIDES = {
-  liste: ["Vos projets apparaîtront ici", "Ajoutez un projet ou rejoignez un projet existant."],
-  filtre: [SANS_RESULTAT, "Modifiez la requête."],
-  miens: ["Aucun projet dans « Mes projets »", "Pour voir les autres projets du groupe, choisissez « Tous »."],
-  tous: ["Aucun projet actif", "Pour voir les projets terminés ou annulés, choisissez « Archivés »."],
-  archives: ["Aucun projet archivé", "Un projet terminé ou annulé apparaît ici."],
-  horsLigne: ["Les projets ne sont pas disponibles hors ligne", "Aucune liste n'est enregistrée sur cet appareil. Vos projets apparaîtront dès que le serveur sera disponible."],
-  retire: ["Vous n'êtes plus membre de ce groupe", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
-  appareil: ["Cet appareil n'est plus lié à votre profil", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
-  groupe: ["Ce groupe a été supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
-  groupeSien: ["Ce groupe a été supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  liste: [t("Vos projets apparaîtront ici"), t("Ajoutez un projet ou rejoignez un projet existant.")],
+  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
+  miens: [t("Aucun projet dans « Mes projets »"), t("Pour voir les autres projets du groupe, choisissez « Tous ».")],
+  tous: [t("Aucun projet actif"), t("Pour voir les projets terminés ou annulés, choisissez « Archivés ».")],
+  archives: [t("Aucun projet archivé"), t("Un projet terminé ou annulé apparaît ici.")],
+  horsLigne: [t("Les projets ne sont pas disponibles hors ligne"), t("Aucune liste n'est enregistrée sur cet appareil. Vos projets apparaîtront dès que le serveur sera disponible.")],
+  retire: [t("Vous n'êtes plus membre de ce groupe"), t("Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil.")],
+  appareil: [t("Cet appareil n'est plus lié à votre profil"), t("Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil.")],
+  groupe: [t("Ce groupe a été supprimé"), t("Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil.")],
+  groupeSien: [t("Ce groupe a été supprimé"), t("Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil.")],
   expire: ACCES_EXPIRE,
-  refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil. La personne qui gère le serveur peut vous en donner un nouveau."],
+  refus: [t("Accès refusé"), t("Le serveur ne reconnaît pas le jeton de cet appareil. La personne qui gère le serveur peut vous en donner un nouveau.")],
 };
 // Sans le champ « État », un projet s'archive par une commande.
 const SANS_ETAT = {
-  tous: ["Aucun projet actif", "Pour voir les projets archivés, choisissez « Archivés »."],
-  archives: ["Aucun projet archivé", "Pour archiver un projet, cliquez dessus avec le bouton droit et choisissez « Archiver »."],
+  tous: [t("Aucun projet actif"), t("Pour voir les projets archivés, choisissez « Archivés ».")],
+  archives: [t("Aucun projet archivé"), t("Pour archiver un projet, cliquez dessus avec le bouton droit et choisissez « Archiver ».")],
 };
 // Pourquoi aucun projet n'est affiché, alors que la personne a des projets.
 function trouverRaison() {

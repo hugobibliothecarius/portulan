@@ -1,4 +1,5 @@
 // Contacts de la personne : leurs renseignements, les projets qui les nomment, puis les filtres et le tri de la page « Contacts ».
+import { lireLangue, t } from "./langue.js";
 import { correspond, lireRecherche, retenirProprietes } from "./chercher.js";
 import { lireDossier } from "./renommage.js";
 import { estMienne, estNoteArchivee } from "./espace.js";
@@ -7,11 +8,13 @@ import { proposerNom, simplifier } from "./notes.js";
 import { estClos, listerResponsables } from "./tableau.js";
 import { decrireTitre, nommerType } from "./types.js";
 
-const comparer = (a, b) => a.localeCompare(b, "fr", { numeric: true });
+const comparer = (a, b) => a.localeCompare(b, lireLangue(), { numeric: true });
 
 // Deux genres de fiche, avec la valeur de la propriété « type » de Portulan et les propriétés de « Description », dans l'ordre affiché.
-export const PERSONNE = "Personne";
-export const ORGANISATION = "Organisation";
+export const PERSONNE = t("Personne");
+export const ORGANISATION = t("Organisation");
+// Genre lu dans un registre, dont le nom suit la langue de l'application au moment où il a été écrit.
+export const reprendreGenre = (genre) => genre && (["Organisation", "Organization"].includes(genre) ? ORGANISATION : PERSONNE);
 export const TYPES_CONTACT = { [PERSONNE]: "contact", [ORGANISATION]: "organisation" };
 export const PROPRIETES_CONTACT = { [PERSONNE]: ["poste", "unite", "organisation", "courriel"], [ORGANISATION]: ["adresse", "responsables"] };
 // Les mêmes, que le groupe a conservées, sous leur nom et dans son ordre : [{ cle, nom }].
@@ -25,7 +28,7 @@ export const lireGenre = ({ type }) => (type === TYPES_CONTACT[ORGANISATION] ? O
 
 const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Message d'un renseignement invalide, ou undefined.
-export const verifierContact = ({ courriel }) => (courriel && !COURRIEL.test(courriel) ? "Format attendu : nom@exemple.org" : undefined);
+export const verifierContact = ({ courriel }) => (courriel && !COURRIEL.test(courriel) ? t("Format attendu : nom@exemple.org") : undefined);
 // Discussion Teams avec une personne, comme dans Portulan. L'adresse vient du courriel : elle n'est pas écrite dans la note.
 const TEAMS = "https://teams.microsoft.com/l/chat/0/0?users=";
 export const adresserTeams = (courriel) => `${TEAMS}${encodeURIComponent(courriel).replaceAll("%40", "@")}`;
@@ -67,9 +70,9 @@ export function decrireContact(note, projets) {
 
 // titre et nom : voir PORTEES (tableau.js). « Tous » contient aussi les contacts que les autres membres ont rendus visibles. Un contact est archivé par une commande : voir estNoteArchivee.
 export const PORTEES_CONTACTS = {
-  miens: { titre: "Mes contacts", nom: "Mes contacts", retenir: (contact) => !estNoteArchivee(contact) && estMienne(contact) },
-  tous: { titre: "Tous", nom: "Tous les contacts", retenir: (contact) => !estNoteArchivee(contact) },
-  archives: { titre: "Archivés", nom: "Contacts archivés", retenir: estNoteArchivee },
+  miens: { titre: t("Mes contacts"), nom: t("Mes contacts"), retenir: (contact) => !estNoteArchivee(contact) && estMienne(contact) },
+  tous: { titre: t("Tous"), nom: t("Tous les contacts"), retenir: (contact) => !estNoteArchivee(contact) },
+  archives: { titre: t("Archivés"), nom: t("Contacts archivés"), retenir: estNoteArchivee },
 };
 
 // Personnes d'une organisation, en ordre alphabétique de leur nom de famille. contacts : voir decrireContact.

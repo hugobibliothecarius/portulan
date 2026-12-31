@@ -6,6 +6,7 @@
 // destinataires : personnes à qui le commentaire est adressé, absent s'il n'y en a pas. Tous les participants le lisent quand même.
 // nommes : { identifiant: nom écrit après « @ » }, pour les destinataires que le texte nomme. Un commentaire plus ancien a des destinataires, sans les nommer.
 // Un commentaire supprimé qui a reçu une réponse devient { id, supprime: true }.
+import { lireRegion, t } from "../shared/langue.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { listerNommes, renommerNommes } from "../shared/arobase.js";
@@ -14,8 +15,8 @@ import { remplacerFichier } from "./conservation.js";
 export const LONGUEUR = 5_000; // caractères d'un commentaire
 export const LONGUEUR_CITATION = 300;
 const LONGUEUR_POSITION = 200; // une position Yjs en a une trentaine
-const ABSENT = { code: 404, erreur: "Ce commentaire n'existe plus" };
-const REFUS = { code: 403, erreur: "Accès refusé" };
+const ABSENT = { code: 404, erreur: t("Ce commentaire n'existe plus") };
+const REFUS = { code: 403, erreur: t("Accès refusé") };
 
 const cheminCommentaires = (dossier, note) => join(dossier, `${note}.json`);
 
@@ -82,8 +83,8 @@ export const presenter = (conversations, membre, nommer) => conversations.map((c
 
 const lireTexte = (texte) => (typeof texte === "string" ? texte.replaceAll("\r\n", "\n").trim() : "");
 function verifierTexte(texte) {
-  if (texte === "") return { code: 400, erreur: "Le commentaire est vide" };
-  if (texte.length > LONGUEUR) return { code: 400, erreur: `Un commentaire contient au plus ${LONGUEUR.toLocaleString("fr-CA")} caractères` };
+  if (texte === "") return { code: 400, erreur: t("Le commentaire est vide") };
+  if (texte.length > LONGUEUR) return { code: 400, erreur: t`Un commentaire contient au plus ${LONGUEUR.toLocaleString(lireRegion())} caractères` };
 }
 
 // Retourne le passage sans autre champ, ou undefined s'il est incomplet.
@@ -119,12 +120,12 @@ const ACTIONS = {
     const commentaire = { id, personne: membre.personne, date, texte: contenu, ...adresser(contenu, retenirDestinataires(destinataires, membre, estParticipant), nommer) };
     if (conversation === undefined) {
       const retenu = passage && lirePassage(passage);
-      if (passage && !retenu) return { code: 400, erreur: "Demande incomplète" };
+      if (passage && !retenu) return { code: 400, erreur: t("Demande incomplète") };
       conversations.push({ id, personne: membre.personne, ...(retenu && { passage: retenu }), resolution: null, commentaires: [commentaire] });
       return;
     }
     const trouvee = conversations.find((autre) => autre.id === conversation);
-    if (!trouvee) return { code: 404, erreur: "Cette conversation n'existe plus" };
+    if (!trouvee) return { code: 404, erreur: t("Cette conversation n'existe plus") };
     trouvee.commentaires.push(commentaire);
   },
 
@@ -165,7 +166,7 @@ const ACTIONS = {
 
 function regler(conversations, membre, id, resolution) {
   const conversation = conversations.find((autre) => autre.id === id);
-  if (!conversation) return { code: 404, erreur: "Cette conversation n'existe plus" };
+  if (!conversation) return { code: 404, erreur: t("Cette conversation n'existe plus") };
   if (!peutResoudre(membre, conversation)) return REFUS;
   if (Boolean(conversation.resolution) !== Boolean(resolution)) conversation.resolution = resolution; // la première résolution reste
 }
@@ -175,7 +176,7 @@ function regler(conversations, membre, id, resolution) {
 // change : faux si la demande était déjà appliquée. La liste reçue n'est pas modifiée.
 export function appliquerDemande(conversations, membre, demande, date, estParticipant = () => false, nommer = () => null) {
   const estComplete = Object.hasOwn(ACTIONS, demande.action) && typeof demande.id === "string" && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(demande.id);
-  if (!estComplete) return { code: 400, erreur: "Demande incomplète" };
+  if (!estComplete) return { code: 400, erreur: t("Demande incomplète") };
   const nouvelles = structuredClone(conversations);
   const refus = ACTIONS[demande.action](nouvelles, membre, demande, date, estParticipant, nommer);
   return refus ?? { conversations: nouvelles, change: JSON.stringify(nouvelles) !== JSON.stringify(conversations) };

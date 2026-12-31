@@ -4,6 +4,7 @@
 // reglages : champs, états et priorités que l'équipe a modifiés (voir src/shared/listes-equipe.js). Absente tant qu'une équipe créée avec des projets emploie les listes livrées.
 // Une clé que ce fichier ne connaît pas est conservée telle quelle.
 // Les membres sont les personnes d'acces.json et de membres.json, sauf celles qui sont retirées : le serveur ne modifie jamais acces.json.
+import { t } from "../shared/langue.js";
 import { existsSync, readFileSync } from "node:fs";
 import { SANS_CHAMP } from "../shared/listes-equipe.js";
 import { remplacerFichier } from "./conservation.js";
@@ -40,7 +41,7 @@ export function creerEquipe(donnees, personnes, estNeuf = false) {
 
 // Modifie le nom, le propriétaire, ou les deux. Un nouveau propriétaire n'est plus dans la liste des administrateurs.
 export function modifierEquipe(donnees, { nom, proprietaire }) {
-  if (!existsSync(trouverChemin(donnees))) throw new Error("Le groupe n'existe pas encore. Démarrer le serveur une première fois, puis relancer la commande.");
+  if (!existsSync(trouverChemin(donnees))) throw new Error(t("Le groupe n'existe pas encore. Démarrer le serveur une première fois, puis relancer la commande."));
   const equipe = lireEquipe(donnees);
   conserver(donnees, { ...equipe, nom: nom ?? equipe.nom, proprietaire: proprietaire ?? equipe.proprietaire, administrateurs: equipe.administrateurs.filter((id) => id !== proprietaire) });
 }
@@ -86,6 +87,6 @@ export const corrigerNom = (nom) => nom.trim().replace(/\s+/g, " ").normalize("N
 
 // Retourne un message si le nom ne peut pas être celui d'une équipe, ou un texte vide. nom : déjà corrigé.
 export function verifierNom(nom) {
-  if (nom === "") return "Le nom du groupe est vide.";
-  return nom.length > LONGUEUR ? `Le nom du groupe dépasse ${LONGUEUR} caractères.` : "";
+  if (nom === "") return t("Le nom du groupe est vide.");
+  return nom.length > LONGUEUR ? t`Le nom du groupe dépasse ${LONGUEUR} caractères.` : "";
 }

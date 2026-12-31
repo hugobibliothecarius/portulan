@@ -1,128 +1,128 @@
-# Questions fréquentes
+# FAQ
 
-Les réponses portent sur le fonctionnement, la sécurité, le réseau, la connexion, les mises à jour et la sauvegarde.
+Answers to common questions about how Portulan works, security, network, connection, updates, and backup.
 
-## Fonctionnement
+## How it works
 
-### Portulan est-il gratuit ?
+### Is Portulan free?
 
-Oui. Portulan est gratuit, et son code est public.
+Yes. Portulan is free, and its code is public.
 
-Tailscale, l'application qui relie vos appareils, a un forfait gratuit pour un usage non commercial, jusqu'à 6 utilisateurs. Source : Tailscale, [« Pricing »](https://tailscale.com/pricing).
+Tailscale, the app that connects your devices, has a free plan for noncommercial use with up to 6 users. Source: Tailscale, [Pricing](https://tailscale.com/pricing).
 
-### Puis-je utiliser Portulan seul ?
+### Can I use Portulan on my own?
 
-Oui. Créez un groupe dont vous êtes le seul membre, puis choisissez **Cet appareil** comme emplacement du serveur. Vous n'avez rien d'autre à installer.
+Yes. Create a group with yourself as the only member, then select **This device** as the server location. You don't need to install anything else.
 
-Vous pouvez inviter des membres plus tard. Les étapes sont dans [« Création d'un groupe »](utilisation.md#création-dun-groupe).
+You can invite members later. For the steps, see [Creating a group](usage.md#creating-a-group).
 
-### Puis-je utiliser Portulan sur un téléphone ?
+### Can I use Portulan on a phone?
 
-Non. Portulan fonctionne sur un ordinateur, sous macOS ou Windows.
+No. Portulan runs on computers with macOS or Windows.
 
-### Qu'est-ce que le serveur du groupe ?
+### What is the group's server?
 
-C'est le programme qui transmet les notes partagées aux membres. Chaque groupe a le sien, sur un ordinateur que le propriétaire choisit.
+It's the program that syncs shared notes to members. Each group has its own server, on a computer the owner chooses.
 
-- Dans l'application, il fonctionne tant que Portulan est ouvert sur l'appareil du propriétaire.
-- Sur un [serveur dédié](serveur.md), il fonctionne en tout temps.
+- In the app, it runs as long as Portulan is open on the owner's device.
+- On a [dedicated server](server.md), it runs all the time.
 
-### Que deviennent mes notes si je n'utilise plus Portulan ?
+### What happens to my notes if I stop using Portulan?
 
-Elles restent sur votre appareil. Chaque note est un fichier Markdown (`.md`), un format texte ouvert que d'autres logiciels peuvent lire. Les fichiers sont dans le dossier `Portulan` de votre dossier d'utilisateur.
+They stay on your device. Each note is a Markdown file (`.md`), an open text format that other apps can read. The files are in the `Portulan` folder of your user folder.
 
-Si vous quittez un groupe, vous perdez l'accès à ses notes partagées. Consultez [« Départ et suppression »](utilisation.md#départ-et-suppression).
+If you leave a group, you lose access to its shared notes. See [Leaving or deleting a group](usage.md#leaving-or-deleting-a-group).
 
-## Sécurité
+## Security
 
-### Mes notes sont-elles accessibles sur Internet ?
+### Can my notes be accessed from the internet?
 
-Non. Avec Tailscale, l'adresse du serveur répond seulement à vos appareils et aux comptes Tailscale avec lesquels vous avez partagé le serveur. La connexion entre les appareils est chiffrée.
+No. With Tailscale, the server address responds only to your devices and to the Tailscale accounts you've shared the server with. The connection between devices is encrypted.
 
-Tailscale ne suffit pas pour lire les notes. Il faut aussi être membre du groupe dans Portulan, et le serveur vérifie les droits à chaque demande.
+Tailscale access alone isn't enough to read notes. A person must also be a member of the group in Portulan, and the server checks permissions on every request.
 
-Si votre serveur a une adresse accessible par Internet, sans Tailscale, d'autres ordinateurs peuvent joindre cette adresse. Seuls les membres du groupe ont accès aux notes.
+If your server has an address that's reachable from the internet without Tailscale, other computers can reach that address. Only group members can access the notes.
 
-### Qui peut lire mes notes dans le groupe ?
+### Who in the group can read my notes?
 
-Les membres voient ce que permet le niveau d'accès de chaque espace. Dans un nouveau groupe, les autres membres ne voient pas vos notes des espaces Journal, Ressources, Idées et Contacts. Ils voient le titre et d'autres métadonnées de vos projets et de vos mandats, comme leur état.
+Members see what each workspace's access level allows. In a new group, other members can't see your notes in the Journal, Resources, Ideas, and Contacts workspaces. They can see the title and other metadata of your projects and areas, such as their status.
 
-Le propriétaire peut changer ces niveaux. Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Vous pouvez aussi donner accès à une note précise. Pour vérifier ou changer ces accès, consultez [« Partage »](utilisation.md#partage).
+The owner can change these levels. A more open level applies to your notes only after you confirm it. You can also give access to a specific note. To check or change access, see [Sharing](usage.md#sharing).
 
-Le propriétaire et la personne qui gère le serveur ont des accès plus larges, décrits dans [« Sécurité »](securite.md#personnes-qui-peuvent-lire-vos-notes).
+The owner and the person who manages the server have broader access, as described in [Security](security.md#who-can-read-your-notes).
 
-## Réseau
+## Network
 
-### Ai-je besoin de Tailscale ?
+### Do I need Tailscale?
 
-Oui, si vous utilisez Portulan sur plus d'un appareil et que votre serveur n'a pas déjà une autre adresse chiffrée. Tailscale va alors sur l'ordinateur qui sert de serveur et sur chaque appareil qui s'y connecte.
+Yes, if you use Portulan on more than one device and your server doesn't already have another encrypted address. In that case, install Tailscale on the computer that runs the server and on every device that connects to it.
 
-Sur un seul appareil, vous n'en avez pas besoin. Les étapes sont dans [« Installation »](installation.md#tailscale).
+You don't need it on a single device. For the steps, see [Installation](installation.md#tailscale).
 
-### Dois-je ouvrir un port sur mon routeur ?
+### Do I need to open a port on my router?
 
-Non. Avec Tailscale, vous n'avez aucun réglage à changer sur votre routeur, l'appareil qui vous donne accès à Internet. Aucune redirection de port (NAT) n'est nécessaire.
+No. With Tailscale, you don't need to change any settings on your router, the device that connects you to the internet. No port forwarding (NAT) is required.
 
-N'ouvrez pas le port 4321 sur Internet. Le serveur de Portulan accepte seulement les connexions de son propre ordinateur, et Tailscale lui transmet celles de vos appareils.
+Don't open port 4321 to the internet. The Portulan server accepts connections only from its own computer, and Tailscale forwards connections from your devices to it.
 
-### Que faire si un pare-feu bloque la connexion ?
+### What if a firewall blocks the connection?
 
-Testez la connexion sur un autre réseau, par exemple le partage de connexion de votre téléphone. Tailscale fonctionne avec la plupart des pare-feu sans réglage, mais le réseau d'une entreprise ou d'un établissement peut le bloquer.
+Test the connection on another network, such as your phone's hotspot. Tailscale works with most firewalls without any configuration, but a company or institution's network may block it.
 
-1. Si Tailscale se connecte sur l'autre réseau, le premier réseau le bloque.
-2. Transmettez à la personne qui gère ce réseau la page Tailscale, [« What firewall ports should I open to use Tailscale? »](https://tailscale.com/docs/reference/faq/firewall-ports).
+1. If Tailscale connects on the other network, the first network is blocking it.
+2. Send the person who manages that network the Tailscale page [What firewall ports should I open to use Tailscale?](https://tailscale.com/docs/reference/faq/firewall-ports)
 
-En attendant, Portulan conserve vos modifications sur l'appareil.
+In the meantime, Portulan keeps your changes on your device.
 
-## Connexion
+## Connection
 
-### Puis-je travailler sans connexion ?
+### Can I work offline?
 
-Oui. Portulan conserve vos modifications sur l'appareil, puis les synchronise quand la connexion au serveur revient.
+Yes. Portulan keeps your changes on your device, then syncs them when the server connection is back.
 
-Certaines commandes, comme l'ajout d'un membre ou d'un appareil, demandent une connexion.
+Some actions, such as adding a member or a device, require a connection.
 
-### Pourquoi le serveur est-il hors ligne ?
+### Why is the server offline?
 
-L'ordinateur qui sert de serveur est éteint ou en veille, Portulan y est fermé (si le serveur tourne dans l'application), ou Tailscale est déconnecté sur l'un des appareils.
+The computer that runs the server is turned off or asleep, Portulan is closed on it (if the server runs in the app), or Tailscale is disconnected on one of the devices.
 
-Vérifiez d'abord que Tailscale est ouvert et connecté sur votre appareil, si le groupe l'utilise. Si vous ne gérez pas le serveur, communiquez ensuite avec le propriétaire du groupe. Si vous gérez le serveur, suivez la marche à suivre dans [« Le serveur ne répond pas »](depannage.md#le-serveur-ne-répond-pas).
+If the group uses Tailscale, first check that it's open and connected on your device. If you don't manage the server, contact the group owner. If you do, follow the steps in [The server isn't responding](troubleshooting.md#the-server-isnt-responding).
 
-### Pourquoi la connexion s'est-elle arrêtée après plusieurs mois ?
+### Why did the connection stop after several months?
 
-La clé Tailscale de l'un des appareils a peut-être expiré. Cette clé est l'autorisation de l'appareil dans votre réseau privé. Par défaut, elle est à renouveler après 180 jours.
+The Tailscale key on one of the devices may have expired. This key authorizes the device on your private network. By default, you need to renew it every 180 days.
 
-1. Sur l'appareil touché, ouvrez Tailscale, puis connectez-vous de nouveau à votre compte.
-2. Pour éviter une nouvelle interruption du serveur, désactivez l'expiration de sa clé, selon la section [« Expiration de la clé »](serveur.md#expiration-de-la-clé).
+1. On the affected device, open Tailscale, then sign in to your account again.
+2. To prevent another server interruption, turn off expiry for the server's key, as described in [Key expiry](server.md#key-expiry).
 
-La clé d'authentification (`Auth key`) de Tailscale est différente. Elle sert à ajouter un appareil sans navigateur, et son expiration ne déconnecte pas un appareil déjà autorisé. Les guides de Portulan ne l'utilisent pas.
+A Tailscale auth key is different. It's used to add a device without a browser, and its expiry doesn't disconnect a device that's already authorized. Portulan's guides don't use auth keys.
 
-## Mises à jour
+## Updates
 
-### Comment mettre à jour l'application ?
+### How do I update the app?
 
-Cliquez sur **Mettre à jour** quand Portulan annonce une nouvelle version. Cliquez ensuite sur **Redémarrer** pour l'installer, ou fermez l'application.
+Click **Update** when Portulan announces a new version. Then click **Restart** to install it, or close the app.
 
-Une application que vous avez créée à partir du code ne reçoit pas cet avis. Les étapes sont dans [« Mise à jour de l'application »](utilisation.md#mise-à-jour-de-lapplication).
+If you built the app from the code, you won't get this notice. For the steps, see [App updates](usage.md#app-updates).
 
-### Comment mettre à jour le serveur sans perdre de données ?
+### How do I update the server without losing data?
 
-Installez la nouvelle version par-dessus l'ancienne, sans désinstaller le serveur. Les données, les accès et les sauvegardes sont conservés.
+Install the new version over the old one, without uninstalling the server. Data, access, and backups are kept.
 
-1. Vérifiez qu'une sauvegarde récente existe dans le [dossier des sauvegardes](serveur.md#emplacements).
-2. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour).
+1. Check that there's a recent backup in the [backup directory](server.md#file-locations).
+2. Follow [Updates](server.md#updates).
 
-Si le serveur est dans l'application, il est mis à jour avec elle.
+If the server runs in the app, it's updated along with the app.
 
-## Sauvegarde
+## Backup
 
-### Que faire si mon appareil est perdu ?
+### What if I lose my device?
 
-Retirez l'appareil perdu de votre profil, à partir d'un autre de vos appareils. Il n'a alors plus accès au groupe.
+Remove the lost device from your profile, using another one of your devices. The lost device then no longer has access to the group.
 
-1. Dans vos réglages, ouvrez la section « Appareils », puis retirez l'appareil perdu.
-2. Installez Portulan sur le nouvel appareil, puis [liez-le à votre profil](utilisation.md#ajout-dun-appareil).
+1. In your settings, open the Devices section, then remove the lost device.
+2. Install Portulan on the new device, then [link it to your profile](usage.md#adding-a-device).
 
-Si vous n'avez aucun autre appareil lié, demandez un lien au propriétaire du groupe, selon la [même section](utilisation.md#ajout-dun-appareil). Si vous êtes propriétaire, suivez la section [« Récupération d'un groupe »](utilisation.md#récupération-dun-groupe).
+If you have no other linked device, ask the group owner for a link, as described in the [same section](usage.md#adding-a-device). If you're the owner, follow [Recovering a group](usage.md#recovering-a-group).
 
-Les notes qui étaient seulement sur l'appareil perdu ne sont pas sur le serveur. Vous les retrouvez seulement dans une [sauvegarde](utilisation.md#sauvegarde) placée ailleurs que sur cet appareil.
+Notes that were only on the lost device aren't on the server. You can get them back only from a [backup](usage.md#backup) stored somewhere other than that device.

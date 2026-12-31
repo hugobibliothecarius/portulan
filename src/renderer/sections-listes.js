@@ -1,5 +1,7 @@
 // Métadonnées d'un espace, dans la page « Réglages » de l'équipe : le tableau de ses champs. Le propriétaire et les administrateurs les modifient.
 // Chaque champ se modifie dans sa page (voir valeurs-champ.js), se déplace et se supprime, qu'il soit fourni par Portulan ou ajouté par le groupe. Les valeurs de l'attribution, de l'état et de la priorité ont en plus un effet, une description ou des destinataires. Un autre champ que l'application emploie elle-même se renomme, et ses valeurs ne changent pas.
+import { traduireListes } from "../shared/valeurs.js";
+import { t } from "../shared/langue.js";
 import { associerMenu } from "./contexte.js";
 import { creer, creerBoutonAction, dessinerPriorite } from "./commun.js";
 import { ajouterPoignee } from "./deplacement.js";
@@ -11,22 +13,22 @@ import { adresserEspaceRegle, suivreSurPlace } from "./section-affichee.js";
 import { creerAbsence, creerTableauReglages } from "./tableau-reglages.js";
 import { AJOUTER, MODIFIER, nommerFenetre, SUPPRIMER } from "../shared/verbes.js";
 
-const OFFRES = { titre: "Disponible pour", options: [{ valeur: "tous", titre: "Membres, projets et mandats" }, { valeur: "projets", titre: "Projets seulement" }] };
+const OFFRES = { titre: t("Disponible pour"), options: [{ valeur: "tous", titre: t("Membres, projets et mandats") }, { valeur: "projets", titre: t("Projets seulement") }] };
 // Valeurs d'un champ, des textes ou des éléments, séparées par des virgules.
 function enumerer(valeurs) {
   const liste = creer("span", "");
   liste.append(...valeurs.flatMap((valeur, rang) => (rang === 0 ? [valeur] : [", ", valeur])));
   return liste;
 }
-const DESCRIPTION = { titre: "Description au survol" }; // facultative : vide, elle n'affiche aucune infobulle
-const SINGULIERS = { projets: "un projet", mandats: "un mandat", idees: "une idée" };
+const DESCRIPTION = { titre: t("Description au survol") }; // facultative : vide, elle n'affiche aucune infobulle
+const SINGULIERS = { projets: t("un projet"), mandats: t("un mandat"), idees: t("une idée") };
 
 // equipe : { role, reglages }. changer(reglages) : enregistre tous les réglages, et retourne la promesse d'un message si le serveur refuse.
 // signaler(message) : affiche le refus d'une commande sans formulaire. estInactif() : vrai si l'équipe ne peut pas changer maintenant. ouvrir(cible, champ) : affiche la page d'un champ.
 // Retourne { section, trouverChamp(cle) }, où trouverChamp décrit un champ pour sa page, ou retourne undefined s'il est absent :
 // { nom, type, fixes, renommer(nom), valeurs, detail, choix, numerotees, enregistrer(saisies) }. fixes : valeurs que le groupe ne change pas, ou undefined. Sans valeurs à régler, la suite est absente (voir valeurs-champ.js).
 export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvrir }) {
-  const completes = completer(equipe.reglages);
+  const completes = traduireListes(completer(equipe.reglages));
   const listes = completes[cible] ?? { champs: [] }; // un espace ajouté n'a aucun champ au départ
   const nomCible = nommerCle(cible);
   const attribution = completes.projets.champs.find(({ membres }) => membres); // les mandats emploient celle des projets : elle se modifie des deux tableaux
@@ -62,11 +64,11 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
   const decrireValeurs = (valeurs) => valeurs.map(({ nom, description = "" }) => ({ nom, detail: description }));
 
   const ouvrirNouveau = (ancre) => ouvrirFormulaire({
-    ancre, titre: "Ajouter un champ", bouton: AJOUTER,
+    ancre, titre: t("Ajouter un champ"), bouton: AJOUTER,
     champs: [
-      { nom: "nom", libelle: "Nom", requis: true },
-      { nom: "type", libelle: "Type", type: "choix", valeur: TYPES_CHAMP[0], options: TYPES_CHAMP.map((type) => ({ valeur: type, titre: nommerTypeChamp(type) })) },
-      { nom: "valeurs", libelle: "Valeurs", type: "valeurs", detail: DESCRIPTION.titre, visible: estSelection },
+      { nom: "nom", libelle: t("Nom"), requis: true },
+      { nom: "type", libelle: t("Type"), type: "choix", valeur: TYPES_CHAMP[0], options: TYPES_CHAMP.map((type) => ({ valeur: type, titre: nommerTypeChamp(type) })) },
+      { nom: "valeurs", libelle: t("Valeurs"), type: "valeurs", detail: DESCRIPTION.titre, visible: estSelection },
     ],
     enregistrer({ nom, type, valeurs }) {
       // Un nouveau « Client » reprend la propriété du champ prédéfini, si le type est le même : les valeurs déjà écrites reviennent.
@@ -94,7 +96,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
       affichees: etats,
       reglage: () => ({
         valeurs: etats.map(({ nom, effet }) => ({ nom, detail: effet })),
-        detail: { titre: "Effet", options: Object.entries(EFFETS[cible]).map(([valeur, titre]) => ({ valeur, titre })), defaut: "attente" },
+        detail: { titre: t("Effet"), options: Object.entries(EFFETS[cible]).map(([valeur, titre]) => ({ valeur, titre: t(titre) })), defaut: "attente" },
         enregistrer: (saisies) => enregistrer({ [cible]: { etats: composerEtats(listes.etats, saisies.map(({ nom, rang, detail }) => ({ nom, effet: detail, etat: etats[rang] }))) } }),
       }),
     },
@@ -113,29 +115,29 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
     const { nom, type, valeurs = [], estLibre } = champ;
     const reglable = estFourni(cible, champ) ? FOURNIS[cle]?.reglage() : estSelection(champ) && { valeurs: decrireValeurs(valeurs), detail: DESCRIPTION, enregistrer: (saisies) => modifierAutre(champ, { valeurs: composerValeurs(valeurs, saisies) }) };
     return {
-      nom, type, ...(reglable || { fixes: estLibre ? "Texte libre" : valeurs.map((valeur) => valeur.nom).join(", ") }),
+      nom, type, ...(reglable || { fixes: estLibre ? t("Texte libre") : valeurs.map((valeur) => valeur.nom).join(", ") }),
       renommer: (nouveau) => (estFourni(cible, champ) ? renommerFourni(champ, nouveau) : modifierAutre(champ, { nom: nouveau })),
     };
   }
 
   // Conséquence propre à un champ que l'application emploie elle-même.
   const PERTES = {
-    etat: { texte: ["La commande «\u00a0", fort("Archiver"), `\u00a0» remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
-    echeance: { texte: ["Aucun projet ne sera affiché «\u00a0", fort(EN_RETARD), "\u00a0»."] },
-    type: { texte: ["Les champs des rencontres et des évènements seront disponibles dans toutes les notes."] },
-    origine: { texte: ["La provenance et l'évaluation seront disponibles pour toutes les ressources."] },
-    courriel: { texte: ["Le lien vers Teams ne sera plus affiché."] },
-    organisation: { texte: ["Les personnes d'une organisation ne seront plus affichées dans sa fiche."] },
+    etat: { texte: [t("La commande «\u00a0"), fort(t("Archiver")), t`\u00a0» remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
+    echeance: { texte: [t("Aucun projet ne sera affiché «\u00a0"), fort(EN_RETARD), "\u00a0»."] },
+    type: { texte: [t("Les champs des rencontres et des évènements seront disponibles dans toutes les notes.")] },
+    origine: { texte: [t("La provenance et l'évaluation seront disponibles pour toutes les ressources.")] },
+    courriel: { texte: [t("Le lien vers Teams ne sera plus affiché.")] },
+    organisation: { texte: [t("Les personnes d'une organisation ne seront plus affichées dans sa fiche.")] },
   };
   async function ouvrirSuppression(ancre, champ) {
     const nombre = (await window.pont.demanderUsages())?.[cible]?.champs[champ.cle];
     const restants = placerChamps(presents.filter((autre) => autre !== champ));
     ouvrirFormulaire({
-      ancre, titre: nommerFenetre("Supprimer le champ", champ.nom), bouton: SUPPRIMER, danger: true, champs: [],
+      ancre, titre: nommerFenetre(t("Supprimer le champ"), champ.nom), bouton: SUPPRIMER, danger: true, champs: [],
       effets: () => [
-        ...(nombre ? [{ texte: ["Ce champ est utilisé dans ", fort(`${nombre} ${nombre > 1 ? cible : cible.slice(0, -1)}`), "."] }] : []),
+        ...(nombre ? [{ texte: [t("Ce champ est utilisé dans "), fort(`${nombre} ${nombre > 1 ? cible : cible.slice(0, -1)}`), "."] }] : []),
         ...(estFourni(cible, champ) && PERTES[champ.cle] ? [PERTES[champ.cle]] : []),
-        { texte: ["Les valeurs ", fort("demeureront"), " inscrites."] },
+        { texte: [t("Les valeurs "), fort(t("demeureront")), t(" inscrites.")] },
       ],
       enregistrer: () => enregistrer({ [cible]: { ...(!estFourni(cible, champ) && ecrireChamps(autres.filter(({ cle }) => cle !== champ.cle))), ...restants } }),
     });
@@ -146,8 +148,8 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
   function ouvrirAjout(ancre) {
     if (predefinis.length === 0) return ouvrirNouveau(ancre);
     return ouvrirChoix(ancre, AJOUTER, [
-      { contenu: ["Nouveau"], choisir: () => ouvrirNouveau(ancre) },
-      ...predefinis.map((champ, rang) => ({ contenu: [champ.nom], groupe: rang === 0 ? "Prédéfinis" : undefined, choisir: () => executer(ajouterChamp(champ)) })),
+      { contenu: [t("Nouveau")], choisir: () => ouvrirNouveau(ancre) },
+      ...predefinis.map((champ, rang) => ({ contenu: [champ.nom], groupe: rang === 0 ? t("Prédéfinis") : undefined, choisir: () => executer(ajouterChamp(champ)) })),
     ]);
   }
 
@@ -163,20 +165,20 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
 
   const section = creer("section", "liste-equipe");
   const entete = creer("header", "");
-  const intitule = creer("h3", "", "Métadonnées");
+  const intitule = creer("h3", "", t("Métadonnées"));
   intitule.id = `titre-champs-${cible}`;
   entete.append(intitule);
   if (estModifiable) {
     const bouton = creerBoutonAction({ titre: AJOUTER, signe: "plus" });
-    bouton.ariaLabel = `Ajouter un champ : ${nomCible}`;
+    bouton.ariaLabel = t`Ajouter un champ : ${nomCible}`;
     bouton.addEventListener("click", () => ouvrirAjout(bouton));
     entete.append(bouton);
   }
   const tableau = creerTableauReglages({
-    titre: intitule.id, colonnes: ["Nom", "Type", "Valeurs"], classe: "trois-colonnes",
-    vide: "Aucun",
+    titre: intitule.id, colonnes: [t("Nom"), t("Type"), t("Valeurs")], classe: "trois-colonnes",
+    vide: t("Aucun"),
     rangees: champs.map(({ champ, nom, type, estLibre, valeurs = [], dessiner = ({ nom: valeur }) => valeur }) => ({
-      nom, contenu: [creerLien(champ)], cellules: [nommerTypeChamp(type), valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : estLibre ? "Texte libre" : creerAbsence("Aucune")],
+      nom, contenu: [creerLien(champ)], cellules: [nommerTypeChamp(type), valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : estLibre ? t("Texte libre") : creerAbsence(t("Aucune"))],
       ...(estModifiable && { commandes: () => [] }), // remplacées ci-dessous, avec les déplacements
     })),
   });
@@ -196,7 +198,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
       const inactif = estInactif();
       const creerCommande = (titre, agir) => ({ titre, inactif, executer: () => agir(ligne.querySelector(".actions"), champ) });
       const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === presents.length - 1), placer("Déplacer en haut", 0, rang === 0)] }];
+      const deplacements = [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === presents.length - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
       return { titre: nom, commandes: [{ titre: MODIFIER, executer: () => ouvrir(cible, champ.cle) }, ...(estDeplacable ? deplacements : []), ...(champ.estRequis ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
     });
   });
