@@ -1,7 +1,7 @@
 // Vérifie la lecture des fichiers internes : absents, vides ou illisibles.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lireRegistre } from "../src/main/registres.js";
@@ -43,11 +43,10 @@ test("un fichier abîmé est conservé à côté, et l'erreur est notée une seu
   assert.doesNotMatch(journal.calls[0].arguments.join(" "), /Compte rendu/, "le journal ne cite pas le contenu");
 });
 
-test("un fichier que le système ne laisse pas lire est conservé aussi", (t) => {
+test("un fichier que le système ne laisse pas lire demeure en place, et l'erreur est transmise", (t) => {
   const { dossier, chemin, journal } = preparer(t);
   mkdirSync(chemin); // sa lecture échoue, comme un accès refusé
-  assert.deepEqual(lireRegistre(chemin), {});
-  assert.equal(existsSync(chemin), false);
-  assert.equal(readdirSync(dossier).length, 1);
-  assert.equal(journal.callCount(), 1);
+  assert.throws(() => lireRegistre(chemin), { code: "EISDIR" });
+  assert.deepEqual(readdirSync(dossier), ["creations.json"]);
+  assert.equal(journal.callCount(), 0);
 });

@@ -212,9 +212,9 @@ function trouverVeille(serveur) {
 // profil : un élément de PROFILS. estAffichee : vrai si ses fenêtres sont ouvertes. Les autres groupes du profil sont synchronisés en arrière-plan.
 function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   const personne = { ...profil, serveur, jeton };
-  const { id: cle, textes, bases, groupe, ancienGroupe } = lireDonnees(() => emplacements.ouvrir({ personne: personne.dossier, serveur, estSeule: PROFILS.length === 1, nom }));
-  const dossiers = lireDonnees(() => ouvrirDossiers({ textes, bases, liste: lireListe(bases, serveur) }));
-  const noms = lireDonnees(() => ouvrirNoms(dossiers, bases, serveur));
+  const { id: cle, textes, bases, groupe, ancienGroupe } = emplacements.ouvrir({ personne: personne.dossier, serveur, estSeule: PROFILS.length === 1, nom });
+  const dossiers = ouvrirDossiers({ textes, bases, liste: lireListe(bases, serveur) });
+  const noms = ouvrirNoms(dossiers, bases, serveur);
   const complete = { ...personne, cle, estAffichee: false, veille: trouverVeille(serveur), dossiers, bases, groupe, ancienGroupe, noms, liste: ouvrirListe(dossiers, bases, serveur), creations: ouvrirCreations(bases, serveur), classements: suivreClassements(), annoncesFermees: { partages: {}, copies: new Set(), textes: new Set(), groupe: false } };
   complete.fichiers = ouvrirFichiers((chemin, surModification) => relierNoteFichier(complete, chemin, surModification));
   complete.entetes = suivreEntetes(() => actualiserProjets(complete));
@@ -293,7 +293,7 @@ function ouvrirPersonneGroupe(profil, { serveur, jeton, nom }) {
   });
   return complete;
 }
-const PERSONNES = CONFIGURES.map((profil) => ouvrirPersonneGroupe(profil, { serveur: SERVEUR, jeton: profil.jeton })); // les autres groupes s'ouvrent quand Electron est prêt : le trousseau l'exige
+const PERSONNES = CONFIGURES.map((profil) => lireDonnees(() => ouvrirPersonneGroupe(profil, { serveur: SERVEUR, jeton: profil.jeton }))); // les autres groupes s'ouvrent quand Electron est prêt : le trousseau l'exige
 
 // Note à ouvrir : "projet/note". Exemple : npm run application -- budget/2027
 // Sans note, l'application ouvre l'écran d'accueil.
@@ -396,6 +396,9 @@ app.on("web-contents-created", (_, page) => page.on("will-navigate", (evenement)
   if (!evenement.url.startsWith(DOSSIER_PAGES)) evenement.preventDefault();
 }));
 
+// Ailleurs que sur macOS, Electron télécharge un dictionnaire d'un serveur de Google pour chaque langue du correcteur, même si une page le désactive.
+if (process.platform !== "darwin") app.on("session-created", (session) => session.setSpellCheckerLanguages([]));
+
 // Crée une fenêtre, sans onglet.
 const creerFenetre = (personne, position = { x: personne.x, y: 100, width: 1280, height: 740 }) => creerFenetreOnglets({ ...decrireReglages(personne), position });
 const decrireReglages = (personne) => ({
@@ -403,7 +406,7 @@ const decrireReglages = (personne) => ({
   personne,
   ouvrirAutre: (place) => creerFenetre(personne, place),
   retenir: (fenetre) => estDerniere(fenetre) && retenirFermeture(),
-  // Sur macOS, l'orthographe est vérifiée par le système. Ailleurs, Electron téléchargerait un dictionnaire.
+  // Sur macOS, l'orthographe est vérifiée par le système. Ailleurs, aucun dictionnaire n'est téléchargé.
   preferences: { preload: PONT, spellcheck: process.platform === "darwin" },
   preparer: (page) => preparerPage(personne, page),
   surAffichage: (page) => montrerMenu(contextes.get(page.id)),
@@ -540,7 +543,7 @@ function ajouterGroupe(sender, { serveur: adresse, jeton, nom, local, cle }) {
   if (etaitAffichee) ancienne.estAffichee = true; // ses fenêtres passent au nouvel accès (voir afficherGroupe)
   groupesAppareil.ajouter(personne.dossier, { serveur, jeton, local });
   if (cle) groupesAppareil.noterCle(personne.dossier, serveur, cle);
-  const nouvelle = ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom });
+  const nouvelle = lireDonnees(() => ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom }));
   PERSONNES.push(nouvelle);
   suivrePersonne(nouvelle);
   if (estPremiere) quitterPremiere(sender, nouvelle);
@@ -2389,7 +2392,7 @@ app.whenReady().then(async () => {
   for (const [rang, profil] of PROFILS.entries()) {
     if (PERSONNES[rang]) ongletsConserves.reprendre(profil.dossier, PERSONNES[rang].cle);
     const autres = lireDonnees(() => groupesAppareil.lister(profil.dossier)).filter(({ serveur }) => !estJoint(profil, serveur));
-    PERSONNES.push(...autres.map((acces) => ouvrirPersonneGroupe(profil, acces)));
+    PERSONNES.push(...autres.map((acces) => lireDonnees(() => ouvrirPersonneGroupe(profil, acces))));
   }
   for (const profil of PROFILS) {
     const affichee = PERSONNES.find((personne) => personne.dossier === profil.dossier && personne.serveur === groupesAppareil.lireAffiche(profil.dossier)) ?? PERSONNES.find(({ dossier }) => dossier === profil.dossier);

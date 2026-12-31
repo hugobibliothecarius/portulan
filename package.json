@@ -39,7 +39,7 @@
     "yjs": "13.6.33"
   },
   "devDependencies": {
-    "electron": "45.8.2",
+    "electron": "45.8.3",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
