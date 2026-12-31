@@ -1,0 +1,144 @@
+# A version tag, such as v0.1.0, creates a draft release: signed installers and servers, with notes taken from CHANGELOG.md.
+# The draft is published manually from the Releases page. GitHub then locks the tag and the files.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  # Stops everything before signing if the release is not ready.
+  prepare:
+    name: Prepare
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Each action is pinned to a commit SHA, so its code cannot change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history, to compare the tag with main
+          persist-credentials: false
+      - name: Check the version number
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match vMAJOR.MINOR.PATCH."; exit 1; }
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)" || { echo "::error::Tag $GITHUB_REF_NAME and package.json have different version numbers."; exit 1; }
+      - name: Check that the release is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::The tagged commit is not on main."; exit 1; }
+      # Section "## 0.1.0 (2027-01-15)", up to the heading of the previous version.
+      - name: Extract the notes from CHANGELOG.md
+        run: |
+          grep -Eq "^## ${GITHUB_REF_NAME#v} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no heading '## ${GITHUB_REF_NAME#v} (YYYY-MM-DD)' with a date."; exit 1; }
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## / { inside = ($2 == version); next } inside' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no text under '## ${GITHUB_REF_NAME#v}'."; exit 1; }
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: notes.md
+          archive: false
+          retention-days: 3
+
+  tests:
+    name: Tests
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+
+  installers:
+    name: Installers
+    needs: tests
+    uses: ./.github/workflows/build-installers.yml
+    with: { sign: true }
+    secrets: &secrets # values from the "signature" environment, read by the signing job
+      APPLE_CERTIFICAT: ${{ secrets.APPLE_CERTIFICAT }}
+      APPLE_CERTIFICAT_MOT_DE_PASSE: ${{ secrets.APPLE_CERTIFICAT_MOT_DE_PASSE }}
+      APPLE_CLE_API: ${{ secrets.APPLE_CLE_API }}
+    permissions: &permissions
+      contents: read
+      id-token: write # Microsoft sign-in and attestation
+      attestations: write
+
+  servers:
+    name: Servers
+    needs: tests
+    uses: ./.github/workflows/build-server.yml
+    with: { sign: true }
+    secrets: *secrets
+    permissions: *permissions
+
+  # Starts only if all files are built, signed and verified.
+  draft:
+    name: Draft release
+    needs: [installers, servers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+      # The .zip, .blockmap and latest*.yml files are used by the in-application update.
+      - name: Check that every file is present
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mv files/notes.md notes.md
+          printf '%s\n' "Portulan-$version-mac-arm64.dmg" "Portulan-$version-mac-arm64.zip" "Portulan-$version-mac-arm64.zip.blockmap" "Portulan-$version-win.exe" "Portulan-$version-win.exe.blockmap" latest-mac.yml latest.yml "portulan-serveur-$version-linux-x64" "portulan-serveur-$version-mac-arm64" "portulan-serveur-$version-win-x64.exe" | LC_ALL=C sort > expected.txt
+          (cd files && find . -type f -printf '%P\n') | LC_ALL=C sort | diff expected.txt - || { echo "::error::The files do not match those expected for a release."; exit 1; }
+      - name: Create the draft
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "::error::A release or draft named $GITHUB_REF_NAME already exists."; exit 1; fi
+          url=$(gh release create "$GITHUB_REF_NAME" files/* --verify-tag --draft --title "Portulan ${GITHUB_REF_NAME#v}" --notes-file notes.md)
+          echo "Draft to review and publish: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # The draft does not wait for this job, because GitHub is short of Apple silicon runners. Before publishing, check that it passed, or test the file on a Mac.
+  test-macos-server:
+    name: Test macOS server
+    needs: servers
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: portulan-serveur-*-mac-arm64
+          path: executables
+          merge-multiple: true
+      - name: Verify the signature and prepare the file
+        run: |
+          mv executables/portulan-serveur-*-mac-arm64 executables/portulan-serveur
+          chmod +x executables/portulan-serveur
+          codesign --verify --strict --verbose=2 --check-notarization -R=notarized executables/portulan-serveur
+      - name: Test the executable
+        run: node --test tests/executable.js
+      # Installs the server as a service on the GitHub runner, then removes it.
+      - name: Test the service
+        run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
+
+  # After the manual publication.
+  verify-immutable:
+    name: Verify that the release is immutable
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: repos/${{ github.repository }}/releases/${{ github.event.release.id }}
+        run: test "$(gh api "$RELEASE" --jq .immutable)" = true || { echo "::error::The release is published but not locked. Turn on 'Enable release immutability' in the repository settings, then publish a new version."; exit 1; }

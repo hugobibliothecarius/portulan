@@ -1,0 +1,169 @@
+# Builds the application installers for macOS and Windows. Nothing is published: the files can be downloaded at the bottom of the run page.
+# Without signing, the file name contains "unsigned". A release is always signed, otherwise the run fails: see release.yml.
+name: Build installers
+
+on:
+  workflow_dispatch: # run manually from the Actions tab
+    inputs:
+      sign:
+        description: Sign the installers
+        type: boolean
+        default: false
+  workflow_call: # called by release.yml
+    inputs:
+      sign: { type: boolean, required: true }
+    secrets:
+      APPLE_CERTIFICAT: { required: true }
+      APPLE_CERTIFICAT_MOT_DE_PASSE: { required: true }
+      APPLE_CLE_API: { required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned:
+    name: ${{ matrix.name }} (unsigned)
+    if: ${{ !inputs.sign }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy: &platforms
+      fail-fast: false # a failure on one platform does not stop the other
+      matrix:
+        include:
+          # extra and index: files that the installed application requests to update itself. They are only created for signed builds.
+          # macOS: Intel runner, because GitHub is short of Apple silicon runners. The --arm64 option still builds the application for Apple silicon.
+          # Xcode 26, available on this runner, creates the dark version of the icon.
+          - { name: macOS, os: macos-26-intel, options: "--mac dmg --arm64 -c.mac.icon=installateur/icone.icon", file: "*.dmg", extra: "*.zip*", index: latest-mac.yml }
+          - { name: Windows, os: windows-latest, options: "--win", file: "*.exe", extra: "*.exe.blockmap", index: latest.yml }
+    steps: &steps
+      # Each action is pinned to a commit SHA, so its code cannot change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Test the installer configuration
+        run: node --test tests/installateur.js
+
+      # Unsigned installer, for testing.
+      - name: Build the unsigned installer
+        if: ${{ !inputs.sign }}
+        shell: bash
+        run: |
+          npm run installateur -- ${{ matrix.options }}
+          for file in installateurs/${{ matrix.file }}; do mv "$file" "${file/Portulan-/Portulan-unsigned-}"; done
+      - name: Verify the temporary macOS signature
+        if: ${{ !inputs.sign && runner.os == 'macOS' }}
+        run: codesign --verify --deep --strict installateurs/mac-arm64/Portulan.app
+
+      # Apple signing and notarization.
+      - name: Build the signed macOS installer
+        if: inputs.sign && runner.os == 'macOS'
+        env:
+          CSC_LINK: ${{ secrets.APPLE_CERTIFICAT }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICAT_MOT_DE_PASSE }}
+          API_KEY: ${{ secrets.APPLE_CLE_API }}
+          APPLE_API_KEY: ${{ runner.temp }}/api-key.p8
+          APPLE_API_KEY_ID: ${{ vars.APPLE_CLE_API_ID }}
+          APPLE_API_ISSUER: ${{ vars.APPLE_CLE_API_EMETTEUR }}
+          IDENTITY: ${{ vars.APPLE_IDENTITE }}
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER IDENTITY; do
+            test -n "${!name}" || { echo "::error::Cannot sign: $name is empty. Unsigned releases are not allowed."; exit 1; }
+          done
+          trap 'rm -f "$APPLE_API_KEY"' EXIT
+          (umask 077 && printf '%s\n' "$API_KEY" > "$APPLE_API_KEY")
+          npm run installateur -- --mac dmg zip --arm64 -c.mac.icon=installateur/icone.icon $RELEASES -c.forceCodeSigning=true -c.mac.hardenedRuntime=true "-c.mac.identity=$IDENTITY"
+      - name: Verify Apple signature and notarization
+        if: inputs.sign && runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict installateurs/mac-arm64/Portulan.app
+          xcrun stapler validate installateurs/mac-arm64/Portulan.app
+          spctl --assess --type execute --verbose installateurs/mac-arm64/Portulan.app
+
+      # Microsoft signing. Sign-in uses a short-lived token: no password is stored in GitHub.
+      - uses: Azure/login@d15488eb7f3005571fa6967c48811bf2fe576819 # v3.1.1
+        if: inputs.sign && runner.os == 'Windows'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build the signed Windows installer
+        if: inputs.sign && runner.os == 'Windows'
+        shell: bash
+        env:
+          ENDPOINT: ${{ vars.AZURE_SIGNATURE_ADRESSE }}
+          ACCOUNT: ${{ vars.AZURE_SIGNATURE_COMPTE }}
+          PROFILE: ${{ vars.AZURE_SIGNATURE_PROFIL }}
+          PUBLISHER: ${{ vars.WINDOWS_EDITEUR }}
+        run: |
+          for name in ENDPOINT ACCOUNT PROFILE PUBLISHER; do
+            test -n "${!name}" || { echo "::error::Cannot sign: $name is empty. Unsigned releases are not allowed."; exit 1; }
+          done
+          npm run installateur -- ${{ matrix.options }} $RELEASES -c.forceCodeSigning=true -c.win.signExecutable=true "-c.win.azureSignOptions.endpoint=$ENDPOINT" "-c.win.azureSignOptions.codeSigningAccountName=$ACCOUNT" "-c.win.azureSignOptions.certificateProfileName=$PROFILE" "-c.win.azureSignOptions.publisherName=$PUBLISHER"
+      - name: Verify the Microsoft signature
+        if: inputs.sign && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PUBLISHER: ${{ vars.WINDOWS_EDITEUR }}
+        run: |
+          $files = @(Get-Item installateurs/*.exe, installateurs/win-unpacked/Portulan.exe, installateurs/win-arm64-unpacked/Portulan.exe -ErrorAction Stop)
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file
+            $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo("SimpleName", $false) }
+            if ($signature.Status -ne "Valid" -or $signer -ne $env:PUBLISHER -or -not $signature.TimeStamperCertificate) {
+              Write-Output "::error::$($file.Name): invalid signature ($($signature.Status), $signer)."
+              exit 1
+            }
+          }
+
+      - name: Verify the dark icon and the architecture
+        if: runner.os == 'macOS'
+        run: |
+          test -f installateurs/mac-arm64/Portulan.app/Contents/Resources/Assets.car
+          test "$(lipo -archs installateurs/mac-arm64/Portulan.app/Contents/MacOS/Portulan)" = arm64
+      # Proof that the file comes from this code and this run. GitHub offers it for public repositories only, except with Enterprise Cloud.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: inputs.sign && !github.event.repository.private
+        with:
+          subject-path: |
+            installateurs/${{ matrix.file }}
+            installateurs/${{ matrix.extra }}
+            installateurs/${{ matrix.index }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.sign
+        with:
+          name: installer-${{ matrix.name }}
+          path: |
+            installateurs/${{ matrix.file }}
+            installateurs/${{ matrix.extra }}
+            installateurs/${{ matrix.index }}
+          compression-level: 0 # these files are already compressed
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.sign }}
+        with:
+          path: installateurs/${{ matrix.file }}
+          archive: false # the file is downloaded as is, not in a .zip archive
+          if-no-files-found: error
+          retention-days: 3 # these files use the storage included with the GitHub account
+
+  # Secrets and identifiers are stored in the GitHub environment named "signature", never in the code. Azure trusts that name: do not rename it.
+  signed:
+    name: ${{ matrix.name }} (signed)
+    if: ${{ inputs.sign }}
+    runs-on: ${{ matrix.os }}
+    environment: signature
+    timeout-minutes: 60 # Apple notarization can take a long time
+    env: # release location, stored in the installed application. An unsigned build never checks for updates.
+      RELEASES: -c.publish.provider=github -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
+    permissions:
+      contents: read
+      id-token: write # Microsoft sign-in and attestation
+      attestations: write
+    strategy: *platforms
+    steps: *steps

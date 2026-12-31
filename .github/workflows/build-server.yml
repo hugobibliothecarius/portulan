@@ -1,0 +1,170 @@
+# Builds and tests the server executable on each platform. Nothing is published: the files can be downloaded at the bottom of the run page.
+# Without signing, the file name contains "unsigned". A release is always signed, otherwise the run fails: see release.yml.
+# Linux has no system signature: its executable only has the GitHub attestation.
+name: Build server
+
+on:
+  workflow_dispatch: # run manually from the Actions tab
+    inputs:
+      sign:
+        description: Sign the executables
+        type: boolean
+        default: false
+  workflow_call: # called by release.yml
+    inputs:
+      sign: { type: boolean, required: true }
+    secrets:
+      APPLE_CERTIFICAT: { required: true }
+      APPLE_CERTIFICAT_MOT_DE_PASSE: { required: true }
+      APPLE_CLE_API: { required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned:
+    name: ${{ matrix.name }} (unsigned)
+    if: ${{ !inputs.sign }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy: &platforms
+      fail-fast: false # a failure on one platform does not stop the others
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, binary: portulan-serveur.exe, suffix: win-x64.exe }
+          # macOS: Intel runner, because GitHub is short of Apple silicon runners. The executable is still built for Apple silicon.
+          - { name: macOS, os: macos-26-intel, binary: portulan-serveur, suffix: mac-arm64 }
+          - { name: Linux, os: ubuntu-latest, binary: portulan-serveur, suffix: linux-x64 }
+    steps: &steps
+      # Each action is pinned to a commit SHA, so its code cannot change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Node.js for Apple silicon, same version as above. The checksum comes from https://nodejs.org/dist/v26.12.1/SHASUMS256.txt: update it with the version.
+      - name: Download Node.js for Apple silicon
+        if: runner.os == 'macOS'
+        env:
+          CHECKSUM: 1901d539912c02afa10d1cc126943a8855a7eedebe830119463470db5e6c59e8
+        run: |
+          name="node-$(node --version)-darwin-arm64"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/node.tar.gz" "https://nodejs.org/dist/$(node --version)/$name.tar.gz"
+          echo "$CHECKSUM  $RUNNER_TEMP/node.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/node.tar.gz" -C "$RUNNER_TEMP" "$name/bin/node"
+          echo "NODE_CIBLE=$RUNNER_TEMP/$name/bin/node" >> "$GITHUB_ENV"
+      - name: Build the executable
+        run: npm run executable
+      - name: Verify the architecture
+        if: runner.os == 'macOS'
+        run: test "$(lipo -archs executables/portulan-serveur)" = arm64
+
+      # Apple signing and notarization. The certificate is stored in a temporary keychain.
+      - name: Sign the macOS executable
+        if: inputs.sign && runner.os == 'macOS'
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICAT }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICAT_MOT_DE_PASSE }}
+          API_KEY: ${{ secrets.APPLE_CLE_API }}
+          API_KEY_ID: ${{ vars.APPLE_CLE_API_ID }}
+          API_KEY_ISSUER: ${{ vars.APPLE_CLE_API_EMETTEUR }}
+          IDENTITY: ${{ vars.APPLE_IDENTITE }}
+        run: |
+          for name in CERTIFICATE CERTIFICATE_PASSWORD API_KEY API_KEY_ID API_KEY_ISSUER IDENTITY; do
+            test -n "${!name}" || { echo "::error::Cannot sign: $name is empty. Unsigned releases are not allowed."; exit 1; }
+          done
+          directory=$(mktemp -d)
+          keychain="$directory/signing.keychain-db"
+          trap 'security delete-keychain "$keychain" || true; rm -rf "$directory"' EXIT
+          (umask 077 && printf '%s' "$CERTIFICATE" | base64 --decode > "$directory/certificate.p12" && printf '%s\n' "$API_KEY" > "$directory/api-key.p8")
+          keychain_password=$(uuidgen)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings "$keychain" # do not lock during signing
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$directory/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          codesign --force --timestamp --options runtime --entitlements installateur/droits-serveur.mac.plist --keychain "$keychain" --sign "Developer ID Application: $IDENTITY" executables/portulan-serveur
+          ditto -c -k executables/portulan-serveur "$directory/server.zip"
+          xcrun notarytool submit "$directory/server.zip" --key "$directory/api-key.p8" --key-id "$API_KEY_ID" --issuer "$API_KEY_ISSUER" --wait --output-format json | tee "$directory/response.json"
+          test "$(jq -r .status "$directory/response.json")" = Accepted || { echo "::error::Apple rejected the notarization."; exit 1; }
+      # A standalone executable cannot contain the notarization ticket: macOS requests it from Apple.
+      - name: Verify Apple signature and notarization
+        if: inputs.sign && runner.os == 'macOS'
+        run: codesign --verify --strict --verbose=2 --check-notarization -R=notarized executables/portulan-serveur
+
+      # Microsoft signing, with the module that electron-builder uses for the installer.
+      - uses: Azure/login@d15488eb7f3005571fa6967c48811bf2fe576819 # v3.1.1
+        if: inputs.sign && runner.os == 'Windows'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the Windows executable
+        if: inputs.sign && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ENDPOINT: ${{ vars.AZURE_SIGNATURE_ADRESSE }}
+          ACCOUNT: ${{ vars.AZURE_SIGNATURE_COMPTE }}
+          PROFILE: ${{ vars.AZURE_SIGNATURE_PROFIL }}
+          PUBLISHER: ${{ vars.WINDOWS_EDITEUR }}
+        run: |
+          foreach ($name in "ENDPOINT", "ACCOUNT", "PROFILE", "PUBLISHER") {
+            if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value) { Write-Output "::error::Cannot sign: $name is empty. Unsigned releases are not allowed."; exit 1 }
+          }
+          $file = (Get-Item executables/portulan-serveur.exe).FullName
+          Install-Module -Name TrustedSigning -RequiredVersion 0.5.0 -Force -Repository PSGallery -Scope CurrentUser
+          Invoke-TrustedSigning -Endpoint $env:ENDPOINT -CodeSigningAccountName $env:ACCOUNT -CertificateProfileName $env:PROFILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -Files $file
+          $signature = Get-AuthenticodeSignature $file
+          $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo("SimpleName", $false) }
+          if ($signature.Status -ne "Valid" -or $signer -ne $env:PUBLISHER -or -not $signature.TimeStamperCertificate) {
+            Write-Output "::error::Invalid signature ($($signature.Status), $signer)."
+            exit 1
+          }
+
+      # Tests run after signing, on the file that will be published. An Intel runner cannot run the macOS file: see the "Test macOS server" job in release.yml.
+      - name: Test the executable
+        if: runner.os != 'macOS'
+        run: node --test tests/executable.js
+      # Installs the server as a service on the GitHub runner, then removes it.
+      - name: Test the service
+        if: runner.os == 'Linux'
+        run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
+
+      - name: Name the file
+        id: file
+        shell: bash
+        env:
+          PREFIX: ${{ inputs.sign && 'portulan-serveur' || 'portulan-serveur-unsigned' }}
+        run: |
+          name="$PREFIX-$(node -p 'require("./package.json").version')-${{ matrix.suffix }}"
+          mv "executables/${{ matrix.binary }}" "executables/$name"
+          echo "path=executables/$name" >> "$GITHUB_OUTPUT"
+      # Proof that the file comes from this code and this run. GitHub offers it for public repositories only, except with Enterprise Cloud.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: inputs.sign && !github.event.repository.private
+        with:
+          subject-path: ${{ steps.file.outputs.path }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.file.outputs.path }}
+          archive: false # the file is downloaded as is, not in a .zip archive
+          if-no-files-found: error
+          retention-days: 3 # these files use the storage included with the GitHub account
+
+  # Secrets and identifiers are stored in the GitHub environment named "signature", never in the code. Azure trusts that name: do not rename it.
+  signed:
+    name: ${{ matrix.name }} (signed)
+    if: ${{ inputs.sign }}
+    runs-on: ${{ matrix.os }}
+    environment: signature
+    timeout-minutes: 60 # Apple notarization can take a long time
+    permissions:
+      contents: read
+      id-token: write # Microsoft sign-in and attestation
+      attestations: write
+    strategy: *platforms
+    steps: *steps

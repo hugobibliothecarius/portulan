@@ -1,6 +1,6 @@
-# Publie le site portulan.org, soit l'accueil et la page des invitations, sur GitHub Pages. Lancement à la main seulement, dans l'onglet « Actions ».
-# Dans les réglages du dépôt GitHub, la source de « Pages » est « GitHub Actions ».
-name: Site
+# Deploys portulan.org, the home page and the invitation page, to GitHub Pages. Run manually only, from the Actions tab.
+# In the repository settings, the source for Pages is "GitHub Actions".
+name: Deploy site
 
 on:
   workflow_dispatch:
@@ -8,8 +8,14 @@ on:
 permissions:
   contents: read
 
+# One deployment at a time. A deployment that has started is never canceled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  publication:
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -18,18 +24,21 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.publication.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Chaque action est désignée par son empreinte : son code ne peut pas changer.
+      # Each action is pinned to a commit SHA, so its code cannot change.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.12.1
-      - run: npm ci --ignore-scripts
-      - run: npm run site
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Build the site
+        run: npm run site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/publication
-      - id: publication
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

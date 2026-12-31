@@ -1,11 +1,11 @@
-# Vérifie le code et lance les tests automatiques à chaque envoi dans « main » et à chaque demande de fusion, puis avant une version.
+# Checks the code and runs the automated tests on every push to main, on every pull request, and before a release.
 name: Tests
 
 on:
   push:
     branches: [main]
   pull_request:
-  workflow_call: # lancement par publication.yml
+  workflow_call: # called by release.yml
 
 permissions:
   contents: read
@@ -16,13 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Chaque action est désignée par son empreinte : son code ne peut pas changer.
+      # Each action is pinned to a commit SHA, so its code cannot change.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.12.1
-      - run: npm ci --ignore-scripts
-      - run: npm run verification
-      - run: npm test
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Check the code
+        run: npm run verification
+      - name: Run the tests
+        run: npm test

@@ -1,6 +1,6 @@
 // Crée l'exécutable du serveur pour le système de l'ordinateur qui lance ce script.
 // L'exécutable réunit Node.js, le code du serveur et ses bibliothèques.
-// NODE_CIBLE : fichier « node » d'une autre puce, de la même version. L'exécutable est alors créé pour cette puce (voir executables.yml).
+// NODE_CIBLE : fichier « node » d'une autre puce, de la même version. L'exécutable est alors créé pour cette puce (voir build-server.yml).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

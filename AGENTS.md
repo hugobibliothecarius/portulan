@@ -13,7 +13,7 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 
 ## Conventions
 
-- Le code, les commentaires, les tests et les messages sont en français. Seuls les dossiers de `src/` ont un nom anglais.
+- Le code, les commentaires, les tests et les messages sont en français. Les dossiers de `src/` ont un nom anglais. Les workflows de `.github/workflows/` sont en anglais.
 - Un commentaire explique une raison ou une contrainte, non ce que le code fait.
 - Le mot affiché est « groupe ». Le code emploie `equipe` pour la même notion.
 - Les libellés communs sont dans `src/shared/libelles.js` et `src/shared/verbes.js`. Les réutiliser avant d'en créer.
