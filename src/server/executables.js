@@ -1,5 +1,6 @@
 // Crée l'exécutable du serveur pour le système de l'ordinateur qui lance ce script.
 // L'exécutable réunit Node.js, le code du serveur et ses bibliothèques.
+// NODE_CIBLE : fichier « node » d'une autre puce, de la même version. L'exécutable est alors créé pour cette puce (voir executables.yml).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,7 +44,7 @@ for (const dossier of [...bibliotheques].sort()) {
 writeFileSync(LICENCES, textes.map(([titre, dossier]) => `==== ${titre} ====\n\n${lireLicence(dossier)}\n`).join("\n"));
 
 // 3. Placer le code et les licences dans une copie de Node.js.
-writeFileSync(REGLAGES, JSON.stringify({ main: CODE, mainFormat: "module", output: EXECUTABLE, assets: { licences: LICENCES }, disableExperimentalSEAWarning: true }));
+writeFileSync(REGLAGES, JSON.stringify({ main: CODE, mainFormat: "module", executable: process.env.NODE_CIBLE || process.execPath, output: EXECUTABLE, assets: { licences: LICENCES }, disableExperimentalSEAWarning: true }));
 execFileSync(process.execPath, ["--build-sea", REGLAGES], { stdio: "inherit" });
 
 // 4. Signer l'exécutable sur Mac, sans certificat. L'ajout du code a invalidé la signature de Node.js.

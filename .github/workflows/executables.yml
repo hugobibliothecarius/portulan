@@ -32,7 +32,8 @@ jobs:
       matrix:
         include:
           - { nom: Windows, systeme: windows-latest, executable: portulan-serveur.exe, suffixe: win-x64.exe }
-          - { nom: Mac, systeme: macos-26, executable: portulan-serveur, suffixe: mac-arm64 }
+          # Mac : machine à puce Intel, car GitHub manque de machines à puce d'Apple. L'exécutable est quand même créé pour les puces d'Apple.
+          - { nom: Mac, systeme: macos-26-intel, executable: portulan-serveur, suffixe: mac-arm64 }
           - { nom: Linux, systeme: ubuntu-latest, executable: portulan-serveur, suffixe: linux-x64 }
     steps: &etapes
       # Chaque action est désignée par son empreinte : son code ne peut pas changer.
@@ -43,7 +44,21 @@ jobs:
         with:
           node-version: 26.12.1
       - run: npm ci --ignore-scripts
+      # Node.js pour les puces d'Apple, de la version ci-dessus. Son empreinte vient de https://nodejs.org/dist/v26.12.1/SHASUMS256.txt : la changer avec la version.
+      - name: Télécharger Node.js pour les puces d'Apple
+        if: runner.os == 'macOS'
+        env:
+          EMPREINTE: 1901d539912c02afa10d1cc126943a8855a7eedebe830119463470db5e6c59e8
+        run: |
+          nom="node-$(node --version)-darwin-arm64"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/node.tar.gz" "https://nodejs.org/dist/$(node --version)/$nom.tar.gz"
+          echo "$EMPREINTE  $RUNNER_TEMP/node.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/node.tar.gz" -C "$RUNNER_TEMP" "$nom/bin/node"
+          echo "NODE_CIBLE=$RUNNER_TEMP/$nom/bin/node" >> "$GITHUB_ENV"
       - run: npm run executable
+      - name: Vérifier le type de puce
+        if: runner.os == 'macOS'
+        run: test "$(lipo -archs executables/portulan-serveur)" = arm64
 
       # Signature et notarisation d'Apple. Le certificat est placé dans un trousseau temporaire.
       - name: Signer l'exécutable pour Mac
@@ -108,10 +123,11 @@ jobs:
             exit 1
           }
 
-      # Les tests viennent après la signature : ils emploient le fichier qui sera publié.
-      - run: node --test tests/executable.js
+      # Les tests viennent après la signature : ils emploient le fichier qui sera publié. Une puce Intel ne peut pas lancer celui du Mac : voir la tâche « Test du serveur pour Mac » de publication.yml.
+      - if: runner.os != 'macOS'
+        run: node --test tests/executable.js
       # Installe le serveur comme service sur la machine de GitHub, puis le retire.
-      - if: runner.os != 'Windows'
+      - if: runner.os == 'Linux'
         run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
 
       - name: Nommer le fichier

@@ -33,6 +33,7 @@ jobs:
       # Section « ## 0.1.0 (2027-01-15) », jusqu'au titre de la version précédente.
       - name: Tirer les notes de CHANGELOG.md
         run: |
+          grep -Eq "^## ${GITHUB_REF_NAME#v} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.md || { echo "::error::CHANGELOG.md n'a aucun titre « ## ${GITHUB_REF_NAME#v} (AAAA-MM-JJ) » avec une date."; exit 1; }
           awk -v version="${GITHUB_REF_NAME#v}" '/^## / { dedans = ($2 == version); next } dedans' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md n'a aucun texte sous « ## ${GITHUB_REF_NAME#v} »."; exit 1; }
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
@@ -97,6 +98,34 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "::error::Une version ou un brouillon $GITHUB_REF_NAME existe déjà."; exit 1; fi
           adresse=$(gh release create "$GITHUB_REF_NAME" fichiers/* --verify-tag --draft --title "Portulan ${GITHUB_REF_NAME#v}" --notes-file notes.md)
           echo "Brouillon à relire et à publier : $adresse" >> "$GITHUB_STEP_SUMMARY"
+
+  # Le brouillon n'attend pas cette tâche, car GitHub manque de machines à puce d'Apple. Avant de publier, vérifier qu'elle a réussi, ou tester le fichier sur un Mac.
+  serveur-mac:
+    name: Test du serveur pour Mac
+    needs: serveurs
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.1
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: portulan-serveur-*-mac-arm64
+          path: executables
+          merge-multiple: true
+      - name: Vérifier la signature et préparer le fichier
+        run: |
+          mv executables/portulan-serveur-*-mac-arm64 executables/portulan-serveur
+          chmod +x executables/portulan-serveur
+          codesign --verify --strict --verbose=2 --check-notarization -R=notarized executables/portulan-serveur
+      - run: node --test tests/executable.js
+      # Installe le serveur comme service sur la machine de GitHub, puis le retire.
+      - run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
 
   # Après la publication à la main.
   verrou:
