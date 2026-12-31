@@ -1,4 +1,4 @@
-// Page « Importation Markdown » : la personne choisit un coffre d'Obsidian, voit et change le domaine et les métadonnées de chaque note, puis importe celles qu'elle choisit. Le coffre n'est jamais modifié.
+// Page « Importation Markdown » : la personne choisit un dossier de notes, voit et change l'espace et les métadonnées de chaque note, puis importe celles qu'elle choisit. Le dossier n'est jamais modifié.
 import { t } from "../shared/langue.js";
 import { adresserNote } from "../shared/adresses.js";
 import { basculerValeur } from "../shared/chercher.js";

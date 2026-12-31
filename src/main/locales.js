@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { reunir } from "../server/fusions.js";
 import { corrigerLiens, lireDossier, retirerLiens } from "../shared/renommage.js";
-import { estDate, lireSuivi, TOUTES } from "../shared/suivi.js";
+import { DATE_INVALIDE, estDate, lireSuivi, TOUTES } from "../shared/suivi.js";
 import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, separerNoms, TYPES_CONTACT } from "../shared/contacts-liste.js";
 import { CONTACTS, ESPACE, estAjoute, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, trouverType } from "../shared/espace.js";
 import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
@@ -232,7 +232,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // entete : autres propriétés du formulaire (voir composerNote).
   // Un titre de Journal déjà pris reçoit la date de la note, puis un numéro. Retourne { id }, ou { erreur }.
   function creer({ titre, type, date, entete }) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     if (!Object.hasOwn(TYPES, type)) return { erreur: t("Ce type de note n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, []);
@@ -243,7 +243,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Un mandat classe des projets. Deux mandats ne peuvent pas avoir le même nom. Retourne { id }, ou { erreur }.
   function creerMandat({ nom, date, etat }) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     const demande = nom.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(MANDATS).map(finDe));
     if (erreur) return { erreur };
@@ -255,7 +255,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // connus : noms qui ont déjà une fiche sur le serveur.
   // Pour une organisation, personnes : noms à y inscrire. Une personne sans fiche en reçoit une, et l'organisation est écrite dans la fiche de chaque personne.
   function creerContact({ genre, date, personnes = [], connus = [], entete = "", ...demande }) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     if (!Object.hasOwn(TYPES_CONTACT, genre)) return { erreur: t("Ce type de contact n'existe pas") };
     const noms = genre === PERSONNE ? ["prenom", "nom"] : ["nom"];
     const titre = noms.map((nom) => demande[nom]).filter(Boolean).join(" ").normalize("NFC");
@@ -281,7 +281,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   // Idée : son texte est la description de la demande. Deux idées ne peuvent pas avoir le même nom. Une propriété vide n'est pas écrite.
   // demande : { titre, etat, categorie, description, date, entete }, où etat est absent si le groupe a supprimé ce champ. listes : celles du groupe (voir listes-equipe.js). Retourne { id }, ou { erreur }.
   function creerIdee({ titre, etat, categorie, description = "", date, entete: autres = "" }, listes) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     if (etat && !trouverEtat("idees", etat, listes)) return { erreur: t("Cet état d'une idée n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(IDEES).map(finDe));
@@ -294,7 +294,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Ressource écrite comme une note. Deux ressources ne peuvent pas avoir le même titre. Retourne { id }, ou { erreur }.
   function creerRessource({ titre, date, entete }) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(RESSOURCES).map(finDe));
     if (erreur) return { erreur };
@@ -303,7 +303,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Note d'un espace que le groupe a ajouté. espace : sa clé et son nom. Deux notes d'un espace ne peuvent pas avoir le même titre. entete : propriétés du formulaire. Retourne { id }, ou { erreur }.
   function creerNote({ espace, titre, date, entete }) {
-    if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+    if (!estDate(date)) return { erreur: DATE_INVALIDE };
     if (!estAjoute(espace.cle)) return { erreur: t("Cet espace n'existe pas") };
     const demande = titre.normalize("NFC");
     const erreur = verifierNouveauNom(demande, listerNoms(espace.cle).map(finDe));

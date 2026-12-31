@@ -113,11 +113,12 @@ export function completer(reglages) {
   return listes;
 }
 
+// Espaces fournis qui contiennent des notes, et non des projets ou des mandats. Leurs champs ne se choisissaient pas dans les versions précédentes.
+export const TYPES_NOTES = ["journal", "ressources", "idees", "contacts"];
+
 // Listes et espaces que la page emploie : ceux de la dernière équipe reçue du serveur. Un serveur plus ancien n'en envoie aucun : ce sont alors ceux que Portulan livre.
 let actuelles = traduireListes(completer());
-let modifiees = {};
 export function employerListes(reglages) {
-  modifiees = reglages ?? {};
   connaitreNoms(reglages);
   actuelles = traduireListes(completer(reglages));
   employerEspaces(reglages);
@@ -125,8 +126,6 @@ export function employerListes(reglages) {
 export const lireListes = () => actuelles;
 const AUCUNE = { champs: [], disposition: [] }; // espace dont le groupe n'a choisi aucun champ
 const trouverListes = (cible, listes) => listes[cible] ?? AUCUNE;
-// Vrai si l'équipe a choisi elle-même cette liste.
-export const estModifiee = (cible, liste) => modifiees[cible]?.[liste] !== undefined;
 
 // --- Champs présents ---
 
@@ -330,12 +329,10 @@ function verifierNoms(elements, quoi) {
 }
 // Noms qui désignent déjà autre chose dans l'application, ou parmi les dossiers de l'ordinateur.
 const listerReserves = () => [NOM_EQUIPE, IMPORTATION, "Archives", "Sans accès"].flatMap((nom) => [nom, ecrireDossier(nom)]);
-// Espaces fournis dont les champs ne se choisissaient pas dans les versions précédentes.
-const RECENTS = ["journal", "ressources", "idees", "contacts"];
 // Conserve ce qu'une version précédente de Portulan n'envoie pas : les espaces du groupe et leurs champs. Un espace ajouté ne disparaît jamais de la liste : ses notes demeurent. Seul le serveur efface un espace (voir effacerEspaces) : la marque de la demande n'est pas retenue.
 export function conserverEspaces(recus, precedents) {
   const { espaces: avant = [] } = precedents;
-  const reglages = { ...Object.fromEntries(RECENTS.filter((cible) => precedents[cible]).map((cible) => [cible, precedents[cible]])), ...recus };
+  const reglages = { ...Object.fromEntries(TYPES_NOTES.filter((cible) => precedents[cible]).map((cible) => [cible, precedents[cible]])), ...recus };
   if (!reglages.espaces) return { ...Object.fromEntries(Object.entries(precedents).filter(([cle]) => cle === "espaces" || estAjoute(cle))), ...reglages };
   const absents = avant.filter(({ cle }) => estAjoute(cle) && !reglages.espaces.some((espace) => espace.cle === cle));
   const estEfface = (cle) => avant.some((espace) => espace.cle === cle && espace.efface);
@@ -354,7 +351,7 @@ export function verifierConservation(envoyes, liste) {
   if (!liste?.equipe || liste.erreur) return "";
   const estPerdu = (cle) => envoyes[cle] && !liste.equipe.reglages?.[cle];
   if (estPerdu("espaces")) return t("Les espaces ne sont pas modifiés : le serveur doit être mis à jour.");
-  return RECENTS.some(estPerdu) ? t("Les métadonnées ne sont pas modifiées : le serveur doit être mis à jour.") : "";
+  return TYPES_NOTES.some(estPerdu) ? t("Les métadonnées ne sont pas modifiées : le serveur doit être mis à jour.") : "";
 }
 function verifierEspaces(reglages) {
   const { espaces } = reglages;

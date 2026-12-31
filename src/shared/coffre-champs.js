@@ -3,7 +3,7 @@
 import { lireLangue, t } from "./langue.js";
 import { listerAssociations } from "./coffre.js";
 import { CONTACTS, estAjoute, IDEES, JOURNAL, MANDATS, PROJETS, RESSOURCES } from "./espace.js";
-import { completer, estFourni, estSelection, listerDisposition, LIVREES, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme } from "./listes-equipe.js";
+import { completer, estFourni, estSelection, listerDisposition, LIVREES, nommerAncien, nommerAttribution, trouverAttribution, trouverNomme, TYPES_NOTES } from "./listes-equipe.js";
 import { lireProprietes, modifierPropriete } from "./modification.js";
 import { simplifier } from "./notes.js";
 import { estDate, LIBELLES, LIBELLES_CONTACT, lireNom, RESERVEES } from "./suivi.js";
@@ -25,7 +25,7 @@ const PROPRES = {
   [MANDATS]: { creation: "Création", projet: LIENS.projet },
 };
 const CIBLES = { [PROJETS]: "projets", [MANDATS]: "mandats", [JOURNAL]: "journal", [RESSOURCES]: "ressources", [IDEES]: "idees", [CONTACTS]: "contacts" };
-const estReconnu = (cible, { cle }) => ["journal", "ressources", "idees", "contacts"].includes(cible) && (estFourni(cible, { cle }) || LIVREES[cible].champs.some((champ) => champ.cle === cle));
+const estReconnu = (cible, { cle }) => TYPES_NOTES.includes(cible) && (estFourni(cible, { cle }) || LIVREES[cible].champs.some((champ) => champ.cle === cle));
 const PROPRES_AJOUTE = { creation: "Création" };
 // La date et l'autre personne d'une rencontre en duo ont un autre nom dans Portulan pour Obsidian (voir convertirNote).
 const nommerReconnue = ({ domaine, estDuo, suivi }, nom) => (nom === "tags" ? "Mots-clés" : domaine === JOURNAL && ((nom === "seance" && suivi.seance && !suivi.date) || (nom === "avec" && estDuo)) ? PROPRES[JOURNAL][{ seance: "date", avec: "participants" }[nom]] : (PROPRES[domaine] ?? PROPRES_AJOUTE)[nom]);

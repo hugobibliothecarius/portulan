@@ -5,7 +5,7 @@ import { parler, t } from "../shared/langue.js";
 import { parseDocument, stringify } from "yaml";
 import { abregerEspaces, composerEspaces, estAjoute, listerReglables, estFourni as estEspaceFourni } from "../shared/espace.js";
 import { estNiveau } from "../shared/visibilite.js";
-import { actualiserNoms, completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, nommerTypeChamp, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { actualiserNoms, completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, nommerTypeChamp, renommer, trouverNomme, TYPES_NOTES, verifierReglages } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
 import { listerTypes, nommerNiveau } from "../shared/niveaux.js";
 import { simplifier } from "../shared/notes.js";
@@ -13,7 +13,6 @@ import { composerPriorite } from "./priorites.js";
 
 const VERSION = 1; // forme du fichier
 const PRECISIONS = { projets: "", mandats: t(" des mandats") };
-const RECENTS = ["journal", "ressources", "idees", "contacts"]; // absents du fichier d'une version précédente : rien n'y change alors
 
 // --- Exportation ---
 
@@ -58,7 +57,8 @@ export function lireProfil(texte) {
   const places = espaces?.map((espace) => (estTexte(espace) ? { cle: espace } : { cle: espace.cle, nom: corrigerTexte(espace.nom), retire: espace.retire === "true" }));
   if (places?.some(({ cle, nom }) => !estEspaceFourni(cle) && !(estAjoute(cle) && nom))) return { erreur: t("Un espace n'a pas de clé valide, ou n'a pas de nom.") };
   const profil = { visibilite: {}, ...(places && { espaces: places }) };
-  for (const cible of [...Object.keys(PRECISIONS), ...RECENTS.filter((cle) => contenu[cle] !== undefined), ...(places ?? []).map(({ cle }) => cle).filter(estAjoute)]) {
+  // Les types de notes sont absents du fichier d'une version précédente : rien n'y change alors.
+  for (const cible of [...Object.keys(PRECISIONS), ...TYPES_NOTES.filter((cle) => contenu[cle] !== undefined), ...(places ?? []).map(({ cle }) => cle).filter(estAjoute)]) {
     const { champs = [], etats = [], priorites = [] } = estObjet(contenu[cible]) ? contenu[cible] : {};
     if (![champs, etats, priorites].every((liste) => Array.isArray(liste) && liste.every((element) => estObjet(element) && estTexte(element.nom)))) return { erreur: INVALIDE };
     const disposition = contenu[cible]?.disposition;
@@ -133,7 +133,7 @@ export function comparerProfil(profil, equipe, usages) {
 
   const cibles = [
     ...Object.entries(PRECISIONS).map(([cible, precision]) => [cible, cible, precision]),
-    ...RECENTS.filter((cible) => profil[cible]).map((cible) => [cible, cible, t` de l'espace « ${espaces.find(({ cle }) => cle === cible).nom} »`]),
+    ...TYPES_NOTES.filter((cible) => profil[cible]).map((cible) => [cible, cible, t` de l'espace « ${espaces.find(({ cle }) => cle === cible).nom} »`]),
     ...(profil.espaces ?? []).filter(({ cle }) => estAjoute(cle)).map(({ cle, nom }) => [cle, cles[cle], t` de l'espace « ${nom} »`]),
   ];
   for (const [ecrite, cible, precision] of cibles) {

@@ -2,7 +2,7 @@
 import { restituerValeur } from "../shared/valeurs.js";
 import { t } from "../shared/langue.js";
 import { estPermise } from "../shared/liens.js";
-import { estDate } from "../shared/suivi.js";
+import { DATE_INVALIDE, estDate } from "../shared/suivi.js";
 import { ajouterFiches, creerChampNoms } from "./champs-noms.js";
 import { creerArchive, creerPrecision } from "./commun.js";
 import { estSelection, nommerValeur } from "../shared/listes-equipe.js";
@@ -10,7 +10,6 @@ import { estMandatClos } from "../shared/mandats-liste.js";
 import { modifierListe, modifierPropriete } from "../shared/modification.js";
 import { creerSigne } from "./pictogrammes.js";
 
-const DATE_INVALIDE = t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29");
 // Valeurs d'un champ d'un formulaire, une par ligne.
 export const enLignes = (texte) => [...new Set(texte.split("\n").map((ligne) => ligne.trim()).filter(Boolean))];
 // Textes et icône des champs qui relient des projets ou des mandats (type « liens » de formulaire.js).

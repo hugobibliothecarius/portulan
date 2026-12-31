@@ -168,3 +168,18 @@ export function ajouterPoignee(ligne, titre, deplacer, hote = ligne) {
     if (enCours && !enCours.fantome) annuler();
   });
 }
+
+// Rangée d'un tableau de réglages, avec sa poignée et le sous-menu « Déplacer ». titre : nom de l'élément. rang et total : sa place dans la liste. deplacer(rang) : promesse, enregistre la nouvelle place, puis le tableau est dessiné de nouveau.
+// Retourne la fonction qui donne le sous-menu : [commande], ou [] si l'élément est seul. inactif : vrai si les réglages ne peuvent pas changer maintenant.
+export function installerDeplacement(ligne, { titre, rang, total, deplacer }) {
+  if (total < 2) return () => [];
+  const { id } = ligne.closest("table");
+  ajouterPoignee(ligne, titre, async (nouveau) => {
+    await deplacer(nouveau);
+    document.getElementById(id)?.querySelectorAll(".poignee")[nouveau]?.focus();
+  }, ligne.cells[0]);
+  return (inactif) => {
+    const placer = (nom, nouveau, absent) => ({ titre: nom, inactif: inactif || absent, executer: () => deplacer(nouveau) });
+    return [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === total - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
+  };
+}

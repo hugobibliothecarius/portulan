@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { calculerEmpreinte } from "../src/server/acces.js";
-import { completer, composerChamps, composerEtats, corrigerReglages, creerCle, employerListes, estModifiee, estArchiveSuivi, estPresent, listerChampsCreation, listerChampsNote, listerDisposition, listerEtats, listerPredefinis, LIVREES, nommerAttribution, nommerValeur, reunirChamps, SANS_CHAMP, trouverEtat, trouverPremierEtat, verifierReglages } from "../src/shared/listes-equipe.js";
+import { completer, composerChamps, composerEtats, corrigerReglages, creerCle, employerListes, estArchiveSuivi, estPresent, listerChampsCreation, listerChampsNote, listerDisposition, listerEtats, listerPredefinis, LIVREES, nommerAttribution, nommerValeur, reunirChamps, SANS_CHAMP, trouverEtat, trouverPremierEtat, verifierReglages } from "../src/shared/listes-equipe.js";
 import { creerProjet, demanderProjets, demanderRecherche, demanderUsages, modifierReglages } from "../src/shared/projets.js";
 import { lireSuivi, lireTextesProprietes } from "../src/shared/suivi.js";
 import { situerRegistre } from "../src/server/fichiers-serveur.js";
@@ -190,7 +190,6 @@ test("un ancien nom, un état retiré et un état livré conservent leur sens", 
   assert.deepEqual(listerEtats("projets").map(({ nom }) => nom), ["À commencer", "En cours", "En veille", "Terminé"]);
   assert.equal(trouverPremierEtat("projets"), "À commencer");
   assert.deepEqual(["Enseignement", "formation", "Autre"].map((valeur) => nommerValeur(VOLET, valeur)), ["Formation", "Formation", "Autre"]);
-  assert.deepEqual([estModifiee("projets", "champs"), estModifiee("projets", "priorites"), estModifiee("mandats", "champs")], [true, false, false]);
   employerListes({ projets: { champs: PROJETS.champs.map((champ) => ({ ...champ, masque: champ.cle === "client" })) } });
   assert.deepEqual(reunirChamps("projets").map(({ cle }) => cle), ["demandeur", "commentaire"]);
 });

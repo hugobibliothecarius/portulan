@@ -1,12 +1,12 @@
 // Écran d'accueil : affiche les projets de la personne.
 import { t } from "../shared/langue.js";
-import { ACCES_EXPIRE } from "../shared/libelles.js";
 import { adresserNote, adresserProjet, PROJETS } from "../shared/adresses.js";
 import { decrireLimite, estHorsLigne, estSignale, signalerMessage, surCoupure } from "./banniere.js";
 import "./barre.js"; // barre du haut
 import { creer, creerCelluleNom, creerEcheance, creerEtat, creerFormat, creerMembres, creerMotsCles, creerNomNote, creerPastille, creerPriorite, demanderListe, dessinerPriorite, lireDate, lireListe, relierAjouts, SANS_RESULTAT, surligner, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { compterAilleurs } from "./filtres.js";
+import { RETRAITS, trouverRefus } from "./etat-equipe.js";
 import { MARKDOWN } from "../shared/formats.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { ouvrirNouveauProjet } from "./nouveau-projet.js";
@@ -185,11 +185,7 @@ const VIDES = {
   tous: [t("Aucun projet actif"), t("Pour voir les projets terminés ou annulés, choisissez « Archivés ».")],
   archives: [t("Aucun projet archivé"), t("Un projet terminé ou annulé apparaît ici.")],
   horsLigne: [t("Les projets ne sont pas disponibles hors ligne"), t("Aucune liste n'est enregistrée sur cet appareil. Vos projets apparaîtront dès que le serveur sera disponible.")],
-  retire: [t("Vous n'êtes plus membre de ce groupe"), t("Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil.")],
-  appareil: [t("Cet appareil n'est plus lié à votre profil"), t("Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil.")],
-  groupe: [t("Ce groupe a été supprimé"), t("Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil.")],
-  groupeSien: [t("Ce groupe a été supprimé"), t("Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil.")],
-  expire: ACCES_EXPIRE,
+  ...RETRAITS,
   refus: [t("Accès refusé"), t("Le serveur ne reconnaît pas le jeton de cet appareil. La personne qui gère le serveur peut vous en donner un nouveau.")],
 };
 // Sans le champ « État », un projet s'archive par une commande.
@@ -222,7 +218,7 @@ function afficherListe(liste) {
   projets = reunirProjets(liste);
   if (!choix.estChoisie) choix.portee = choisirPortee(projets, liste.nom);
   choix.nom = liste.nom;
-  afficherVide(liste.retire ? (liste.retire === "groupe" && liste.etaitProprietaire ? "groupeSien" : typeof liste.retire === "string" ? liste.retire : "retire") : liste.expire ? "expire" : liste.refus ? "refus" : projets.length === 0 && "liste");
+  afficherVide(trouverRefus(liste) ?? (projets.length === 0 && "liste"));
   afficherTableau();
 }
 async function actualiser() {

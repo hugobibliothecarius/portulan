@@ -3,7 +3,7 @@
 import { traduireListes } from "../shared/valeurs.js";
 import { t } from "../shared/langue.js";
 import { associerMenu } from "./contexte.js";
-import { ajouterPoignee } from "./deplacement.js";
+import { installerDeplacement } from "./deplacement.js";
 import { fort } from "./effets.js";
 import { abregerEspaces, estAjoute, listerReglables, nommerGroupe } from "../shared/espace.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
@@ -89,19 +89,11 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     if (!estModifiable) return;
     const espace = presents[rang];
     const deplacer = (nouveau) => executer(enregistrer([...presents.toSpliced(rang, 1).toSpliced(nouveau, 0, espace), ...retires]));
-    const estDeplacable = presents.length > 1;
-    if (estDeplacable) {
-      ajouterPoignee(ligne, espace.nom, async (nouveau) => {
-        await deplacer(nouveau);
-        document.getElementById(tableau.id)?.querySelectorAll(".poignee")[nouveau]?.focus();
-      }, ligne.cells[0]);
-    }
+    const listerDeplacements = installerDeplacement(ligne, { titre: espace.nom, rang, total: presents.length, deplacer });
     associerMenu(ligne, () => {
       const inactif = estInactif();
       const creerCommande = (titre, agir) => ({ titre, inactif, executer: () => agir(ligne.querySelector(".actions"), espace) });
-      const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === presents.length - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
-      return { titre: espace.nom, commandes: [{ titre: MODIFIER, executer: () => ouvrir(espace.cle) }, ...(estDeplacable ? deplacements : []), ...(espace.cle === "journal" ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
+      return { titre: espace.nom, commandes: [{ titre: MODIFIER, executer: () => ouvrir(espace.cle) }, ...listerDeplacements(inactif), ...(espace.cle === "journal" ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
     });
   });
   return { tableau, ouvrirAjout, renommer };

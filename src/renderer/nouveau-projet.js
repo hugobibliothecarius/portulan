@@ -1,6 +1,6 @@
 // Formulaire « Ajouter un projet ». Le serveur crée le projet.
 import { lireLangue, t } from "../shared/langue.js";
-import { estDate } from "../shared/suivi.js";
+import { DATE_INVALIDE, estDate } from "../shared/suivi.js";
 import { adresserProjet } from "../shared/adresses.js";
 import { preparerCreation } from "./champs-creation.js";
 import { creerChampEquipe, creerChampMandat, ecrireChamp, enLignes, verifierChamp } from "./champs-equipe.js";
@@ -51,7 +51,7 @@ export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCrea
       ...integrations.champs,
     ],
     async enregistrer(saisie) {
-      if (saisie.echeance && !estDate(saisie.echeance)) return t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29");
+      if (saisie.echeance && !estDate(saisie.echeance)) return DATE_INVALIDE;
       const refus = definis.map((champ) => verifierChamp(champ, enLignes(saisie[champ.cle] ?? ""))).find(Boolean) ?? await integrations.verifier(saisie);
       if (refus) return refus;
       const { responsable, nomResponsable = personne, attribution, etat } = creation.lire(saisie);

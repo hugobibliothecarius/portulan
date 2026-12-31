@@ -9,6 +9,7 @@ import { trierMotsCles } from "./mots-cles.js";
 export const lireNom = (valeur) => valeur.replace(/^\[\[(?:.*\|)?(.*)\]\]$/, "$1");
 export const estDate = (valeur) => /^\d{4}-\d{2}-\d{2}$/.test(valeur) && !Number.isNaN(Date.parse(valeur))
   && new Date(valeur).toISOString().startsWith(valeur); // refuse le 30 février
+export const DATE_INVALIDE = t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29");
 
 // Texte d'une valeur de l'entête. Un nombre conserve sa forme écrite : « 012 » ne devient pas « 12 ».
 export const lireEcrit = ({ value, source }) => (typeof value === "number" ? source : String(value)).trim();

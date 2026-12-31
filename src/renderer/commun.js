@@ -241,6 +241,13 @@ window.addEventListener("resize", reglerDefilement);
 
 // Texte dont une partie est surlignée : { avant, titre, apres }.
 export const surligner = ({ avant, titre, apres }) => [avant, creer("mark", "", titre), apres];
+// Passage d'une note trouvé par la recherche, sous son titre dans une liste : [élément], ou [] sans passage.
+export function creerExtrait(passage) {
+  if (!passage) return [];
+  const extrait = creer("span", "extrait");
+  extrait.append(...surligner(passage));
+  return [extrait];
+}
 
 // Priorité : son numéro dans un petit carré, puis son intitulé. La forme est la même partout : listes, notes, menus, filtres et réglages.
 export function dessinerPriorite(numero, intitule = lireIntitule(numero)) {

@@ -22,7 +22,7 @@ import { estChiffree as estArchiveChiffree, extraireDonnees } from "../server/sa
 import { verifierCourriel } from "../server/profils.js";
 import { listerMentions } from "../shared/mentions.js";
 import { lireDossier } from "../shared/renommage.js";
-import { estDate } from "../shared/suivi.js";
+import { DATE_INVALIDE, estDate } from "../shared/suivi.js";
 import { ECRITURE } from "../shared/visibilite.js";
 import { ajouterEspaces } from "../shared/choix-synchronisation.js";
 import { listerMentionsEspace } from "./classement.js";
@@ -1040,7 +1040,7 @@ function deposerTexte(personne, id, chemin, texte) {
 
 // Crée une note de l'équipe, au nom de la personne, qui en est responsable. Retourne { projet, id }, ou { erreur }.
 async function creerNoteEquipe(personne, { titre, type, date, entete }) {
-  if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+  if (!estDate(date)) return { erreur: DATE_INVALIDE };
   if (!estTexte(titre) || !Object.hasOwn(TYPES, type)) return { erreur: t("Demande incomplète") };
   const { nom: responsable, espaceEquipe: espace } = completer(personne, personne.liste.lire());
   if (!espace) return { erreur: t("La note n'est pas créée : le serveur doit être mis à jour.") };
@@ -1163,7 +1163,7 @@ async function effacer(personne, { projet, id, entier = false }) {
 // Crée un mandat dans l'équipe. Un serveur plus ancien ne conserve pas les mandats : la note est alors hors projet. Retourne { projet, id }, où id est absent pour un mandat de l'équipe, ou { erreur }.
 // id : facultatif, pour qu'une demande reprise ne crée pas un deuxième mandat. corps et motsCles : facultatifs, ceux d'une page de OneNote.
 async function ajouterMandat({ serveur, jeton, liste, locales }, { id: demande = randomUUID(), nom, date, responsable, attribution, etat, corps, motsCles }) {
-  if (!estDate(date)) return { erreur: t("Format attendu : AAAA-MM-JJ, par exemple 2027-01-29") };
+  if (!estDate(date)) return { erreur: DATE_INVALIDE };
   if (offreMandats(liste.lireConservee())) return creerMandat(serveur, jeton, { id: demande, nom, texte: joindreCorps(composerMandat({ date, etat, attribution }), { corps, motsCles }), responsable });
   const { id, erreur } = locales.creerMandat({ nom, date, etat });
   return erreur ? { erreur } : { projet: ESPACE, id };

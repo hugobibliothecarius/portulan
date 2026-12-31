@@ -2,7 +2,7 @@
 import { t } from "../shared/langue.js";
 import { creer, creerBoutonAction } from "./commun.js";
 import { associerMenu } from "./contexte.js";
-import { ajouterPoignee } from "./deplacement.js";
+import { installerDeplacement } from "./deplacement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { ouvrirSaisie } from "./saisie.js";
@@ -101,21 +101,13 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
   if (estModifiable) saisies.forEach((valeur, rang) => {
     const ligne = tableau.tBodies[0].rows[rang];
     const deplacer = (nouveau) => executer(enregistrer(saisies.toSpliced(rang, 1).toSpliced(nouveau, 0, valeur)));
-    const estDeplacable = !numerotees && saisies.length > 1;
-    if (estDeplacable) {
-      ajouterPoignee(ligne, valeur.nom, async (nouveau) => {
-        await deplacer(nouveau);
-        document.getElementById(tableau.id)?.querySelectorAll(".poignee")[nouveau]?.focus();
-      }, ligne.cells[0]);
-    }
+    const listerDeplacements = installerDeplacement(ligne, { titre: valeur.nom, rang, total: numerotees ? 0 : saisies.length, deplacer });
     associerMenu(ligne, () => {
       const inactif = estInactif();
-      const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: t("Déplacer"), commandes: [placer(t("Monter"), rang - 1, rang === 0), placer(t("Descendre"), rang + 1, rang === saisies.length - 1), placer(t("Déplacer en haut"), 0, rang === 0)] }];
       const estSupprimable = !numerotees || rang === saisies.length - 1;
       return { titre: valeur.nom, commandes: [
         { titre: MODIFIER, inactif, executer: () => ligne.querySelector("[data-repere]").click() },
-        ...(estDeplacable ? deplacements : []),
+        ...listerDeplacements(inactif),
         ...(estSupprimable ? [null, { titre: SUPPRIMER, inactif, executer: () => ouvrirSuppression(ligne.querySelector(".actions"), rang) }] : []),
       ] };
     });

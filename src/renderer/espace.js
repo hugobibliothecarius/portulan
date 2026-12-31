@@ -2,16 +2,16 @@
 import { t } from "../shared/langue.js";
 import { adresserEspace, lireEspaceAffiche } from "../shared/adresses.js";
 import "./barre.js"; // barre du haut
-import { creer, creerArchive, creerCelluleResponsables, creerMotsCles, creerNomNote, creerTitreNote, lireListe, relierAjouts, SANS_RESULTAT, suivreServeur, surligner, trouver } from "./commun.js";
+import { creer, creerArchive, creerCelluleResponsables, creerExtrait, creerMotsCles, creerNomNote, creerTitreNote, lireListe, relierAjouts, suivreServeur, trouver } from "./commun.js";
 import { associerMenu, ecouterMenus, trouverMenu } from "./contexte.js";
 import { employerChamps, nommerFiltre } from "../shared/chercher.js";
 import { ESPACE, estFermee, estNoteArchivee, listerEspaces, offreVisibles, reunirNotes } from "../shared/espace.js";
-import { compterAilleurs } from "./filtres.js";
+import { installerListe, installerPortees } from "./liste-espace.js";
 import { creerMenuNote, decrireNote } from "./menu-note.js";
 import { decrireNoteEspace, estFiltrable, lireChamp, listerChampsEspace, PORTEES_ESPACE, retenirNotesEspace, trierNotesEspace } from "../shared/notes-espace.js";
 import { ouvrirNouvelleNoteEspace } from "./nouvelle-note-espace.js";
 import { afficherAilleurs, estFiltree, installerOutils } from "./outils.js";
-import { chercherPartout, listerPages } from "./partout.js";
+import { listerPages } from "./partout.js";
 import { creerSigne } from "./pictogrammes.js";
 import { nommerDateEcrite, nommerJour } from "../shared/tableau.js";
 
@@ -23,23 +23,19 @@ let champs = []; // ceux que le groupe a choisis
 let espaces = []; // espace des notes hors projet, puis ceux des notes visibles des autres membres, dans la forme d'un projet
 let offreToutes = false; // vrai si la liste peut contenir des notes des autres membres
 let notes = [];
-let passages = {}; // notes trouvées par la recherche, avec leur passage : { identifiant: passage ou null }
 
 // Choix de la personne, conservés pour chaque espace.
 const DEPART = { portee: "toutes", filtre: "", colonne: "modification", croissant: false, position: 0 };
-function lireChoix() {
-  const conserves = { ...DEPART, ...JSON.parse(sessionStorage.getItem(cle) ?? "{}") };
-  if (!Object.hasOwn(PORTEES_ESPACE, conserves.portee)) conserves.portee = DEPART.portee;
-  const adresse = new URLSearchParams(location.search);
-  const filtre = adresse.get("filtre");
-  const portee = Object.hasOwn(PORTEES_ESPACE, adresse.get("portee")) ? adresse.get("portee") : "toutes"; // la portée la plus large
-  return history.state ?? (filtre === null ? conserves : { ...conserves, portee, position: 0, filtre });
-}
-const choix = lireChoix();
-function conserverChoix() {
-  history.replaceState(choix, "", PAGE);
-  sessionStorage.setItem(cle, JSON.stringify(choix));
-}
+const LARGE = { portee: "toutes" };
+// Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
+const VIDES = {
+  liste: [t("Aucune note dans cet espace"), t("Les notes ajoutées apparaîtront ici.")],
+  miennes: [t("Aucune note dans « Mes notes »"), t("Pour voir les autres notes, choisissez « Toutes » ou « Archivées ».")],
+  toutes: [t("Aucune note active"), t("Pour voir les notes archivées, choisissez « Archivées ».")],
+  archives: [t("Aucune note archivée"), t("Une note que vous archivez apparaît ici.")],
+};
+const vue = installerListe({ cle, adresse: PAGE, depart: DEPART, large: LARGE, portees: PORTEES_ESPACE, vides: VIDES, ajout: "premiere-note", afficher: () => afficherNotes() });
+const { choix, filtrer } = vue;
 
 const afficherChamp = (champ, note) => lireChamp(champ, note).map((texte) => (champ.type === "Date" ? nommerDateEcrite(texte) : texte)).join(", ");
 function creerRangee(note) {
@@ -52,12 +48,7 @@ function creerRangee(note) {
   cellule.append(...creerNomNote(espace, lien, id), ...creerArchive(estNoteArchivee(note)), ...creerMotsCles(motsCles, (motCle) => (evenement) => {
     evenement.preventDefault();
     filtrer(`#${motCle}`);
-  }));
-  if (passages[id]) {
-    const ligne = creer("span", "extrait");
-    ligne.append(...surligner(passages[id]));
-    cellule.append(ligne);
-  }
+  }), ...creerExtrait(vue.lirePassages()[id]));
   rangee.append(cellule, ...champs.slice(0, COLONNES).map((champ) => creer("td", "champ", afficherChamp(champ, note))), creerCelluleResponsables(responsables), creer("td", "date", modification ? nommerJour(modification.date, new Date()) : ""));
   if (!estFermee(note)) associerMenu(rangee, () => creerMenuNote({ ancre: lien, decrite: decrireNote(espace, id), surChangement: actualiser }));
   return rangee;
@@ -74,31 +65,23 @@ function creerEntetes() {
     entete.ariaSort = colonne !== choix.colonne ? "none" : choix.croissant ? "ascending" : "descending";
     const bouton = creer("button", "", titre);
     bouton.type = "button";
-    bouton.addEventListener("click", () => modifierChoix({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "modification" }));
+    bouton.addEventListener("click", () => vue.modifier({ colonne, croissant: colonne === choix.colonne ? !choix.croissant : colonne !== "modification" }));
     entete.append(bouton);
     return entete;
   }));
   if (actif) table.tHead.querySelector(`[data-colonne="${actif}"] button`)?.focus();
 }
 
-const retenir = (filtre, portee = choix.portee) => retenirNotesEspace(notes, { portee, filtre, champs, passages });
+const retenir = (filtre, portee = choix.portee) => retenirNotesEspace(notes, { portee, filtre, champs, passages: vue.lirePassages() });
 
-// Sans partage, « Toutes » n'est pas offerte : les notes de la personne sont alors les seules.
-const listerPortees = () => Object.entries(PORTEES_ESPACE).filter(([portee]) => offreToutes || portee !== "toutes");
+const portees = installerPortees(vue, { titre: t("Notes affichées"), portees: PORTEES_ESPACE, large: LARGE, estPartagee: () => offreToutes, lireElements: () => notes, retenir });
 
 // Les outils attendent les champs de l'espace.
 let actualiserOutils;
 function preparerOutils() {
   employerChamps(champs.map((champ) => champ.cle));
   actualiserOutils = installerOutils({
-    portees: [{
-      titre: t("Notes affichées"),
-      // Sans partage, le bouton apparaît avec la première note archivée.
-      estUtile: () => offreToutes || choix.portee === "archives" || notes.some(PORTEES_ESPACE.archives.retenir),
-      lire: () => PORTEES_ESPACE[choix.portee].titre,
-      lister: () => [{ choix: listerPortees().map(([portee, { titre }]) => ({ valeur: portee, texte: titre, nombre: retenir(choix.filtre, portee).length, actif: portee === choix.portee })) }],
-      choisir: (portee) => modifierChoix({ portee }),
-    }],
+    portees: [portees.menu],
     noms: ["note", "notes"],
     proprietes: [
       ...champs.filter(estFiltrable).map((champ) => ({
@@ -109,15 +92,9 @@ function preparerOutils() {
       { cle: "motsCles", titre: t("Mots-clés"), vide: t("Aucune note n'a de mot-clé."), champ: t("Filtrer les mots-clés"), lire: ({ motsCles }) => motsCles, nommer: (motCle) => `#${motCle}` },
     ],
     lireFiltre: () => choix.filtre,
-    filtrer: (filtre) => filtrer(filtre),
+    filtrer,
     retenir,
   });
-}
-
-// Résultats du filtre dans l'autre portée.
-function listerAilleurs(retenues) {
-  return compterAilleurs(retenues, listerPortees().filter(([portee]) => portee !== choix.portee)
-    .map(([portee, { nom }]) => ({ elements: retenir(choix.filtre, portee), texte: nom, choisir: () => modifierChoix({ portee }) })));
 }
 
 function afficherNotes() {
@@ -128,56 +105,18 @@ function afficherNotes() {
   actualiserOutils();
   trouver("contenu").hidden = notes.length === 0;
   table.hidden = retenues.length === 0;
-  afficherVide(retenues.length === 0 && trouverRaison());
-  afficherAilleurs(table, estFiltree(choix.filtre) ? [...listerAilleurs(retenues), ...listerPages(PAGE, choix.filtre, passages)] : []);
+  afficherVide(retenues.length === 0 && portees.trouverRaison());
+  afficherAilleurs(table, estFiltree(choix.filtre) ? [...portees.listerAilleurs(retenues), ...listerPages(PAGE, choix.filtre, vue.lirePassages())] : []);
 }
 
-// Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
-const VIDES = {
-  liste: [t("Aucune note dans cet espace"), t("Les notes ajoutées apparaîtront ici.")],
-  filtre: [SANS_RESULTAT, t("Modifiez la requête.")],
-  miennes: [t("Aucune note dans « Mes notes »"), t("Pour voir les autres notes, choisissez « Toutes » ou « Archivées ».")],
-  toutes: [t("Aucune note active"), t("Pour voir les notes archivées, choisissez « Archivées ».")],
-  archives: [t("Aucune note archivée"), t("Une note que vous archivez apparaît ici.")],
-};
-VIDES.seules = VIDES.toutes; // « Mes notes », si les autres membres n'ont aucune note active
-function trouverRaison() {
-  if (notes.length === 0) return "liste";
-  return estFiltree(choix.filtre) ? "filtre" : choix.portee === "miennes" && retenir("", "toutes").length === 0 ? "seules" : choix.portee;
-}
 // Un espace que le groupe a supprimé montre encore ses notes : aucune ne s'y ajoute.
 const estOffert = () => listerEspaces().some((espace) => espace.cle === cle);
 function afficherVide(raison) {
-  const [titre, texte] = VIDES[raison] ?? [];
-  const zone = trouver("vide");
-  zone.hidden = !raison;
-  zone.querySelector("h2").textContent = titre ?? "";
-  zone.querySelector("p").textContent = raison === "liste" && !estOffert() ? t("Le groupe n'offre plus cet espace.") : texte ?? "";
-  trouver("premiere-note").hidden = raison !== "liste" || !estOffert();
+  vue.afficherVide(raison);
   trouver("nouvelle-note").hidden = !estOffert();
-}
-
-function modifierChoix(nouveau) {
-  Object.assign(choix, nouveau);
-  conserverChoix();
-  afficherNotes();
-}
-let attente;
-function filtrer(filtre) {
-  passages = {}; // ceux du filtre précédent
-  modifierChoix({ filtre });
-  clearTimeout(attente);
-  attente = setTimeout(chercherTextes, 200); // après la dernière lettre
-}
-
-// Cherche les mots dans le texte des notes. Les autres filtres s'appliquent dans la page.
-async function chercherTextes() {
-  const { filtre } = choix;
-  await chercherPartout(filtre, (trouves) => {
-    if (filtre !== choix.filtre) return; // la personne a écrit autre chose
-    passages = { ...passages, ...trouves };
-    afficherNotes();
-  });
+  if (estOffert()) return;
+  if (raison === "liste") trouver("vide").querySelector("p").textContent = t("Le groupe n'offre plus cet espace.");
+  trouver("premiere-note").hidden = true;
 }
 
 // Relit les notes de l'ordinateur, et celles que les autres membres ont rendues visibles. Si rien n'a changé, la page ne change pas :
@@ -204,13 +143,5 @@ async function actualiser() {
 relierAjouts(["nouvelle-note", "premiere-note"], (bouton) => ouvrirNouvelleNoteEspace(bouton, cle));
 ecouterMenus(trouverMenu);
 trouver("vide").prepend(creerSigne(cle));
-await actualiser();
-conserverChoix();
-await chercherTextes();
-window.scrollTo(0, choix.position);
-document.addEventListener("scrollend", () => {
-  choix.position = window.scrollY;
-  conserverChoix();
-});
-window.pont.surCopies(actualiser);
+await vue.demarrer(actualiser);
 await suivreServeur(actualiser); // les notes des autres membres

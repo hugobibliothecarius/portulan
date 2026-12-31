@@ -363,7 +363,7 @@ header > .bouton-croix { margin-right: 2px; } /* l'icône finit à 16 px du bord
 .effets:empty { display: none; }
 .champ .effets { margin-top: var(--espace-s); }
 .champ-dessous:not([hidden]) { margin-top: calc(var(--espace-s) - var(--espace-l)); } /* complète le champ du dessus */
-:is(.effets, #echec-importation) .avertissement { stroke: var(--jaune); } /* problème à corriger */
+.effets .avertissement { stroke: var(--jaune); } /* problème à corriger */
 .effets li { display: flex; gap: var(--espace-s); }
 .effets span { min-width: 0; overflow-wrap: anywhere; }
 .effets strong { font-weight: var(--gras); }

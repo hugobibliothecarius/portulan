@@ -127,21 +127,15 @@ export async function creerNote(serveur, jeton, note) {
   return { erreur: reponse.contenu?.erreur ?? t("La note n'est pas créée"), refus: reponse.statut === 403 };
 }
 
-// Crée un projet : { id, nom, texte, responsable }, où id est celui de la note de projet, choisi par l'ordinateur. responsable : facultatif, identifiant d'un membre, sinon la personne. Retourne { projet }, ou { erreur }.
-export async function creerProjet(serveur, jeton, demande) {
-  const reponse = await demander(serveur, jeton, "/creations-projets", { method: "POST", body: JSON.stringify(demande) });
+async function creerEspace(serveur, jeton, chemin, demande) {
+  const reponse = await demander(serveur, jeton, chemin, { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: t("Le serveur est nécessaire pour créer cette note.") };
   if (reponse.statut === 200 && reponse.contenu?.projet) return reponse.contenu;
   return { erreur: reponse.contenu?.erreur ?? t("La note n'est pas créée : le serveur doit être mis à jour.") };
 }
-
-// Crée un mandat : { id, nom, texte, responsable }, comme un projet. Retourne { projet }, ou { erreur }.
-export async function creerMandat(serveur, jeton, demande) {
-  const reponse = await demander(serveur, jeton, "/creations-mandats", { method: "POST", body: JSON.stringify(demande) });
-  if (!reponse) return { erreur: t("Le serveur est nécessaire pour créer cette note.") };
-  if (reponse.statut === 200 && reponse.contenu?.projet) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? t("La note n'est pas créée : le serveur doit être mis à jour.") };
-}
+// Crée un projet ou un mandat : { id, nom, texte, responsable }, où id est celui de la note principale, choisi par l'ordinateur. responsable : facultatif, identifiant d'un membre, sinon la personne. Retourne { projet }, ou { erreur }.
+export const creerProjet = (serveur, jeton, demande) => creerEspace(serveur, jeton, "/creations-projets", demande);
+export const creerMandat = (serveur, jeton, demande) => creerEspace(serveur, jeton, "/creations-mandats", demande);
 
 // Partage d'une note personnelle avec des membres de l'équipe : { id, type, nom, texte, niveau, participants }. Le serveur la conserve ensuite, sous le même identifiant.
 // Retourne { projet, nom }, où projet est l'espace de la note et nom contient son dossier, ou { erreur }.

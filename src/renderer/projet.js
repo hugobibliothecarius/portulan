@@ -40,7 +40,7 @@ import { lireTitres, partagerLiens, trouverChemin } from "../shared/lien.js";
 import { chargerICloud, creerCommandesICloud, estICloudPresent, lireDossierICloud, ouvrirLienICloud } from "./lien-icloud.js";
 import { ajouterProjetThings, aProjetThings, chargerThings, creerCommandesThings, estThingsPresent, ouvrirLienThings } from "./lien-things.js";
 import { chargerOneDrive, creerCommandesOneDrive, creerCommandeWeb, lireDossierOneDrive, ouvrirLienOneDrive } from "./lien-web.js";
-import { decrireValeur, estPresent, estSelection, listerChampsNote, listerDisposition, nommerChamp, nommerValeur, reunirChamps } from "../shared/listes-equipe.js";
+import { decrireValeur, estPresent, estSelection, listerChampsNote, listerDisposition, nommerChamp, nommerValeur, reunirChamps, TYPES_NOTES } from "../shared/listes-equipe.js";
 import { estMandatClos, estMandatLocal, estMandatModifiable, lireEtat, partagerProjets, reunirMandats, trouverMandat } from "../shared/mandats-liste.js";
 import { actualiserMentions } from "./mentions.js";
 import { creerMenuNote, decrireNote, estDirigee, MODIFIER_NOTE, ouvrirModification } from "./menu-note.js";
@@ -870,7 +870,7 @@ function afficherDescription() {
       nom: champ.cle, titre: champ.nom, donnees: decrireChamp(champ, textes), creerContenu: (estBouton, lireSuite) => creerContenuChamp(decrireChamp(champ, textes), estBouton, lireSuite),
     })),
   ];
-  return afficherLignes(["journal", "ressources", "idees", "contacts"].includes(cible) ? ranger(cible, lignes) : lignes, estAutonome() && [listerProjets().map(({ nom }) => nom), autres?.map((autre) => [autre.nom, decrireResponsable(autre)])]);
+  return afficherLignes(TYPES_NOTES.includes(cible) ? ranger(cible, lignes) : lignes, estAutonome() && [listerProjets().map(({ nom }) => nom), autres?.map((autre) => [autre.nom, decrireResponsable(autre)])]);
 }
 const creerContenuChamp = ({ noms, adresses, valeurs, texte }, estBouton, lireSuite) => (noms ? creerNoms(noms) : adresses ? creerAdresses(adresses, lireSuite) : valeurs ? creerValeurs(valeurs, estBouton) : creerTexte(texte, lireSuite));
 
