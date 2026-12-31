@@ -11,6 +11,7 @@ const DOSSIER = join(RACINE, "executables");
 const CODE = join(DOSSIER, "serveur.mjs");
 const REGLAGES = join(DOSSIER, "reglages.json");
 const LICENCES = join(DOSSIER, "licences.txt");
+const NODE = join(DOSSIER, "node.exe"); // copie de Node.js sans sa signature, pour Windows seulement
 const EXECUTABLE = join(DOSSIER, process.platform === "win32" ? "portulan-serveur.exe" : "portulan-serveur");
 
 mkdirSync(DOSSIER, { recursive: true });
@@ -43,11 +44,24 @@ for (const dossier of [...bibliotheques].sort()) {
 }
 writeFileSync(LICENCES, textes.map(([titre, dossier]) => `==== ${titre} ====\n\n${lireLicence(dossier)}\n`).join("\n"));
 
-// 3. Placer le code et les licences dans une copie de Node.js.
-writeFileSync(REGLAGES, JSON.stringify({ main: CODE, mainFormat: "module", executable: process.env.NODE_CIBLE || process.execPath, output: EXECUTABLE, assets: { licences: LICENCES }, disableExperimentalSEAWarning: true }));
+// 3. Retirer la signature de Node.js pour Windows. Elle est à la fin du fichier : le code ajouté prendrait sa place, et l'exécutable ne pourrait plus être signé (erreur 0x800700C1).
+let node = process.env.NODE_CIBLE || process.execPath;
+if (/\.exe$/i.test(node)) {
+  const contenu = readFileSync(node);
+  const entree = contenu.readUInt32LE(0x3c) + 168; // début et taille de la signature, dans l'entête d'un fichier de 64 bits
+  const [debut, taille] = [contenu.readUInt32LE(entree), contenu.readUInt32LE(entree + 4)];
+  if (taille > 0) {
+    if (debut + taille !== contenu.length) throw new Error(`La signature n'est pas à la fin de ${node}`);
+    writeFileSync(NODE, contenu.fill(0, entree, entree + 8).subarray(0, debut));
+    node = NODE;
+  }
+}
+
+// 4. Placer le code et les licences dans une copie de Node.js.
+writeFileSync(REGLAGES, JSON.stringify({ main: CODE, mainFormat: "module", executable: node, output: EXECUTABLE, assets: { licences: LICENCES }, disableExperimentalSEAWarning: true }));
 execFileSync(process.execPath, ["--build-sea", REGLAGES], { stdio: "inherit" });
 
-// 4. Signer l'exécutable sur Mac, sans certificat. L'ajout du code a invalidé la signature de Node.js.
+// 5. Signer l'exécutable sur Mac, sans certificat. L'ajout du code a invalidé la signature de Node.js.
 if (process.platform === "darwin") execFileSync("codesign", ["--force", "--sign", "-", EXECUTABLE], { stdio: "inherit" });
 
 console.log(`Exécutable créé : ${EXECUTABLE}`);
