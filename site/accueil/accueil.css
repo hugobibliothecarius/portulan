@@ -1,7 +1,10 @@
-/* Page d'accueil du site : les couleurs « Papier et encre » de l'application, avec un texte plus grand et la police de la marque pour les titres. */
+/* Page d'accueil du site : les couleurs « Papier et encre » de l'application, avec la police de la marque pour les titres.
+   Le dessin vient des portulans, des cartes marines : le réseau des vents et les escales d'une route.
+   Chaque section occupe toute la largeur, en papier, en encre ou en rouge. */
 @import "../../src/renderer/commun.css";
 @font-face { font-family: "Mona Sans"; src: url("mona-sans-latin-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
-:root { --titres: "Mona Sans", var(--police); --gris: light-dark(#5e5e5e, #a3a3a3); } /* un seul gris, neutre, pour le texte secondaire, toujours à 0.875rem */
+:root { --titres: "Mona Sans", var(--police); --gris: light-dark(#5e5e5e, #a3a3a3); } /* un seul gris, pour le texte secondaire */
+:root { --bord: max(24px, 50% - 560px); --encre: light-dark(#1b1b1b, #0c0c0c); --papier: #f4efe4; --rouge-voile: #c8382a; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 0; } /* aucune barre fixe */
 body { font: 1rem/1.6 var(--police); }
@@ -10,52 +13,83 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline-offset: 3px; }
 .saut { position: absolute; left: -999px; }
 .saut:focus { top: 16px; left: 16px; z-index: 1; padding: 8px; background: var(--fond); }
-:is(.tete, main, footer > div) { max-width: 1168px; margin: 0 auto; padding-inline: 24px; }
-.tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 20px; }
+.tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 20px var(--bord); }
 .marque img { display: block; height: 36px; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
-:is(h1, h2) { font-family: var(--titres); text-wrap: balance; }
-h1 { font-size: clamp(2.125rem, 5.2vw, 3.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
-h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; }
-h3 { margin: 0 0 4px; font-size: 1rem; font-weight: var(--gras); }
-p { max-width: 66ch; margin-bottom: 16px; text-wrap: pretty; }
-main > section { padding-block: 40px; }
-.entree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 56px; align-items: center; }
-.entree p { margin: 20px 0 0; font-size: 1.125rem; }
-.entree .sous-titre { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: var(--moyen); line-height: 1.4; text-wrap: balance; }
-.entree .appels { margin-top: 28px; }
-.entree .systemes { margin-top: 12px; color: var(--gris); font-size: 0.875rem; }
-.voilier img { display: block; width: 100%; }
-.appel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--texte); border-radius: var(--arrondi); background: var(--fond-principal); color: var(--texte-principal); font-size: 1rem; font-weight: var(--moyen); text-decoration: none; }
-.appel:hover { text-decoration: underline; }
-.capture img { display: block; width: 100%; height: auto; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); }
-section .capture { display: block; margin-top: 24px; }
-.fonctions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; margin: 24px 0 0; padding: 0; list-style: none; }
-.paires { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fonctions li { padding-top: 16px; border-top: 1px solid var(--bordure); }
-.fonctions p { margin: 0; }
+:is(h1, h2) { margin: 0; font-family: var(--titres); text-wrap: balance; }
+h1 { font-size: clamp(2.375rem, 6vw, 4.75rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
+h2 { font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+h3 { margin: 0 0 4px; font-size: 1.125rem; font-weight: var(--gras); }
+p { max-width: 62ch; margin: 0; text-wrap: pretty; }
+h2 + p { margin-top: 20px; font-size: 1.125rem; }
+p + p { margin-top: 16px; }
 code { font: 0.9em var(--police-code); }
-/* Schéma du serveur et des appareils. */
+section { padding: 96px var(--bord); }
+.encre { background: var(--encre); color: var(--papier); }
+.rouge { background: var(--rouge-voile); color: #fff; }
+.cachee { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.appel { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: var(--arrondi); background: var(--rouge-voile); color: #fff; font-size: 1.125rem; font-weight: var(--gras); text-decoration: none; }
+.appel:hover { text-decoration: underline; }
+.systemes { color: var(--gris); font-size: 0.875rem; }
+p + .systemes { margin-top: 12px; }
+/* Entête : le voilier est au centre du réseau des vents. */
+.tete { position: relative; z-index: 1; }
+.entree { position: relative; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: center; margin-top: -84px; padding-block: 148px 88px; overflow: hidden; }
+.entree > :not(.vents) { position: relative; }
+.entree .sous-titre { margin-top: 28px; font-size: clamp(1.25rem, 2.2vw, 1.5rem); font-weight: var(--moyen); line-height: 1.4; text-wrap: balance; }
+.entree .appels { margin-top: 32px; }
+.voilier img { display: block; width: 100%; }
+.vents { position: absolute; top: 50%; right: calc(var(--bord) + 210px); width: 1400px; height: 1400px; overflow: visible; translate: 50% -46%; fill: none; stroke: var(--texte); stroke-width: 1; opacity: 0.13; }
+.vents .principaux { stroke: var(--rouge-voile); stroke-width: 3; }
+/* Captures : la première est à cheval sur le papier et l'encre. */
+.capture { display: block; margin-top: 48px; }
+.capture img { display: block; width: 100%; height: auto; border: 1px solid var(--bordure); border-radius: var(--arrondi-grand); }
+.encre:has(.capture) { background: linear-gradient(var(--fond) 280px, var(--encre) 280px); padding-top: 0; }
+.encre .capture { margin: 0 0 88px; }
+/* Escales : les étapes d'un projet sont des points sur une route, le dernier en rouge. */
+.escales { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px; margin: 64px 0 0; padding: 0; list-style: none; }
+.escales::before { position: absolute; top: 7px; left: 0; right: calc((100% - 128px) / 5); border-top: 2px dashed #8a857b; content: ""; }
+.escales li { position: relative; padding-top: 40px; }
+.escales li::before { position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--papier); box-shadow: 0 0 0 8px var(--encre); content: ""; }
+.escales li:last-child::before { background: var(--rouge-voile); outline: 3px solid var(--papier); }
+.encre { overflow-x: clip; }
+.grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 56px; margin: 48px 0 0; padding: 0; list-style: none; }
+.cachee + .grille { margin-top: 0; }
+section:not([class]) + section:not([class]) { padding-top: 0; }
+/* Serveur : trois appareils reliés à un même point. */
 .serveur { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center; }
-.serveur svg { justify-self: end; width: 100%; max-width: 480px; fill: var(--texte); font: var(--moyen) 16px var(--police); text-anchor: middle; }
-.liens { fill: none; stroke: var(--gris); stroke-width: 2; }
-.boite { fill: var(--fond); stroke: var(--texte); }
-.plein { fill: var(--fond-principal); }
-.inverse { fill: var(--texte-principal); font-weight: var(--gras); }
-footer { margin-top: 56px; background: var(--fond-discret); }
-footer > div { padding-block: 24px 32px; }
-footer p { max-width: none; margin: 8px 0 0; color: var(--gris); font-size: 0.875rem; }
+.serveur svg { justify-self: end; width: 100%; max-width: 480px; overflow: visible; fill: #fff; stroke: none; font: var(--moyen) 18px var(--police); }
+.serveur p { font-size: 1.125rem; }
+.rouge :focus-visible { outline-color: #fff; }
+.serveur path { fill: none; stroke: #fff; stroke-width: 2; }
+.serveur .principal { font: 800 24px var(--titres); }
+footer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; padding: 88px var(--bord); }
+footer > :last-child { grid-column: span 2; }
+footer p { max-width: none; }
+footer nav { min-height: 52px; }
+footer :is(p, .systemes) { color: #a3a3a3; font-size: 0.875rem; }
+footer p + p { margin-top: 8px; }
+footer .appels { font-size: 1rem; }
 @media (max-width: 960px) {
-  .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .escales { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 40px; }
+  .escales::before { top: 8px; bottom: 60px; left: 7px; right: auto; border: 0; border-left: 2px dashed #8a857b; }
+  .escales li { padding: 0 0 0 40px; }
+  .escales li::before { top: 6px; }
 }
 @media (max-width: 760px) {
-  :is(.entree, .serveur, .fonctions) { grid-template-columns: minmax(0, 1fr); }
-  :is(.entree, .serveur) { gap: 32px; }
-  .fonctions { gap: 24px; }
-  .entree { padding-block: 16px 40px; }
-  .voilier { display: none; }
+  section { padding-block: 64px; }
+  :is(.entree, .serveur, .grille, footer) { grid-template-columns: minmax(0, 1fr); }
+  .entree { gap: 32px; margin-top: -132px; padding-block: 172px 48px; }
+  .voilier { width: 200px; order: -1; }
+  .vents { top: 270px; right: auto; left: 124px; translate: -50% -50%; }
+  .grille { gap: 28px; margin-top: 32px; }
+  .capture { margin-top: 32px; }
   .capture img { height: 340px; object-fit: cover; object-position: left top; } /* le texte de la capture demeure lisible */
-  .serveur svg { justify-self: start; }
+  .encre:has(.capture) { background: linear-gradient(var(--fond) 170px, var(--encre) 170px); }
+  .encre .capture { margin-bottom: 56px; }
+  footer > :last-child { grid-column: auto; }
+  footer { gap: 40px; padding-block: 64px; }
 }
