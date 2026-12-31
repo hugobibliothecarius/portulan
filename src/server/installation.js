@@ -10,7 +10,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { setTimeout as attendre } from "node:timers/promises";
 import { estDisqueChiffre } from "./chiffrement-disque.js";
-import { analyserRegistre } from "./acces.js";
+import { analyserRegistre, lireRegistre } from "./acces.js";
 import { remplacerFichier } from "./conservation.js";
 import { DOSSIERS_GROUPE, estPropre } from "./deplacement.js";
 import { decrireDonnees, situerDossierSauvegarde, situerPort, situerRegistre, situerTextes } from "./fichiers-serveur.js";
@@ -282,6 +282,9 @@ function donnerAuCompte(donnees, compte, groupe) {
   }
 }
 
+// Étape qui suit l'installation : [texte], ou [] si le groupe existe déjà, comme après une mise à jour.
+export const decrireSuite = (donnees, commande) => (lireRegistre(donnees).equipe.proprietaire ? [] : [t`Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`]);
+
 // Installe le serveur, ou remplace une version déjà installée. Les données existantes sont conservées.
 // « --sauvegarde » choisit le dossier des sauvegardes. Sans cette option, une mise à jour conserve le choix déjà fait, et une première installation emploie celui du système.
 // Avec « --groupe », seul le serveur de ce groupe est touché.
@@ -375,7 +378,7 @@ export async function installer(_, ...options) {
     t("Pour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande."),
     t`Journal : ${systeme.journal}`,
     ...(nomCourt === "" ? [] : [t`Adresse locale : ${adresse}`]),
-    t`Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`,
+    ...decrireSuite(donnees, commande),
   ].join("\n")}`;
 }
 

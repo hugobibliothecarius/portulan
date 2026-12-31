@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { choisirPort, decrireSysteme, lireOptions, lirePort, reglerSauvegarde, trouverGroupe } from "../src/server/installation.js";
+import { creerEquipe } from "../src/server/equipe.js";
+import { choisirPort, decrireSuite, decrireSysteme, lireOptions, lirePort, reglerSauvegarde, trouverGroupe } from "../src/server/installation.js";
+import { creerRegistre, inviter } from "../src/server/invitation.js";
+import { parler } from "../src/shared/langue.js";
 
 const ACCEPTEES = { groupe: "nom-court", reprendre: "/chemin/des/donnees" };
 
@@ -92,4 +95,15 @@ test("une installation sans choix a un dossier des sauvegardes, et une mise à j
   inscrire("");
   assert.deepEqual(reglerSauvegarde(undefined, donnees, "/var/backups"), { sauvegarde: "", estConservee: true });
   rmSync(parent, { recursive: true });
+});
+
+test("la commande qui crée le groupe est affichée seulement si aucun groupe n'existe", (t) => {
+  const donnees = mkdtempSync(join(tmpdir(), "portulan-"));
+  t.after(() => rmSync(donnees, { recursive: true }));
+  const commande = "/usr/local/bin/portulan-serveur";
+  creerRegistre(donnees);
+  assert.match(decrireSuite(donnees, commande)[0], /sudo portulan-serveur lien wss:/);
+  assert.match(parler("en", () => decrireSuite(donnees, commande))[0], /sudo portulan-serveur link wss:/);
+  creerEquipe(donnees, { [inviter(donnees, "Alice").id]: {} });
+  assert.deepEqual(decrireSuite(donnees, commande), []);
 });
