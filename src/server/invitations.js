@@ -72,7 +72,7 @@ export function creerCodeCreation(donnees, maintenant = Date.now()) {
 
 export function lireCode(donnees, id, maintenant = Date.now()) {
   const invitation = trouver(lireInvitations(donnees), id);
-  if (estExpiree(invitation, maintenant)) throw new Error("Cette invitation est expirée.");
+  if (estExpiree(invitation, maintenant)) throw new Error("Cette invitation a expiré.");
   return { code: invitation.code, expire: invitation.expire };
 }
 

@@ -120,10 +120,10 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
 
   // Conséquence propre à un champ que l'application emploie elle-même.
   const PERTES = {
-    etat: { texte: ["La commande ", fort("Archiver"), ` remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
-    echeance: { texte: ["Aucun projet ne sera affiché ", fort(EN_RETARD), "."] },
-    type: { texte: ["Les champs des rencontres et des évènements seront offerts dans toutes les notes."] },
-    origine: { texte: ["La provenance et l'évaluation seront offertes pour toutes les ressources."] },
+    etat: { texte: ["La commande «\u00a0", fort("Archiver"), `\u00a0» remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
+    echeance: { texte: ["Aucun projet ne sera affiché «\u00a0", fort(EN_RETARD), "\u00a0»."] },
+    type: { texte: ["Les champs des rencontres et des évènements seront disponibles dans toutes les notes."] },
+    origine: { texte: ["La provenance et l'évaluation seront disponibles pour toutes les ressources."] },
     courriel: { texte: ["Le lien vers Teams ne sera plus affiché."] },
     organisation: { texte: ["Les personnes d'une organisation ne seront plus affichées dans sa fiche."] },
   };

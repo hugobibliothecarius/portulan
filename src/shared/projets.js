@@ -131,7 +131,7 @@ export async function creerProjet(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/creations-projets", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: "Le serveur est nécessaire pour créer cette note." };
   if (reponse.statut === 200 && reponse.contenu?.projet) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas créée : le serveur est à mettre à jour." };
+  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas créée : le serveur doit être mis à jour." };
 }
 
 // Crée un mandat : { id, nom, texte, responsable }, comme un projet. Retourne { projet }, ou { erreur }.
@@ -139,7 +139,7 @@ export async function creerMandat(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/creations-mandats", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: "Le serveur est nécessaire pour créer cette note." };
   if (reponse.statut === 200 && reponse.contenu?.projet) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas créée : le serveur est à mettre à jour." };
+  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas créée : le serveur doit être mis à jour." };
 }
 
 // Partage d'une note personnelle avec des membres de l'équipe : { id, type, nom, texte, niveau, participants }. Le serveur la conserve ensuite, sous le même identifiant.
@@ -148,14 +148,14 @@ export async function partagerNote(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/notes-partagees", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: "La note n'est pas partagée : le serveur ne répond pas." };
   if (reponse.statut === 200 && reponse.contenu) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas partagée : le serveur est à mettre à jour." };
+  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas partagée : le serveur doit être mis à jour." };
 }
 
 // Fusionne deux notes : { projet, id, cible }. Le texte de la première va à la fin de l'autre. Retourne un message si le serveur refuse.
 export async function fusionnerNotes(serveur, jeton, notes) {
   const reponse = await demander(serveur, jeton, "/fusions", { method: "POST", body: JSON.stringify(notes) });
   if (!reponse) return HORS_LIGNE;
-  if (reponse.statut !== 200) return reponse.contenu?.erreur ?? "Les notes ne sont pas fusionnées";
+  if (reponse.statut !== 200) return reponse.contenu?.erreur ?? "Les notes n'ont pas été fusionnées.";
 }
 
 // Supprime une note : { projet, id }, ou un projet ou un mandat entier : { projet, entier: true, notes }, où notes est la liste des notes supprimées avec lui. Le serveur le conserve pendant le délai de restauration. Retourne un message en cas d'échec.
@@ -163,7 +163,7 @@ export async function fusionnerNotes(serveur, jeton, notes) {
 export async function supprimerNote(serveur, jeton, note) {
   const reponse = await demander(serveur, jeton, "/suppressions", { method: "POST", body: JSON.stringify(note) });
   if (!reponse) return HORS_LIGNE;
-  if (!reponse.contenu) return "La note n'est pas supprimée : le serveur est à mettre à jour.";
+  if (!reponse.contenu) return "La note n'est pas supprimée : le serveur doit être mis à jour.";
   if (reponse.statut !== 200) return reponse.contenu.erreur ?? "La note n'est pas supprimée";
 }
 
@@ -172,14 +172,14 @@ export async function associerNote(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/associations", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: HORS_LIGNE };
   if (reponse.statut === 200 && reponse.contenu) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas associée : le serveur est à mettre à jour." };
+  return { erreur: reponse.contenu?.erreur ?? "La note n'est pas associée : le serveur doit être mis à jour." };
 }
 
 // Supprime définitivement une note, un projet ou un mandat déjà supprimé. note : comme pour supprimerNote. Retourne un message en cas d'échec.
 export async function effacerNote(serveur, jeton, note) {
   const reponse = await demander(serveur, jeton, "/effacements", { method: "POST", body: JSON.stringify(note) });
   if (!reponse) return HORS_LIGNE;
-  if (!reponse.contenu) return "La note n'est pas supprimée définitivement : le serveur est à mettre à jour.";
+  if (!reponse.contenu) return "La note n'est pas supprimée définitivement : le serveur doit être mis à jour.";
   if (reponse.statut !== 200) return reponse.contenu.erreur ?? "La note n'est pas supprimée définitivement";
 }
 
@@ -187,7 +187,7 @@ export async function effacerNote(serveur, jeton, note) {
 export async function restaurerNote(serveur, jeton, note) {
   const reponse = await demander(serveur, jeton, "/restaurations", { method: "POST", body: JSON.stringify(note) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  if (!reponse.contenu) return { erreur: "La note n'est pas restaurée : le serveur est à mettre à jour." };
+  if (!reponse.contenu) return { erreur: "La note n'est pas restaurée : le serveur doit être mis à jour." };
   return reponse.statut === 200 ? reponse.contenu : { erreur: reponse.contenu.erreur ?? "La note n'est pas restaurée" };
 }
 
@@ -250,7 +250,7 @@ export async function reprendreAcces(serveur, demande) {
   const reponse = await envoyerDirect(serveur, "/reprises", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: "Le serveur du groupe ne répond pas. Vérifiez l'adresse." };
   const contenu = await reponse.json().catch(() => null);
-  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Aucun serveur de Portulan à jour ne répond à cette adresse." };
+  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Aucun serveur Portulan à jour ne répond à cette adresse." };
 }
 
 // Change les invitations de l'équipe (voir changerInvitations, serveur.js). Retourne { code, expire } si l'action donne un lien, {} sinon, ou { erreur }.
@@ -304,7 +304,7 @@ export async function demanderSauvegarde(serveur, jeton, demande) {
   const reponse = await envoyer(serveur, "/sauvegardes", { method: "POST", headers: { Authorization: `Bearer ${jeton}` }, body: JSON.stringify(demande) }, 60_000); // le serveur peut créer une archive avant de répondre
   if (!reponse) return { erreur: HORS_LIGNE, estCoupee: true };
   const contenu = await reponse.json().catch(() => null);
-  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Ce serveur est à mettre à jour." };
+  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Ce serveur doit être mis à jour." };
 }
 
 // --- Déplacement du groupe (voir deplacer-groupe.js) : ces demandes vont à l'adresse donnée, même si le serveur est déplacé ---
@@ -315,7 +315,7 @@ async function demanderDirect(serveur, chemin, demande, entetes) {
   const reponse = await envoyerDirect(serveur, chemin, { method: "POST", headers: entetes, body: JSON.stringify(demande) }, DELAI_DEPLACEMENT);
   if (!reponse) return { erreur: "Le serveur ne répond pas. Le groupe n'est pas déplacé.", estCoupee: true };
   const contenu = await reponse.json().catch(() => null);
-  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Ce serveur est à mettre à jour. Le groupe n'est pas déplacé." };
+  return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? "Ce serveur doit être mis à jour. Le groupe n'est pas déplacé." };
 }
 export const demanderDeplacement = (serveur, jeton, demande) => demanderDirect(serveur, "/deplacements", demande, { Authorization: `Bearer ${jeton}` });
 export const envoyerReception = (serveur, demande) => demanderDirect(serveur, "/receptions", demande);

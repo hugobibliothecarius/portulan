@@ -73,7 +73,7 @@ test("« Attribution » est livré sans valeur, et reprend le champ qu'un groupe
   assert.match(verifier("mandats", champ), /ne peut pas être attribué/);
   assert.match(verifier("projets", { ...champ, type: "Sélection multiple" }), /ne peut pas être attribué/);
   assert.match(verifier("projets", champ, { ...champ, cle: "autre", nom: "Autre" }), /Un seul champ/);
-  assert.match(verifier("projets", { ...champ, valeurs: [champ.valeurs[1]] }), /offerte aux membres/);
+  assert.match(verifier("projets", { ...champ, valeurs: [champ.valeurs[1]] }), /disponible pour les membres/);
   assert.equal(verifier("projets", { ...champ, valeurs: [] }), "", "un groupe peut n'avoir aucune attribution");
   assert.match(verifier("projets", { ...champ, membres: undefined, valeurs: [] }), /aucune valeur/);
 

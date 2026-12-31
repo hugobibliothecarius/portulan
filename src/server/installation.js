@@ -194,7 +194,7 @@ export async function demanderCle() {
   const cle = corrigerCle(await reponse);
   saisie.close();
   process.stdout.write("\n");
-  if (!cle) throw new Error("Une clé de récupération a 32 lettres et chiffres.");
+  if (!cle) throw new Error("Une clé de récupération compte 32 lettres et chiffres.");
   return cle;
 }
 

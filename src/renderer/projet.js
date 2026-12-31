@@ -612,7 +612,7 @@ function afficherTransformation() {
 }
 trouver("transformer").addEventListener("click", ({ target }) => ajouterProjet(target, lireTitre(), retenirIdee, {
   intitule: `${nommerFenetre("Transformer la note", lireTitre())} en projet`,
-  effets: () => [{ texte: estPresent("idees", "etat") ? [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état `, fort(trouverRetenue()), "."] : [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, archivée.`] }],
+  effets: () => [{ texte: estPresent("idees", "etat") ? [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état «\u00a0`, fort(trouverRetenue()), "\u00a0»."] : [`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, archivée.`] }],
 }));
 // Page de OneNote à préparer. Le texte encore en attente est écrit d'abord : la commande déplace le fichier.
 async function attribuerDomaine(choix) {

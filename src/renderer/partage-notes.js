@@ -24,7 +24,7 @@ const decrireAccesChoisis = (choisis) => Object.values(Object.groupBy(choisis, (
 // Un mandat partagé et un projet sont déjà conservés sur le serveur : leur ligne serait inutile.
 function decrireServeur(partages) {
   const deplaces = partages.filter(({ type }) => estSynchronisable(type) && type !== "mandats");
-  return deplaces.length > 0 ? [{ texte: [`Toutes vos notes ${nommerEspaces(deplaces)} iront sur le `, fort("serveur"), "."] }] : [];
+  return deplaces.length > 0 ? [{ texte: [`Toutes vos notes ${nommerEspaces(deplaces)} seront enregistrées sur le `, fort("serveur"), "."] }] : [];
 }
 
 // partages : voir listerPartages (partages.js).

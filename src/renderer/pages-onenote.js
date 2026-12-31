@@ -69,7 +69,7 @@ function ouvrirMotsClesPages(ancre, choisies) {
       const cherche = epurerMotCle(saisie);
       const tous = compterMotsCles([connus, ...lire().map(({ motsCles }) => motsCles)]).map(({ motCle }) => motCle);
       const offerts = tous.filter((motCle) => contientTexte(motCle, cherche)).map((motCle) => ({ texte: `#${motCle}`, actif: estCommun(motCle), choisir: basculer(motCle) }));
-      if (cherche === "" || contientMotsCles(tous, [cherche])) return [offerts.length > 0 ? { choix: offerts } : { message: "Écrivez un mot-clé dans le champ." }];
+      if (cherche === "" || contientMotsCles(tous, [cherche])) return [offerts.length > 0 ? { choix: offerts } : { message: "Écrivez un mot-clé." }];
       return [{ choix: offerts }, estMotCle(cherche) ? { choix: [{ texte: `Ajouter « #${cherche} »`, choisir: basculer(cherche) }] } : { message: "Un mot-clé contient des lettres, des chiffres, « - », « _ » ou « / », sans espace." }];
     },
   });

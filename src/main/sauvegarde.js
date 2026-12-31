@@ -105,7 +105,7 @@ export function ouvrirSauvegarde({ textes, bases, groupe, personne = "", surChan
       return "";
     } catch (erreur) {
       console.error("Sauvegarde non créée :", erreur.message);
-      return "la sauvegarde n'a pas pu être écrite à l'emplacement choisi.";
+      return "la sauvegarde n'a pas pu être enregistrée à l'emplacement choisi.";
     }
   }
 

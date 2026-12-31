@@ -22,8 +22,8 @@ export const ouvrirDomaines = (ancre, page, attribuer) => ouvrirChoix(ancre, DOM
 export function expliquerImportation(pages, { offreMandats, horsLigne }) {
   const partagees = pages.filter(({ domaine }) => estPartage(domaine, offreMandats));
   if (pages.length > 0 && pages.every(({ manques }) => manques.length > 0)) return pages.length > 1 ? "Ces pages ont des champs à remplir" : `À remplir : ${pages[0].manques.join(", ").toLowerCase()}`;
-  if (partagees.length > 0 && pages.length > 1) return "Un projet ou un mandat s'importe seul, à partir de son formulaire";
-  return partagees.length > 0 && horsLigne ? "Un projet ou un mandat s'importe seulement en ligne" : "";
+  if (partagees.length > 0 && pages.length > 1) return "Un projet ou un mandat s'importe seul, à partir de son formulaire.";
+  return partagees.length > 0 && horsLigne ? "Un projet ou un mandat s'importe seulement en ligne." : "";
 }
 
 // Fait passer des pages dans les notes. Les pages incomplètes demeurent dans la liste. Un projet ou un mandat ouvre son formulaire habituel, déjà rempli.

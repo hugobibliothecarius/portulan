@@ -13,7 +13,7 @@ import { RESTAURER } from "../shared/verbes.js";
 
 const SAUVEGARDE = "Sauvegarde automatique";
 const creerRenvoi = (type) => ({ titre: "Voir", adresse: adresserActivite(type) }); // action de tout avis d'erreur : l'activité permet de la résoudre
-const COUPURE = "Hors ligne : modifications sauvegardées sur cet appareil. La synchronisation reprendra lorsque la connexion au serveur sera rétablie.";
+const COUPURE = "Hors ligne : modifications enregistrées sur cet appareil. La synchronisation reprendra lorsque la connexion au serveur sera rétablie.";
 
 // Avis de toute l'application : dernier état connu dans la fenêtre, conservé d'une page à l'autre (sessionStorage).
 // La page suivante l'affiche dès son ouverture, puis reçoit l'état actuel du processus principal.

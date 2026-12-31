@@ -56,7 +56,7 @@ Si le serveur ne répond toujours pas, suivez la section [« Le serveur ne rép
 
 ### Pourquoi la connexion s'est-elle arrêtée après plusieurs mois ?
 
-La clé Tailscale de l'un des appareils est peut-être expirée. Par défaut, chaque appareil doit être autorisé de nouveau après 180 jours.
+La clé Tailscale de l'un des appareils a peut-être expiré. Par défaut, chaque appareil doit être autorisé de nouveau après 180 jours.
 
 1. Sur l'appareil touché, ouvrez Tailscale, puis connectez-vous de nouveau à votre compte.
 2. Pour éviter une nouvelle interruption du serveur, désactivez l'expiration de sa clé, selon la section [« Expiration de la clé »](serveur.md#expiration-de-la-clé).

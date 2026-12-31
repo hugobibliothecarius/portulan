@@ -104,7 +104,7 @@ test("les liens suivent le type, et la source précède le commentaire", () => {
 test("un serveur ou un ordinateur plus ancien ne fait pas perdre ces champs", () => {
   const avant = { idees: listerSans("idees", "etat"), projets: { champs: [] } };
   assert.deepEqual(conserverEspaces({ projets: { champs: [] } }, avant).idees, avant.idees);
-  assert.equal(verifierConservation(avant, { equipe: { reglages: { projets: { champs: [] } } } }), "Les métadonnées ne sont pas modifiées : le serveur est à mettre à jour.");
+  assert.equal(verifierConservation(avant, { equipe: { reglages: { projets: { champs: [] } } } }), "Les métadonnées ne sont pas modifiées : le serveur doit être mis à jour.");
   assert.equal(verifierConservation(avant, { equipe: { reglages: avant } }), "");
 });
 

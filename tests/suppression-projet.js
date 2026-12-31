@@ -84,7 +84,7 @@ test("un projet supprimé est restauré avec ses notes, leur historique, ses com
   const [avant] = (await lister("chloe")).projets.filter((autre) => autre.id === projet);
   assert.ok(versions > 0);
 
-  assert.equal(await supprimer("chloe", projet), "Seul le responsable supprime ce projet.");
+  assert.equal(await supprimer("chloe", projet), "Seul le responsable peut supprimer ce projet.");
   assert.equal(await supprimer("david", projet), "Accès refusé");
   assert.equal(await supprimer("benoit", projet), undefined);
   assert.equal(await supprimer("benoit", projet), undefined, "la même demande, reçue deux fois");
@@ -279,7 +279,7 @@ test("une ressource partagée est associée à un projet, avec ses liens, son hi
 
   assert.equal((await associer("david", { projet: espace, id: plan, cible: "guide" })).erreur, "Accès refusé", "il ne participe pas au projet");
   const autre = await creer("david", "Autre");
-  assert.equal((await associer("david", { projet: espace, id: plan, cible: autre.projet })).erreur, "Seul le responsable associe cette note.");
+  assert.equal((await associer("david", { projet: espace, id: plan, cible: autre.projet })).erreur, "Seul le responsable peut associer cette note.");
   assert.equal((await associer("benoit", { projet: "guide", id: voisine, cible: projet })).erreur, "Accès refusé", "le projet est supprimé");
   assert.ok((await associer("benoit", { projet: espace, id: plan, cible: "guide", titre: "Voisine" })).erreur, "titre déjà pris");
   assert.deepEqual(await associer("benoit", { projet: espace, id: plan, cible: "guide" }), { id: plan, nom: "Plan" });

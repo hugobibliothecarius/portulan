@@ -69,7 +69,7 @@ test("suppression d'un groupe par son propriétaire", async (t) => {
   note.document.getText("contenu").insert(0, "Passage confidentiel");
   await attendre(200);
 
-  assert.equal(await supprimerGroupe(ADRESSE, "jeton-benoit", "Archives orales"), "Seul le propriétaire supprime le groupe.");
+  assert.equal(await supprimerGroupe(ADRESSE, "jeton-benoit", "Archives orales"), "Seul le propriétaire peut supprimer le groupe.");
   assert.equal(await supprimerGroupe(ADRESSE, "jeton-alice", "archives orales"), "Ce nom n'est pas celui du groupe.");
   assert.ok((await demanderProjets(ADRESSE, "jeton-benoit")).projets.length > 0);
   assert.equal(await supprimerGroupe(ADRESSE, "jeton-alice", "Archives orales"), undefined);

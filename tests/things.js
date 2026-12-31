@@ -36,7 +36,7 @@ test("Un projet Things est créé seulement après l'activation, et son lien dem
   assert.match(await ouvrir().creer(undefined), /introuvable/);
 });
 
-test("Things est offert seulement sur un Mac où il est installé", async (t) => {
+test("Things est disponible seulement sur un Mac où il est installé", async (t) => {
   assert.match(preparer(t, { systeme: "win32" }).ouvrir().activer(true), /seulement sur un Mac/);
   const { ouvrir, appels } = preparer(t, { estPresent: () => false });
   assert.match(ouvrir().activer(true), /pas installé/);

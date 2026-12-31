@@ -40,7 +40,7 @@ export function expliquerRefus(notes, estHorsLigne) {
   if (notes.every(({ contenant }) => contenant)) return "Seul le projet ou le mandat entier peut être supprimé définitivement";
   const note = notes.find(({ projet }) => !estHorsLigne(projet));
   if (!note) return expliquerCoupure(notes, "supprimé", " définitivement");
-  if (note.effacable === undefined) return "Le serveur est à mettre à jour"; // il ne dit pas qui peut effacer la note
+  if (note.effacable === undefined) return "Le serveur doit être mis à jour"; // il ne dit pas qui peut effacer la note
   const cible = `supprimer définitivement ${notes.length > 1 ? "ces notes" : "cette note"}`;
   if (note.portee !== "equipe") return `Seul le responsable du ${note.portee} peut ${cible}`;
   return note.responsable ? `Seuls le responsable de la note et le propriétaire du groupe peuvent ${cible}` : `Seul le propriétaire du groupe peut ${cible}`;
@@ -81,13 +81,13 @@ function annoncerProjets(projets) {
 function annoncerAutres(autres, estHorsLigne) {
   // Une note supprimée avec un projet l'est définitivement avec lui.
   const contenues = autres.filter(({ contenant }) => contenant);
-  const suite = contenues.length === 0 ? [] : [{ texte: contenues.length > 1 ? [fort(`${contenues.length} notes`), " demeureront dans la liste, avec leur projet ou leur mandat."] : ["La note ", fort(contenues[0].titre), ` demeurera dans la liste, avec son ${contenues[0].portee}.`] }];
+  const suite = contenues.length === 0 ? [] : [{ texte: contenues.length > 1 ? [fort(`${contenues.length} notes`), " demeureront dans la liste, avec leur projet ou leur mandat."] : ["La note «\u00a0", fort(contenues[0].titre), `\u00a0» demeurera dans la liste, avec son ${contenues[0].portee}.`] }];
   const demeurer = (notes) => (notes.length > 1 ? ["Les ", fort(`${notes.length} notes`), notes[0].portee === "equipe" ? " du groupe" : ` de « ${notes[0].origine} »`, " demeureront dans la liste."]
-    : [accorder(notes, ({ le }) => `${le} `), fort(notes[0].titre), " demeurera dans la liste."]);
+    : [accorder(notes, ({ le }) => `${le} «\u00a0`), fort(notes[0].titre), "\u00a0» demeurera dans la liste."]);
   return [...Object.values(Object.groupBy(autres.filter(({ contenant }) => !contenant), ({ projet }) => projet)).map((notes) => {
     const pronom = notes.length > 1 ? "les" : notes[0].nature ? "le" : "la";
     if (estHorsLigne(notes[0].projet)) return { texte: [...demeurer(notes), " Le serveur est nécessaire pour ", `${pronom} supprimer définitivement.`] };
-    if (notes[0].effacable === undefined) return { texte: [...demeurer(notes), " Le serveur est à mettre à jour."] };
+    if (notes[0].effacable === undefined) return { texte: [...demeurer(notes), " Le serveur doit être mis à jour."] };
     return { texte: [...demeurer(notes), " ", ...nommerDroit(notes), ` ${pronom} supprimer définitivement.`] };
   }), ...suite];
 }

@@ -178,12 +178,12 @@ async function chercherTextes() {
 
 // Une liste vide dit pourquoi, et quoi faire. « Vos projets apparaîtront ici » vaut seulement si la personne n'a encore aucun projet.
 const VIDES = {
-  liste: ["Vos projets apparaîtront ici", "Ajoutez un projet ou joignez-vous à un projet existant."],
+  liste: ["Vos projets apparaîtront ici", "Ajoutez un projet ou rejoignez un projet existant."],
   filtre: [SANS_RESULTAT, "Modifiez la requête."],
   miens: ["Aucun projet dans « Mes projets »", "Pour voir les autres projets du groupe, choisissez « Tous »."],
   tous: ["Aucun projet actif", "Pour voir les projets terminés ou annulés, choisissez « Archivés »."],
   archives: ["Aucun projet archivé", "Un projet terminé ou annulé apparaît ici."],
-  horsLigne: ["Les projets ne sont pas disponibles hors ligne", "Aucune liste n'est conservée sur cet appareil. Vos projets apparaîtront dès que le serveur sera disponible."],
+  horsLigne: ["Les projets ne sont pas disponibles hors ligne", "Aucune liste n'est enregistrée sur cet appareil. Vos projets apparaîtront dès que le serveur sera disponible."],
   retire: ["Vous n'êtes plus membre de ce groupe", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
   appareil: ["Cet appareil n'est plus lié à votre profil", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
   groupe: ["Ce groupe a été supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],

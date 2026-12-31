@@ -22,7 +22,7 @@ const PROPRIETAIRE = "Propriétaire du groupe";
 const ROLES = Object.entries(ROLES_NOTES).map(([valeur, titre]) => ({ valeur, titre }));
 
 // Pourquoi un rôle ne se change pas : texte affiché au survol.
-const MOTIF_RESPONSABLE = "Pour changer le responsable, choisir ce rôle pour un autre participant";
+const MOTIF_RESPONSABLE = "Pour changer le responsable, choisissez ce rôle pour un autre participant.";
 const MOTIF_PROPRIETAIRE = "Accès à tous les projets et mandats du groupe";
 const MOTIF_EQUIPE = "Accès contrôlés par le propriétaire";
 const MOTIF_REGLAGES = "Accès contrôlés dans les réglages du groupe"; // le même motif, pour le propriétaire
@@ -90,7 +90,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
       bouton: PARTAGER,
       champs: [
         { nom: "personnes", libelle: "Participants", type: "liens", requis: true, valeur: [], autre: "Partager avec un autre membre", image: (_, nom) => creerPastilleMuette(nom), reglage: creerChoixRole,
-          vide: absents.length > 0 ? "Aucun membre trouvé dans le groupe" : `Tous les membres du groupe participent déjà ${nommerObjet("au")}`,
+          vide: absents.length > 0 ? "Aucun membre trouvé dans le groupe" : `Tous les membres du groupe participent déjà ${nommerObjet("au")}.`,
           options: absents.toSorted((a, b) => estNomme(b) - estNomme(a) || a.nom.localeCompare(b.nom, "fr")).map(({ id, nom }) => ({ valeur: id, titre: nom })) },
       ],
       enregistrer: ({ personnes, ...saisie }) => ajouter(personnes.split("\n"), saisie),

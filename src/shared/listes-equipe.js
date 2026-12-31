@@ -349,8 +349,8 @@ export function effacerEspaces(reglages, estVide) {
 export function verifierConservation(envoyes, liste) {
   if (!liste?.equipe || liste.erreur) return "";
   const estPerdu = (cle) => envoyes[cle] && !liste.equipe.reglages?.[cle];
-  if (estPerdu("espaces")) return "Les espaces ne sont pas modifiés : le serveur est à mettre à jour.";
-  return RECENTS.some(estPerdu) ? "Les métadonnées ne sont pas modifiées : le serveur est à mettre à jour." : "";
+  if (estPerdu("espaces")) return "Les espaces ne sont pas modifiés : le serveur doit être mis à jour.";
+  return RECENTS.some(estPerdu) ? "Les métadonnées ne sont pas modifiées : le serveur doit être mis à jour." : "";
 }
 function verifierEspaces(reglages) {
   const { espaces } = reglages;
@@ -383,7 +383,7 @@ const VERIFICATIONS = {
     const [attribue, second] = champs.filter(({ membres }) => membres);
     if (attribue && (cible !== "projets" || attribue.type !== "Sélection unique")) return `Le champ « ${attribue.nom} » ne peut pas être attribué aux membres.`;
     if (second) return `Un seul champ est attribué aux membres : « ${attribue.nom} » ou « ${second.nom} ».`;
-    if (attribue?.valeurs.length > 0 && listerAttribuables(attribue).length === 0) return "Au moins une attribution doit être offerte aux membres, aux projets et aux mandats.";
+    if (attribue?.valeurs.length > 0 && listerAttribuables(attribue).length === 0) return "Au moins une attribution doit être disponible pour les membres, les projets et les mandats.";
     return "";
   },
   etats(etats, cible) {

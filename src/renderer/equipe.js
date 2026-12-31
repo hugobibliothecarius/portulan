@@ -118,7 +118,7 @@ async function lire() {
 
 const vides = {
   liste: ["Les notes du groupe apparaîtront ici", ""], // la suite dépend du niveau d'accès du groupe (voir lire)
-  ancien: ["Notes du groupe indisponibles", "Le serveur est à mettre à jour."],
+  ancien: ["Notes du groupe indisponibles", "Le serveur doit être mis à jour."],
 };
 const page = installerPageNotes({
   cle: "equipe",

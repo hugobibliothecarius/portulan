@@ -49,7 +49,7 @@ export function lireFrappe({ key, code, ctrl, option, majuscule, commande }) {
 // Raison de refuser un nouveau raccourci, ou undefined. Le raccourci de départ d'une commande est seulement comparé aux autres.
 // lignes : voir listerRaccourcis.
 export function refuserRaccourci({ cle, raccourci, estDepart = false }, lignes, mac) {
-  if (!raccourci) return "Employer une lettre, un chiffre, une flèche ou une touche de fonction.";
+  if (!raccourci) return "Utilisez une lettre, un chiffre, une flèche ou une touche de fonction.";
   const voulu = normaliser(raccourci, mac);
   const [touche, ...modificateurs] = voulu.split(" ").reverse();
   const a = (nom) => modificateurs.includes((mac ? MODIFICATEURS_MAC : MODIFICATEURS)[nom][0]);

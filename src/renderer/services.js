@@ -4,11 +4,11 @@
 // choisirDossier : fenêtre du système. completer(etat) : facultatif, réglages à demander à un autre logiciel avant une activation, ou { erreur }.
 export const SERVICES = {
   onedrive: {
-    titre: "OneDrive", absence: "Aucun dossier OneDrive d'une organisation n'est synchronisé sur cet appareil",
+    titre: "OneDrive", absence: "Aucun dossier OneDrive d'une organisation n'est synchronisé sur cet appareil.",
     lire: () => window.pont.lireOneDrive(), activer: (reglages) => window.pont.activerOneDrive(reglages), desactiver: () => window.pont.desactiverOneDrive(), choisirDossier: () => window.pont.choisirDossierOneDrive(),
   },
   icloud: {
-    titre: "iCloud Drive", absence: "Aucun dossier iCloud Drive n'est synchronisé sur cet appareil",
+    titre: "iCloud Drive", absence: "Aucun dossier iCloud Drive n'est synchronisé sur cet appareil.",
     lire: () => window.pont.lireICloud(), activer: (reglages) => window.pont.activerICloud(reglages), desactiver: () => window.pont.desactiverICloud(), choisirDossier: () => window.pont.choisirDossierICloud(),
   },
   things: { titre: "Things", lire: () => window.pont.lireThings(), activer: () => window.pont.activerThings(true), desactiver: () => window.pont.activerThings(false) },

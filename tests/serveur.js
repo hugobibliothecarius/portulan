@@ -503,7 +503,7 @@ test("seul le responsable renomme un projet", { timeout: 10_000 }, async (t) => 
   t.after(() => ecrireRegistre({ alice: "modification", benoit: "lecture" }));
   for (const responsable of ["benoit", null]) {
     ecrireRegistre({ alice: "modification", benoit: "modification" }, undefined, responsable);
-    assert.deepEqual(await renommer("jeton-alice", "atelier", id, "Autre nom"), [403, "Seul le responsable modifie le titre d'un projet."]);
+    assert.deepEqual(await renommer("jeton-alice", "atelier", id, "Autre nom"), [403, "Seul le responsable peut modifier le titre d'un projet."]);
   }
   ecrireRegistre({ alice: "modification", benoit: "modification" }, undefined, "benoit");
   assert.deepEqual(await renommer("jeton-benoit", "atelier", id, "Autre nom"), [200, undefined]);

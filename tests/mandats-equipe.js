@@ -89,14 +89,14 @@ test("deux personnes ont chacune un mandat du même titre, et une même personne
   assert.deepEqual([...alice.mandats, ...alice.autresMandats].map(({ nom, responsable }) => [nom, responsable]), [["Histoire orale", "Alice Martin"], ["Histoire orale", "Benoît Roy"]]);
   assert.match(await demanderNote(ADRESSE, "jeton-alice", { projet: mandat, id }).then(({ nom }) => nom), /Histoire orale/, "le mandat d'Alice ne change pas");
 
-  assert.equal((await creer("benoit", "histoire orale")).erreur, "Vous avez déjà un mandat de ce titre.");
+  assert.equal((await creer("benoit", "histoire orale")).erreur, "Vous avez déjà un mandat portant ce titre.");
   assert.match((await creer("benoit", "../x")).erreur, /caractères/);
   assert.ok((await creer("benoit", "Guide")).projet, "nom d'un projet");
   assert.ok((await creerProjet(ADRESSE, "jeton-benoit", { id: randomUUID(), nom: "Histoire orale", texte: "" })).projet);
   assert.deepEqual(await creerMandat(ADRESSE, "jeton-alice", { id, nom: "Histoire orale", texte: TEXTE }), { projet: mandat, nom: "Histoire orale" }, "la même demande ne crée qu'un mandat");
   assert.equal(await renommerNote(ADRESSE, "jeton-alice", { projet: mandat, id, nom: "GUIDE" }), undefined, "titre d'un mandat de Benoît");
   await creer("alice", "Mémoire");
-  assert.equal(await renommerNote(ADRESSE, "jeton-alice", { projet: mandat, id, nom: "mémoire" }), "Vous avez déjà un mandat de ce titre.");
+  assert.equal(await renommerNote(ADRESSE, "jeton-alice", { projet: mandat, id, nom: "mémoire" }), "Vous avez déjà un mandat portant ce titre.");
   assert.match(await supprimerNote(ADRESSE, "jeton-alice", { projet: mandat, id }), /supprimée avec ce mandat, au bas de sa page « Réglages »/);
 });
 
@@ -118,7 +118,7 @@ test("une personne ne devient pas responsable de deux mandats du même titre", {
   const { mandat } = await preparer(t);
   await creerMandat(ADRESSE, "jeton-benoit", { id: randomUUID(), nom: "Histoire orale", texte: "" });
   await modifierAcces(ADRESSE, "jeton-alice", { projet: mandat, personnes: ["benoit"], droit: "modification" });
-  assert.equal(await nommerResponsable(ADRESSE, "jeton-alice", { projet: mandat, responsable: "benoit" }), "Benoît Roy a déjà un mandat de ce titre.");
+  assert.equal(await nommerResponsable(ADRESSE, "jeton-alice", { projet: mandat, responsable: "benoit" }), "Benoît Roy a déjà un mandat portant ce titre.");
   assert.equal((await lister("alice")).mandats.find(({ id }) => id === mandat).responsable, "Alice Martin");
 });
 

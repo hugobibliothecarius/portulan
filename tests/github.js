@@ -79,7 +79,7 @@ test("Si seul l'envoi échoue, le dépôt et son dossier demeurent", async (t) =
   const envoi = preparer(t, { echouer: (commande, valeurs) => valeurs[1] === "create" && refuser("failed to push") });
   const reponse = await envoi.github.creer(PROJET);
   assert.equal(reponse.adresse, "https://github.com/exemple/guide_d_entrevue");
-  assert.match(reponse.avis, /premier envoi n'est pas fait/);
+  assert.match(reponse.avis, /premier envoi a échoué/);
   assert.equal(existsSync(envoi.dossier), true);
   const commit = preparer(t, { echouer: (commande, valeurs) => valeurs.includes("commit") && refuser("Please tell me who you are") });
   assert.match((await commit.github.creer(PROJET)).avis, /premier envoi/);

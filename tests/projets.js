@@ -62,7 +62,7 @@ test("l'historique n'est pas disponible sans serveur, ou avec un serveur d'une v
 test("un serveur plus ancien ne connaît ni la recherche ni la création d'un projet", async (t) => {
   const ancien = await simuler(t, 200, "Welcome to Hocuspocus!");
   assert.deepEqual(await demanderRecherche(ancien, "jeton", "a"), { erreur: "Recherche indisponible" });
-  assert.match((await creerProjet(ancien, "jeton", {})).erreur, /à mettre à jour/);
+  assert.match((await creerProjet(ancien, "jeton", {})).erreur, /doit être mis à jour/);
   assert.deepEqual(await demanderRecherche(await simuler(t, 200, '{"notes":[]}'), "jeton", "a"), { notes: [] });
   assert.deepEqual(await demanderRecherche("ws://127.0.0.1:1", "jeton", "a"), { erreur: "Hors ligne" });
   assert.match((await creerProjet("ws://127.0.0.1:1", "jeton", {})).erreur, /Le serveur est nécessaire/);
@@ -70,7 +70,7 @@ test("un serveur plus ancien ne connaît ni la recherche ni la création d'un pr
 
 test("une suppression refusée, ou demandée à un serveur plus ancien, est annoncée", async (t) => {
   assert.equal(await supprimerNote(await simuler(t, 200, "{}"), "jeton", {}), undefined);
-  assert.match(await supprimerNote(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), /à mettre à jour/);
+  assert.match(await supprimerNote(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), /doit être mis à jour/);
   assert.equal(await supprimerNote(await simuler(t, 403, '{"erreur":"Accès refusé"}'), "jeton", {}), "Accès refusé");
   assert.equal(await supprimerNote("ws://127.0.0.1:1", "jeton", {}), "Hors ligne");
 });

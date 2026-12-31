@@ -4,7 +4,7 @@ Portulan affiche un message en haut de la page quand vous devez agir.
 
 ## Connexion
 
-### « Hors ligne : modifications sauvegardées sur cet appareil. »
+### « Hors ligne : modifications enregistrées sur cet appareil. »
 
 Votre appareil n'est plus connecté au serveur. Vous pouvez continuer à travailler : la synchronisation reprend quand la connexion revient.
 
@@ -20,17 +20,17 @@ Le serveur ne répond plus depuis plus de 7 jours. Vérifiez la connexion de vot
 
 Les autres membres n'ont plus accès au groupe. Cliquez sur **Ajouter** dans le message, puis inscrivez l'[adresse du serveur](serveur.md#adresse-du-serveur).
 
-### « Le serveur du groupe est déplacé. »
+### « Le serveur du groupe a été déplacé. »
 
 Le propriétaire doit inscrire la nouvelle adresse publique dans les réglages du groupe, section « Serveur ».
 
 ## Accès
 
-### L'invitation est expirée
+### L'invitation a expiré
 
 Une invitation est valide pendant 7 jours. Demandez au propriétaire ou à un administrateur de la renouveler. Dans les réglages du groupe, section « Membres », cette personne clique sur **Renouveler l'invitation**, puis vous transmet le nouveau lien.
 
-### Le lien d'un appareil est expiré
+### Le lien d'un appareil a expiré
 
 Le lien est valide pendant 15 minutes. Créez-en un autre dans la section « Appareils » de vos réglages.
 
@@ -78,9 +78,9 @@ Si vous avez aussi perdu vos appareils, rétablissez votre accès à partir du [
 
 La version du serveur est antérieure à celle de l'application. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur.
 
-### « Les espaces ne sont pas modifiés : le serveur est à mettre à jour. »
+### « Les espaces ne sont pas modifiés : le serveur doit être mis à jour. »
 
-Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur, puis recommencez.
+Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur, puis réessayez.
 
 ### Le serveur ne répond pas
 
@@ -93,7 +93,7 @@ Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'ap
    tailscale status
    ```
 
-   Si Tailscale demande une connexion, la clé de l'appareil est peut-être expirée. Connectez-vous de nouveau, puis [désactivez son expiration](serveur.md#expiration-de-la-clé).
+   Si Tailscale demande une connexion, la clé de l'appareil a peut-être expiré. Connectez-vous de nouveau, puis [désactivez son expiration](serveur.md#expiration-de-la-clé).
 3. Vérifiez que l'adresse mène au port du serveur :
 
    ```bash

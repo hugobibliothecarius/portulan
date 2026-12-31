@@ -188,7 +188,7 @@ test("le propriétaire donne les rôles, un administrateur retire un membre, et 
 
   assert.match(await enlever("benoit", "chloe"), /Seuls le propriétaire/);
   for (const jeton of ["alice", "david"]) assert.match(await enlever(jeton, "alice"), /ne peut pas être retiré/);
-  assert.match(await enlever("david", "david"), /Seul le propriétaire retire/);
+  assert.match(await enlever("david", "david"), /Seul le propriétaire peut retirer/);
   assert.match(await enlever("david", "benoit"), /Benoît Roy est responsable de « Budget »/);
 
   const quitter = (id) => quitterGroupe(ADRESSE, `jeton-${id}`);

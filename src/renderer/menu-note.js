@@ -111,7 +111,7 @@ function ouvrirFusion(ancre, decrite, options, surChangement) {
     effets({ ajout }) {
       const choisie = options.find(({ valeur }) => valeur === ajout);
       return choisie ? [
-        { texte: ["La note ", fort(choisie.titre), " sera ajoutée à la fin de cette note, puis retirée de la liste."] },
+        { texte: ["La note «\u00a0", fort(choisie.titre), "\u00a0» sera ajoutée à la fin de cette note, puis retirée de la liste."] },
         ...(estLue(projet, note) && !estLue(projet, ajout) ? [{ texte: ["Son texte sera visible par ", fort("les membres du groupe"), "."] }] : []),
       ] : [];
     },

@@ -85,7 +85,7 @@ function preparerDossiers(t) {
 test("un serveur plus ancien, qui ne conserve pas les espaces, est annoncé", () => {
   const avec = { equipe: { reglages: { espaces: PROCEDURES.espaces } } };
   const sans = { equipe: { reglages: {} } };
-  assert.match(verifierConservation(PROCEDURES, sans), /serveur est à mettre à jour/);
+  assert.match(verifierConservation(PROCEDURES, sans), /serveur doit être mis à jour/);
   assert.equal(verifierConservation(PROCEDURES, avec), "");
   assert.equal(verifierConservation({ projets: {} }, sans), "", "la demande ne change aucun espace");
   assert.equal(verifierConservation(PROCEDURES, { ...sans, erreur: "Hors ligne" }), "", "la liste conservée sur l'ordinateur précède la demande");

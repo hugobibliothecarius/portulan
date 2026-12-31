@@ -76,17 +76,17 @@ test("une note partagée est à ses participants seulement, et le propriétaire 
   assert.equal((await demanderRecherche(ADRESSE, "jeton-chloe", "lisible")).notes.length, 1);
   await assert.rejects(ouvrir(t, "alice", note), /refusé/);
   assert.equal(await ouvrir(t, "chloe", note), TEXTE);
-  assert.match(await modifierAcces(ADRESSE, "jeton-alice", { projet: note.projet, personnes: ["alice"], droit: "lecture" }), /Seul le responsable modifie les accès de cette note/);
+  assert.match(await modifierAcces(ADRESSE, "jeton-alice", { projet: note.projet, personnes: ["alice"], droit: "lecture" }), /Seul le responsable peut modifier les accès de cette note/);
   assert.match(await modifierAcces(ADRESSE, "jeton-chloe", { projet: note.projet, personnes: ["chloe"], droit: "modification" }), /Seul le responsable/);
   assert.ok((await creerNote(ADRESSE, "jeton-benoit", { projet: note.projet, id: randomUUID(), nom: "Autre" })).erreur, "l'espace ne contient qu'une note");
   assert.ok((await demanderNote(ADRESSE, "jeton-benoit", { projet: note.projet, nom: "Note partagée" })).erreur);
 
-  // Le rôle « Contributeur » modifie le contenu de la note. Seul le responsable modifie son titre et la supprime.
+  // Le rôle « Contributeur » modifie le contenu de la note. Seul le responsable peut modifier son titre et la supprime.
   assert.equal(await modifierAcces(ADRESSE, "jeton-benoit", { projet: note.projet, personnes: ["chloe"], droit: "modification" }), undefined);
-  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet: note.projet, id: note.id, nom: "Carte des sons" }), /Seul le responsable modifie le titre/);
+  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet: note.projet, id: note.id, nom: "Carte des sons" }), /Seul le responsable peut modifier le titre/);
   assert.equal(await renommerNote(ADRESSE, "jeton-benoit", { projet: note.projet, id: note.id, nom: "Carte des sons" }), undefined);
   assert.equal((await lister("benoit")).notesPartagees[0].notes[0].nom, "Idées/Carte des sons");
-  assert.match(await supprimerNote(ADRESSE, "jeton-chloe", { projet: note.projet, id: note.id }), /Seul le responsable supprime/);
+  assert.match(await supprimerNote(ADRESSE, "jeton-chloe", { projet: note.projet, id: note.id }), /Seul le responsable peut supprimer/);
   assert.equal(await modifierAcces(ADRESSE, "jeton-benoit", { projet: note.projet, personnes: ["chloe"], droit: null }), undefined);
   assert.deepEqual([(await decrire("chloe")).length, (await decrire("benoit")).length], [0, 1], "sans participant, la note demeure sur le serveur");
 });
@@ -100,7 +100,7 @@ test("les autres membres voient une note partagée selon l'accès de son domaine
   assert.equal((await lister("benoit")).notesPartagees[0].type, "idees", "la page sait de quel domaine est la note");
   assert.equal((await lister("chloe")).notesPartagees[0].aConfirmer, undefined, "une participante ne confirme pas");
   const confirmer = (qui) => modifierVisibiliteProjet(ADRESSE, `jeton-${qui}`, { projet: note.projet, niveau: "note" });
-  assert.match(await confirmer("chloe"), /Seul le responsable partage cette note/);
+  assert.match(await confirmer("chloe"), /Seul le responsable peut partager cette note/);
   assert.equal(await confirmer("benoit"), undefined);
   assert.deepEqual(await listerCopies("alice"), [["Benoît Roy", "Idées/Carte sonore", "note"]]);
   assert.deepEqual(await listerCopies("chloe"), [], "une participante a l'original");

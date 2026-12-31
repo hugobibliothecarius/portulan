@@ -39,7 +39,7 @@ import { AJOUTER, MODIFIER, nommerFenetre } from "../shared/verbes.js";
 import { listerVisibilites } from "./visibilites-github.js";
 import { autorisee } from "./zones.js";
 
-const ILLISIBLE = "Les métadonnées de cette note sont à corriger en mode source";
+const ILLISIBLE = "Corrigez les métadonnées de cette note en mode source";
 const LECTURE = "Cette note est en lecture seule";
 const ABSENT = "Une autre personne vient de modifier ou de retirer cet élément";
 
@@ -243,7 +243,7 @@ export const creerCommandesRessource = (ancre, depuis, ressource, estNote) => !e
 // adresse : celle à modifier, ou undefined pour un ajout. Retourne un message si c'est impossible.
 export function enregistrerAdresse(adresse, nouvelle) {
   const connues = listerAdresses(lireTexte());
-  if (connues.includes(nouvelle)) return "Cette adresse est déjà dans les emplacements";
+  if (connues.includes(nouvelle)) return "Cette URL est déjà dans les emplacements";
   if (!estPermise(nouvelle)) return "Utilisez une URL commençant par « https:// »";
   if (!adresse) return modifierValeur((texte) => modifierAdresses(texte, [...connues, nouvelle]));
   return modifier((texte) => remplacerAdresse(texte, adresse, nouvelle), ABSENT);

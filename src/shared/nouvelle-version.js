@@ -5,7 +5,7 @@ export const [A_JOUR, DISPONIBLE, EN_COURS, PRETE, ECHEC] = ["a-jour", "disponib
 const TEXTES = {
   [DISPONIBLE]: (version) => `La version ${version} de Portulan est disponible.`,
   [EN_COURS]: (version) => `Téléchargement de la version ${version} de Portulan en cours.`,
-  [PRETE]: (version) => `La version ${version} de Portulan est prête. Veuillez fermer l'application pour compléter l'installation.`,
+  [PRETE]: (version) => `La version ${version} de Portulan est prête. Fermez l'application pour terminer l'installation.`,
   [ECHEC]: (version) => `Le téléchargement de la version ${version} s'est arrêté. Vous pouvez continuer à utiliser l'application ou réessayer plus tard.`,
 };
 export const decrireMiseAJour = ({ etape, version } = {}) => TEXTES[etape]?.(version) ?? "";

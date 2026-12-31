@@ -140,7 +140,7 @@ const selection = installerSelection({
   noms: ["note sélectionnée", "notes sélectionnées"],
   lister: () => (choix.portee === A_IMPORTER ? listerAffiches() : []),
   listerCommandes: (choisies) => [
-    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, raison: choisies.some(estReglable) ? "" : "L'espace d'une note déjà importée ne change pas", executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
+    { titre: APPLIQUER_DOMAINE, signe: "domaine", aMenu: true, raison: choisies.some(estReglable) ? "" : "L'espace d'une note déjà importée ne peut pas être changé.", executer: (bouton) => void ouvrirDomaines(bouton, undefined, attribuer(choisies)) },
     { titre: IMPORTER, signe: "importation", finale: true, executer: () => importer(choisies) },
   ],
 });

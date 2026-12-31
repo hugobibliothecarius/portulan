@@ -151,10 +151,10 @@ test("une note de projet est supprimée et restaurée par la personne qui l'a cr
   assert.deepEqual(await Promise.all(["alice", "benoit", "chloe"].map(async (membre) => (await lire(membre, id)).estResponsable)), [true, true, false]);
   assert.deepEqual([(await lire("benoit", autre)).estResponsable, (await lire("benoit", principale)).estResponsable], [false, false]);
 
-  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet, id, nom: "Trajets" }), /^Seuls le responsable de la note et celui du projet modifient le titre de cette note/);
+  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet, id, nom: "Trajets" }), /^Seuls le responsable de la note et celui du projet peuvent modifier le titre de cette note/);
   assert.equal(await renommerNote(ADRESSE, "jeton-benoit", { projet, id, nom: "Trajets" }), undefined);
   assert.equal(await renommerNote(ADRESSE, "jeton-alice", { projet, id, nom: "Parcours" }), undefined);
-  assert.match(await supprimerNote(ADRESSE, "jeton-chloe", { projet, id }), /^Seuls le responsable de la note et celui du projet suppriment cette note/);
+  assert.match(await supprimerNote(ADRESSE, "jeton-chloe", { projet, id }), /^Seuls le responsable de la note et celui du projet peuvent supprimer cette note/);
   assert.match(await supprimerNote(ADRESSE, "jeton-benoit", { projet, id: autre }), /^Seuls le responsable/);
   assert.equal(await supprimerNote(ADRESSE, "jeton-benoit", { projet, id }), undefined);
   assert.ok((await restaurerNote(ADRESSE, "jeton-chloe", { projet, id })).erreur);

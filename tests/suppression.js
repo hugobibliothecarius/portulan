@@ -106,17 +106,17 @@ test("la confirmation d'une suppression définitive dit d'où les notes sont eff
 test("une note que la personne ne peut pas effacer demeure dans la liste, avec la raison", () => {
   const refusee = { ...DE_PROJET, effacable: false };
   const annoncer = (autres, coupure = enLigne) => lire(annoncerEffacement([NON_PARTAGEE], autres, coupure)).slice(1);
-  assert.deepEqual(annoncer([refusee]), ["La note Compte rendu demeurera dans la liste. Seul le responsable du projet, Alice Martin, peut la supprimer définitivement."]);
+  assert.deepEqual(annoncer([refusee]), ["La note «\u00a0Compte rendu\u00a0» demeurera dans la liste. Seul le responsable du projet, Alice Martin, peut la supprimer définitivement."]);
   assert.deepEqual(annoncer([refusee, refusee]), ["Les 2 notes de « Guide » demeureront dans la liste. Seul le responsable du projet, Alice Martin, peut les supprimer définitivement."]);
-  assert.deepEqual(annoncer([{ ...refusee, portee: "equipe", responsable: undefined }]), ["La note Compte rendu demeurera dans la liste. Seul le propriétaire du groupe peut la supprimer définitivement."]);
+  assert.deepEqual(annoncer([{ ...refusee, portee: "equipe", responsable: undefined }]), ["La note «\u00a0Compte rendu\u00a0» demeurera dans la liste. Seul le propriétaire du groupe peut la supprimer définitivement."]);
   const equipe = { ...refusee, portee: "equipe", responsable: "Benoît Roy" };
-  assert.deepEqual(annoncer([equipe]), ["La note Compte rendu demeurera dans la liste. Seuls le responsable de la note, Benoît Roy, et le propriétaire du groupe peuvent la supprimer définitivement."]);
+  assert.deepEqual(annoncer([equipe]), ["La note «\u00a0Compte rendu\u00a0» demeurera dans la liste. Seuls le responsable de la note, Benoît Roy, et le propriétaire du groupe peuvent la supprimer définitivement."]);
   assert.deepEqual(annoncer([equipe, equipe]), ["Les 2 notes du groupe demeureront dans la liste. Seuls le responsable de chaque note et le propriétaire du groupe peuvent les supprimer définitivement."]);
   assert.equal(expliquerRefus([equipe], enLigne), "Seuls le responsable de la note et le propriétaire du groupe peuvent supprimer définitivement cette note");
-  assert.deepEqual(annoncer([DE_PROJET], horsLigne), ["La note Compte rendu demeurera dans la liste. Le serveur est nécessaire pour la supprimer définitivement."]);
+  assert.deepEqual(annoncer([DE_PROJET], horsLigne), ["La note «\u00a0Compte rendu\u00a0» demeurera dans la liste. Le serveur est nécessaire pour la supprimer définitivement."]);
   assert.deepEqual([
     expliquerRefus([], enLigne), expliquerRefus([refusee, NON_PARTAGEE], enLigne), expliquerRefus([refusee], enLigne), expliquerRefus([DE_PROJET], horsLigne), expliquerRefus([{ ...DE_PROJET, effacable: undefined }], enLigne),
-  ], ["", "", "Seul le responsable du projet peut supprimer définitivement cette note", "Une note partagée n'est pas supprimée définitivement hors ligne", "Le serveur est à mettre à jour"]);
+  ], ["", "", "Seul le responsable du projet peut supprimer définitivement cette note", "Une note partagée n'est pas supprimée définitivement hors ligne", "Le serveur doit être mis à jour"]);
 });
 
 test("la page sait qui peut effacer une note, et si une note non partagée est synchronisée", () => {
@@ -182,7 +182,7 @@ test("un projet supprimé forme une seule ligne de la corbeille", () => {
   const contenues = listerContenues(avecTitres);
   assert.deepEqual(contenues.map(({ id, projet: place, titre }) => [id, place, titre]), [["n1", "p", "Compte rendu"], ["n2", "p", "Élagage"]]);
   assert.equal(expliquerRefus(contenues, enLigne), "Seul le projet ou le mandat entier peut être supprimé définitivement");
-  assert.deepEqual([contenues, [contenues[0]]].map((autres) => lire(annoncerEffacement([mandat], autres, enLigne)).at(-1)), ["2 notes demeureront dans la liste, avec leur projet ou leur mandat.", "La note Compte rendu demeurera dans la liste, avec son projet."]);
+  assert.deepEqual([contenues, [contenues[0]]].map((autres) => lire(annoncerEffacement([mandat], autres, enLigne)).at(-1)), ["2 notes demeureront dans la liste, avec leur projet ou leur mandat.", "La note «\u00a0Compte rendu\u00a0» demeurera dans la liste, avec son projet."]);
   assert.equal(contientTitre(projet, "elagage"), false, "un serveur plus ancien n'envoie pas de titres");
   assert.deepEqual([offreSuppressionProjet(liste), offreSuppressionProjet({ restauration: 90 }), offreSuppressionProjet(undefined)], [true, false, false]);
 
@@ -194,5 +194,5 @@ test("un projet supprimé forme une seule ligne de la corbeille", () => {
   assert.deepEqual(annoncer(projet, DE_PROJET), ["Supprimer définitivement les 2 éléments", "Les éléments ne pourront plus être restaurés.", "Le projet et ses 5 notes seront effacés pour tous les participants.", "La note de projet sera effacée pour tous les participants du projet.", HISTORIQUE]);
   assert.equal(expliquerRefus([projet], horsLigne), "Un projet n'est pas supprimé définitivement hors ligne");
   assert.equal(expliquerCoupure([DE_PROJET], "restauré"), "Une note partagée n'est pas restaurée hors ligne");
-  assert.equal(lire(annoncerEffacement([NON_PARTAGEE], [projet], horsLigne)).at(-1), "Le projet Guide demeurera dans la liste. Le serveur est nécessaire pour le supprimer définitivement.");
+  assert.equal(lire(annoncerEffacement([NON_PARTAGEE], [projet], horsLigne)).at(-1), "Le projet «\u00a0Guide\u00a0» demeurera dans la liste. Le serveur est nécessaire pour le supprimer définitivement.");
 });

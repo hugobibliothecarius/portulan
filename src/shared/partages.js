@@ -37,5 +37,5 @@ export const retenirOuverts = (partages, fermes) => partages.filter(({ type, niv
 export function decrirePartages(partages, estProprietaire = false) {
   if (partages.length === 0) return "";
   const noms = partages.map(({ type }) => `«\u00a0${nommerCle(type)}\u00a0»`);
-  return `${estProprietaire ? "Vous avez" : "Le propriétaire du groupe a"} activé le partage des notes ${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0]}. Confirmer le partage de vos notes.`;
+  return `${estProprietaire ? "Vous avez" : "Le propriétaire du groupe a"} activé le partage des notes ${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0]}. Confirmez le partage de vos notes.`;
 }

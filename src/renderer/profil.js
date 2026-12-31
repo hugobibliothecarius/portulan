@@ -21,10 +21,10 @@ const COMPLETER = "Compléter";
 const ILLISIBLE = "Cette photo ne peut pas être lue. Les formats acceptés sont JPEG, PNG et WebP.";
 const VIDES = {
   absent: ["Profil indisponible", "Cette personne n'est plus membre du groupe."],
-  ancien: ["Profil indisponible", "Le serveur est à mettre à jour."],
+  ancien: ["Profil indisponible", "Le serveur doit être mis à jour."],
   expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
-  horsLigne: ["Le profil n'est pas disponible hors ligne", "Le profil apparaîtra dès que le serveur sera disponible."],
+  horsLigne: ["Le profil n'est pas disponible hors ligne", "Il apparaîtra dès que le serveur sera disponible."],
 };
 const RANGEES_VISIBLES = 5; // par section, avant « Afficher les 38 »
 const deroulees = new Set(); // sections dont toutes les rangées sont affichées

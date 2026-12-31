@@ -10,7 +10,7 @@ const ABSENCES = {
   groupeSien: ["Ce groupe a été supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
   expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
-  ancien: ["Groupe indisponible", "Le serveur est à mettre à jour."],
+  ancien: ["Groupe indisponible", "Le serveur doit être mis à jour."],
   horsLigne: ["Le groupe n'est pas disponible hors ligne", "Les membres apparaîtront dès que le serveur sera disponible."],
 };
 // Raison pour laquelle une liste n'a pas d'équipe, ou undefined. liste : null si l'ordinateur n'en a encore reçu aucune.

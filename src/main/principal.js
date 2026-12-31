@@ -354,7 +354,7 @@ async function retirerVierges(personne) {
     suivreVisibles(personne);
     prevenirPages(personne);
   } catch (erreur) {
-    console.error("Note du jour vide non retirée :", erreur.message); // elle demeure dans la liste
+    console.error("Carnet de bord vide non retiré :", erreur.message); // elle demeure dans la liste
   }
 }
 
@@ -481,9 +481,9 @@ async function lireInvitation(personne, lien) {
   if (!adresse) return { erreur: "Ce lien n'est pas celui d'une invitation." };
   if (estJoint(personne, adresse.serveur)) return { erreur: "Ce groupe est déjà sur cet appareil." };
   const { estExpiree, estCreation, ...invitation } = await demanderInvitation(adresse.serveur, adresse.code);
-  if (estCreation) return { erreur: "Ce lien est celui d'un nouveau serveur. Choisissez Créer un groupe." };
-  if (estExpiree && invitation.estAppareil) return { erreur: "Le lien est expiré. Ajoutez de nouveau l'appareil." };
-  return estExpiree ? { erreur: `L'invitation est expirée.${invitation.auteur ? ` ${invitation.auteur} peut la renouveler.` : ""}` } : invitation;
+  if (estCreation) return { erreur: "Ce lien est celui d'un nouveau serveur. Choisissez «\u00a0Créer un groupe\u00a0»." };
+  if (estExpiree && invitation.estAppareil) return { erreur: "Le lien a expiré. Ajoutez de nouveau l'appareil." };
+  return estExpiree ? { erreur: `L'invitation a expiré.${invitation.auteur ? ` ${invitation.auteur} peut la renouveler.` : ""}` } : invitation;
 }
 const trouverJoint = ({ dossier }, serveur) => PERSONNES.find((autre) => autre.dossier === dossier && [autre.serveur, adresses.trouver(autre.serveur)].includes(serveur));
 // Un groupe dont le serveur refuse l'accès peut être joint de nouveau.
@@ -644,8 +644,8 @@ async function creerGroupe(sender, { groupe, nom, courriel, lien }) {
   if (!jetonsProposes.has(adresse.code)) {
     const { erreur: refus, estExpiree, estCreation } = await demanderInvitation(adresse.serveur, adresse.code);
     if (refus) return refus;
-    if (!estCreation) return "Ce lien est une invitation. Choisissez Rejoindre un groupe.";
-    if (estExpiree) return "Ce lien est expiré. Demandez un nouveau lien au serveur.";
+    if (!estCreation) return "Ce lien est une invitation. Choisissez «\u00a0Rejoindre un groupe\u00a0».";
+    if (estExpiree) return "Ce lien a expiré. Demandez un nouveau lien au serveur.";
   }
   return fonderGroupe(sender, { ...adresse, groupe, nom, courriel });
 }
@@ -664,7 +664,7 @@ function proposerCle(sender) {
     return { cle };
   } catch (erreur) {
     console.error("Clé de récupération non conservée :", erreur);
-    return { erreur: "La clé n'est pas créée. L'erreur est notée dans « Activité »." };
+    return { erreur: "La clé n'a pas pu être créée. L'erreur est notée dans « Activité »." };
   }
 }
 async function confirmerCle(sender, cle) {
@@ -701,7 +701,7 @@ async function choisirArchive(sender) {
 // Redonne un groupe à son propriétaire, dont les anciens appareils perdent l'accès. adresse : celle d'un serveur dédié, ou undefined pour la sauvegarde choisie. Retourne un message si c'est impossible.
 async function recupererGroupe(sender, { adresse, cle: texte }) {
   const cle = texte ? corrigerCle(texte) : undefined;
-  if (cle === null) return "Une clé de récupération a 32 lettres et chiffres.";
+  if (cle === null) return "Une clé de récupération compte 32 lettres et chiffres.";
   return adresse === undefined ? retablirSauvegarde(sender, cle) : reprendreServeur(sender, adresse, cle);
 }
 async function reprendreServeur(sender, texte, cle) {
@@ -739,7 +739,7 @@ async function retablirSauvegarde(sender, cle) {
     refus = "Le serveur n'a pas pu démarrer sur cet appareil.";
   } catch (erreur) {
     console.error("Groupe non récupéré :", erreur);
-    refus = erreur.code ? "Le groupe n'est pas récupéré. L'erreur est notée dans « Activité »." : erreur.message;
+    refus = erreur.code ? "Le groupe n'a pas pu être récupéré. L'erreur est notée dans « Activité »." : erreur.message;
   }
   await serveursLocaux.arreter(id);
   rmSync(donnees, { recursive: true, force: true }); // la sauvegarde choisie demeure intacte
@@ -756,7 +756,7 @@ async function creerGroupeLocal(sender, { groupe, nom, courriel }) {
     refus = await serveursLocaux.demarrer({ id, port }) ? await fonderGroupe(sender, { serveur: nommerAdresse(port), code, groupe, nom, courriel, local: id }) : "Le serveur n'a pas pu démarrer sur cet appareil.";
   } catch (erreur) {
     console.error("Groupe non créé :", erreur);
-    refus = "Le groupe n'est pas créé. L'erreur est notée dans « Activité ».";
+    refus = "Le groupe n'a pas pu être créé. L'erreur est notée dans « Activité ».";
   }
   if (!refus) return undefined;
   await serveursLocaux.arreter(id);
@@ -773,7 +773,7 @@ async function deplacerServeur(sender, lien) {
   const { erreur, estExpiree, estCreation } = await demanderInvitation(adresse.serveur, adresse.code);
   if (erreur) return erreur;
   if (!estCreation) return "Ce lien est une invitation, non celui d'un nouveau serveur.";
-  if (estExpiree) return "Ce lien est expiré. Demandez un nouveau lien au serveur.";
+  if (estExpiree) return "Ce lien a expiré. Demandez un nouveau lien au serveur.";
   return deplacerVers(personne, adresse, false);
 }
 // Vrai si ce serveur est celui que le groupe emploie : il contient alors ses données.
@@ -791,7 +791,7 @@ async function deplacerIci(personne) {
     } else refus = "Le serveur n'a pas pu démarrer sur cet appareil.";
   } catch (erreur) {
     console.error("Serveur non déplacé :", erreur);
-    refus = "Le serveur n'est pas déplacé. L'erreur est notée dans « Activité ».";
+    refus = "Le serveur n'a pas pu être déplacé. L'erreur est notée dans « Activité ».";
   }
   if (!adresses.lire(personne.serveur).enCours && !estAdresseDe(personne, id)) await retirerServeurLocal(personne.dossier, id);
   return refus;
@@ -896,7 +896,7 @@ async function changerEquipe(sender, demande) {
   if (!demande.adresse) return modifierEquipe(serveur, jeton, demande);
   const adresse = corrigerAdresse(demande.adresse);
   if (!adresse) return ADRESSE_PUBLIQUE_REFUSEE;
-  if (!await repond(adresse)) return "Aucun serveur de Portulan ne répond à cette adresse.";
+  if (!await repond(adresse)) return "Aucun serveur Portulan ne répond à cette adresse.";
   return modifierEquipe(serveur, jeton, { adresse });
 }
 
@@ -1028,7 +1028,7 @@ async function creerNoteEquipe(personne, { titre, type, date, entete }) {
   if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
   if (!estTexte(titre) || !Object.hasOwn(TYPES, type)) return { erreur: "Demande incomplète" };
   const { nom: responsable, espaceEquipe: espace } = completer(personne, personne.liste.lire());
-  if (!espace) return { erreur: "La note n'est pas créée : le serveur est à mettre à jour." };
+  if (!espace) return { erreur: "La note n'est pas créée : le serveur doit être mis à jour." };
   const demande = titre.normalize("NFC");
   const refus = verifierNouveauNom(demande, []);
   if (refus) return { erreur: refus };
@@ -1099,7 +1099,7 @@ function classerNoteEquipe(personne, { id, estRessource }) {
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet: espace.id, note: id });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "type", estRessource ? RESSOURCE : null);
-  if (texte === null) return "Les métadonnées de cette note sont à corriger en mode source";
+  if (texte === null) return "Corrigez les métadonnées de cette note en mode source";
   ecrire(texte);
   personne.classements.noter(note, estRessource ? RESSOURCE : "");
   if (!estOuverte(personne, id)) actualiserProjets(personne); // la copie part au serveur
@@ -1116,7 +1116,7 @@ function archiverNote(personne, { projet, note, archive, estFerme }) {
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet, note });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "archive", archive ? true : estFerme === true ? false : null);
-  if (texte === null) return "Les métadonnées de cette note sont à corriger en mode source";
+  if (texte === null) return "Corrigez les métadonnées de cette note en mode source";
   if (texte === actuel) return "";
   ecrire(texte, { conserverDate: true });
   personne.dossiers.suivre(undefined, personne.fichiers.suspendre); // le fichier va dans « Archives », ou en revient, sans attendre la prochaine liste
@@ -1162,7 +1162,7 @@ function inscrireAcces({ locales }, { type, niveau, notes }) {
     if (texte === null) refusees.push(`« ${nommerTitreComplet({ nom, type: genre })} »`);
     else locales.ecrireTexte(id, texte, { conserverDate: true });
   }
-  return refusees.length > 0 ? `Les métadonnées de ${refusees.join(", ")} sont à corriger en mode source` : "";
+  return refusees.length > 0 ? `Corrigez les métadonnées de ${refusees.join(", ")} en mode source` : "";
 }
 
 // Confirme le partage des notes que l'avis nomme. demandes : [{ type, niveau, notes }], où niveau est l'accès affiché à la personne et notes, des identifiants. page : celle qui fait la demande.
@@ -1176,7 +1176,7 @@ async function confirmerPartages(personne, page, demandes) {
     const partage = partages.find((autre) => autre.type === type);
     if (!partage) continue; // déjà confirmé dans une autre fenêtre
     if (partage.niveau !== niveau) {
-      refus.push(`${estProprietaire(personne) ? "Vous avez" : "Le propriétaire a"} changé l'accès entre-temps. Fermer cette fenêtre, puis recommencer.`);
+      refus.push(`${estProprietaire(personne) ? "Vous avez" : "Le propriétaire a"} changé l'accès entre-temps. Fermez cette fenêtre, puis réessayez.`);
       continue;
     }
     const lister = (source) => partage.notes.filter((note) => note.source === source && notes.includes(note.id)).map(({ id }) => id);
@@ -1821,7 +1821,7 @@ async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }
   if (sender.isDestroyed() || sender.getURL() !== url) return { erreur: "" }; // la fenêtre affiche une autre page
   if (reponse.erreur === HORS_LIGNE) {
     personne.veille.verifier();
-    return { erreur: "Cette note s'ouvrira dès que le serveur sera disponible", attente: true };
+    return { erreur: "Cette note s'ouvrira dès que le serveur sera disponible.", attente: true };
   }
   if (reponse.erreur) return { erreur: reponse.erreur, refus: reponse.refus, supprimee: reponse.supprimee };
   if (reponse.projet !== undefined && reponse.projet !== projet) return { remplacante: reponse.id, projet: reponse.projet }; // la note a changé de projet
@@ -1851,13 +1851,13 @@ async function relierPage({ sender, senderFrame }, { projet, nom, id, affichee }
 
 // Ouvre une adresse dans le logiciel prévu. Seules les adresses permises sont ouvertes. personne : facultative, pour ouvrir plutôt un document de son OneDrive dans son application.
 async function ouvrirAdresse(adresse, personne) {
-  if (!estPermise(adresse)) return "Cette adresse ne peut pas être ouverte";
+  if (!estPermise(adresse)) return "Cette URL ne peut pas être ouverte";
   const local = personne?.onedrive.trouverLocal(adresse);
   if (local && !(await shell.openPath(local))) return undefined; // openPath retourne un message en cas d'échec : l'adresse s'ouvre alors sur le Web
   try {
     await shell.openExternal(adresse);
   } catch {
-    return "Aucun logiciel n'ouvre cette adresse sur cet appareil";
+    return "Aucun logiciel n'ouvre cette URL sur cet appareil";
   }
 }
 
@@ -2171,7 +2171,7 @@ ipcMain.handle("adresser-dossier-onedrive", ({ sender }, cle) => {
 ipcMain.handle("retirer-dossier-onedrive", ({ sender }, cle) => contextes.get(sender.id).personne.onedrive.retirer(cle));
 ipcMain.handle("ouvrir-dossier-onedrive", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.onedrive.trouverDossier(cle);
-  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans OneDrive" : "";
+  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans OneDrive." : "";
 });
 // Fenêtre du système où la personne choisit un dossier de ce service. Retourne undefined si elle la ferme sans choix.
 async function choisirDossier(sender, service, titre) {
@@ -2184,7 +2184,7 @@ ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender
 ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
   const { onedrive } = contextes.get(sender.id).personne;
   const { protege } = onedrive.lire();
-  if (!protege) return { erreur: "L'URL est introuvable sur cet appareil" };
+  if (!protege) return { erreur: "L'URL est introuvable sur cet appareil." };
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), {
     title: "URL de OneDrive", message: "Autorisez Portulan à lire ce dossier. Il contient l'URL de votre OneDrive.", buttonLabel: "Autoriser",
     defaultPath: protege, properties: ["openDirectory", "showHiddenFiles"],
@@ -2203,7 +2203,7 @@ ipcMain.handle("creer-dossier-icloud", ({ sender }, cle) => {
 ipcMain.handle("retirer-dossier-icloud", ({ sender }, cle) => contextes.get(sender.id).personne.icloud.retirer(cle));
 ipcMain.handle("ouvrir-dossier-icloud", async ({ sender }, cle) => {
   const chemin = contextes.get(sender.id).personne.icloud.trouverLocal(cle);
-  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans iCloud Drive" : "";
+  return !chemin || (await shell.openPath(chemin)) ? "Ce dossier est introuvable dans iCloud Drive." : "";
 });
 // Things (voir things.js). La page n'envoie que l'identifiant du projet : elle ne choisit ni l'adresse ouverte ni le texte transmis.
 ipcMain.handle("things", ({ sender }) => contextes.get(sender.id).personne.things.lire());
@@ -2215,12 +2215,12 @@ ipcMain.handle("creer-projet-things", ({ sender }, projet) => {
 ipcMain.handle("retirer-projet-things", ({ sender }, projet) => contextes.get(sender.id).personne.things.retirer(projet));
 ipcMain.handle("ouvrir-projet-things", async ({ sender }, projet) => {
   const adresse = contextes.get(sender.id).personne.things.adresser(projet);
-  if (!adresse) return "Ce projet Things est introuvable";
+  if (!adresse) return "Ce projet Things est introuvable.";
   try {
     await shell.openExternal(adresse);
     return "";
   } catch {
-    return "Things n'est pas installé sur cet appareil";
+    return "Things n'est pas installé sur cet appareil.";
   }
 });
 ipcMain.handle("creer-integrations", ({ sender }, note, services) => creerIntegrations(contextes.get(sender.id).personne, note, services));

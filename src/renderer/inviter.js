@@ -19,7 +19,7 @@ export const ouvrirInviter = (ancre, { terminer, estLocal }) => ouvrirFormulaire
   champs: [{ nom: "nom", libelle: "Nom", requis: true }, { nom: "courriel", libelle: "Courriel", requis: true }],
   effets: () => [
     { texte: ["Le lien d'invitation sera ", fort("copié dans le presse-papiers"), "."] },
-    { texte: ["Il est à usage unique et ", fort("valide pour 7 jours"), "."] },
+    { texte: ["Il est à usage unique et ", fort("valide pendant 7 jours"), "."] },
     ...(estLocal ? [{ signe: "avertissement", texte: ["Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil."] }] : []),
   ],
   enregistrer: async ({ nom, courriel }) => terminer(await demander({ action: "ajouter", nom, courriel })),

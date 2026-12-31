@@ -88,11 +88,11 @@ test("chaque membre modifie son profil, tous le voient, et il est supprimé à s
   // Une valeur est attribuée par le propriétaire et les administrateurs seulement.
   const attribuer = (qui, id, valeur) => attribuerValeur(ADRESSE, `jeton-${qui}`, { id, valeur });
   const lireValeurs = async () => (await lireEquipe("benoit")).membres.map(({ profil }) => profil.attribution);
-  assert.match(await attribuer("alice", "benoit", "Son"), /n'est plus offerte/, "aucun champ attribué aux membres");
+  assert.match(await attribuer("alice", "benoit", "Son"), /n'est plus disponible/, "aucun champ attribué aux membres");
   const champs = [...LIVREES.projets.champs, { cle: "specialite", nom: "Spécialité", type: "Sélection unique", membres: true, valeurs: [{ nom: "Son" }, { nom: "Image" }, { nom: "Externe", projetsSeulement: true }] }];
   assert.equal(await modifierReglages(ADRESSE, "jeton-alice", { reglages: corrigerReglages({ projets: { champs } }), avant: {} }), undefined);
   assert.match(await attribuer("benoit", "benoit", "Son"), /Seuls le propriétaire/);
-  for (const valeur of ["Externe", "Inconnue"]) assert.match(await attribuer("alice", "benoit", valeur), /n'est plus offerte/);
+  for (const valeur of ["Externe", "Inconnue"]) assert.match(await attribuer("alice", "benoit", valeur), /n'est plus disponible/);
   assert.match(await attribuer("alice", "inconnu", "Son"), /plus membre/);
   assert.match(await attribuer("alice", "benoit", 1), /incomplète/);
   assert.equal(await attribuer("alice", "benoit", "Image"), undefined);

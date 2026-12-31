@@ -14,7 +14,7 @@ export async function preparerIntegrations(avecProjet = false) {
   const autres = services.filter(({ service, absence }) => !NUAGES.includes(service) && !(service === "things" && absence)); // Things n'existe pas sur tous les appareils
   const premier = choisirPremier(nuages.filter(({ absence }) => !absence));
   const options = [
-    { nom: NUAGE, libelle: INFONUAGIQUE, ...(premier ? { options: nuages.map(({ service, option }) => ({ ...option, valeur: service === premier })) } : { inactif: "Aucun dossier OneDrive ou iCloud Drive n'est synchronisé sur cet appareil" }) },
+    { nom: NUAGE, libelle: INFONUAGIQUE, ...(premier ? { options: nuages.map(({ service, option }) => ({ ...option, valeur: service === premier })) } : { inactif: "Aucun dossier OneDrive ou iCloud Drive n'est synchronisé sur cet appareil." }) },
     ...autres.map(({ option }) => option),
   ];
   const estUtile = services.some(({ estActif, absence }) => estActif && !absence);

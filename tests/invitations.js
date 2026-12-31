@@ -57,7 +57,7 @@ test("une invitation expirée ou retirée est refusée, et une invitation renouv
   const [{ id }] = decrireInvitations(donnees);
   const tard = DEPART + 7 * JOUR;
   assert.equal(lireInvitation(donnees, code, tard).estExpiree, true);
-  assert.throws(() => lireCode(donnees, id, tard), /expirée/);
+  assert.throws(() => lireCode(donnees, id, tard), /a expiré/);
   assert.throws(() => accepterInvitation(donnees, { code, nom: "David", jeton: JETON }, tard), /n'est plus valide/);
   renouvelerInvitation(donnees, id, tard);
   const nouveau = lireCode(donnees, id, tard).code;

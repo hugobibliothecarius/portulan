@@ -12,7 +12,7 @@ const decrire = (...etat) => decrireEtat(situer(...etat), "Archives orales");
 test("un membre retiré l'apprend, même sans liste", () => {
   assert.equal(decrire("membre", { refus: true, equipe: undefined }), "Vous n'êtes plus membre du groupe «\u00a0Archives orales\u00a0».");
   assert.match(decrire("membre", { refus: "appareil" }), /^Cet appareil n'est plus lié/);
-  assert.match(decrire("membre", { refus: "expire" }), /^L'accès de cet appareil au groupe .* est expiré\.$/);
+  assert.match(decrire("membre", { refus: "expire" }), /^L'accès de cet appareil au groupe .* a expiré\.$/);
   assert.match(decrire("membre", { refus: "groupe" }), /a été supprimé\.$/);
   assert.equal(situer("membre", { equipe: undefined }), undefined);
 });
@@ -26,9 +26,9 @@ test("le propriétaire apprend que les membres n'ont plus accès", () => {
 
 test("un membre apprend que le serveur est déplacé, ou inaccessible depuis plus de sept jours", () => {
   assert.equal(situer("membre", { estDeplace: true }), undefined, "le serveur répond");
-  assert.equal(decrire("membre", { joignable: false, estDeplace: true }), "Le serveur du groupe est déplacé. Le propriétaire, Alice Martin, doit ajouter une adresse publique.");
+  assert.equal(decrire("membre", { joignable: false, estDeplace: true }), "Le serveur du groupe a été déplacé. Le propriétaire, Alice Martin, doit ajouter une adresse publique.");
   assert.equal(situer("membre", { joignable: false, reception: "2026-12-22T12:00:00" }), undefined, "une coupure passagère");
   assert.equal(situer("membre", { joignable: false }), undefined, "aucune date connue");
-  assert.equal(decrire("membre", { joignable: false, reception: "2026-12-14T12:00:00" }), "Le serveur du groupe est inaccessible depuis le 14 déc. 2026. Vos modifications sont sauvegardées sur cet appareil. Communiquez avec le propriétaire, Alice Martin.");
+  assert.equal(decrire("membre", { joignable: false, reception: "2026-12-14T12:00:00" }), "Le serveur du groupe est inaccessible depuis le 14 déc. 2026. Vos modifications sont enregistrées sur cet appareil. Communiquez avec le propriétaire, Alice Martin.");
   assert.match(decrire("membre", { joignable: false, reception: "2026-12-01T12:00:00" }), /depuis le 1er déc. 2026\./);
 });

@@ -4,7 +4,7 @@ import { ouvrirFormulaire } from "./formulaire.js";
 
 const decrireMembres = (versDedie) => (versDedie ? [
   { texte: ["Les membres ", fort("demeureront"), " dans le groupe. Rien ne change pour eux, et vous n'aurez pas à les inviter de nouveau."] },
-  { texte: ["Leurs appareils recevront la nouvelle adresse quand Portulan est ouvert ", fort("sur cet appareil"), "."] },
+  { texte: ["Leurs appareils recevront la nouvelle adresse quand Portulan sera ouvert ", fort("sur cet appareil"), "."] },
 ] : [
   { texte: ["Les membres ", fort("demeureront"), " dans le groupe. Vous n'aurez pas à les inviter de nouveau."] },
   { texte: ["Ils n'auront ", fort("plus accès"), " au groupe tant que vous n'aurez pas ajouté une adresse publique."] },

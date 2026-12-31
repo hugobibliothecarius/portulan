@@ -115,7 +115,7 @@ function afficherContacts() {
 
 // Une liste vide dit pourquoi, et quoi faire, dans le même bloc que les autres listes.
 const VIDES = {
-  liste: ["Vos contacts apparaîtront ici", "Une note réunit les renseignements d'une personne ou d'une organisation et les projets qui la nomment."],
+  liste: ["Vos contacts apparaîtront ici", "Une fiche contact réunit les renseignements d'une personne ou d'une organisation et les projets qui la nomment."],
   filtre: [SANS_RESULTAT, "Modifiez la requête."],
   miens: ["Aucun contact dans « Mes contacts »", "Pour voir les autres contacts, choisissez « Tous » ou « Archivés »."],
   seuls: ["Aucun contact actif", "Pour voir les contacts archivés, choisissez « Archivés »."],

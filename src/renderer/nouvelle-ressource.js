@@ -106,7 +106,7 @@ async function ouvrirNote(ancre, note, surChangement, pourEquipe, associationSeu
         preciser({ association }) {
           // Rien à dire si la personne est seule.
           return trouverProjets(association).flatMap((choisi) => (estEquipe(choisi) ? [{ texte: [decrireAccesGroupe(liste?.equipe?.visibilite?.groupe)] }]
-            : (liste?.projets.find(({ id }) => id === choisi.projet)?.membres.length ?? 0) > 1 ? [{ texte: [fort(`Les participants du ${nommerContenant(choisi)}`), " y auront accès."] }] : []));
+            : (liste?.projets.find(({ id }) => id === choisi.projet)?.membres.length ?? 0) > 1 ? [{ texte: [fort(`Les participants du ${nommerContenant(choisi)}`), ` «\u00a0${choisi.nom}\u00a0» y auront accès.`] }] : []));
         },
       },
       ...(note ? [] : creerChampsOrigine(organisations)), ...groupe.champs, // ceux d'une note existante sont dans sa section « Description »

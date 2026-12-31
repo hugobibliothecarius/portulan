@@ -49,7 +49,7 @@ window.afficherNote = async ({ titre, texte, sorte, avecProprietes, reglages, da
   employerListes(reglages);
   reglerFormatDate(dates);
   const suivi = lireSuivi(texte, listerCles());
-  if (suivi.erreur) return "Les métadonnées de cette note sont à corriger en mode source";
+  if (suivi.erreur) return "Corrigez les métadonnées de cette note en mode source";
   document.title = titre; // aussi le titre du fichier PDF
   ajouter(document.body, "h1", "titre", titre);
   const proprietes = avecProprietes ? listerProprietes({ titre, suivi, sorte, ...details }) : [];

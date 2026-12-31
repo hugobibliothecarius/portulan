@@ -97,7 +97,7 @@ test("le responsable d'une note du groupe et le propriétaire la suppriment et l
   const lire = async (membre) => (await lister(membre)).espaceEquipe.suppressions.filter(({ nom }) => nom).map(({ nom, effacable, responsable }) => [nom, effacable, responsable]);
 
   // Un nouveau titre, une restauration et un redémarrage du serveur ne changent pas le responsable.
-  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet, id, nom: "Bilan annuel" }), /modifient le titre/);
+  assert.match(await renommerNote(ADRESSE, "jeton-chloe", { projet, id, nom: "Bilan annuel" }), /peuvent modifier le titre/);
   await renommerNote(ADRESSE, "jeton-benoit", { projet, id, nom: "Bilan annuel" });
   const lireDroits = async (membre) => (await lister(membre)).espaceEquipe.notes.find((note) => note.id === id).estResponsable;
   assert.deepEqual(await Promise.all(["alice", "benoit", "chloe"].map(lireDroits)), [true, true, false]);

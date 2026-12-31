@@ -70,7 +70,7 @@ function motiverDepart({ role }, estLocal) {
 // Un serveur sur cet appareil s'arrête avec la suppression : il ne pourrait plus l'annoncer aux autres membres.
 function motiverSuppression({ membres, estSupprimable }, estLocal) {
   if (estLocal) return membres.length > 1 ? "Retirez d'abord les autres membres" : undefined;
-  return estSupprimable ? undefined : "Le serveur est à mettre à jour";
+  return estSupprimable ? undefined : "Le serveur doit être mis à jour";
 }
 // sansServeur : la commande demeure offerte quand le serveur est inaccessible.
 function creerRangee(titre, verbe, signe, motif, ouvrir, sansServeur = false) {

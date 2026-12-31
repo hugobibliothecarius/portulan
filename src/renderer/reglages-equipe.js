@@ -159,7 +159,7 @@ function expliquerReglage(valeur, detailler) {
     return detailler("Activez la sauvegarde automatique dans ", lien, ".");
   }
   return informer(valeur, !equipe.estSurAppareil ? "Le dossier des sauvegardes est à choisir sur le serveur."
-    : equipe.role === "proprietaire" ? "Activez la sauvegarde automatique sur l'appareil où est le serveur." : "Le propriétaire active la sauvegarde automatique dans ses réglages.");
+    : equipe.role === "proprietaire" ? "Activez la sauvegarde automatique sur l'appareil qui héberge le serveur." : "Le propriétaire active la sauvegarde automatique dans ses réglages.");
 }
 function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
   const contenu = creer("div", "");
@@ -169,7 +169,7 @@ function creerSauvegarde({ estChoisie, date, probleme, estChiffree, dossier }) {
       { titre: REESSAYER, inactif: estHorsLigne(), executer: reessayerSauvegarde },
       ...(hote.local ? [{ titre: MODIFIER, executer: () => { location.href = adresserSection(REGLAGES, "sauvegarde"); } }] : []),
     ]) : creer("div", "", "Aucune sauvegarde créée"));
-    detailler(probleme === "introuvable" ? `Le dossier ${dossier ?? "des sauvegardes"} est introuvable. Branchez son disque, puis réessayez.` : "La sauvegarde n'a pas pu être écrite. Vérifiez l'espace libre de son disque, puis réessayez.");
+    detailler(probleme === "introuvable" ? `Le dossier ${dossier ?? "des sauvegardes"} est introuvable. Branchez son disque, puis réessayez.` : "La sauvegarde n'a pas pu être enregistrée. Vérifiez l'espace libre sur son disque, puis réessayez.");
     if (date) detailler(`Dernière sauvegarde réussie : ${abaisser(nommerMoment(date))}`);
     return contenu;
   }
@@ -196,7 +196,7 @@ const COPIE = "Copie de la sauvegarde";
 const nommerProblemeCopie = ({ probleme, nom }) => ({
   introuvable: `Le dossier ${nom} est introuvable. ${nom.startsWith("OneDrive") ? "Démarrez OneDrive" : nom === "iCloud Drive" ? "Activez iCloud Drive" : "Branchez son disque"}, puis réessayez.`,
   lisible: "La sauvegarde n'est pas chiffrée. Créez la clé de récupération, puis réessayez.",
-})[probleme] ?? "La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre de cet appareil, puis réessayez.";
+})[probleme] ?? "La sauvegarde n'a pas pu être copiée. Vérifiez l'espace libre sur cet appareil, puis réessayez.";
 const reglerCopie = async (choix) => signalerCommande(await window.pont.choisirCopieServeur(choix));
 async function modifierCopie() {
   const choisi = await window.pont.choisirDossierSauvegarde("copie");
@@ -275,7 +275,7 @@ const creerSauvegardes = () => [creerTableauReglages({
   ],
 }), ...(equipe.sauvegarde?.dossier && !equipe.estSurAppareil ? [creerCopie()] : [])]; // le dossier est donné au propriétaire seulement
 
-const MOTIF_PROPRIETAIRE = "Pour ne plus être propriétaire, choisir ce rôle pour un autre membre"; // le propriétaire ne règle pas ses propres droits
+const MOTIF_PROPRIETAIRE = "Pour ne plus être propriétaire, choisissez ce rôle pour un autre membre."; // le propriétaire ne règle pas ses propres droits
 // La valeur attribuée à un membre est celle de ses nouveaux projets.
 function creerMenuAttribution(membre) {
   const champ = trouverAttribution();

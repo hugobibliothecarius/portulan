@@ -43,8 +43,8 @@ test("sans groupe, ou avec un serveur plus ancien, il n'y a rien à confirmer", 
 test("un seul avis nomme tous les domaines", () => {
   const nommer = (...types) => decrirePartages(types.map((type) => ({ type }))).replaceAll("\u00a0", " ");
   assert.equal(nommer(), "");
-  assert.equal(nommer("mandats"), "Le propriétaire du groupe a activé le partage des notes « Mandats ». Confirmer le partage de vos notes.");
-  assert.equal(decrirePartages([{ type: "mandats" }], true).replaceAll("\u00a0", " "), "Vous avez activé le partage des notes « Mandats ». Confirmer le partage de vos notes.", "le propriétaire du groupe");
+  assert.equal(nommer("mandats"), "Le propriétaire du groupe a activé le partage des notes « Mandats ». Confirmez le partage de vos notes.");
+  assert.equal(decrirePartages([{ type: "mandats" }], true).replaceAll("\u00a0", " "), "Vous avez activé le partage des notes « Mandats ». Confirmez le partage de vos notes.", "le propriétaire du groupe");
   assert.match(nommer("mandats", "contacts", "idees"), /des notes « Mandats », « Contacts » et « Idées »\./);
 });
 

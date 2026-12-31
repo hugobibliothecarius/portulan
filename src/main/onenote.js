@@ -172,7 +172,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
       const texte = locales.lireTexte(id);
       if (contientMotsCles(lireSuivi(texte).motsCles ?? [], [motCle]) === estAjoute) continue;
       const nouveau = basculerTag(texte, motCle);
-      if (nouveau === null) refus ||= `« ${finDe(locales.lireNom(id))} » : les métadonnées de cette page sont à corriger en mode source`;
+      if (nouveau === null) refus ||= `« ${finDe(locales.lireNom(id))} » : corrigez les métadonnées de cette page en mode source`;
       else locales.ecrireTexte(id, nouveau);
     }
     surChangement();

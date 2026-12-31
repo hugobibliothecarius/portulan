@@ -171,7 +171,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   function placerAttente(id, domaine, { estPrete = false, calculer = (texte) => texte, titre = finDe(notes[id]) }, deplacer) {
     const ancien = notes[id];
     const texte = calculer(lireTexte(id));
-    if (texte === null) return "Les métadonnées de cette page sont à corriger en mode source";
+    if (texte === null) return "Corrigez les métadonnées de cette page en mode source";
     const dossier = estPrete ? domaine : `${IMPORTATION}/${domaine}`;
     const nom = ancien === `${dossier}/${titre}` ? ancien : nommerLibre(dossier, titre);
     deplacer(`${ESPACE}/${nom}`, () => {
@@ -332,7 +332,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   function inscrireNom(id, { prenom, nom }) {
     const texte = lireTexte(id);
     const nouveau = Object.entries({ prenom, nom }).reduce((resultat, [cle, valeur]) => (resultat === null ? null : modifierPropriete(resultat, cle, valeur)), texte);
-    if (nouveau === null) return "Les métadonnées de cette note sont à corriger en mode source";
+    if (nouveau === null) return "Corrigez les métadonnées de cette note en mode source";
     if (nouveau !== texte) deposer(notes[id], nouveau);
     return "";
   }
@@ -363,7 +363,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       const estMeme = (autre) => simplifier(autre) === simplifier(projet);
       if (projets.some(estMeme) === choisis.includes(id)) continue;
       const texte = modifierListe(lireTexte(id), "projet", choisis.includes(id) ? [...projets, `[[${projet}]]`] : projets.filter((autre) => !estMeme(autre)));
-      if (texte === null) return `Les métadonnées de la note « ${finDe(nom)} » sont à corriger en mode source`;
+      if (texte === null) return `Corrigez les métadonnées de la note « ${finDe(nom)} » en mode source`;
       deposer(nom, texte);
     }
     return "";

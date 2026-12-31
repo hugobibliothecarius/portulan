@@ -464,8 +464,8 @@ function listerValeurs(ancre, domaine) {
   const estPartage = notes.some(({ estPartagee }) => estPartagee);
   const estImpose = estPartageDomaine(domaine);
   return [
-    { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur" : "Les notes demeurent sur cet appareil", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
-    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste" : "Aucune note dans cet espace", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
+    { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur." : "Les notes demeurent sur cet appareil.", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
+    { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste." : "Aucune note dans cet espace.", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
     { contenu: [TOUTES], precision: "Les notes actuelles et à venir", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
   ];
 }

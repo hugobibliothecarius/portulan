@@ -23,7 +23,7 @@ export const remettreCle = (ancre, { cle, groupe }, terminer = (refus) => refus)
   ancre,
   titre: CLE,
   bouton: "Terminer",
-  champs: [champCle(cle, { completer: creerCopie }), { nom: "conservee", type: "case", libelle: "J'ai noté la clé de récupération sur un autre appareil que celui-ci" }],
+  champs: [champCle(cle, { completer: creerCopie }), { nom: "conservee", type: "case", libelle: "J'ai noté la clé de récupération sur un autre appareil que celui-ci." }],
   effets: decrireEffets(groupe),
   manquer: ({ conservee }) => (conservee ? undefined : "Confirmer que la clé est notée sur un autre appareil"),
   enregistrer: async () => terminer(await window.pont.confirmerCle(cle)),
