@@ -15,7 +15,7 @@ export const ouvrirDeplacer = (ancre, { groupe, versDedie, aMembres }) => ouvrir
   ancre,
   titre: t("Déplacer le serveur"),
   bouton: t("Déplacer"),
-  champs: versDedie ? [{ nom: "lien", libelle: t("Lien du serveur"), indication: t("Lien du serveur"), requis: true }] : [],
+  champs: versDedie ? [{ nom: "lien", libelle: t("Lien"), requis: true }] : [],
   effets: () => [
     { texte: [t("Les données du groupe "), fort(groupe), t(" seront copiées "), fort(versDedie ? t("sur le serveur dédié") : dans("copie", "sur cet appareil")), "."] },
     ...(aMembres ? decrireMembres(versDedie) : []),

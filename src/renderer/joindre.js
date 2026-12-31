@@ -23,7 +23,7 @@ export function ouvrirJoindre(ancre, recu) {
     bouton: t("Rejoindre"),
     champs: [
       { nom: "lien", libelle: t("Lien d'invitation"), requis: true, preciser: preciserLien },
-      { nom: "nom", libelle: t("Nom affiché"), requis: true, visible: () => estValide() && !invitation.estAppareil, preciser: () => [{ texte: [t("Votre nom et votre courriel seront affichés aux membres du groupe.")] }] },
+      { nom: "nom", libelle: t("Nom affiché"), requis: true, visible: () => estValide() && !invitation.estAppareil, preciser: () => [{ texte: [t("Votre nom et votre courriel seront affichés aux membres.")] }] },
     ],
     enregistrer: ({ lien, nom }) => window.pont.joindreGroupe({ lien, nom }), // la page du groupe remplace celle-ci
   });
