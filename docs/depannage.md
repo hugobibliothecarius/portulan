@@ -1,6 +1,6 @@
 # Dépannage
 
-Portulan affiche un message en haut de la page quand vous devez agir.
+Portulan affiche un message en haut de la page quand vous devez agir. Les titres entre guillemets sont ces messages.
 
 ## Connexion
 
@@ -10,7 +10,7 @@ Votre appareil n'est plus connecté au serveur. Vous pouvez continuer à travail
 
 1. Vérifiez votre connexion à Internet.
 2. Si le groupe utilise Tailscale, vérifiez que Tailscale est ouvert et connecté sur votre appareil.
-3. Si vous gérez le serveur, suivez la section [« Le serveur ne répond pas »](#le-serveur-ne-répond-pas). Sinon, communiquez avec le propriétaire du groupe.
+3. Si le message demeure, communiquez avec le propriétaire du groupe. Si vous gérez le serveur, suivez la section [« Le serveur ne répond pas »](#le-serveur-ne-répond-pas).
 
 ### « Le serveur du groupe est inaccessible depuis le… »
 
@@ -34,11 +34,11 @@ Une invitation est valide pendant 7 jours. Demandez au propriétaire ou à un ad
 
 Le lien est valide pendant 15 minutes. Créez-en un autre dans la section « Appareils » de vos réglages.
 
-### « Vous n'êtes plus membre du groupe. »
+### « Vous n'êtes plus membre de ce groupe »
 
 Le propriétaire ou un administrateur a retiré votre accès. Pour revenir dans le groupe, demandez-lui une nouvelle invitation.
 
-### « Cet appareil n'est plus lié à votre profil. »
+### « Cet appareil n'est plus lié à votre profil »
 
 Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un appareil lié à votre profil.
 
@@ -46,7 +46,7 @@ Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre 
 
 Vous n'avez pas utilisé cet appareil depuis plus de 90 jours, mais vous en avez utilisé un autre. Vos notes sont conservées sur l'appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un autre appareil lié à votre profil, ou demandez un lien au propriétaire du groupe.
 
-### « Ce groupe a été supprimé. »
+### « Ce groupe a été supprimé »
 
 Le propriétaire a supprimé le groupe. Cliquez sur **Retirer de cet appareil** pour fermer le groupe dans Portulan.
 
@@ -58,7 +58,7 @@ La note a été supprimée ou fusionnée, ou votre accès a été retiré, avant
 
 ### Une note est affichée en mode source
 
-Portulan n'a pas pu lire la mise en forme de la note. Le texte est complet et vous pouvez le modifier.
+Le mode source affiche le texte de la note avec ses symboles de mise en forme, comme `**` pour le gras. Portulan n'a pas pu lire la mise en forme de cette note. Le texte est complet et vous pouvez le modifier.
 
 ## Sauvegarde
 
@@ -78,11 +78,13 @@ Si vous avez aussi perdu vos appareils, rétablissez votre accès à partir du [
 
 La version du serveur est antérieure à celle de l'application. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur.
 
-### « Les espaces ne sont pas modifiés : le serveur doit être mis à jour. »
+### « Les espaces ne sont pas modifiés : le serveur doit être mis à jour. »
 
-Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur, puis réessayez.
+Le serveur du groupe ne conserve pas encore les espaces. Suivez la section [« Mise à jour »](serveur.md#mise-à-jour) du serveur, puis réessayez.
 
 ### Le serveur ne répond pas
+
+Ces étapes sont destinées à la personne qui gère le serveur. Les commandes sont à taper dans un [terminal](installation.md#création-de-linstallateur).
 
 Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'appareil qui sert de serveur. Suivez ensuite ces étapes sur cet ordinateur :
 
@@ -101,13 +103,13 @@ Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'ap
    ```
 
    Si aucune adresse n'est affichée, reliez-la de nouveau, selon la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
-4. Redémarrez l'ordinateur. Le service d'un serveur dédié démarre avec lui.
-5. Pour un serveur dédié, consultez le journal, dont l'emplacement est dans la section [« Emplacements »](serveur.md#emplacements).
+4. Redémarrez l'ordinateur. Un serveur dédié démarre avec lui.
+5. Pour un serveur dédié, consultez le journal, où le serveur écrit ses erreurs. Son emplacement est dans la section [« Emplacements »](serveur.md#emplacements).
 
 ## Autre problème
 
 Portulan écrit ses erreurs sur votre appareil, dans un fichier par jour, et conserve les 14 derniers fichiers. Un fichier peut contenir le titre d'une note.
 
-Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des journaux d'erreurs**.
+Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des journaux d'erreurs**. Sous Windows, cliquez d'abord sur le bouton des menus (`☰`), en haut à gauche de la fenêtre.
 
 Pour signaler un bogue, consultez [« Contribution »](../CONTRIBUTING.md).

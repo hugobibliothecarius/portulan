@@ -4,13 +4,19 @@ Un serveur dédié transmet les notes partagées d'un groupe en tout temps, mêm
 
 ## Introduction
 
-Le serveur est un seul fichier exécutable, qui contient Node.js. Installez-le sur un ordinateur sous macOS, ou sous Linux avec systemd, qui reste allumé. Il démarre avec l'ordinateur, sous un compte réservé.
+L'installation et la mise à jour d'un serveur dédié demandent un compte administrateur de l'ordinateur et des commandes à taper dans un terminal. Une seule personne du groupe s'en occupe.
 
-Le serveur accepte seulement les connexions de son propre ordinateur, sur le port 4321. Vos autres appareils ont besoin d'une [adresse chiffrée](#adresse-du-serveur) pour le joindre.
+Si vous utilisez Portulan seul, ou si les membres travaillent seulement quand votre appareil est allumé, un serveur dédié n'est pas nécessaire. Le serveur peut alors fonctionner dans l'application. Seule la section [« Adresse du serveur »](#adresse-du-serveur) vous concerne.
+
+## Fonctionnement
+
+Le serveur est un seul fichier, l'exécutable, qui contient tout le nécessaire. Installez-le sur un ordinateur qui reste allumé, sous macOS, ou sous Linux avec systemd. Il devient un service : il démarre avec l'ordinateur, sans fenêtre, sous un compte réservé.
+
+Le serveur accepte seulement les connexions de son propre ordinateur, sur le port 4321. Un port est le numéro qui distingue les services d'un même ordinateur. Vos autres appareils ont besoin d'une [adresse chiffrée](#adresse-du-serveur) pour joindre le serveur.
 
 ## Installation
 
-1. Sur un ordinateur qui a le même système que le serveur, copiez le dépôt GitHub et installez les bibliothèques, selon les étapes 1 et 2 de la section [« Application »](installation.md#application).
+1. Sur un ordinateur qui a le même système que le serveur, installez Node.js et Git, puis téléchargez le dépôt GitHub et installez les bibliothèques, selon les sections [« Outils »](installation.md#outils) et [« Création de l'installateur »](installation.md#création-de-linstallateur), étapes 1 à 3.
 2. Créez l'exécutable dans le dossier `executables` :
 
    ```bash
@@ -18,14 +24,16 @@ Le serveur accepte seulement les connexions de son propre ordinateur, sur le por
    ```
 
 3. Copiez le fichier `executables/portulan-serveur` sur le serveur.
-4. Sur le serveur, ouvrez un terminal dans le dossier du fichier, puis installez le service :
+4. Sur le serveur, ouvrez un terminal dans le dossier du fichier, puis installez le service (l'installation copie ensuite la commande `portulan-serveur` dans le système) :
 
    ```bash
    sudo ./portulan-serveur installer
    ```
 
+   Le mot `sudo` donne à la commande les droits d'administrateur. Tapez le mot de passe de votre session quand le terminal le demande. Il n'est pas affiché.
+
 5. Reliez une adresse chiffrée au port 4321, selon la section [« Adresse du serveur »](#adresse-du-serveur).
-6. Créez le lien du serveur, avec cette adresse. Écrivez `wss://` à la place de `https://` :
+6. Créez le lien du serveur. Remplacez l'adresse de l'exemple par la vôtre, avec `wss://` à la place de `https://` :
 
    ```bash
    sudo portulan-serveur lien wss://serveur.exemple.ts.net
@@ -35,11 +43,11 @@ Le serveur accepte seulement les connexions de son propre ordinateur, sur le por
 
 ## Adresse du serveur
 
-L'adresse du serveur relie vos appareils au groupe. Elle est chiffrée et commence par `https://` ou `wss://`.
+L'adresse du serveur permet à vos appareils de joindre le groupe. Elle est chiffrée et commence par `https://` ou `wss://`.
 
-Tailscale donne cette adresse au serveur, qu'il soit dédié ou dans l'application. La section [« Tailscale »](installation.md#tailscale) du guide d'installation dit quels appareils en ont besoin.
+Tailscale donne cette adresse au serveur, qu'il soit dédié ou dans l'application. La section [« Tailscale »](installation.md#tailscale) du guide d'installation précise quels appareils en ont besoin.
 
-Si votre serveur a déjà une adresse chiffrée accessible par Internet, utilisez-la. Portulan accepte toute adresse de ce type, sans chemin après le nom de domaine.
+Si votre serveur a déjà une autre adresse chiffrée, vous pouvez l'utiliser. Ce guide recommande toutefois un réseau privé, comme celui de Tailscale, plutôt qu'une adresse accessible par Internet. L'adresse ne contient aucun chemin après le nom de domaine, par exemple `https://serveur.exemple.org`.
 
 ### Configuration de Tailscale
 
@@ -73,7 +81,7 @@ Si le serveur est dans l'application, remplacez 4321 par le port affiché dans l
 
 ### Expiration de la clé
 
-Par défaut, la clé de chaque appareil expire après 180 jours. L'appareil perd alors sa connexion jusqu'à ce que vous vous connectiez de nouveau. Pour éviter cette interruption, désactivez l'expiration sur le serveur :
+Tailscale donne à chaque appareil une clé, qui l'autorise dans votre réseau privé. Par défaut, elle expire après 180 jours. L'appareil perd alors sa connexion jusqu'à ce que vous vous connectiez de nouveau. Pour éviter cette interruption, désactivez l'expiration sur le serveur :
 
 1. Ouvrez la page « Machines » de la [console de Tailscale](https://login.tailscale.com/admin/machines).
 2. Ouvrez le menu **···** du serveur, puis cliquez sur **Disable Key Expiry**.
@@ -134,12 +142,11 @@ Le serveur contient les protections suivantes :
 
 Le serveur ne chiffre pas les notes conservées. Le chiffrement du disque les protège en cas de vol : FileVault sur macOS, LUKS sous Linux, BitLocker sous Windows. L'installation affiche un avertissement si le disque n'est pas chiffré. Le propriétaire voit aussi l'état du disque dans la section « Serveur » des réglages du groupe.
 
-> [!NOTE]
-> Aucune personne externe au projet n'a vérifié la sécurité de Portulan.
+Les responsabilités de la personne qui gère le serveur et les limites connues sont décrites dans [« Sécurité »](securite.md#responsabilités).
 
 ## Sauvegarde
 
-Le serveur crée une sauvegarde chaque jour où les données ont changé et conserve les 30 dernières. Il les chiffre avec la clé de récupération du groupe.
+Le serveur crée une sauvegarde chaque jour où les données sont modifiées et conserve les 30 dernières. Il les chiffre si le groupe a une clé de récupération. Sans clé, toute personne qui a accès au fichier peut lire la sauvegarde.
 
 Pour placer les sauvegardes sur un autre disque, créez d'abord le dossier, puis indiquez-le pendant l'installation ou la mise à jour :
 

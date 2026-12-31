@@ -11,20 +11,20 @@ Projet réalisé selon les consignes de l'auteur, sous sa supervision et son con
 
 **Auteur**
 
-- définir les besoins et les fonctionnalités;
-- retenir une approche de conception et choisir les logiciels employés;
-- approuver l'interface à partir d'images;
-- concevoir le logo, avec l'IAG;
-- préciser la terminologie et les règles de rédaction;
-- tester l'application sur ses appareils, puis valider et envoyer chaque commit.
+- définir les besoins et les fonctionnalités ;
+- retenir une approche de conception et choisir les logiciels employés ;
+- approuver l'interface à partir d'images ;
+- concevoir le logo, avec l'IAG ;
+- préciser la terminologie et les règles de rédaction ;
+- tester l'application sur ses appareils, puis valider et envoyer chaque *commit*.
 
 **IAG (Claude)**
 
-- proposer des approches;
-- exécuter la recherche documentaire;
-- rédiger le code, les tests automatiques et la documentation;
-- exécuter les tests automatiques;
-- participer à la conception du logo;
+- proposer des approches ;
+- exécuter la recherche documentaire ;
+- rédiger le code, les tests automatiques et la documentation ;
+- exécuter les tests automatiques ;
+- participer à la conception du logo ;
 - produire les images de l'interface, et adapter ou dessiner des icônes.
 
 ## Confidentialité
