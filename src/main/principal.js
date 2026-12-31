@@ -406,6 +406,9 @@ app.on("web-contents-created", (_, page) => page.on("will-navigate", (evenement)
   if (!evenement.url.startsWith(DOSSIER_PAGES)) evenement.preventDefault();
 }));
 
+// Caméra, position, notifications : les pages n'emploient aucune de ces fonctions, qu'Electron accorde si rien ne les refuse.
+app.on("session-created", (session) => session.setPermissionRequestHandler((_, permission, repondreDemande) => repondreDemande(false)));
+
 // Ailleurs que sur macOS, Electron télécharge un dictionnaire d'un serveur de Google pour chaque langue du correcteur, même si une page le désactive.
 if (process.platform !== "darwin") app.on("session-created", (session) => session.setSpellCheckerLanguages([]));
 
