@@ -26,8 +26,7 @@ main > section { padding-block: 40px; }
 .entree p { margin: 20px 0 0; font-size: 1.125rem; }
 .entree .sous-titre { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: var(--moyen); line-height: 1.4; text-wrap: balance; }
 .entree .appels { margin-top: 28px; }
-.atouts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
-.atouts li { padding: 2px 12px; border-radius: 999px; background: var(--fond-discret); color: var(--gris); font-size: 0.875rem; }
+.entree .systemes { margin-top: 12px; color: var(--gris); font-size: 0.875rem; }
 .voilier img { display: block; width: 100%; }
 .appel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--texte); border-radius: var(--arrondi); background: var(--fond-principal); color: var(--texte-principal); font-size: 1rem; font-weight: var(--moyen); text-decoration: none; }
 .appel:hover { text-decoration: underline; }
