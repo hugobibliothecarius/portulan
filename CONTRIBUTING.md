@@ -46,3 +46,7 @@ GitHub lance `npm run verification` et `npm test` à chaque envoi dans `main`.
 | `installateur/` | Icônes et droits de l'application installée |
 | `lecteur-onenote/` | Lecteur de fichiers de OneNote, en Rust |
 | `tests/` | Tests automatiques |
+
+## Publication
+
+Les étapes d'une nouvelle version sont dans [« Publication d'une version »](RELEASING.md).
