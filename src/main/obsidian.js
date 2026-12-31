@@ -138,12 +138,12 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       const connue = registre.notes[note.chemin];
       const place = connue && situer(connue, fiches);
       if (!place) {
-        if (!connue?.estCommencee && titres.has(`${note.domaine}/${simplifier(note.titre)}`)) return refuser("Titre déjà dans Portulan");
+        if (!connue?.estCommencee && titres.has(`${note.domaine}/${simplifier(note.titre)}`)) return refuser("Ce titre existe déjà dans Portulan");
         const attribution = estPersonnelle(note) ? undefined : prevoir(note, choisirPour(note).champs);
         return attribution && !attribution.valeur ? refuser(`${attribution.nom} à choisir dans les réglages du groupe`) : { note, portee: A_IMPORTER, attribution };
       }
       if (connue.source === calculerEmpreinte(note.texte)) return { note, portee: listerPiecesACopier(note).length > 0 || estAReclasser(connue, choisirPour(note).champs) ? A_IMPORTER : IMPORTEES, place };
-      return calculerEmpreinte(lireActuel(place) ?? "") === connue.copie ? { note, portee: A_IMPORTER, place } : refuser("Modifiée aussi dans Portulan");
+      return calculerEmpreinte(lireActuel(place) ?? "") === connue.copie ? { note, portee: A_IMPORTER, place } : refuser("Également modifiée dans Portulan");
     });
   }
 
@@ -213,7 +213,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
   }
   function decrireFichier(fichier) {
     const titre = fichier.slice(fichier.lastIndexOf("/") + 1);
-    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau d'Obsidian"] };
+    return { id: fichier, titre, dossier: fichier.slice(0, -titre.length - 1), domaine: AUCUN, motsCles: [], portee: NON_IMPORTEES, metadonnees: [], manque: [estPiece(titre) ? "Pièce jointe" : "Tableau (.base)"] };
   }
   // Éléments du coffre pour la page, ou null si aucun coffre n'est choisi.
   // Une pièce jointe d'une note fait partie de cette note. Les autres sont dans la liste.
@@ -423,7 +423,7 @@ export function ouvrirObsidian({ bases, locales, activites, lireNom, lireMembre,
       }
       await actualiser(); // les adresses écrites partent au serveur ensemble
       const attendues = await terminerLiens(intactes, (part) => noterFait((1 + part) / 2));
-      if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le coffre pour terminer.");
+      if (attendues > 0) refus.push("Des liens ne sont pas encore convertis. Choisissez de nouveau le dossier de notes pour terminer.");
     } finally {
       enCours = estInterruptible = false;
       terminer();

@@ -21,9 +21,9 @@ test("une personne est nommée une fois, et ne se voit pas elle-même", () => {
   const etats = [{}, { ecriture: "a", personne: "chloe", nom: "Chloé Gagnon" }, { ecriture: "b", personne: "benoit", nom: "Benoît Roy" }, { ecriture: "c", personne: "benoit", nom: "Benoît Roy" }, { ecriture: "d", personne: "alice", nom: "Alice Martin" }];
   assert.deepEqual(listerAuteurs(etats, "alice").map(({ nom }) => nom), ["Benoît Roy", "Chloé Gagnon"]);
   assert.equal(nommerAuteurs([]), "");
-  assert.equal(nommerAuteurs(["Benoît Roy"]), "Benoît Roy écrit");
-  assert.equal(nommerAuteurs(["Benoît Roy", "Chloé Gagnon"]), "Benoît Roy et Chloé Gagnon écrivent");
-  assert.equal(nommerAuteurs(["a", "b", "c"]), "3 personnes écrivent");
+  assert.equal(nommerAuteurs(["Benoît Roy"]), "Benoît Roy écrit…");
+  assert.equal(nommerAuteurs(["Benoît Roy", "Chloé Gagnon"]), "Benoît Roy et Chloé Gagnon écrivent…");
+  assert.equal(nommerAuteurs(["a", "b", "c"]), "3 personnes écrivent…");
 });
 
 test("la position suit le texte", () => {

@@ -81,5 +81,5 @@ export async function lireAdresseChoisie({ choisi, chemin, estSeul }) {
     const adresse = await choisirAdresse(comptes, { chemin, estSeul });
     if (adresse) return { adresse };
   }
-  return { erreur: estBloquee ? "macOS a bloqué la lecture de ce dossier" : "Aucune adresse Web de OneDrive dans ce dossier" };
+  return { erreur: estBloquee ? "macOS a bloqué la lecture de ce dossier" : "Aucune URL de OneDrive dans ce dossier" };
 }

@@ -509,7 +509,7 @@ async function adherer({ serveur, code }, nom) {
   return refus ? { refus } : { jeton };
 }
 
-// « Ouvrir Portulan », dans la page Web de l'invitation. Le lien est offert dans « Joindre un groupe » : rien n'est joint sans l'accord de la personne.
+// « Ouvrir Portulan », dans la page Web de l'invitation. Le lien est offert dans « Rejoindre un groupe » : rien n'est joint sans l'accord de la personne.
 let lienRecu;
 function recevoirLien(texte) {
   const adresse = texte.startsWith(LIEN_APPLICATION) && lireLien(texte);
@@ -644,7 +644,7 @@ async function creerGroupe(sender, { groupe, nom, courriel, lien }) {
   if (!jetonsProposes.has(adresse.code)) {
     const { erreur: refus, estExpiree, estCreation } = await demanderInvitation(adresse.serveur, adresse.code);
     if (refus) return refus;
-    if (!estCreation) return "Ce lien est une invitation. Choisissez Joindre un groupe.";
+    if (!estCreation) return "Ce lien est une invitation. Choisissez Rejoindre un groupe.";
     if (estExpiree) return "Ce lien est expiré. Demandez un nouveau lien au serveur.";
   }
   return fonderGroupe(sender, { ...adresse, groupe, nom, courriel });
@@ -1025,7 +1025,7 @@ function deposerTexte(personne, id, chemin, texte) {
 
 // Crée une note de l'équipe, au nom de la personne, qui en est responsable. Retourne { projet, id }, ou { erreur }.
 async function creerNoteEquipe(personne, { titre, type, date, entete }) {
-  if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+  if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
   if (!estTexte(titre) || !Object.hasOwn(TYPES, type)) return { erreur: "Demande incomplète" };
   const { nom: responsable, espaceEquipe: espace } = completer(personne, personne.liste.lire());
   if (!espace) return { erreur: "La note n'est pas créée : le serveur est à mettre à jour." };
@@ -1095,7 +1095,7 @@ function classerNoteEquipe(personne, { id, estRessource }) {
   const note = espace && retirerPrincipale(espace).notes.find((autre) => autre.id === id);
   if (!note) return "Cette note n'existe plus";
   if ((note.type === RESSOURCE) === estRessource) return "";
-  if (estRessource && nommerType(note.nom, note.type) !== NOTE_SIMPLE) return "Seule une note simple peut devenir une ressource"; // une rencontre reste dans le Journal des membres
+  if (estRessource && nommerType(note.nom, note.type) !== NOTE_SIMPLE) return "Seule une note de type « Note » peut devenir une ressource"; // une rencontre reste dans le Journal des membres
   const { texte: actuel, ecrire, erreur } = preparerNote(personne, { projet: espace.id, note: id });
   if (erreur) return erreur;
   const texte = modifierPropriete(actuel, "type", estRessource ? RESSOURCE : null);
@@ -1148,7 +1148,7 @@ async function effacer(personne, { projet, id, entier = false }) {
 // Crée un mandat dans l'équipe. Un serveur plus ancien ne conserve pas les mandats : la note est alors hors projet. Retourne { projet, id }, où id est absent pour un mandat de l'équipe, ou { erreur }.
 // id : facultatif, pour qu'une demande reprise ne crée pas un deuxième mandat. corps et motsCles : facultatifs, ceux d'une page de OneNote.
 async function ajouterMandat({ serveur, jeton, liste, locales }, { id: demande = randomUUID(), nom, date, responsable, attribution, etat, corps, motsCles }) {
-  if (!estDate(date)) return { erreur: "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29" };
+  if (!estDate(date)) return { erreur: "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29" };
   if (offreMandats(liste.lireConservee())) return creerMandat(serveur, jeton, { id: demande, nom, texte: joindreCorps(composerMandat({ date, etat, attribution }), { corps, motsCles }), responsable });
   const { id, erreur } = locales.creerMandat({ nom, date, etat });
   return erreur ? { erreur } : { projet: ESPACE, id };
@@ -1442,7 +1442,7 @@ async function trouverNote({ noms, serveur, jeton, liste, locales }, chemin) {
     return id ? { projet, id, estProjet: false } : { erreur: locales.estNomSupprime(nom) ? SUPPRIMEE : "Cette note n'existe pas" };
   }
   const { id, erreur } = noms.trouverCopie(chemin) ?? await demanderNote(serveur, jeton, { projet, nom: chemin.slice(separation + 1) });
-  if (erreur === HORS_LIGNE) return { erreur: "Note non disponible hors ligne" };
+  if (erreur === HORS_LIGNE) return { erreur: "Cette note n'est pas disponible hors ligne" };
   return erreur ? { erreur } : { projet, id, estProjet: liste.estNoteProjet(chemin) };
 }
 
@@ -2184,9 +2184,9 @@ ipcMain.handle("choisir-dossier-onedrive", ({ sender }) => choisirDossier(sender
 ipcMain.handle("trouver-adresse-onedrive", async ({ sender }) => {
   const { onedrive } = contextes.get(sender.id).personne;
   const { protege } = onedrive.lire();
-  if (!protege) return { erreur: "L'adresse Web est introuvable sur cet appareil" };
+  if (!protege) return { erreur: "L'URL est introuvable sur cet appareil" };
   const { filePaths: [chemin] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), {
-    title: "Adresse Web de OneDrive", message: "Autorisez Portulan à lire ce dossier. Il contient l'adresse Web de votre OneDrive.", buttonLabel: "Autoriser",
+    title: "URL de OneDrive", message: "Autorisez Portulan à lire ce dossier. Il contient l'URL de votre OneDrive.", buttonLabel: "Autoriser",
     defaultPath: protege, properties: ["openDirectory", "showHiddenFiles"],
   });
   return chemin ? { erreur: await onedrive.trouverAdresse(chemin) } : { estAnnulee: true };
@@ -2424,7 +2424,7 @@ function suivrePersonne(personne) {
 const estDerniere = (fenetre) => BrowserWindow.getAllWindows().every((autre) => autre === fenetre);
 async function demanderFermeture() {
   const { response } = await dialog.showMessageBox(...[BrowserWindow.getFocusedWindow()].filter(Boolean), {
-    type: "warning", title: "Portulan", message: "Une importation est en cours.", detail: "Si vous fermez Portulan, choisissez de nouveau le coffre pour la terminer.",
+    type: "warning", title: "Portulan", message: "Une importation est en cours.", detail: "Si vous fermez Portulan, choisissez de nouveau le dossier de notes pour la terminer.",
     buttons: ["Poursuivre", "Fermer"], defaultId: 0, cancelId: 0, noLink: true,
   });
   return response === 1;

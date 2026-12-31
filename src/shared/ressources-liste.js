@@ -25,7 +25,7 @@ export const PORTEES_RESSOURCES = {
   archives: { titre: "Archivées", nom: "Ressources archivées", retenir: ({ archivee }) => archivee },
 };
 
-export const ADRESSE_REFUSEE = "Une adresse commence par « https:// ».";
+export const ADRESSE_REFUSEE = "Utilisez une URL commençant par « https:// ».";
 
 // --- Lecture des notes ---
 

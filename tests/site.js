@@ -9,7 +9,7 @@ const INVITATION = { nom: "David Lavoie", groupe: "Archives orales", auteur: "Al
 const decrire = (contenu, statut = 200) => decrireLien({ statut, contenu: { ...INVITATION, ...contenu } });
 
 test("la page nomme le groupe, la personne qui invite et la fin de la validité", () => {
-  assert.deepEqual(decrire(), { titre: "Archives orales", message: "Alice Martin vous invite à joindre ce groupe. L'invitation est valide jusqu'au 4 janv. 2027.", etape: "2. Joindre le groupe", estOuvrable: true });
+  assert.deepEqual(decrire(), { titre: "Archives orales", message: "Alice Martin vous invite à rejoindre ce groupe. L'invitation est valide jusqu'au 4 janv. 2027.", etape: "2. Rejoindre le groupe", estOuvrable: true });
   assert.match(decrire({ estAppareil: true }).message, /^Ce lien ajoute un appareil à votre profil\. Il est valide jusqu'à \d+ h 00\.$/);
   assert.equal(decrire({ estCreation: true }).estOuvrable, undefined, "un lien de création se colle dans « Créer un groupe »");
 });

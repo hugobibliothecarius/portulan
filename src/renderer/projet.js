@@ -44,7 +44,7 @@ import { estMandatClos, estMandatLocal, estMandatModifiable, lireEtat, partagerP
 import { actualiserMentions } from "./mentions.js";
 import { creerMenuNote, decrireNote, estDirigee, MODIFIER_NOTE, ouvrirModification } from "./menu-note.js";
 import { ouvrirAssociation } from "./nouvelle-ressource.js";
-import { estAutreSource, estTypeRessource, lireOrigine } from "./origine-ressource.js";
+import { estExterne, estTypeRessource, lireOrigine } from "./origine-ressource.js";
 import { reunirRessources } from "../shared/ressources-liste.js";
 import { inscrireNotes } from "../shared/modification.js";
 import { lireNiveauApplique } from "../shared/niveaux.js";
@@ -191,7 +191,7 @@ function creerMenuLien(ancre, titre, adresse, dossier = "", lireSuite = () => []
   const suite = lireSuite(false);
   return { titre, commandes: [
     { titre: "Ouvrir", executer: () => ouvrirLien(adresse, dossier) },
-    ...(chemin === null ? [...creerCommandeWeb(adresse), { titre: "Copier l'adresse", executer: () => window.pont.copier(adresse) }] : []),
+    ...(chemin === null ? [...creerCommandeWeb(adresse), { titre: "Copier le lien", executer: () => window.pont.copier(adresse) }] : []),
     ...(suite.length > 0 ? [null, ...suite] : []),
   ] };
 }
@@ -498,12 +498,12 @@ const ajouterNote = () => ajouterSurPlace("ressources", { libelle: "Titre de la 
 const ouvrirAjoutRessource = (bouton) => ouvrirChoix(bouton, AJOUTER, [
   ...(estAutonome() || projet?.contribue ? [] : [{ contenu: ["Note"], choisir: ajouterNote }]), // dans ce projet ou ce mandat
   { contenu: ["Note existante"], choisir: () => ouvrirNotesExistantes(bouton, situerRessources()) },
-  { contenu: ["Adresse URL"], choisir: () => ouvrirRessource(bouton, situerRessources()) },
+  { contenu: ["URL"], choisir: () => ouvrirRessource(bouton, situerRessources()) },
 ]);
 
 // Champ d'une adresse d'« Emplacements ». adresse : celle à modifier, à la place de ancre, ou undefined pour un ajout.
 function saisirAdresse(adresse, ancre) {
-  const options = { valeur: adresse, libelle: "Adresse URL", requis: true, enregistrer: (nouvelle) => enregistrerAdresse(adresse, nouvelle) };
+  const options = { valeur: adresse, libelle: "URL", requis: true, enregistrer: (nouvelle) => enregistrerAdresse(adresse, nouvelle) };
   const creerLigne = (zone) => creerRangee(creerSigne("web"), zone);
   if (!adresse) return ajouterSurPlace("emplacements", { ...options, creerLigne });
   return modifierSurPlace(ancre, { ...options, signe: creerSigne("web") });
@@ -521,7 +521,7 @@ async function ouvrirAjoutEmplacement(bouton) {
   const autres = [
     ...(peutAjouterThings() ? [{ contenu: ["Things"], choisir: () => ajouterProjetThings(id, afficherLiens) }] : []),
     ...(peutAjouterGitHub() ? [{ contenu: ["GitHub"], inactif: Boolean(absence), infobulle: absence, choisir: () => ouvrirRepertoireGitHub(bouton, id, aParticipants) }] : []),
-    ...(estInscrit ? [{ contenu: ["Adresse URL"], choisir: () => saisirAdresse() }] : []),
+    ...(estInscrit ? [{ contenu: ["URL"], choisir: () => saisirAdresse() }] : []),
   ];
   ouvrirChoix(bouton, AJOUTER, [
     ...nuages.map((ligne, rang) => ({ ...ligne, ...(rang === 0 && { groupe: INFONUAGIQUE }) })),
@@ -752,7 +752,7 @@ function listerModifiables() {
   const champs = listerChampsAffiches().map(({ cle, nom, type }) => ({ nom: cle, titre: nom, estTexte: type === "Texte" || type === "Adresse URL" }));
   if (estContact()) return ranger(cible, [...listerProprietesContact(lireGenre(suiviNote)).map(({ cle, nom }) => ({ nom: cle, titre: nom, estTexte: !["organisation", "responsables"].includes(cle) })), ...champs]);
   if (decritRessource()) {
-    const estAutre = estAutreSource(lireOrigine(suiviNote));
+    const estAutre = estExterne(lireOrigine(suiviNote));
     return ranger(cible, [...nommer("origine"), ...champs.filter(({ nom }) => estAutre || !["provenance", "evaluation"].includes(nom))]);
   }
   if (estIdee()) return ranger(cible, [...nommer("categorie", "type"), choisir("mandat", "Mandat"), choisir("projet", "Projet"), ...champs]);
@@ -953,7 +953,7 @@ const peutAjouterICloud = () => estICloudPresent() && !lireDossierICloud(lireCle
 // Things a des projets : une note qui n'en est pas un, un mandat ou un projet archivé n'y a pas de place.
 const peutAvoirThings = () => !estAutonome() && !estMandatEquipe(projet);
 const peutAjouterThings = () => estThingsPresent() && peutAvoirThings() && !aProjetThings(id) && !estClos(parties);
-// Un projet a un seul répertoire créé par Portulan. Une autre adresse de GitHub s'ajoute par « Adresse URL ».
+// Un projet a un seul dépôt créé par Portulan. Une autre adresse de GitHub s'ajoute par « URL ».
 const peutAjouterGitHub = () => peutAvoirThings() && estModifiable() && !estClos(parties) && !(parties.suivi.liens ?? []).some(({ titre }) => titre === "GitHub");
 const peutAjouterEmplacement = () => estModifiable() || peutAjouterICloud() || peutAjouterThings();
 
@@ -1148,8 +1148,7 @@ function afficherVersion(horsLigne) {
   const actuel = trouverEditeur()?.state.doc.toString() ?? "";
   const decrite = historique.versions?.find((autre) => autre.version === version);
   const estActuel = versionLue.retabli === actuel;
-  remplacer(trouver("reglages"), [versionLue, lireTitre(), decrite, horsLigne, modeVersion, modeVersion === "ecarts" ? actuel : estActuel, lireDate()], () => creerVersion({
-    titre: lireTitre(),
+  remplacer(trouver("reglages"), [versionLue, decrite, horsLigne, modeVersion, modeVersion === "ecarts" ? actuel : estActuel, lireDate()], () => creerVersion({
     decrite,
     lue: versionLue,
     actuel,

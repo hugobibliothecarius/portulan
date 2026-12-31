@@ -1,6 +1,6 @@
 // Libellés communs aux pages et au menu de l'application, qu'Electron crée hors des pages.
 // Places où ouvrir une note. Les clés sont celles des commandes du menu « Note », et les places que principal.js reçoit.
-export const PLACES = { onglet: "Ouvrir dans un nouvel onglet", droite: "Ouvrir vers la droite", fenetre: "Ouvrir dans une nouvelle fenêtre" };
+export const PLACES = { onglet: "Ouvrir dans un nouvel onglet", droite: "Ouvrir à droite", fenetre: "Ouvrir dans une nouvelle fenêtre" };
 // Motif d'un réglage que seul le propriétaire de l'équipe modifie.
 export const GERE = "Géré par le propriétaire du groupe";
 export const GERE_REGLAGES = "Géré dans les réglages du groupe"; // le même motif, pour le propriétaire

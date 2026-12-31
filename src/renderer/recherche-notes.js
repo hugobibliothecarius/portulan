@@ -67,7 +67,7 @@ champ.setAttribute("aria-controls", "propositions");
 const liste = creer("div", "");
 liste.id = "propositions";
 liste.role = "listbox";
-liste.ariaLabel = "Propositions";
+liste.ariaLabel = "Suggestions";
 const pied = creer("footer", "");
 const syntaxe = creer("button", "", "Syntaxe de la recherche");
 syntaxe.type = "button";

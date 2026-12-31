@@ -14,7 +14,7 @@ test("un onglet ouvert au fond ne change pas l'onglet affiché", () => {
   assert.deepEqual(lire(ajouter(ouvrir("a"), "b", { auFond: true })), ["*a b"]);
 });
 
-test("« Ouvrir vers la droite » crée la moitié de droite, puis y ajoute les onglets suivants", () => {
+test("« Ouvrir à droite » crée la moitié de droite, puis y ajoute les onglets suivants", () => {
   const deux = ajouter(ouvrir("a"), "b", { aDroite: true });
   assert.deepEqual(lire(deux), ["*a", "*b"]);
   assert.equal(deux.active, 1);

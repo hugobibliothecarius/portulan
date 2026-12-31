@@ -84,7 +84,7 @@ export function rendreDeplacable(fenetre, entete, replacer = () => {}) {
     const { largeur, hauteur } = lireLimites();
     const [droite, bas] = [limiter(Infinity, fenetre.offsetWidth, largeur), limiter(Infinity, fenetre.offsetHeight, hauteur)];
     const commander = (titre, resultat, place) => ({
-      titre, inactif: Math.abs(place.left - left) < 1 && Math.abs(place.top - top) < 1,
+      titre, sansSigne: true, inactif: Math.abs(place.left - left) < 1 && Math.abs(place.top - top) < 1,
       executer() {
         deplacer(place);
         annonce.textContent = resultat;

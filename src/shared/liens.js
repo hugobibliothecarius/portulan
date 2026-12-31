@@ -23,7 +23,7 @@ export function nommerService(adresse) {
   return DOMAINES.find(([, motif]) => motif.test(domaine))?.[0];
 }
 
-// Deux écritures d'un même répertoire GitHub ont la même clé. Ailleurs, la casse peut distinguer deux adresses.
+// Deux écritures d'un même dépôt GitHub ont la même clé. Ailleurs, la casse peut distinguer deux adresses.
 const reduire = (titre, adresse) => titre !== "GitHub" ? adresse
   : adresse.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "").replace(/\.git$/, "");
 

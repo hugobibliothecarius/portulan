@@ -36,12 +36,12 @@ function creerIcone(nom, theme) {
 
 // Icône de chaque commande des pages, d'après son titre : la même commande a la même icône dans tous les menus.
 const SIGNES = {
-  Ouvrir: "ouvrir", [PLACES.onglet]: "onglet", [PLACES.droite]: "colonne", [PLACES.fenetre]: "fenetre", "Copier l'adresse": "copier", "Copier le lien": "copier",
+  Ouvrir: "ouvrir", [PLACES.onglet]: "onglet", [PLACES.droite]: "colonne", [PLACES.fenetre]: "fenetre", "Copier le lien": "copier",
   Modifier: "modifier", Fusionner: "fusion", Exporter: "exportation", Importer: "importation", "Appliquer l'espace": "domaine", "Mots-clés": "mot-cle", Retirer: "retrait", Supprimer: "suppression", Restaurer: "restauration", Rétablir: "restauration",
   "Renouveler l'invitation": "restauration", "Retirer l'invitation": "retrait", "Retirer du groupe": "retrait", Remplacer: "restauration",
   [ARCHIVER]: "archive", [DESARCHIVER]: "restauration",
   "Ajouter un élément attendu": "ajout", "Ajouter un appareil": "ajout", Masquer: "masque", Afficher: "visible",
-  Déplacer: "deplacer", Monter: "monter", Descendre: "descendre", "Mettre en tête": "tete",
+  Déplacer: "deplacer", Monter: "monter", Descendre: "descendre", "Déplacer en haut": "tete",
   Ligne: "ligne", Colonne: "colonne", "Supprimer le tableau": "suppression",
   "Marquer comme lu": "coche", "Marquer comme non lu": "non-lue",
 };

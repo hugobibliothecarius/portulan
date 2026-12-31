@@ -1,8 +1,8 @@
-// Fenêtre « Joindre un groupe » : le lien d'une invitation, puis le nom que verront les membres. Le serveur du groupe répond avant que la personne accepte.
+// Fenêtre « Rejoindre un groupe » : le lien d'une invitation, puis le nom que verront les membres. Le serveur du groupe répond avant que la personne accepte.
 import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
-const JOINDRE = "Joindre un groupe";
+const JOINDRE = "Rejoindre un groupe";
 
 // recu : lien que la page Web de l'invitation a transmis. Il est alors dans le champ, et la personne confirme.
 export function ouvrirJoindre(ancre, recu) {
@@ -14,12 +14,12 @@ export function ouvrirJoindre(ancre, recu) {
     const { erreur, auteur, groupe, estAppareil, nom } = invitation;
     if (erreur) return [{ signe: "avertissement", texte: [erreur] }];
     if (estAppareil) return [{ texte: ["Profil\u00a0: ", fort(nom)] }, { texte: ["Groupe\u00a0: ", fort(groupe)] }, { texte: ["Les notes seront synchronisées sur cet appareil."] }];
-    return [{ texte: auteur ? [`${auteur} vous invite à joindre le groupe `, fort(groupe), "."] : ["Invitation à joindre le groupe ", fort(groupe), "."] }];
+    return [{ texte: auteur ? [`${auteur} vous invite à rejoindre le groupe `, fort(groupe), "."] : ["Invitation à rejoindre le groupe ", fort(groupe), "."] }];
   };
   ouvrirFormulaire({
     ancre,
     titre: JOINDRE,
-    bouton: "Joindre",
+    bouton: "Rejoindre",
     champs: [
       { nom: "lien", libelle: "Lien d'invitation", requis: true, preciser: preciserLien },
       { nom: "nom", libelle: "Nom affiché", requis: true, visible: () => estValide() && !invitation.estAppareil, preciser: () => [{ texte: ["Votre nom et votre courriel seront affichés aux membres du groupe."] }] },

@@ -22,7 +22,7 @@ test("chaque notification a sa provenance, son extrait et l'adresse de sa conver
   assert.deepEqual([a.provenance, b.provenance, c.provenance], ["Guide de transcription", "Guide de transcription / Protocole", "Histoire orale"]);
   assert.equal(a.extrait, "«\u00a0Portée de 30 à 90 minutes\u00a0»\u00a0: Faut-il les exclure?");
   assert.deepEqual([a.adresse, b.adresse], ["projet.html?id=guide&commentaire=a", "projet.html?id=guide&note=p2&commentaire=b"]);
-  assert.deepEqual([a.type, b.type, c.type], ["Commentaire", "Réponse", "Adressé à vous"]);
+  assert.deepEqual([a.type, b.type, c.type], ["Commentaire", "Réponse", "Pour vous"]);
   assert.deepEqual(decrireNotifications(undefined), []);
 });
 

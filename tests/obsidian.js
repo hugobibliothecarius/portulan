@@ -165,7 +165,7 @@ test("une note modifiée dans le coffre est mise à jour, sauf si elle l'est aus
   [...fiches.values()].find(({ nom }) => nom === "Atlas").texte += "Texte écrit dans Portulan.\n";
   await obsidian.choisir(coffre);
   assert.deepEqual(retenir(obsidian, A_IMPORTER), []);
-  assert.deepEqual(obsidian.lister().find(({ id }) => id === "1. Projets/Atlas").manque, ["Modifiée aussi dans Portulan"]);
+  assert.deepEqual(obsidian.lister().find(({ id }) => id === "1. Projets/Atlas").manque, ["Également modifiée dans Portulan"]);
   assert.match(trouver("Atlas"), /Texte écrit dans Portulan/);
 });
 
@@ -393,7 +393,7 @@ test("deux coffres peuvent avoir une note du même nom", async (t) => {
   await toutImporter(obsidian, autre);
   await obsidian.choisir(deuxieme);
   assert.deepEqual(retenir(obsidian, A_IMPORTER), ["Seconde"]);
-  assert.deepEqual(obsidian.lister().find(({ id }) => id === "Citation").manque, ["Titre déjà dans Portulan"]);
+  assert.deepEqual(obsidian.lister().find(({ id }) => id === "Citation").manque, ["Ce titre existe déjà dans Portulan"]);
   assert.match(trouver("Citation"), /Phrase\./);
 });
 

@@ -10,10 +10,10 @@ Portulan classe les notes dans des espaces, un par onglet. Un nouveau groupe en 
 
 | Espace | Contenu |
 | --- | --- |
-| Journal | Notes du jour, rencontres et évènements |
+| Journal | Carnets de bord, rencontres et évènements |
 | Projets | Projets, avec leur état, leurs échéances, leurs participants et leurs notes |
 | Mandats | Responsabilités continues et projets liés |
-| Ressources | Documents et adresses Web |
+| Ressources | Documents et URL |
 | Idées | Idées à conserver ou à développer |
 | Contacts | Personnes et organisations |
 
@@ -25,7 +25,7 @@ Votre photo ou vos initiales, en haut de la fenêtre, ouvrent le menu de vos ré
 
 ## Groupe
 
-À la première ouverture, Portulan vous propose **Créer un groupe**, **Joindre un groupe** et **Récupérer un groupe**. Ensuite, cliquez sur le nom du groupe, en haut, puis sur **Ajouter un groupe** : **Joindre**, **Créer** et **Récupérer** ouvrent les mêmes fenêtres.
+À la première ouverture, Portulan vous propose **Créer un groupe**, **Rejoindre un groupe** et **Récupérer un groupe**. Ensuite, cliquez sur le nom du groupe, en haut, puis sur **Ajouter un groupe** : **Rejoindre**, **Créer** et **Récupérer** ouvrent les mêmes fenêtres.
 
 ### Création d'un groupe
 
@@ -58,8 +58,8 @@ Le lien est valide pendant 7 jours et sert une seule fois.
 
 1. Si le groupe utilise Tailscale, connectez d'abord votre appareil, selon la section [« Appareils d'un membre invité »](installation.md#appareils-dun-membre-invité).
 2. Copiez le lien d'invitation que vous avez reçu.
-3. Dans Portulan, cliquez sur **Joindre un groupe**, puis collez le lien dans **Lien d'invitation**.
-4. Vérifiez votre nom dans **Nom affiché**, puis cliquez sur **Joindre**.
+3. Dans Portulan, cliquez sur **Rejoindre un groupe**, puis collez le lien dans **Lien d'invitation**.
+4. Vérifiez votre nom dans **Nom affiché**, puis cliquez sur **Rejoindre**.
 
 ### Ajout d'un appareil
 
@@ -68,7 +68,7 @@ Vous pouvez lier plusieurs appareils à votre profil.
 1. Installez Portulan sur le nouvel appareil et, si le groupe utilise Tailscale, connectez-le au même compte Tailscale que votre premier appareil.
 2. Sur le premier appareil, cliquez sur votre photo ou vos initiales, puis sur **Réglages**.
 3. Dans la section « Appareils », cliquez sur **Ajouter**, puis sur **Copier le lien**. Le lien est valide pendant 15 minutes.
-4. Sur le nouvel appareil, cliquez sur **Joindre un groupe**, puis collez le lien.
+4. Sur le nouvel appareil, cliquez sur **Rejoindre un groupe**, puis collez le lien.
 
 Si vous perdez un appareil, retirez-le dans la même section. Il n'a alors plus accès au groupe.
 
@@ -78,7 +78,7 @@ Si vous n'avez plus d'appareil lié à votre profil, demandez un lien au propri�
 
 1. Dans les réglages du groupe, section « Membres », le propriétaire clique sur **···** au bout de votre rangée, puis sur **Ajouter un appareil**.
 2. Il clique sur **Copier le lien** et vous transmet ce lien, valide pendant 24 heures.
-3. Sur votre appareil, cliquez sur **Joindre un groupe**, puis collez le lien.
+3. Sur votre appareil, cliquez sur **Rejoindre un groupe**, puis collez le lien.
 
 > [!WARNING]
 > Ce lien donne accès à toutes vos notes sur le serveur. Dans vos réglages, la section « Appareils » indique les appareils ajoutés par le propriétaire.
@@ -131,7 +131,7 @@ Après un passage au serveur dédié, laissez Portulan ouvert sur votre appareil
 
 ### Départ et suppression
 
-Les commandes sont dans les réglages du groupe, section « Retrait et suppression ».
+Les commandes sont dans les réglages du groupe, section « Quitter ou supprimer ».
 
 - **Quitter** : vous n'avez plus accès aux notes partagées. Vos autres notes restent dans leur dossier. Le propriétaire doit d'abord nommer un autre propriétaire.
 - **Supprimer** : le propriétaire supprime le groupe. Portulan affiche les effets et demande une confirmation. Sur un serveur dédié, les notes, les accès et les sauvegardes sont effacés définitivement.
@@ -156,15 +156,15 @@ La cloche, en haut de la fenêtre, ouvre vos notifications.
 2. Cochez **Inclure les métadonnées**, au besoin, puis cliquez sur **Exporter**.
 3. Choisissez l'emplacement du fichier.
 
-### Importation d'un coffre d'Obsidian
+### Importation d'un dossier de notes Markdown
 
-L'importation crée une note dans Portulan pour chaque note choisie. Elle ne modifie pas le coffre.
+L'importation crée une note dans Portulan pour chaque note choisie. Elle ne modifie pas le dossier. Ce dossier peut être un coffre d'Obsidian.
 
-1. Pour copier les pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Sur un Mac, si la rangée « Adresse Web » est affichée, cliquez sur **Trouver**, puis sur **Autoriser** dans la fenêtre du système : Portulan lit l'adresse Web de votre OneDrive dans le dossier affiché.
-2. Dans le menu de votre photo ou de vos initiales, cliquez sur **Importation Obsidian**.
-3. Cliquez sur **Choisir un coffre**, puis sélectionnez le dossier du coffre.
+1. Pour copier les pièces jointes, activez d'abord OneDrive dans la section « Applications connectées » de vos réglages. Sur un Mac, si la rangée « URL » est affichée, cliquez sur **Trouver**, puis sur **Autoriser** dans la fenêtre du système : Portulan lit l'URL de votre OneDrive dans le dossier affiché.
+2. Dans le menu de votre photo ou de vos initiales, cliquez sur **Importation Markdown**.
+3. Cliquez sur **Choisir un dossier**, puis sélectionnez le dossier de vos notes.
 4. Vérifiez l'espace de chaque note. Portulan le propose d'après le nom du dossier. Pour le changer, utilisez le menu de la colonne « Espace ». Pour plusieurs notes, cochez-les, puis cliquez sur **Appliquer l'espace**.
-5. Vérifiez les métadonnées. Cliquez sur leur nombre pour afficher, sous la note, chaque propriété d'Obsidian et la métadonnée de Portulan qui la reçoit. Si vous changez ce choix, il s'applique à toutes les notes du coffre qui ont cette propriété.
+5. Vérifiez les métadonnées. Cliquez sur leur nombre pour afficher, sous la note, chaque propriété et la métadonnée de Portulan qui la reçoit. Si vous changez ce choix, il s'applique à toutes les notes du dossier qui ont cette propriété.
 6. Cochez les notes, puis cliquez sur **Importer**.
 
 La colonne « Non importé » nomme ce qui n'est pas affiché dans Portulan.
@@ -173,9 +173,9 @@ Un sous-dossier de `Projets` ou de `Mandats` devient un projet ou un mandat. Ses
 
 Si le groupe utilise le champ « Attribution », un projet ou un mandat sans attribution reçoit la vôtre. Vous la trouvez dans les réglages du groupe, section « Membres ».
 
-Si vous importez de nouveau le même coffre, Portulan affiche seulement les notes nouvelles ou modifiées. Il ne remplace pas une note que vous avez aussi modifiée dans Portulan.
+Si vous importez de nouveau le même dossier, Portulan affiche seulement les notes nouvelles ou modifiées. Il ne remplace pas une note que vous avez aussi modifiée dans Portulan.
 
-Si Portulan se ferme pendant une importation, choisissez de nouveau le même coffre : Portulan termine le travail des notes déjà importées. Les autres notes sont encore dans la liste « À importer ».
+Si Portulan se ferme pendant une importation, choisissez de nouveau le même dossier : Portulan termine le travail des notes déjà importées. Les autres notes sont encore dans la liste « À importer ».
 
 Portulan importe une rencontre en duo dans le Journal, sans accès pour les membres du groupe.
 

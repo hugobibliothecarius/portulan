@@ -6,7 +6,7 @@ import { activerServices, choisirPremier, preparerService } from "./services.js"
 const NUAGE = "infonuagique";
 const NUAGES = ["onedrive", "icloud"];
 
-// avecProjet : la fenêtre ajoute un projet, qui peut aussi avoir un projet Things et un répertoire GitHub.
+// avecProjet : la fenêtre ajoute un projet, qui peut aussi avoir un projet Things et un dépôt GitHub.
 // Retourne { champs, verifier(saisie), creer(saisie, note, estSuivie) }. verifier active les services cochés avant la création de la note. Elle retourne un message, ou une chaîne vide.
 export async function preparerIntegrations(avecProjet = false) {
   const services = await Promise.all([...NUAGES, ...(avecProjet ? ["things", "github"] : [])].map(preparerService));

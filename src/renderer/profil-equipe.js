@@ -3,7 +3,7 @@
 import { parseDocument, stringify } from "yaml";
 import { abregerEspaces, composerEspaces, estAjoute, listerReglables, estFourni as estEspaceFourni } from "../shared/espace.js";
 import { estNiveau } from "../shared/visibilite.js";
-import { completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
+import { actualiserNoms, completer, composerChamps, composerDisposition, corrigerReglages, corrigerTexte, creerCle, EFFETS, estAncienIntact, estFourni, estPresent, estSelection, insererChamp, insererEtat, listerAutres, listerDisposition, listerPredefinis, nommerLivre, nommerTypeChamp, renommer, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { lireEtat } from "../shared/mandats-liste.js";
 import { listerTypes, nommerNiveau } from "../shared/niveaux.js";
 import { simplifier } from "../shared/notes.js";
@@ -62,7 +62,7 @@ export function lireProfil(texte) {
     if (champs.some(({ valeurs = [] }) => !Array.isArray(valeurs) || !valeurs.every((valeur) => estTexte(valeur) || (estObjet(valeur) && estTexte(valeur.nom))))) return { erreur: INVALIDE };
     profil[cible] = {
       ...(disposition && { disposition: disposition.map((place) => (estTexte(place) ? { cle: place } : { cle: place.cle, nom: corrigerTexte(place.nom) })) }),
-      champs: champs.filter(({ masque, membres }) => masque !== "true" || membres === "true").map(({ cle, nom, type, valeurs = [], membres }) => ({ cle, nom: corrigerTexte(nom), type, ...(estSelection({ type }) && { valeurs: valeurs.map((valeur) => (estTexte(valeur) ? { nom: corrigerTexte(valeur) } : { nom: corrigerTexte(valeur.nom), description: corrigerTexte(valeur.description), ...(valeur.projets_seulement === "true" && { projetsSeulement: true }) })) }), ...(membres === "true" && { membres: true }) })),
+      champs: actualiserNoms(champs.filter(({ masque, membres }) => masque !== "true" || membres === "true")).map(({ cle, nom, type, valeurs = [], membres }) => ({ cle, nom: corrigerTexte(nom), type, ...(estSelection({ type }) && { valeurs: valeurs.map((valeur) => (estTexte(valeur) ? { nom: corrigerTexte(valeur) } : { nom: corrigerTexte(valeur.nom), description: corrigerTexte(valeur.description), ...(valeur.projets_seulement === "true" && { projetsSeulement: true }) })) }), ...(membres === "true" && { membres: true }) })),
       etats: etats.map(({ nom, effet }) => ({ nom: corrigerTexte(nom), effet })),
       priorites: cible === "projets" ? priorites.map(({ nom, description }) => ({ nom: corrigerTexte(nom), description: corrigerTexte(description) })) : [],
     };
@@ -137,7 +137,7 @@ export function comparerProfil(profil, equipe, usages) {
     const usage = usages?.[cible]; // absent pour un autre espace : le serveur compte les projets et les mandats
     const presents = listerDisposition(cible, actuels);
     const estAffiche = (cle) => presents.some((champ) => champ.cle === cle);
-    const decrireAjout = ({ type }, valeurs) => `champ${precision}, ${enMinuscule(type ?? "")}${valeurs ? `, ${compter(valeurs.length, "valeur")}` : ""}`;
+    const decrireAjout = ({ type }, valeurs) => `champ${precision}, ${enMinuscule(nommerTypeChamp(type ?? ""))}${valeurs ? `, ${compter(valeurs.length, "valeur")}` : ""}`;
     const decrireUsage = (nombre, accord = "") => (usage ? `, ${nombre ? `employé${accord} dans ${compter(nombre, cible.slice(0, -1))}` : `employé${accord} dans aucun ${cible.slice(0, -1)}`}` : "");
     const additionner = (comptes = {}, estCompte) => Object.entries(comptes).reduce((total, [ecrit, nombre]) => (estCompte(ecrit) ? total + nombre : total), 0);
 
@@ -159,11 +159,11 @@ export function comparerProfil(profil, equipe, usages) {
       if (!actuel.membres) ordre.push(actuel.cle);
       if (cle !== undefined && !actuel.membres) reprises[cle] = actuel.cle;
       if (actuel.type !== champ.type && estAncienIntact(actuel)) {
-        modifications.push({ nom: actuel.nom, texte: `champ, « ${actuel.type} » devient « ${champ.type} »${champ.valeurs ? `, ${compter(champ.valeurs.length, "valeur")}` : ""}` });
+        modifications.push({ nom: actuel.nom, texte: `champ, « ${nommerTypeChamp(actuel.type)} » devient « ${nommerTypeChamp(champ.type)} »${champ.valeurs ? `, ${compter(champ.valeurs.length, "valeur")}` : ""}` });
         resultat = resultat.map((autre) => (autre === actuel ? { cle: actuel.cle, ...champ } : autre));
         continue;
       }
-      if (actuel.type !== champ.type) return { erreur: `Le champ « ${actuel.nom} » a le type « ${actuel.type} » dans le groupe, et « ${champ.type} » dans le fichier.` };
+      if (actuel.type !== champ.type) return { erreur: `Le champ « ${actuel.nom} » a le type « ${nommerTypeChamp(actuel.type)} » dans le groupe, et « ${nommerTypeChamp(champ.type)} » dans le fichier.` };
       if (actuel.membres) champ.nom = actuel.nom;
       const change = { ...actuel, nom: champ.nom };
       if (champ.nom !== actuel.nom) modifications.push({ nom: actuel.nom, texte: `champ${precision}, devient « ${champ.nom} »` });

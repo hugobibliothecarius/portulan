@@ -48,7 +48,7 @@ export function trouverLien({ selection: { from, to, $from, $to } }) {
   return liens.find((lien) => lien.to > from) ?? liens[0];
 }
 
-// Ce qui désigne la destination d'un lien dans le champ « Note ou adresse Web ».
+// Ce qui désigne la destination d'un lien dans le champ « Note ou URL ».
 export const ecrireCible = ({ adresse }) => (estAdresse(adresse) ? adresse : nommerNote(adresse));
 
 // Remplace un lien par du texte de même style.

@@ -46,7 +46,7 @@ Vous avez retiré cet appareil, ou vous avez récupéré le groupe sur un autre 
 
 Vous n'avez pas utilisé cet appareil depuis plus de 90 jours, mais vous en avez utilisé un autre. Vos notes sont conservées sur l'appareil. [Ajoutez-le de nouveau](utilisation.md#ajout-dun-appareil) à partir d'un autre appareil lié à votre profil, ou demandez un lien au propriétaire du groupe.
 
-### « Le groupe est supprimé. »
+### « Ce groupe a été supprimé. »
 
 Le propriétaire a supprimé le groupe. Cliquez sur **Retirer de cet appareil** pour fermer le groupe dans Portulan.
 
@@ -108,6 +108,6 @@ Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'ap
 
 Portulan écrit ses erreurs sur votre appareil, dans un fichier par jour, et conserve les 14 derniers fichiers. Un fichier peut contenir le titre d'une note.
 
-Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des erreurs**.
+Pour les consulter, ouvrez le menu **Aide**, puis cliquez sur **Ouvrir le dossier des journaux d'erreurs**.
 
 Pour signaler un bogue, consultez [« Contribution »](../CONTRIBUTING.md).

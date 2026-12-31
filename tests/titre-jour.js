@@ -20,9 +20,9 @@ test("seule une note du jour a le titre « Carnet de bord », sans année", () =
   assert.deepEqual(autres.map(nommerTitreComplet), autres.map(nommerTitre));
 });
 
-test("une note du jour a le type « Journal », sans propriété", () => {
-  assert.equal(nommerType("2026-12-27", ""), "Journal");
-  assert.equal(nommerType("2026-12-27", "journal"), "Journal", "propriété écrite par un autre logiciel");
+test("une note du jour a le type « Carnet de bord », sans propriété", () => {
+  assert.equal(nommerType("2026-12-27", ""), "Carnet de bord");
+  assert.equal(nommerType("2026-12-27", "journal"), "Carnet de bord", "propriété écrite par un autre logiciel");
 });
 
 test("triées par nom, les notes du jour suivent leur date et non le texte affiché", () => {
@@ -41,7 +41,7 @@ test("un lien se trouve par le titre affiché ou par la date, et désigne le fic
 
 test("la corbeille nomme la note avec son année, et la trouve par sa date", () => {
   const notes = reunirSupprimees({ nom: "Alice Martin" }, [{ id: "1", ...JOUR, date: "2026-12-27T15:00:00.000Z" }]);
-  assert.deepEqual(notes.map(({ titre, type }) => [titre, type]), [["Carnet de bord — 27 déc. (2026)", "Journal"]]);
+  assert.deepEqual(notes.map(({ titre, type }) => [titre, type]), [["Carnet de bord — 27 déc. (2026)", "Carnet de bord"]]);
   for (const filtre of ["2026-12-27", "carnet de bord"]) assert.equal(retenirSupprimees(notes, filtre).length, 1, filtre);
 });
 

@@ -29,6 +29,6 @@ Projet réalisé selon les consignes de l'auteur, sous sa supervision et son con
 
 ## Confidentialité
 
-Ce répertoire GitHub contient le code de l'application et sa documentation. Il ne contient aucune note ni aucune donnée d'un groupe.
+Ce dépôt GitHub contient le code de l'application et sa documentation. Il ne contient aucune note ni aucune donnée d'un groupe.
 
 L'application n'a aucune fonction d'intelligence artificielle. Elle n'envoie aucune note à un service d'intelligence artificielle.

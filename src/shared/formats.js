@@ -12,7 +12,7 @@ const EXTENSIONS = new Map([
   ...definir(["md"], "Markdown", "markdown"),
   ...definir(["drawio"], "draw.io", "fichier"),
   ...definir(["txt"], "Texte", "fichier"),
-  ...definir(["eml", "msg"], "Archive courriel", "courriel"),
+  ...definir(["eml", "msg"], "Courriel", "courriel"),
   ...definir(["png", "jpg", "jpeg", "gif", "svg", "webp", "heic", "tif", "tiff"], "Image", "media"),
   ...definir(["zip", "7z", "rar", "gz"], "Archive", "archive"),
   ...definir(["mp4", "mov", "m4v", "webm"], "Vidéo", "video"),

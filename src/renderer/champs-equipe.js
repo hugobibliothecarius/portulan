@@ -8,7 +8,7 @@ import { estMandatClos } from "../shared/mandats-liste.js";
 import { modifierListe, modifierPropriete } from "../shared/modification.js";
 import { creerSigne } from "./pictogrammes.js";
 
-const DATE_INVALIDE = "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29";
+const DATE_INVALIDE = "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29";
 // Valeurs d'un champ d'un formulaire, une par ligne.
 export const enLignes = (texte) => [...new Set(texte.split("\n").map((ligne) => ligne.trim()).filter(Boolean))];
 // Textes et icône des champs qui relient des projets ou des mandats (type « liens » de formulaire.js).
@@ -42,7 +42,7 @@ export function creerChampEquipe(champ, textes, noms, attribution = "") {
 // Retourne un message si une valeur n'a pas la forme de son champ. textes : ceux du formulaire.
 export function verifierChamp({ nom, type }, textes) {
   if (type === "Date" && !textes.every(estDate)) return `${nom} : ${DATE_INVALIDE.charAt(0).toLowerCase()}${DATE_INVALIDE.slice(1)}`;
-  if (type === "Adresse URL" && !textes.every(estPermise)) return `${nom} : une adresse commence par « https:// »`;
+  if (type === "Adresse URL" && !textes.every(estPermise)) return `${nom} : utilisez une URL commençant par « https:// »`;
   return undefined;
 }
 // Écrit un champ dans la note, seulement s'il a changé : une valeur renommée par l'équipe conserve sa forme jusqu'au prochain choix.

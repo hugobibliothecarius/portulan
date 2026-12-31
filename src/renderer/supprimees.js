@@ -29,7 +29,7 @@ function creerContenu(note) {
   const bouton = creer("button", "contenu-supprime");
   bouton.type = "button";
   const liste = creer("ul", "notes-supprimees");
-  liste.ariaLabel = `Notes supprimées avec « ${titre} »`;
+  liste.ariaLabel = `Notes supprimées en même temps que « ${titre} »`;
   liste.append(...listerContenues(note).map((contenue) => {
     const element = creer("li", "");
     const ligne = creer("label", "");

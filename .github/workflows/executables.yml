@@ -123,7 +123,7 @@ jobs:
           nom="$DEBUT-$(node -p 'require("./package.json").version')-${{ matrix.suffixe }}"
           mv "executables/${{ matrix.executable }}" "executables/$nom"
           echo "chemin=executables/$nom" >> "$GITHUB_OUTPUT"
-      # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un répertoire public seulement, sauf avec Enterprise Cloud.
+      # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un dépôt public seulement, sauf avec Enterprise Cloud.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: inputs.signer && !github.event.repository.private
         with:

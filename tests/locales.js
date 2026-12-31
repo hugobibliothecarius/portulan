@@ -34,24 +34,24 @@ test("une note est créée dans le sous-dossier Journal, avec son type et sa dat
   assert.equal(lire("Rencontre du comité"), "---\ntype: rencontre\ndate: 2026-12-18\n---\n");
   const [note] = ouvrir().lister();
   assert.deepEqual([note.id, note.nom, note.type, note.date], [id, "Journal/Rencontre du comité", "rencontre", "2026-12-18"]);
-  ouvrir().creer({ titre: "Pistes", type: "Note simple", date: "2026-12-18" });
+  ouvrir().creer({ titre: "Pistes", type: "Note", date: "2026-12-18" });
   assert.equal(lire("Pistes"), "---\ndate: 2026-12-18\n---\n", "une note simple n'a pas de type");
 });
 
 test("un titre déjà pris reçoit la date, puis un numéro", (t) => {
   const { ouvrir } = preparer(t);
   const locales = ouvrir();
-  for (const titre of ["Comité", "comité", "Comité"]) assert.ok(locales.creer({ titre, type: "Note simple", date: "2026-12-18" }).id);
+  for (const titre of ["Comité", "comité", "Comité"]) assert.ok(locales.creer({ titre, type: "Note", date: "2026-12-18" }).id);
   assert.deepEqual(lister(locales).length, 3);
   assert.ok(lister(locales).includes("comité 2026-12-18"));
   assert.ok(lister(locales).includes("Comité 2026-12-18 2"));
 });
 
-test("un titre, un type ou une date non valides sont refusés", (t) => {
+test("un titre, un type ou une date invalides sont refusés", (t) => {
   const locales = preparer(t).ouvrir();
-  assert.match(locales.creer({ titre: "a/b", type: "Note simple", date: "2026-12-18" }).erreur, /caractères/);
-  assert.match(locales.creer({ titre: "../../x", type: "Note simple", date: "2026-12-18" }).erreur, /caractères/);
-  assert.match(locales.creer({ titre: "a", type: "Note simple", date: "2026-02-30" }).erreur, /AAAA-MM-JJ/);
+  assert.match(locales.creer({ titre: "a/b", type: "Note", date: "2026-12-18" }).erreur, /caractères/);
+  assert.match(locales.creer({ titre: "../../x", type: "Note", date: "2026-12-18" }).erreur, /caractères/);
+  assert.match(locales.creer({ titre: "a", type: "Note", date: "2026-02-30" }).erreur, /AAAA-MM-JJ/);
   assert.match(locales.creer({ titre: "a", type: "projet", date: "2026-12-18" }).erreur, /type/);
   assert.deepEqual(locales.lister(), []);
 });
@@ -86,7 +86,7 @@ test("un fichier ajouté par un autre logiciel est dans la liste, avec la date d
 test("un renommage corrige les liens des autres notes hors projet", (t) => {
   const { ouvrir, lire, ecrire } = preparer(t);
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Plan", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Plan", type: "Note", date: "2026-12-18" });
   ecrire("Autre", "Voir [Plan](Plan.md) et [[Plan]].");
   assert.equal(locales.renommer(id, "Plan de travail", DIRECT), "");
   assert.equal(lire("Autre"), "Voir [Plan de travail](Plan%20de%20travail.md) et [[Plan de travail]].");
@@ -123,7 +123,7 @@ test("une fusion réunit les textes, et la note ajoutée va dans la corbeille de
 test("une note ouverte et renommée continue de s'écrire sous son nouveau nom, sans recréer l'ancien fichier", async (t) => {
   const { ouvrir, textes, bases, lire } = preparer(t);
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Avant", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Avant", type: "Note", date: "2026-12-18" });
   const fichiers = ouvrirFichiers((chemin, action) => relierFichier(join(textes, `${chemin}.md`), situerVersion(bases, chemin), action));
   fichiers.relier(id, "Hors projets/Journal/Avant", 1, () => {});
   const document = new Y.Doc();
@@ -163,7 +163,7 @@ test("un mandat a son sous-dossier, sa date de création et un nom unique", (t) 
   assert.equal(readFileSync(join(textes, "Hors projets/Mandats/Formation.md"), "utf8"), "---\ntype: mandat\ncreation: 2026-12-24\n---\n");
   assert.match(locales.creerMandat({ nom: "formation", date: "2026-12-24" }).erreur, /déjà ce titre/);
   assert.match(locales.creerMandat({ nom: "../x", date: "2026-12-24" }).erreur, /caractères/);
-  assert.ok(locales.creer({ titre: "Formation", type: "Note simple", date: "2026-12-24" }).id, "une note de Journal peut avoir le même nom");
+  assert.ok(locales.creer({ titre: "Formation", type: "Note", date: "2026-12-24" }).id, "une note de Journal peut avoir le même nom");
   const mandat = ouvrir().lister().find((note) => note.id === id);
   assert.deepEqual([mandat.nom, mandat.date, mandat.etat], ["Mandats/Formation", "2026-12-24", ""]);
   assert.equal(locales.renommer(id, "Ateliers", DIRECT), "");
@@ -174,7 +174,7 @@ test("un projet se classe dans des mandats, et leur seule propriété « projet 
   const { ouvrir, textes } = preparer(t);
   const locales = ouvrir();
   const [a, b] = ["A", "B"].map((nom) => locales.creerMandat({ nom, date: "2026-12-24" }).id);
-  const { id: note } = locales.creer({ titre: "Note", type: "Note simple", date: "2026-12-24" });
+  const { id: note } = locales.creer({ titre: "Note", type: "Note", date: "2026-12-24" });
   const lireProjets = () => Object.fromEntries(locales.lister().map(({ id, projets }) => [id, projets]));
   assert.equal(locales.classer("Balado", [a, note]), "");
   assert.equal(locales.classer("Guide", [a, b]), "");
@@ -317,7 +317,7 @@ test("une note supprimée quitte la liste, et peut être restaurée avec son ide
   const { ouvrir, ecrire, lire, corbeille } = preparer(t);
   const locales = ouvrir();
   const { id } = locales.creer({ titre: "Pistes", type: "Rencontre", date: "2026-12-18" });
-  const { id: autre } = locales.creer({ titre: "Suite", type: "Note simple", date: "2026-12-18" });
+  const { id: autre } = locales.creer({ titre: "Suite", type: "Note", date: "2026-12-18" });
   ecrire("Pistes", "---\ntype: rencontre\ntags: [balado]\n---\nTexte de la note\n");
   assert.equal(locales.supprimer(id), "");
   assert.equal(locales.supprimer(id), "", "la même demande, reçue deux fois");
@@ -337,10 +337,10 @@ test("une note supprimée quitte la liste, et peut être restaurée avec son ide
 test("une note restaurée reçoit un numéro si son titre est pris", (t) => {
   const { ouvrir, ecrire, lire } = preparer(t);
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Pistes", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Pistes", type: "Note", date: "2026-12-18" });
   ecrire("Pistes", "Premier texte\n");
   locales.supprimer(id);
-  locales.creer({ titre: "pistes", type: "Note simple", date: "2026-12-19" });
+  locales.creer({ titre: "pistes", type: "Note", date: "2026-12-19" });
   assert.deepEqual(locales.restaurer(id), { id, nom: "Journal/Pistes 2" });
   assert.equal(lire("Pistes 2"), "Premier texte\n");
   assert.equal(lister(locales).length, 2);
@@ -349,7 +349,7 @@ test("une note restaurée reçoit un numéro si son titre est pris", (t) => {
 test("les liens et les noms écrits dans une note supprimée suivent les renommages", (t) => {
   const { ouvrir, ecrire, lire } = preparer(t);
   const locales = ouvrir();
-  const { id: comite } = locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  const { id: comite } = locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" });
   const { id: contact } = locales.creerContact({ genre: "Personne", prenom: "Jeanne", nom: "Côté", date: "2026-12-18" });
   const { id } = locales.creer({ titre: "Pistes", type: "Rencontre", date: "2026-12-18" });
   ecrire("Pistes", "---\nprojet:\n  - \"[[Guide]]\"\nparticipants:\n  - \"[[Jeanne Côté]]\"\n---\nVoir [[Comité]].\n");
@@ -364,7 +364,7 @@ test("les liens et les noms écrits dans une note supprimée suivent les renomma
 test("après 90 jours, une note supprimée va dans la corbeille de l'ordinateur", async (t) => {
   const { ouvrir, bases, corbeille } = preparer(t);
   const locales = ouvrir();
-  const [ancienne, recente] = ["Pistes", "Suite"].map((titre) => locales.creer({ titre, type: "Note simple", date: "2026-12-18" }).id);
+  const [ancienne, recente] = ["Pistes", "Suite"].map((titre) => locales.creer({ titre, type: "Note", date: "2026-12-18" }).id);
   for (const id of [ancienne, recente]) locales.supprimer(id);
   const chemin = situerRegistre(bases, "locales");
   const registre = JSON.parse(readFileSync(chemin, "utf8"));
@@ -382,7 +382,7 @@ test("après 90 jours, une note supprimée va dans la corbeille de l'ordinateur"
 test("une suppression définitive efface le fichier sans passer par la corbeille, et le nom demeure connu", async (t) => {
   const { ouvrir, bases, corbeille } = preparer(t);
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Pistes", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Pistes", type: "Note", date: "2026-12-18" });
   assert.match(locales.effacer(id), /n'est plus supprimée/, "une note de la liste n'est jamais effacée");
   locales.supprimer(id);
   assert.deepEqual([locales.effacer(id), locales.effacer(id)], ["", ""], "la même demande, reçue deux fois");
@@ -409,7 +409,7 @@ test("sans corbeille disponible, une note périmée est conservée jusqu'à la p
   const { textes, bases } = preparer(t);
   const ouvrir = () => ouvrirLocales({ dossiers: ouvrirDossiersDirects(textes), bases, jeter: async () => { throw new Error("corbeille absente"); } });
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Pistes", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Pistes", type: "Note", date: "2026-12-18" });
   locales.supprimer(id);
   const chemin = situerRegistre(bases, "locales");
   writeFileSync(chemin, readFileSync(chemin, "utf8").replace(/"date": "[^"]+"/, '"date": "2020-01-01T00:00:00.000Z"'));
@@ -420,7 +420,7 @@ test("sans corbeille disponible, une note périmée est conservée jusqu'à la p
 test("une note que l'ordinateur refuse de déplacer n'est pas supprimée", (t) => {
   const { ouvrir, bases } = preparer(t);
   const locales = ouvrir();
-  const { id } = locales.creer({ titre: "Pistes", type: "Note simple", date: "2026-12-18" });
+  const { id } = locales.creer({ titre: "Pistes", type: "Note", date: "2026-12-18" });
   writeFileSync(join(bases, "corbeille"), ""); // un fichier occupe la place du dossier
   assert.match(locales.supprimer(id), /n'est pas supprimée/);
   assert.deepEqual([lister(locales), locales.estSupprimee(id)], [["Pistes"], false]);
@@ -431,7 +431,7 @@ test("un mandat envoyé au groupe quitte l'ordinateur, et les notes qui le nomme
   const locales = ouvrir();
   const { id } = locales.creerMandat({ nom: "Formation", date: "2026-12-18" });
   locales.classer("Guide", [id]);
-  locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" });
   ecrire("Comité", "[Mandat](../Mandats/Formation.md)\n");
   assert.match(locales.lirePartage(id), /projet:\n  - "\[\[Guide\]\]"/);
   assert.equal(await locales.partager(id, { projet: "formation", titre: "Formation continue" }), "");
@@ -469,8 +469,8 @@ test("une note que l'appareil refuse de retirer demeure sur l'appareil", async (
 test("une ressource est une note de son dossier, reliée dans les notes choisies seulement", (t) => {
   const { ouvrir, textes, lire } = preparer(t);
   const locales = ouvrir();
-  const comite = locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" }).id;
-  const bilan = locales.creer({ titre: "Bilan", type: "Note simple", date: "2026-12-18" }).id;
+  const comite = locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" }).id;
+  const bilan = locales.creer({ titre: "Bilan", type: "Note", date: "2026-12-18" }).id;
   const { id } = locales.creerRessource({ titre: "Aide-mémoire", date: "2026-12-18" });
   assert.equal(readFileSync(join(textes, "Hors projets/Ressources/Aide-mémoire.md"), "utf8"), "---\ntype: ressource\ncreation: 2026-12-18\n---\n");
   assert.match(locales.creerRessource({ titre: "aide-mémoire", date: "2026-12-18" }).erreur, /déjà ce titre/);
@@ -489,7 +489,7 @@ test("une ressource est une note de son dossier, reliée dans les notes choisies
 test("plusieurs ressources placées dans un projet : les liens sont corrigés ensemble, à la fin", async (t) => {
   const { ouvrir, ecrire, lire } = preparer(t);
   const locales = ouvrir();
-  locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" });
   const [plan, bilan] = ["Plan", "Bilan"].map((titre) => locales.creerRessource({ titre, date: "2026-12-18" }).id);
   const texte = "Voir [Plan](../Ressources/Plan.md) et [Bilan](../Ressources/Bilan.md).\n";
   ecrire("Comité", texte);
@@ -504,7 +504,7 @@ test("plusieurs ressources placées dans un projet : les liens sont corrigés en
 test("une ressource placée dans un projet quitte l'ordinateur, et ses liens suivent", async (t) => {
   const { ouvrir, textes, ecrire, lire } = preparer(t);
   const locales = ouvrir();
-  const { id: comite } = locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  const { id: comite } = locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" });
   const { id } = locales.creerRessource({ titre: "Aide-mémoire", date: "2026-12-18" });
   ecrire("Comité", "Voir [[Aide-mémoire]].\n\n## Ressources\n\n- [Aide-mémoire](../Ressources/Aide-m%C3%A9moire.md)\n");
   locales.ecrireTexte(id, "[Plan](../../guide/Plan.md) et [Comité](../Journal/Comit%C3%A9.md)\n");
@@ -521,7 +521,7 @@ test("une ressource placée dans un projet quitte l'ordinateur, et ses liens sui
 test("les liens suivent une note du serveur qui change de projet", (t) => {
   const { ouvrir, ecrire, lire } = preparer(t);
   const locales = ouvrir();
-  locales.creer({ titre: "Comité", type: "Note simple", date: "2026-12-18" });
+  locales.creer({ titre: "Comité", type: "Note", date: "2026-12-18" });
   ecrire("Comité", "Voir [Plan](../../guide/Plan.md) et [Autre](../../guide/Autre.md).\n");
   locales.suivreDeplacement("guide/Plan", "ressources-a1/Ressources/Plan");
   assert.equal(lire("Comité"), "Voir [Plan](../../ressources-a1/Ressources/Plan.md) et [Autre](../../guide/Autre.md).\n");

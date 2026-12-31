@@ -23,7 +23,7 @@ const ROLES = Object.entries(ROLES_NOTES).map(([valeur, titre]) => ({ valeur, ti
 
 // Pourquoi un rôle ne se change pas : texte affiché au survol.
 const MOTIF_RESPONSABLE = "Pour changer le responsable, choisir ce rôle pour un autre participant";
-const MOTIF_PROPRIETAIRE = "Accès à tous les projets et les mandats du groupe";
+const MOTIF_PROPRIETAIRE = "Accès à tous les projets et mandats du groupe";
 const MOTIF_EQUIPE = "Accès contrôlés par le propriétaire";
 const MOTIF_REGLAGES = "Accès contrôlés dans les réglages du groupe"; // le même motif, pour le propriétaire
 

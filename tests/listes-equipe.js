@@ -106,8 +106,8 @@ test("« Attribution » est livré sans valeur, et reprend le champ qu'un groupe
 const nommerPresents = (cible, reglages) => listerDisposition(cible, completer(reglages)).map(({ nom }) => nom);
 test("un groupe existant conserve tous ses champs, dans le même ordre", () => {
   // Sans disposition, aucun champ n'est supprimé : c'est le cas de tous les groupes créés avant ce réglage.
-  assert.deepEqual([nommerPresents("projets"), nommerPresents("mandats")], [["Attribution", "État", "Échéance", "Priorité", "Demandeur", "Client", "Rôle", "Volet", "Secteur", "Statistiques", "Commentaire"], ["Attribution", "État", "Commentaire"]]);
-  assert.deepEqual(nommerPresents("projets", avecChamps(VOLET)), ["Attribution", "État", "Échéance", "Priorité", "Demandeur", "Client", "Commentaire", "Volet"]);
+  assert.deepEqual([nommerPresents("projets"), nommerPresents("mandats")], [["Attribution", "État", "Échéance", "Priorité", "Demandeur", "Client", "Rôle", "Volet", "Secteur", "Statistiques", "Résumé"], ["Attribution", "État", "Résumé"]]);
+  assert.deepEqual(nommerPresents("projets", avecChamps(VOLET)), ["Attribution", "État", "Échéance", "Priorité", "Demandeur", "Client", "Résumé", "Volet"]);
   assert.deepEqual([listerPredefinis("projets", completer()), listerPredefinis("mandats", completer())], [[], []]);
   for (const cible of ["projets", "mandats"]) for (const [suivi, attendu] of [[{ etat: "Terminé" }, true], [{ etat: "En attente" }, false], [{}, false], [{ archive: true }, true], [{ etat: "Terminé", archive: false }, true]]) assert.equal(estArchiveSuivi(cible, suivi, completer()), attendu);
 });
@@ -124,13 +124,13 @@ test("supprimer un champ n'en retire aucun autre", (t) => {
     return suivants;
   };
   const sansClient = supprimer(undefined, "client");
-  assert.deepEqual(nommer(listerChampsNote("projets")), ["Demandeur", "Rôle", "Volet", "Secteur", "Statistiques", "Commentaire"]);
+  assert.deepEqual(nommer(listerChampsNote("projets")), ["Demandeur", "Rôle", "Volet", "Secteur", "Statistiques", "Résumé"]);
   assert.deepEqual(nommer(listerChampsCreation()), ["Demandeur", "Secteur", "Statistiques"]);
   assert.deepEqual(nommer(listerPredefinis("projets")), ["Client"]);
 
   // Un ancien champ supprimé quitte aussi les notes qui le contiennent. Il demeure offert après une autre suppression.
   const sansSecteur = supprimer(supprimer(sansClient, "secteur"), "demandeur");
-  assert.deepEqual(nommer(listerChampsNote("projets", { secteur: ["Droit"] })), ["Rôle", "Volet", "Statistiques", "Commentaire"]);
+  assert.deepEqual(nommer(listerChampsNote("projets", { secteur: ["Droit"] })), ["Rôle", "Volet", "Statistiques", "Résumé"]);
   assert.deepEqual(nommer(listerPredefinis("projets")), ["Client", "Demandeur", "Secteur"]);
   const listes = completer(sansSecteur);
   const retrouve = listerPredefinis("projets", listes).find(({ nom }) => nom === "Secteur");
@@ -146,8 +146,8 @@ test("un nouveau groupe n'a aucun champ, et chaque champ peut être ajouté, dé
   assert.equal(verifier(SANS_CHAMP), "");
   assert.deepEqual([nommerPresents("projets", SANS_CHAMP), nommerPresents("mandats", SANS_CHAMP)], [[], []]);
   const vides = completer(SANS_CHAMP);
-  assert.deepEqual(listerPredefinis("projets", vides).map(({ nom }) => nom), ["Attribution", "Client", "Commentaire", "Demandeur", "Échéance", "État", "Priorité"]);
-  assert.deepEqual(listerPredefinis("mandats", vides).map(({ nom }) => nom), ["Attribution", "Commentaire", "État"]);
+  assert.deepEqual(listerPredefinis("projets", vides).map(({ nom }) => nom), ["Attribution", "Client", "Demandeur", "Échéance", "État", "Priorité", "Résumé"]);
+  assert.deepEqual(listerPredefinis("mandats", vides).map(({ nom }) => nom), ["Attribution", "État", "Résumé"]);
   employerListes(SANS_CHAMP);
   assert.deepEqual([listerChampsNote("projets"), listerChampsNote("mandats")], [[], []]);
   assert.equal(nommerAttribution({ profil: { attribution: "Son" } }), undefined);
@@ -238,4 +238,12 @@ test("le serveur accepte les réglages du propriétaire et des administrateurs, 
   assert.equal((await creerProjet(ADRESSE, "jeton-alice", { id: randomUUID(), nom: "Guide", texte })).erreur, undefined);
   assert.deepEqual((await demanderUsages(ADRESSE, "jeton-benoit")).projets, { champs: { etat: 1, priorite: 1, volet: 1 }, valeurs: { volet: { "Édition": 1 } }, etats: { "En cours": 1 }, priorites: { 2: 1 } }, "un administrateur voit le nombre, sans participer au projet");
   assert.equal(await demanderUsages(ADRESSE, "jeton-chloe"), undefined);
+});
+
+test("un groupe qui a conservé le nom « Commentaire » affiche « Résumé », sauf s'il a déjà un champ de ce nom", () => {
+  const nommer = (...champs) => completer({ idees: { champs } }).idees.champs.map(({ cle, nom }) => [cle, nom]);
+  const ancien = { cle: "commentaire", nom: "Commentaire", type: "Texte" };
+  assert.deepEqual(nommer(ancien), [["commentaire", "Résumé"]]);
+  assert.deepEqual(nommer({ ...ancien, nom: "Remarque" }), [["commentaire", "Remarque"]]);
+  assert.deepEqual(nommer({ cle: "resume", nom: "Résumé", type: "Texte" }, ancien), [["resume", "Résumé"], ["commentaire", "Commentaire"]]);
 });

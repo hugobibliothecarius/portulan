@@ -169,7 +169,7 @@ function creerArchivage(decrite, suitNotes, horsLigne, surChangement) {
     horsLigne || (!estArchivee && suitNotes && "toutes ses notes sont archivées"))];
 }
 
-// Une commande non disponible reste à sa place, en gris, avec la raison. nom : celui de la commande dans le menu de l'application.
+// Une commande indisponible reste à sa place, en gris, avec la raison. nom : celui de la commande dans le menu de l'application.
 const creerCommande = (nom, titre, executer, raison) => ({ nom, titre: raison ? `${titre} (${raison})` : titre, inactif: Boolean(raison), executer });
 
 // ancre : élément qui reçoit le focus à la fermeture d'un formulaire. estAffichee : la page montre déjà cette note.

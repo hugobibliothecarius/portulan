@@ -64,7 +64,7 @@ export function relierAjouts(identifiants, ouvrir) {
 }
 
 // Titre de toute liste vide à cause d'une recherche ou d'un filtre.
-export const SANS_RESULTAT = "Aucun résultat ne correspond aux paramètres de recherche";
+export const SANS_RESULTAT = "Aucun résultat ne correspond à votre recherche";
 
 // « 4 projets ».
 export const compter = (nombre, singulier, pluriel) => `${nombre} ${nombre > 1 ? pluriel : singulier}`;

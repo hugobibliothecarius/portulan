@@ -10,7 +10,7 @@ import { nommerTitre } from "./types.js";
 export const GENRES = {
   commentaire: { titre: "Commentaire", noms: ["commentaire", "commentaires"], signe: "commentaire" },
   reponse: { titre: "Réponse", noms: ["réponse", "réponses"], signe: "reponse" },
-  adresse: { titre: "Adressé à vous", noms: ["adressé à vous", "adressés à vous"], signe: "adresse" },
+  adresse: { titre: "Pour vous", noms: ["pour vous", "pour vous"], signe: "adresse" },
   responsable: { titre: "Changement de responsable", noms: ["changement de responsable", "changements de responsable"], signe: "partage" },
   retrait: { titre: "Accès retiré", noms: ["accès retiré", "accès retirés"], signe: "cadenas" },
   suppression: { titre: "Suppression", noms: ["suppression", "suppressions"], signe: "suppression" },

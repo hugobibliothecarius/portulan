@@ -15,7 +15,7 @@ function creerLienProprietaire(donnees, choisie) {
   const adresse = choisie ?? equipe.adresse ?? "";
   if (!lireLien(creerLien({ serveur: adresse, code: "essai" }))) throw new Error("Commande attendue : lien --proprietaire wss://adresse-du-serveur");
   const { code } = creerCodeAppareil(donnees, equipe.proprietaire, Date.now(), true);
-  return `Lien de ${personnes[equipe.proprietaire].nom}, propriétaire, valide pendant 15 minutes :\n${creerLien({ serveur: adresse, code })}\nL'appareil qui l'emploie dans « Joindre un groupe » remplace tous ses autres appareils.`;
+  return `Lien de ${personnes[equipe.proprietaire].nom}, propriétaire, valide pendant 15 minutes :\n${creerLien({ serveur: adresse, code })}\nL'appareil qui l'emploie dans « Rejoindre un groupe » remplace tous ses autres appareils.`;
 }
 
 const COMMANDES = {
@@ -24,7 +24,7 @@ const COMMANDES = {
     return `Membre ajouté : ${nom} (${id})\nJeton : ${jeton}\nCe jeton est affiché une seule fois. Le transmettre à ce membre seulement.`;
   },
   // Lien à coller dans « Créer un groupe ». adresse : celle que l'application emploiera pour joindre ce serveur.
-  // « --proprietaire » : le propriétaire a perdu ses appareils et sa clé de récupération. Le lien est alors à coller dans « Joindre un groupe ».
+  // « --proprietaire » : le propriétaire a perdu ses appareils et sa clé de récupération. Le lien est alors à coller dans « Rejoindre un groupe ».
   lien(donnees, ...options) {
     if (options[0] === "--proprietaire") return creerLienProprietaire(donnees, options[1]);
     const [adresse = ""] = options;

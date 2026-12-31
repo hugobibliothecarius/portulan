@@ -22,8 +22,8 @@ const cas = [
   ["note sans entête", "# Titre\n---\netat: En cours\n---", {}],
   ["note vide", "", {}],
   ["responsable relié à une fiche", entete('responsable: "[[Alice Martin]]"'), { responsables: ["Alice Martin"] }],
-  ["deux-points oublié", entete("etat: En cours", "echeance 2027-01-29", "priorite: 1"), { erreur: "Suivi illisible, ligne 3" }],
-  ["fin de l'entête oubliée", "---\netat: En cours\n# Titre", { erreur: "Suivi illisible, ligne 1" }],
+  ["deux-points oublié", entete("etat: En cours", "echeance 2027-01-29", "priorite: 1"), { erreur: "Métadonnées illisibles, ligne 3" }],
+  ["fin de l'entête oubliée", "---\netat: En cours\n# Titre", { erreur: "Métadonnées illisibles, ligne 1" }],
   ["date impossible, telle quelle", entete("etat: En cours", "echeance: 2027-02-30"), { etat: "En cours", echeance: "2027-02-30" }],
   ["échéance qui n'est pas une date, telle quelle", entete("echeance: 15 février"), { echeance: "15 février" }],
   ["priorité inconnue, telle quelle, sans perdre le reste", entete("priorite: 7", "etat: En cours", "responsable: Alice"), { etat: "En cours", priorite: "7", responsables: ["Alice"] }],
@@ -39,11 +39,11 @@ const cas = [
   ["demandeur qui n'est pas un nom, tel quel", entete("demandeur:", "  - Chloé Gagnon", "  - 12"), { demandeurs: ["Chloé Gagnon", "12"], description: { demandeur: ["Chloé Gagnon", "12"] } }],
   ["adresses en texte ou en liste", entete("taches: things:///show?id=1", "dossiers_en_ligne:", "  - https://exemple.org/a", "  - https://exemple.org/b"),
     { liens: [{ titre: "Infonuagique", adresses: ["https://exemple.org/a", "https://exemple.org/b"] }, { titre: "Things", adresses: ["things:///show?id=1"] }] }],
-  ["adresse qui n'est pas un texte", entete("code:", "  adresse: https://exemple.org"), { erreur: "Suivi illisible, ligne 3" }],
+  ["adresse qui n'est pas un texte", entete("code:", "  adresse: https://exemple.org"), { erreur: "Métadonnées illisibles, ligne 3" }],
   ["valeurs vides de Portulan", entete('priorite: ""', 'echeance: ""', "demandeur: []", 'dossiers_en_ligne: [""]'), {}],
-  ["texte sans propriété", entete("etat En cours"), { erreur: "Suivi illisible, ligne 2" }],
+  ["texte sans propriété", entete("etat En cours"), { erreur: "Métadonnées illisibles, ligne 2" }],
   ["deux responsables", entete("responsable:", "  - Alice", '  - "[[Louis Tremblay]]"'), { responsables: ["Alice", "Louis Tremblay"] }],
-  ["liste au lieu d'un état", entete("etat:", "  - En cours"), { erreur: "Suivi illisible, ligne 3" }],
+  ["liste au lieu d'un état", entete("etat:", "  - En cours"), { erreur: "Métadonnées illisibles, ligne 3" }],
 ];
 for (const [nom, texte, attendu] of cas) test(nom, () => assert.deepEqual(lireSuivi(texte), attendu));
 

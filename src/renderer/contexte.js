@@ -15,7 +15,7 @@ function annuler(action, annulerNote) {
 }
 
 // Partie d'une commande que menu.js affiche.
-const decrire = (commande) => commande && { titre: commande.titre, inactif: Boolean(commande.inactif), coche: commande.coche, commandes: commande.commandes?.map(decrire) };
+const decrire = (commande) => commande && { titre: commande.titre, inactif: Boolean(commande.inactif), coche: commande.coche, sansSigne: commande.sansSigne, commandes: commande.commandes?.map(decrire) };
 
 // trouverMenu(element) : retourne { titre, commandes } si l'élément a un menu. Le titre est facultatif.
 // { ouvrir } remplace le menu : l'élément ouvre alors sa propre fenêtre.

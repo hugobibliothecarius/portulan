@@ -319,7 +319,7 @@ test("une note archivée va dans « Archives » avec tout son dossier, et revien
   dossiers.suivre({ ...avecEtat(LISTE, "Livré"), equipe: { reglages: { projets: { etats: [{ nom: "Livré", effet: "archive" }] } } } });
   assert.equal(dossiers.nommer("guide/Protocole"), "Projets/Archives/Guide de transcription/Protocole");
   // Des propriétés illisibles ne changent rien.
-  dossiers.suivre({ ...LISTE, projets: [{ ...LISTE.projets[0], suivi: { erreur: "Suivi illisible, ligne 2" } }] });
+  dossiers.suivre({ ...LISTE, projets: [{ ...LISTE.projets[0], suivi: { erreur: "Métadonnées illisibles, ligne 2" } }] });
   assert.equal(dossiers.lireDossier("guide"), "Projets/Archives/Guide de transcription");
 });
 

@@ -18,13 +18,13 @@ const TITRE = "Profil";
 const LIBELLES = { fonction: "Fonction", unite: "Unité", organisation: "Organisation", courriel: "Courriel", presentation: "Présentation" };
 const PHOTO = "Photo";
 const COMPLETER = "Compléter";
-const ILLISIBLE = "Cette image ne peut pas être lue. Les formats acceptés sont JPEG, PNG et WebP.";
+const ILLISIBLE = "Cette photo ne peut pas être lue. Les formats acceptés sont JPEG, PNG et WebP.";
 const VIDES = {
-  absent: ["Profil non disponible", "Cette personne n'est plus membre du groupe."],
-  ancien: ["Profil non disponible", "Le serveur est à mettre à jour."],
+  absent: ["Profil indisponible", "Cette personne n'est plus membre du groupe."],
+  ancien: ["Profil indisponible", "Le serveur est à mettre à jour."],
   expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
-  horsLigne: ["Profil non disponible hors ligne", "Le profil apparaîtra dès que le serveur sera disponible."],
+  horsLigne: ["Le profil n'est pas disponible hors ligne", "Le profil apparaîtra dès que le serveur sera disponible."],
 };
 const RANGEES_VISIBLES = 5; // par section, avant « Afficher les 38 »
 const deroulees = new Set(); // sections dont toutes les rangées sont affichées
@@ -50,7 +50,7 @@ fichier.addEventListener("change", async () => {
   signalerCommande(estLue ? "" : ILLISIBLE);
 });
 const ouvrirPhoto = (ancre, profil) => ouvrirChoix(ancre, PHOTO, [
-  { contenu: ["Choisir une image"], choisir: () => fichier.click() },
+  { contenu: ["Choisir une photo"], choisir: () => fichier.click() },
   ...(profil.photo ? [{ contenu: ["Retirer"], danger: true, choisir: async () => signalerCommande(await terminer(await window.pont.modifierPhoto({ photo: null }))) }] : []),
 ]);
 

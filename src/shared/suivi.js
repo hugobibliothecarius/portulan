@@ -17,7 +17,7 @@ const LISTES = ["demandeur", "responsable", "attentes", ...PROPRIETES_LIENS]; //
 
 // Propriétés affichées telles quelles, dans l'ordre de la page, avec leur libellé. Une valeur d'une autre forme est ignorée, sans erreur.
 export const LIBELLES = {
-  role: "Rôle", demandeur: "Demandeur", client: "Client", volet: "Volet", secteur: "Secteur", provenance: "Provenance", consulte: "Consultation", origine: "Origine", evaluation: "Évaluation", commentaire: "Commentaire",
+  role: "Rôle", demandeur: "Demandeur", client: "Client", volet: "Volet", secteur: "Secteur", provenance: "Provenance", consulte: "Consultation", origine: "Origine", evaluation: "Évaluation", commentaire: "Résumé",
 };
 const DESCRIPTION = Object.keys(LIBELLES);
 export const SOURCE = ["provenance", "consulte"]; // note tirée d'une autre source : d'où elle vient, et quand elle a été consultée
@@ -32,7 +32,7 @@ export const RESERVEES = [
   "projet", "mandat", "participants", "organisateur", "formateur", "origine", "evaluation",
 ];
 
-const signaler = (ligne) => ({ erreur: `Suivi illisible, ligne ${ligne}` });
+const signaler = (ligne) => ({ erreur: `Métadonnées illisibles, ligne ${ligne}` });
 
 // Retourne les propriétés remplies, ou { erreur } avec le numéro de la ligne en cause.
 // Pour cles : toutes les propriétés qui n'ont pas déjà un rôle, dans une note d'un espace que le groupe a ajouté.

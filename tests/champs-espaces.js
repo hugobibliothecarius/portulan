@@ -14,7 +14,7 @@ import { preparerTexte } from "../src/shared/onenote-pages.js";
 import { lireSuivi } from "../src/shared/suivi.js";
 import { estDeType, EVENEMENT, NOTE } from "../src/shared/types.js";
 import { ranger } from "../src/renderer/ordre-description.js";
-import { estAutreSource, PERSONNELLE, trouverPremiereEvaluation } from "../src/renderer/origine-ressource.js";
+import { estExterne, INTERNE, trouverPremiereEvaluation } from "../src/renderer/origine-ressource.js";
 import { comparerProfil, composerProfil, lireProfil } from "../src/renderer/profil-equipe.js";
 import { listerProprietes } from "../src/renderer/proprietes-exportees.js";
 
@@ -28,9 +28,9 @@ afterEach(() => { employerListes(); employerEspaces(); });
 
 test("un groupe qui n'a rien changé conserve tous les champs de Portulan, dans leur ordre", () => {
   assert.deepEqual(Object.fromEntries(RECENTS.map((cible) => [cible, nommer(cible)])), {
-    journal: ["Type", "Date", "Catégorie", "Formateur", "Organisateur", "Commentaire"],
-    ressources: ["Origine", "Provenance", "Évaluation", "Commentaire"],
-    idees: ["État", "Type", "Commentaire"],
+    journal: ["Type", "Date", "Catégorie", "Formateur", "Organisateur", "Résumé"],
+    ressources: ["Origine", "Provenance", "Évaluation", "Résumé"],
+    idees: ["État", "Type", "Résumé"],
     contacts: ["Fonction", "Unité", "Organisation", "Courriel", "Adresse", "Responsables"],
   });
   assert.deepEqual(RECENTS.flatMap(listerCrees), []);
@@ -60,10 +60,10 @@ test("sans le champ « Type », les champs des rencontres et des évènements so
 });
 
 test("sans le champ « Origine », la provenance et l'évaluation sont offertes pour toutes les ressources", () => {
-  assert.equal(estAutreSource(PERSONNELLE), false);
+  assert.equal(estExterne(INTERNE), false);
   assert.equal(trouverPremiereEvaluation(), "À évaluer");
   employerListes({ ressources: { ...listerSans("ressources", "origine", "evaluation"), champs: LIVREES.ressources.champs.filter(({ cle }) => cle !== "evaluation") } });
-  assert.equal(estAutreSource(undefined), true);
+  assert.equal(estExterne(undefined), true);
   assert.equal(trouverPremiereEvaluation(), "");
 });
 
@@ -87,7 +87,7 @@ test("sans le champ « État », la commande Archiver archive une idée", () => 
 
 test("un champ ajouté s'affiche, se cherche et ne prend pas la propriété d'un champ de Portulan", () => {
   employerListes({ idees: { champs: [FONDS, ...LIVREES.idees.champs] } });
-  assert.deepEqual([reunirChamps("idees"), listerCrees("idees")].map((champs) => champs.map(({ nom }) => nom)), [["Fonds", "Commentaire"], ["Fonds"]]);
+  assert.deepEqual([reunirChamps("idees"), listerCrees("idees")].map((champs) => champs.map(({ nom }) => nom)), [["Fonds", "Résumé"], ["Fonds"]]);
   assert.deepEqual(decrire("---\ntype: idée\netat: À explorer\ncategorie: Atelier\nfonds: Dons\n---\n", IDEES), ["État : À explorer", "Type : Atelier", "Fonds : Dons"]);
   const notes = { a: "---\nfonds: Dons\n---\nTexte", b: "---\netat: Dons\n---\nTexte" };
   assert.deepEqual(chercherNotes([{ id: "p", nom: "", notes: Object.keys(notes).map((id) => ({ id, nom: `Idées/${id}` })) }], "Dons", (id) => notes[id], (cible) => listerChampsCherches(cible)).map(({ id }) => id), ["a"]);

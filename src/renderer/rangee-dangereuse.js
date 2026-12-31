@@ -1,4 +1,4 @@
-// Rangée de la section « Retrait et suppression » : ce que la commande fait, puis son bouton.
+// Rangée de la section qui supprime une note ou un groupe : ce que la commande fait, puis son bouton.
 import { creer } from "./commun.js";
 import { reglerMotif } from "./infobulle.js";
 

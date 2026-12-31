@@ -47,7 +47,7 @@ test("l'importation ajoute et modifie, sans rien retirer", () => {
 `), EQUIPE, usages);
   assert.deepEqual(dire(ajouts), ["Axe : valeur « Conservation »", "Année : champ, sélection unique, 2 valeurs", "En veille : état, ne devient jamais « En retard »", "Annulé : état, archive le projet"]);
   assert.deepEqual(dire(modifications), ["Volet : champ, devient « Axe »", "Axe : valeur « Formation », devient « Enseignement »", "1 Client : devient « 1 Urgent »"]);
-  assert.deepEqual(dire(conserves), ["Axe : valeur « Édition », employée dans 3 projets", "Demandeur : champ, employé dans aucun projet", "Client : champ, employé dans 12 projets", "Commentaire : champ, employé dans aucun projet", "En cours : état, employé dans 1 projet", "En attente : état, employé dans aucun projet", "Terminé : état, employé dans aucun projet",
+  assert.deepEqual(dire(conserves), ["Axe : valeur « Édition », employée dans 3 projets", "Demandeur : champ, employé dans aucun projet", "Client : champ, employé dans 12 projets", "Résumé : champ, employé dans aucun projet", "En cours : état, employé dans 1 projet", "En attente : état, employé dans aucun projet", "Terminé : état, employé dans aucun projet",
     ...["2 Interne", "3 Différé", "4 Ultérieur", "5 Réserve", "6 Exploratoire"].map((nom) => `${nom} : priorité, employée dans aucun projet`)]);
   const { champs, etats, priorites } = reglages.projets;
   assert.deepEqual(champs.map(({ cle }) => cle), ["attribution", "demandeur", "client", "volet", "annee", "commentaire"]);
@@ -131,7 +131,7 @@ test("un champ absent du fichier est conservé, et un champ fourni peut y change
   const recu = comparer(composer("  disposition: [etat, { cle: echeance, nom: Remise }]\n"));
   assert.deepEqual(dire(recu.modifications), ["Échéance : champ, devient « Remise »"]);
   assert.deepEqual(dire(recu.conserves), ["Attribution : champ", "Priorité : champ"]);
-  assert.deepEqual(nommer("projets", recu.reglages), ["Attribution", "État", "Remise", "Priorité", "Demandeur", "Client", "Volet", "Commentaire"]);
+  assert.deepEqual(nommer("projets", recu.reglages), ["Attribution", "État", "Remise", "Priorité", "Demandeur", "Client", "Volet", "Résumé"]);
 });
 
 test("un administrateur n'applique pas la visibilité", () => {

@@ -22,7 +22,7 @@ const decrire = (note, projet = ESPACE) => {
 const lire = (effets) => effets.map(({ texte }) => texte.map((partie) => partie.fort ?? partie).join(""));
 const compter = (note, mentions, projet) => compterMentions(decrire(note, projet), mentions, PROJETS);
 
-test("la section « Retrait et suppression » nomme ce qui est supprimé : une note, un projet ou un mandat avec ses notes", () => {
+test("la section « Supprimer » nomme ce qui est supprimé : une note, un projet ou un mandat avec ses notes", () => {
   const delai = "pendant 90 jours.";
   for (const note of ["contact", "rencontre", "mandat", "idee"]) assert.deepEqual(decrireZone(decrire(note)), { action: "Supprimer la note", description: `La note peut être restaurée ${delai}` });
   assert.equal(decrireZone(decrire("plan", PROJETS[0])).action, "Supprimer la note");

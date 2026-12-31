@@ -34,7 +34,7 @@ export function creerNomRessource({ titre, adresse, note, description, projetCib
 export const creerMenuAdresse = (ancre, ressource) => ({ titre: ressource.titre, commandes: [
   { titre: "Ouvrir", executer: () => ouvrirAdresse(ressource.adresse) },
   ...creerCommandeWeb(ressource.adresse),
-  { titre: "Copier l'adresse", executer: () => window.pont.copier(ressource.adresse) },
+  { titre: "Copier le lien", executer: () => window.pont.copier(ressource.adresse) },
   ...(ressource.estMienne ? [null, { titre: "Modifier", executer: () => ouvrirModification(ancre, ressource) }] : []), // elle est seulement dans les notes d'autres membres
   ...(ressource.associations.length > 0 ? [] : [null, { titre: "Supprimer", executer: () => ouvrirSuppression(ancre, ressource) }]), // une ressource associée est d'abord retirée de ses notes
 ] });

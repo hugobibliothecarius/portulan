@@ -1,22 +1,22 @@
-// Types d'une note de Journal. La note du jour n'a pas de propriété « type » : son nom est une date, comme dans Portulan. Son type affiché est « Journal ».
+// Types d'une note de Journal. La note du jour n'a pas de propriété « type » : son nom est une date, comme dans Portulan. Son type affiché est « Carnet de bord », comme son titre.
 import { lireDossier } from "./renommage.js";
 import { estDate } from "./suivi.js";
 import { JOURNAL, lireSorte } from "./espace.js";
 import { estPresent } from "./listes-equipe.js";
 import { ecrireDate } from "./tableau.js";
 
-export const NOTE = "Note simple";
-export const NOTE_DU_JOUR = "Journal";
+export const NOTE = "Note";
+export const NOTE_DU_JOUR = "Carnet de bord";
 export const RENCONTRE = "Rencontre";
 export const EVENEMENT = "Évènement";
 // Types qui se choisissent, avec la valeur de la propriété « type ». null : une note simple n'a pas cette propriété.
 export const TYPES = { [NOTE]: null, [RENCONTRE]: "rencontre", [EVENEMENT]: "évènement" };
 // Singulier et pluriel de chaque type, pour les totaux de la page « Journal ».
 export const NOMS_TYPES = {
-  [NOTE]: ["note simple", "notes simples"],
+  [NOTE]: ["note", "notes"],
   [RENCONTRE]: ["rencontre", "rencontres"],
   [EVENEMENT]: ["évènement", "évènements"],
-  [NOTE_DU_JOUR]: ["note de journal", "notes de journal"],
+  [NOTE_DU_JOUR]: ["carnet de bord", "carnets de bord"],
 };
 
 // Propriétés d'une note de Journal qui nomment des contacts, selon son type, comme dans Portulan. cle : leur nom dans le suivi (voir lireSuivi).
@@ -35,7 +35,8 @@ const reduire = (texte) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLower
 // nom : nom de la note, sans son dossier. type : valeur de la propriété. Un autre type est affiché tel qu'il est écrit.
 export function nommerType(nom, type) {
   if (!type) return estDate(nom) ? NOTE_DU_JOUR : NOTE;
-  if (reduire(type) === "note") return NOTE; // écrit par un autre logiciel
+  if (["note", "note simple"].includes(reduire(type))) return NOTE; // écrit par un autre logiciel, ou ancien nom affiché
+  if (["journal", "carnet de bord"].includes(reduire(type))) return NOTE_DU_JOUR; // écrit par un autre logiciel, ou ancien nom affiché
   return Object.keys(TYPES).find((titre) => reduire(titre) === reduire(type)) ?? type.charAt(0).toUpperCase() + type.slice(1);
 }
 
@@ -47,7 +48,7 @@ export function decrireTitre({ nom, type }) {
   const fin = nom.slice(lireDossier(nom).length);
   if (lireSorte(nom) !== JOURNAL || !estDate(fin) || nommerType(fin, type) !== NOTE_DU_JOUR) return { titre: fin, fin, cherche: fin };
   const [annee] = fin.split("-");
-  const titre = `Carnet de bord — ${ecrireDate(new Date(`${fin}T12:00`), JOUR)}`;
+  const titre = `${NOTE_DU_JOUR} — ${ecrireDate(new Date(`${fin}T12:00`), JOUR)}`;
   return { titre, fin, precision: annee, cherche: `${titre}\n${fin}` };
 }
 export const nommerTitre = (note) => decrireTitre(note).titre;

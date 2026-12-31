@@ -92,7 +92,7 @@ test("L'état et le mandat d'un projet donnent l'état et le domaine de Things",
   assert.deepEqual(["En cours", undefined, "Terminé", "Annulé"].map((etat) => lireEtatThings({ etat }, listes)), ["open", "open", "completed", "canceled"]);
   const etats = [{ nom: "À faire", effet: "nouveau" }, { nom: "Fermé", effet: "archive", anciens: ["Terminé"] }, { nom: "Abandonné", effet: "archive", anciens: ["Annulé"] }];
   assert.deepEqual(["Fermé", "Abandonné"].map((etat) => lireEtatThings({ etat }, completer({ projets: { etats } }))), ["completed", "canceled"]);
-  const projets = [{ id: "p1", nom: "Guide", suivi: { etat: "Annulé", echeance: "bientôt" } }, { id: "p2", nom: "Plan", suivi: { erreur: "Suivi illisible, ligne 2" } }];
+  const projets = [{ id: "p1", nom: "Guide", suivi: { etat: "Annulé", echeance: "bientôt" } }, { id: "p2", nom: "Plan", suivi: { erreur: "Métadonnées illisibles, ligne 2" } }];
   const mandats = [{ titre: "Formation", projets: ["guide"] }, { titre: "Collections", projets: ["Plan"] }, { titre: "Histoire orale", projets: ["Guide"] }];
   assert.deepEqual(decrireProjets(projets, mandats, listes), [{ cle: "p1", nom: "Guide", echeance: "", etat: "canceled", domaines: ["Formation", "Histoire orale"] }]);
 });

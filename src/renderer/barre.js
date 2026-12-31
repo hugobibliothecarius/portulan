@@ -141,21 +141,21 @@ export function afficherFil(etapes, projet, note) {
 function creerBoutonJour() {
   const bouton = creer("button", "bouton-jour");
   bouton.type = "button";
-  bouton.dataset.infobulle = "Note du jour"; // la date est affichée
+  bouton.dataset.infobulle = "Carnet de bord"; // la date est affichée
   const texte = creer("span", "");
   bouton.append(creerSigne("calendrier"), texte);
   const actualiser = () => {
     const date = ecrireDate(new Date());
     if (texte.textContent === date) return;
     texte.textContent = date;
-    bouton.ariaLabel = `Note du jour (${date})`;
+    bouton.ariaLabel = `Carnet de bord (${date})`;
   };
   actualiser();
   // La date change à minuit. Après une veille de l'ordinateur, elle est corrigée au retour dans la fenêtre, ou en 30 secondes au plus.
   setInterval(actualiser, 30_000);
   window.addEventListener("focus", actualiser);
   rendreOuvrable(bouton, {
-    titre: "Note du jour",
+    titre: "Carnet de bord",
     lireAdresse: async () => adresserNote(await window.pont.ouvrirJour(lireDate())),
     estAffichee: (adresse) => location.href.endsWith(`/${adresse}`),
   });
@@ -260,7 +260,7 @@ document.querySelector(".barre").addEventListener("click", async ({ target }) =>
     ...(groupes.some(({ estAffiche, estRefuse }) => estAffiche && estRefuse) ? [{ separe: plusieurs, contenu: ["Retirer de cet appareil"], choisir: () => window.pont.retirerGroupe() }]
       : [{ separe: plusieurs, contenu: ["Page"], adresse: EQUIPE }, { contenu: ["Réglages"], adresse: REGLAGES_EQUIPE }]),
     { separe: true, contenu: ["Ajouter un groupe"], sousChoix: [
-      { contenu: ["Joindre"], choisir: () => ouvrirJoindre(ancre) },
+      { contenu: ["Rejoindre"], choisir: () => ouvrirJoindre(ancre) },
       { contenu: ["Créer"], choisir: () => ouvrirCreerGroupe(ancre) },
       { contenu: ["Récupérer"], choisir: () => ouvrirRecuperer(ancre) },
     ] },

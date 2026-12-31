@@ -29,9 +29,9 @@ test("les propriétés du formulaire suivent celles de la nouvelle note", () => 
 test("l'origine d'une ressource de Portulan vient de son type", () => {
   assert.deepEqual(["référence", "ressource de travail", "ressource", "rencontre", undefined].map(estTypeRessource), [true, true, true, false, false]);
   assert.deepEqual([{ type: "référence" }, { type: "ressource de travail" }, { type: "ressource" }, { description: { provenance: ["Musée"] } }, { type: "référence", description: { origine: ["Autre source"] } }].map(lireOrigine),
-    ["Production personnelle", "Autre source", undefined, "Autre source", "Autre source"]);
+    ["Interne", "Externe", undefined, "Externe", "Externe"]);
   const suivi = lireSuivi("---\ntype: ressource de travail\nprovenance: \"[[Musée]]\"\nevaluation: Écarté\n---\n", listerCles());
-  assert.deepEqual(listerProprietes({ titre: "Guide", suivi, sorte: RESSOURCES }).map(({ libelle, texte }) => `${libelle} : ${texte}`), ["Origine : Autre source", "Provenance : Musée", "Évaluation : Non retenu"]);
+  assert.deepEqual(listerProprietes({ titre: "Guide", suivi, sorte: RESSOURCES }).map(({ libelle, texte }) => `${libelle} : ${texte}`), ["Origine : Externe", "Provenance : Musée", "Évaluation : Non retenu"]);
 });
 
 test("un nouveau projet demande les champs de Portulan et ceux que l'équipe a créés", () => {

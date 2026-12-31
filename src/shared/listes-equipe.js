@@ -11,17 +11,21 @@ import { LIBELLES_CONTACT, RESERVEES } from "./suivi.js";
 import { simplifier } from "./notes.js";
 
 export const TYPES_CHAMP = ["Texte", "Date", "Sélection unique", "Sélection multiple", "Personne", "Case à cocher", "Adresse URL"];
+// Nom affiché d'un type de champ. Les réglages et les profils des groupes contiennent la valeur « Adresse URL ».
+export const nommerTypeChamp = (type) => (type === "Adresse URL" ? "URL" : type);
 export const estSelection = ({ type }) => type === "Sélection unique" || type === "Sélection multiple";
 
 // Ce que l'application fait d'un état, selon son effet.
 export const EFFETS = {
-  projets: { nouveau: "Par défaut, à la création", "en cours": "Devient « En retard » passé l'échéance", attente: "Ne devient jamais « En retard »", archive: "Archive le projet" },
-  mandats: { nouveau: "Par défaut, à la création", attente: "Aucun effet", archive: "Archive le mandat" },
-  idees: { nouveau: "Par défaut, à la création", attente: "Aucun effet", archive: "Archive l'idée" },
+  projets: { nouveau: "Par défaut à la création", "en cours": "Devient « En retard » passé l'échéance", attente: "Ne devient jamais « En retard »", archive: "Archive le projet" },
+  mandats: { nouveau: "Par défaut à la création", attente: "Aucun effet", archive: "Archive le mandat" },
+  idees: { nouveau: "Par défaut à la création", attente: "Aucun effet", archive: "Archive l'idée" },
 };
 export const EN_RETARD = "En retard"; // calculé : aucun état ne peut avoir ce nom
 
-const COMMENTAIRE = { cle: "commentaire", nom: "Commentaire", type: "Texte" };
+const COMMENTAIRE = { cle: "commentaire", nom: "Résumé", type: "Texte" };
+// Ce champ avait le nom « Commentaire », que des réglages et des profils contiennent encore. Il le garde si le groupe a déjà un champ « Résumé ».
+export const actualiserNoms = (champs) => champs.map((champ) => (champ.cle === COMMENTAIRE.cle && champ.nom === "Commentaire" && !champs.some(({ nom }) => simplifier(nom) === simplifier(COMMENTAIRE.nom)) ? { ...champ, nom: COMMENTAIRE.nom } : champ));
 const creerValeurs = (noms) => noms.map((nom) => ({ nom }));
 const creerEtats = (effets) => Object.entries(effets).map(([nom, effet]) => ({ nom, effet }));
 export const LIVREES = {
@@ -51,16 +55,18 @@ export const LIVREES = {
   idees: { champs: [COMMENTAIRE], etats: creerEtats({ "À explorer": "nouveau", "En réflexion": "attente", "Retenue": "archive", "Abandonnée": "archive" }) },
   contacts: { champs: [] },
 };
+// Origine d'une ressource. Les notes contiennent encore les anciens noms, et ne sont réécrites que si l'origine change.
+export const ORIGINE = { cle: "origine", nom: "Origine", type: "Sélection unique", valeurs: [{ nom: "Interne", anciens: ["Production personnelle"] }, { nom: "Externe", anciens: ["Autre source"] }] };
 // Champs fournis que l'application emploie elle-même, en plus d'« Attribution » : leurs valeurs ont leur propre liste, ou aucune. valeurs : celles qui ne changent pas. estLibre : la personne écrit la valeur, et les précédentes lui sont proposées.
 // estRequis : l'application en a besoin pour classer les notes. Ce champ se renomme et se déplace, mais ne se supprime pas.
 const FOURNIS = {
   projets: [{ cle: "etat", nom: "État", type: "Sélection unique" }, { cle: "echeance", nom: "Échéance", type: "Date" }, { cle: "priorite", nom: "Priorité", type: "Sélection unique" }],
   mandats: [{ cle: "etat", nom: "État", type: "Sélection unique" }],
   journal: [
-    { cle: "type", nom: "Type", type: "Sélection unique", valeurs: creerValeurs(["Note simple", "Rencontre", "Évènement"]) }, { cle: "date", nom: "Date", type: "Date", estRequis: true },
+    { cle: "type", nom: "Type", type: "Sélection unique", valeurs: creerValeurs(["Note", "Rencontre", "Évènement"]) }, { cle: "date", nom: "Date", type: "Date", estRequis: true },
     { cle: "formateur", nom: "Formateur", type: "Personne" }, { cle: "organisateur", nom: "Organisateur", type: "Personne" },
   ],
-  ressources: [{ cle: "origine", nom: "Origine", type: "Sélection unique", valeurs: creerValeurs(["Production personnelle", "Autre source"]) }],
+  ressources: [ORIGINE],
   idees: [{ cle: "etat", nom: "État", type: "Sélection unique" }, { cle: "categorie", nom: "Type", type: "Sélection unique", estLibre: true }],
   contacts: Object.entries(LIBELLES_CONTACT).filter(([cle]) => !["prenom", "nom"].includes(cle)).map(([cle, nom]) => ({ cle, nom, ...(cle === "organisation" ? { type: "Sélection unique", estLibre: true } : { type: cle === "responsables" ? "Personne" : "Texte" }) })),
 };
@@ -97,7 +103,7 @@ export function completer(reglages) {
   for (const cle of Object.keys(reglages ?? {}).filter(estAjoute)) listes[cle] = { champs: [], disposition: [], ...reglages[cle] };
   if (!reglages?.projets?.champs) listes.projets.champs = ANCIENS.reduce(insererChamp, LIVREES.projets.champs);
   listes.projets.retires = listes.projets.champs.filter((champ) => champ.masque && estAncien(champ)).map(({ masque, ...champ }) => champ);
-  for (const liste of Object.values(listes)) liste.champs = liste.champs.filter(({ masque }) => !masque); // une version précédente masquait un champ au lieu de le supprimer
+  for (const liste of Object.values(listes)) liste.champs = actualiserNoms(liste.champs.filter(({ masque }) => !masque)); // une version précédente masquait un champ au lieu de le supprimer
   const [attribution, ...autres] = separerAttribution(listes.projets.champs);
   const nom = Object.values(listes).flatMap(({ disposition = [] }) => disposition).find((place) => place.cle === attribution.cle && place.nom)?.nom; // le même dans les projets et les mandats
   listes.projets.champs = [{ ...attribution, ...(nom && { nom }) }, ...autres];
@@ -125,7 +131,7 @@ export const listerAutres = (champs) => champs.filter(({ membres }) => !membres)
 const lireAttribution = (listes) => listes.projets.champs.find(({ membres }) => membres);
 // Tous les champs que Portulan connaît pour cette sorte de note : les champs fournis, puis les autres.
 const listerConnus = (cible, listes) => [...(["projets", "mandats"].includes(cible) ? [lireAttribution(listes)] : []), ...listerFournis(cible), ...listerAutres(trouverListes(cible, listes).champs)];
-// Place un champ à la fin, avant le commentaire.
+// Place un champ à la fin, avant le résumé.
 export function insererChamp(champs, champ) {
   const rang = champs.at(-1)?.cle === COMMENTAIRE.cle ? champs.length - 1 : champs.length;
   return champs.toSpliced(rang, 0, champ);
@@ -196,7 +202,7 @@ export const trouverPremierEtat = (cible, listes = actuelles) => listerEtats(cib
 // Champs d'un type de note, avec « Attribution » si l'équipe lui a donné des valeurs. L'état, l'échéance et la priorité ont leur place sous le titre : ils n'en font pas partie. listes : toutes celles de l'équipe.
 export const reunirChamps = (cible, listes = actuelles) => listerDisposition(cible, listes).filter((champ) => champ.membres || !estFourni(cible, champ))
   .map((champ) => (champ.membres ? trouverAttribution(listes, cible) : champ)).filter(Boolean);
-// Champs à afficher dans une note de projet ou de mandat. remplis : { clé: textes }, ceux que la note contient. Un groupe d'une version précédente a pu perdre un ancien champ sans le supprimer : une valeur déjà écrite reste visible. Le commentaire reste en dernier.
+// Champs à afficher dans une note de projet ou de mandat. remplis : { clé: textes }, ceux que la note contient. Un groupe d'une version précédente a pu perdre un ancien champ sans le supprimer : une valeur déjà écrite reste visible. Le résumé reste en dernier.
 export function listerChampsNote(cible, remplis = {}) {
   const champs = reunirChamps(cible);
   const connues = trouverListes(cible, actuelles).champs.map(({ cle }) => cle);

@@ -123,7 +123,7 @@ jobs:
         run: |
           test -f installateurs/mac-arm64/Portulan.app/Contents/Resources/Assets.car
           test "$(lipo -archs installateurs/mac-arm64/Portulan.app/Contents/MacOS/Portulan)" = arm64
-      # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un répertoire public seulement, sauf avec Enterprise Cloud.
+      # Preuve que le fichier vient de ce code et de cette exécution. GitHub l'offre pour un dépôt public seulement, sauf avec Enterprise Cloud.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: inputs.signer && !github.event.repository.private
         with:

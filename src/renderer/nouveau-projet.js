@@ -50,7 +50,7 @@ export async function ouvrirNouveauProjet(ancre, personne, { titre = "", surCrea
       ...integrations.champs,
     ],
     async enregistrer(saisie) {
-      if (saisie.echeance && !estDate(saisie.echeance)) return "La date suit la forme AAAA-MM-JJ, par exemple 2027-01-29";
+      if (saisie.echeance && !estDate(saisie.echeance)) return "Format attendu : AAAA-MM-JJ, par exemple 2027-01-29";
       const refus = definis.map((champ) => verifierChamp(champ, enLignes(saisie[champ.cle] ?? ""))).find(Boolean) ?? await integrations.verifier(saisie);
       if (refus) return refus;
       const { responsable, nomResponsable = personne, attribution, etat } = creation.lire(saisie);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { situerSousMenu, trouverLigne } from "../src/renderer/parcours-menu.js";
 
-const LIGNES = ["Page", "Réglages", "Archives orales", "Patrimoine bâti", "Joindre un groupe", "État"];
+const LIGNES = ["Page", "Réglages", "Archives orales", "Patrimoine bâti", "Rejoindre un groupe", "État"];
 const presser = (key, rang, autres = {}) => trouverLigne({ key, ...autres }, rang, LIGNES);
 
 test("les flèches parcourent le menu et en font le tour", () => {

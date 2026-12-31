@@ -326,7 +326,7 @@ test("une personne ne reçoit pas les notes d'un projet dont elle n'est pas memb
 test("une note de projet abîmée ne bloque pas la liste", { timeout: 5_000 }, async () => {
   writeFileSync(cheminNote(join(dossier, "notes", "textes"), (await identifier("budget/Budget")).split("/")[1]), "contenu abîmé");
   const { projets } = await (await demanderProjets("jeton-alice")).json();
-  assert.deepEqual(projets.map((p) => [p.nom, p.suivi.erreur]), [["Atelier", undefined], ["Budget", "Suivi illisible"]]);
+  assert.deepEqual(projets.map((p) => [p.nom, p.suivi.erreur]), [["Atelier", undefined], ["Budget", "Métadonnées illisibles"]]);
 });
 
 test("le serveur refuse l'écriture d'une personne en lecture", { timeout: 5_000 }, async (t) => {

@@ -30,7 +30,7 @@ export function compterMentions({ projet, note, nom, estProjet }, toutes, projet
   return { nombre: trouvees.size, protegees, retirables: Math.max(0, (retirables ?? trouvees.size) - protegees) };
 }
 
-// Section « Retrait et suppression » d'une note : { action, description }. action : début du titre de la fenêtre, et texte de la rangée.
+// Section « Supprimer » d'une note : { action, description }. action : début du titre de la fenêtre, et texte de la rangée.
 export function decrireZone({ projet, estProjet }) {
   const delai = `pendant ${DELAI_RESTAURATION} jours.`;
   if (!estProjet) return { action: "Supprimer la note", description: `La note peut être restaurée ${delai}` };

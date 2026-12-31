@@ -29,7 +29,7 @@ export function ouvrirImportation(ancre, { lireEquipe, changer }) {
     const { profil, erreur } = fichier.erreur ? fichier : lireProfil(fichier.texte);
     choisi = erreur ? { erreur } : comparerProfil(profil, lireEquipe(), await window.pont.demanderUsages());
     if (choisi.erreur) return { nom: fichier.nom, apercu: [creer("p", "retard", choisi.erreur)] };
-    const groupes = [["À ajouter", choisi.ajouts, "ajout"], ["À modifier", choisi.modifications, "modification"], ["À supprimer", choisi.suppressions, "retrait"], ["Conservés, absents du fichier", choisi.conserves, ""]].filter(([, lignes]) => lignes.length > 0);
+    const groupes = [["À ajouter", choisi.ajouts, "ajout"], ["À modifier", choisi.modifications, "modification"], ["À supprimer", choisi.suppressions, "retrait"], ["Conservés (absents du fichier)", choisi.conserves, ""]].filter(([, lignes]) => lignes.length > 0);
     const estIdentique = [choisi.ajouts, choisi.modifications, choisi.suppressions].every((lignes) => lignes.length === 0);
     return { nom: fichier.nom, apercu: [...(estIdentique ? [creer("p", "", "Le groupe a déjà les réglages de ce fichier.")] : []), ...groupes.map((groupe) => creerGroupe(...groupe))] };
   }

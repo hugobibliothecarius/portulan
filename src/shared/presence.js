@@ -8,11 +8,11 @@ export function epurerPresence(etat, { personne, nom, peutEcrire }) {
   return peutEcrire && typeof ecriture === "string" && POSITION.test(ecriture) ? { ecriture, personne, nom } : {};
 }
 
-// Texte de l'entête : « Benoît Roy écrit », « Benoît Roy et Chloé Gagnon écrivent » ou « 3 personnes écrivent ».
+// Texte de l'entête : « Benoît Roy écrit… », « Benoît Roy et Chloé Gagnon écrivent… » ou « 3 personnes écrivent… ».
 export function nommerAuteurs(noms) {
   if (noms.length === 0) return "";
-  if (noms.length > 2) return `${noms.length} personnes écrivent`;
-  return `${noms.join(" et ")} ${noms.length > 1 ? "écrivent" : "écrit"}`;
+  if (noms.length > 2) return `${noms.length} personnes écrivent…`;
+  return `${noms.join(" et ")} ${noms.length > 1 ? "écrivent" : "écrit"}…`;
 }
 
 // Personnes qui écrivent, d'après ce que le serveur transmet : { ecriture, personne, nom }. Une personne est nommée une seule fois, même si elle a deux ordinateurs. moi : elle ne se voit pas elle-même.

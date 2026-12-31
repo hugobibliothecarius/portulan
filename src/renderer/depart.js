@@ -1,4 +1,4 @@
-// Section « Retrait et suppression » des réglages d'un groupe : quitter le groupe, et le supprimer pour son propriétaire.
+// Section « Quitter ou supprimer » des réglages d'un groupe : quitter le groupe, et le supprimer pour son propriétaire.
 import { estHorsLigne } from "./banniere.js";
 import { creer, creerBoutonAction } from "./commun.js";
 import { fort } from "./effets.js";
@@ -40,11 +40,11 @@ const decrireSuppression = ({ nom, membres, sauvegarde }, estLocal, aCopie) => [
   ...(aCopie ? [{ texte: ["Les copies de la sauvegarde ", fort("demeureront"), " dans le dossier que vous avez choisi."] }] : []),
   { texte: ["Le dossier de vos notes ", fort("demeurera"), " sur cet appareil."] },
 ];
-// Mêmes étapes que GitHub pour un répertoire : lire les conséquences, puis taper le nom. Source : GitHub Docs, « Deleting a repository ».
+// Mêmes étapes que GitHub pour un dépôt : lire les conséquences, puis taper le nom. Source : GitHub Docs, « Deleting a repository ».
 const ouvrirSuppression = (ancre, equipe, estLocal, aCopie) => ouvrirFormulaire({
   ancre,
   titre: SUPPRIMER_GROUPE,
-  bouton: "J'ai lu et compris ces effets",
+  bouton: "J'ai lu et compris ces conséquences",
   champs: [],
   ...(!estLocal && { avertissement: "Cette suppression est définitive." }),
   effets: () => decrireSuppression(equipe, estLocal, aCopie),

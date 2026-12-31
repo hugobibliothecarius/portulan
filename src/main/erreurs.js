@@ -18,7 +18,7 @@ function decouper(date) {
 }
 
 // Première ligne seulement : les suivantes, et l'extrait d'un message de JSON.parse, peuvent citer le contenu d'un fichier.
-const resumer = (texte) => String(texte).split("\n")[0].replace(/,? ?(\.\.\.)?".*"(\.\.\.)? is not valid JSON/, " : JSON non valide").trim();
+const resumer = (texte) => String(texte).split("\n")[0].replace(/,? ?(\.\.\.)?".*"(\.\.\.)? is not valid JSON/, " : JSON invalide").trim();
 function decrire(element) {
   if (!(element instanceof Error)) return { texte: resumer(typeof element === "object" ? "" : element), appels: [] };
   return { texte: resumer(element.message || element.name), appels: (element.stack ?? "").split("\n").filter((ligne) => /^\s+at /.test(ligne)) };

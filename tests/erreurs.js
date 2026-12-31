@@ -64,7 +64,7 @@ test("ni un jeton ni le contenu d'un fichier n'est écrit", (t) => {
   erreurs.noter("Objet :", { texte: "Texte privé" });
   const contenu = lire("2026-12-25.log");
   assert.doesNotMatch(contenu, /privé|jeton-secret/);
-  assert.match(contenu, /Fichier illisible : .*JSON non valide/);
+  assert.match(contenu, /Fichier illisible : .*JSON invalide/);
   assert.match(contenu, /Jeton \[masqué\] refusé/);
 });
 

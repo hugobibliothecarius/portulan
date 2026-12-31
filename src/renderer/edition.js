@@ -39,7 +39,7 @@ import { AJOUTER, MODIFIER, nommerFenetre } from "../shared/verbes.js";
 import { listerVisibilites } from "./visibilites-github.js";
 import { autorisee } from "./zones.js";
 
-const ILLISIBLE = "Le suivi de cette note est à corriger en mode source";
+const ILLISIBLE = "Les métadonnées de cette note sont à corriger en mode source";
 const LECTURE = "Cette note est en lecture seule";
 const ABSENT = "Une autre personne vient de modifier ou de retirer cet élément";
 
@@ -112,7 +112,7 @@ export function creerDeplacements(nom, element, rang, total) {
   return !estDeplacable(total) ? [] : [{ titre: "Déplacer", commandes: [
     commander("Monter", (actuel) => actuel - 1, rang === 0),
     commander("Descendre", (actuel) => actuel + 1, rang === total - 1),
-    commander("Mettre en tête", () => 0, rang === 0),
+    commander("Déplacer en haut", () => 0, rang === 0),
   ] }];
 }
 
@@ -203,13 +203,13 @@ export function ouvrirNotesExistantes(ancre, depuis) {
 
 // La description déjà écrite dans la note est conservée : elle apparaît au survol de la ressource.
 // depuis : note qui reçoit la ressource, { projet, id, dossier, noms, projets }, où projets sont ceux dont les notes sont proposées.
-// ressource : celle à modifier, ou undefined pour ajouter une adresse URL, qui a deux champs. Une note existante a sa liste (voir ouvrirNotesExistantes).
+// ressource : celle à modifier, ou undefined pour ajouter une URL, qui a deux champs. Une note existante a sa liste (voir ouvrirNotesExistantes).
 export function ouvrirRessource(ancre, depuis, ressource) {
   const sorte = ressource ? undefined : ADRESSE;
   const { champs, lire } = creerChampsRessource(listerNotesReliables(depuis), ressource, depuis, sorte);
   ouvrirFormulaire({
     ancre,
-    titre: ressource ? nommerFenetre("Modifier la ressource", ressource.titre) : "Ajouter une adresse URL",
+    titre: ressource ? nommerFenetre("Modifier la ressource", ressource.titre) : "Ajouter une URL",
     bouton: ressource ? undefined : AJOUTER,
     champs,
     enregistrer(valeurs) {
@@ -244,7 +244,7 @@ export const creerCommandesRessource = (ancre, depuis, ressource, estNote) => !e
 export function enregistrerAdresse(adresse, nouvelle) {
   const connues = listerAdresses(lireTexte());
   if (connues.includes(nouvelle)) return "Cette adresse est déjà dans les emplacements";
-  if (!estPermise(nouvelle)) return "Une adresse commence par « https:// »";
+  if (!estPermise(nouvelle)) return "Utilisez une URL commençant par « https:// »";
   if (!adresse) return modifierValeur((texte) => modifierAdresses(texte, [...connues, nouvelle]));
   return modifier((texte) => remplacerAdresse(texte, adresse, nouvelle), ABSENT);
 }
@@ -285,7 +285,7 @@ export async function listerNuages(ancre, { cle, aParticipants, aLienICloud }, s
     if (recherche?.estAnnulee) return undefined;
     if (!aParticipants || connue || recherche?.erreur === "") return signalerRefus(await terminer("onedrive", () => ajouterOneDrive(cle)));
     ouvrirFormulaire({
-      ancre, titre: "Ajouter un dossier OneDrive", bouton: AJOUTER, champs: [{ nom: "adresse", libelle: "Adresse Web de OneDrive", requis: true }],
+      ancre, titre: "Ajouter un dossier OneDrive", bouton: AJOUTER, champs: [{ nom: "adresse", libelle: "URL de OneDrive", requis: true }],
       enregistrer: (saisie) => terminer("onedrive", async () => {
         const { dossier } = await window.pont.lireOneDrive();
         return await window.pont.activerOneDrive({ dossier, adresse: saisie.adresse }) || ajouterOneDrive(cle);
@@ -307,8 +307,8 @@ export async function chargerGitHub() {
 }
 // Motif d'un appareil sans l'outil gh, ou une chaîne vide.
 export const lireAbsenceGitHub = () => github.absence ?? "";
-// Crée le dossier de code d'un projet et son répertoire GitHub, puis inscrit son adresse. projet : son identifiant. aParticipants : voir listerNuages.
-// Cette fenêtre demeure, car un répertoire est créé en ligne, avec un premier envoi : la personne le confirme.
+// Crée le dossier de code d'un projet et son dépôt GitHub, puis inscrit son adresse. projet : son identifiant. aParticipants : voir listerNuages.
+// Cette fenêtre demeure, car un dépôt est créé en ligne, avec un premier envoi : la personne le confirme.
 export async function ouvrirRepertoireGitHub(ancre, projet, aParticipants) {
   const refus = await activerService("github");
   signalerCommande(refus); // sans refus, l'avis d'un essai précédent est retiré
@@ -316,10 +316,10 @@ export async function ouvrirRepertoireGitHub(ancre, projet, aParticipants) {
   const { nom, compte, visibilite } = await window.pont.annoncerGitHub(projet);
   ouvrirFormulaire({
     ancre,
-    titre: "Ajouter un répertoire GitHub",
+    titre: "Ajouter un dépôt GitHub",
     bouton: AJOUTER,
     champs: [
-      { nom: "repertoire", libelle: "Répertoire", valeur: `${compte}/${nom}`, lecture: true },
+      { nom: "repertoire", libelle: "Dépôt", valeur: `${compte}/${nom}`, lecture: true },
       { nom: "visibilite", libelle: "Visibilité", type: "choix", valeur: visibilite, options: listerVisibilites() },
     ],
     async enregistrer(saisie) {
@@ -524,7 +524,7 @@ export async function preparerDescriptionRessource() {
     enregistrer(saisie, nom) {
       if (groupe.trouver(nom)) return groupe.enregistrer(saisie, nom);
       if (!origine.some((champ) => champ.nom === nom)) return modifierValeur((texte) => ecrireTextesDescription(texte, description, saisie), editeurAffiche);
-      const evaluee = saisie.evaluation || (nom === "origine" ? trouverPremiereEvaluation() : ""); // une ressource qui vient d'une autre source est à évaluer
+      const evaluee = saisie.evaluation || (nom === "origine" ? trouverPremiereEvaluation() : ""); // une ressource externe est à évaluer
       return modifierValeur((texte) => ecrireOrigine(texte, { ...saisie, evaluation: evaluee }, organisations, suivi), editeurAffiche);
     },
   };

@@ -78,14 +78,14 @@ test("L'adresse est lue dans le dossier que la personne autorise", async (t) => 
   writeFileSync(join(compte, "ClientPolicy.ini"), decrire(ALICE));
   const choisir = (choisi) => lireAdresseChoisie({ choisi, chemin: NUAGE, estSeul: true });
   for (const choisi of [compte, join(compte, ".."), join(data, "OneDrive"), data]) assert.deepEqual(await choisir(choisi), { adresse: ALICE }, choisi);
-  assert.deepEqual(await choisir(preparer(t, {})), { erreur: "Aucune adresse Web de OneDrive dans ce dossier" });
+  assert.deepEqual(await choisir(preparer(t, {})), { erreur: "Aucune URL de OneDrive dans ce dossier" });
 
   const [bases, nuage] = ["bases", "nuage"].map((nom) => join(data, nom));
   for (const nom of [bases, nuage]) mkdirSync(nom);
   const onedrive = ouvrirOneDrive({ bases, comptes: () => [{ nom: "Exemple", chemin: nuage }], lireAdresse: async () => undefined, protege: data });
   await onedrive.activer({ dossier: join(nuage, "Portulan") });
   assert.equal(onedrive.lire().protege, data);
-  assert.match(await onedrive.trouverAdresse(bases), /Aucune adresse/);
+  assert.match(await onedrive.trouverAdresse(bases), /Aucune URL/);
   assert.equal(await onedrive.trouverAdresse(data), "");
   const { adresse, estLue, protege } = onedrive.lire();
   assert.deepEqual({ adresse, estLue, protege }, { adresse: ALICE, estLue: true, protege: undefined });

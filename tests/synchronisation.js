@@ -24,7 +24,7 @@ function preparer(t, { choix = TOUTES } = {}) {
   if (choix) reglerPersonnelles(donnees, "alice", { choix });
   const repondre = (action) => async (demande) => {
     if (etat.horsLigne) return { erreur: HORS_LIGNE };
-    if (etat.enPanne || (etat.refusee && demande?.nom === etat.refusee)) return { erreur: "Réponse non disponible" };
+    if (etat.enPanne || (etat.refusee && demande?.nom === etat.refusee)) return { erreur: "Réponse indisponible" };
     etat.demandes += 1;
     const { code, contenu } = JSON.parse(JSON.stringify(action(demande)));
     return code === 200 ? contenu : { ...contenu, ...(code === 409 && { change: true }) };
@@ -370,7 +370,7 @@ test("hors ligne n'est pas une erreur, mais un serveur en panne en est une", asy
   assert.deepEqual(un.activites(), []);
   Object.assign(etat, { horsLigne: false, enPanne: true });
   await un.synchronisation.reessayer();
-  assert.deepEqual([un.activites(), un.raisons()], [[["echec"]], [{ raison: "Réponse non disponible", elements: [] }]]);
+  assert.deepEqual([un.activites(), un.raisons()], [[["echec"]], [{ raison: "Réponse indisponible", elements: [] }]]);
 });
 
 test("une note du jour vide n'est pas envoyée, et demeure conservée après son envoi", async (t) => {

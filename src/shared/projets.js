@@ -60,7 +60,7 @@ export async function demanderProjets(serveur, jeton, appareil) {
   if (reponse.statut === 401) return { erreur: REFUS, refus: true, retire: reponse.contenu?.retire === true && (reponse.contenu.appareil ? "appareil" : true), ...(reponse.contenu?.expire === true && { expire: true }) };
   if (estGroupeSupprime(reponse)) return { erreur: REFUS, refus: true, retire: "groupe" };
   if (reponse.statut === 429) return { erreur: REFUS, refus: true }; // jeton inconnu, refusé plusieurs fois
-  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Liste des projets non disponible" };
+  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Liste des projets indisponible" };
 }
 
 // Pour l'ouverture d'une note, désignée par son nom ou par son identifiant : { projet, nom } ou { projet, id }.
@@ -70,31 +70,31 @@ export async function demanderNote(serveur, jeton, note) {
   if (!reponse) return { erreur: HORS_LIGNE };
   if (reponse.statut === 401 || reponse.statut === 403) return { erreur: REFUS, refus: true };
   if (reponse.statut === 200 && reponse.contenu) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "Note non disponible", ...(reponse.statut === 410 && { supprimee: true }) };
+  return { erreur: reponse.contenu?.erreur ?? "Note indisponible", ...(reponse.statut === 410 && { supprimee: true }) };
 }
 
 // Mentions d'une note : { projet, id }. Retourne { mentions }, ou { erreur }.
 export async function demanderMentions(serveur, jeton, note) {
   const reponse = await demander(serveur, jeton, "/mentions", { method: "POST", body: JSON.stringify(note) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Mentions non disponibles" };
+  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Mentions indisponibles" };
 }
 
 // Historique d'une note : { projet, id }. Retourne { versions }, de la plus récente à la plus ancienne, ou { erreur }.
 export async function demanderVersions(serveur, jeton, note) {
   const reponse = await demander(serveur, jeton, "/historique", { method: "POST", body: JSON.stringify(note) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Historique non disponible" };
+  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: "Historique indisponible" };
 }
-// Une version d'une note : { projet, id, version }. Retourne { texte, precedent, retabli }, ou { erreur }. retabli est absent si la personne ne peut pas la rétablir.
+// Une version d'une note : { projet, id, version }. Retourne { texte, precedent, retabli }, ou { erreur }. retabli est absent si la personne ne peut pas la restaurer.
 export async function demanderVersion(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/versions", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? "Version non disponible" };
+  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? "Version indisponible" };
 }
 
 // Commentaires d'une note : { projet, id }, et ajout ou changement d'un commentaire (voir commentaires.js du serveur). Retourne { conversations }, ou { erreur, statut }.
-export const demanderCommentaires = (serveur, jeton, note) => demanderConversations(serveur, jeton, "/commentaires", note, "Commentaires non disponibles");
+export const demanderCommentaires = (serveur, jeton, note) => demanderConversations(serveur, jeton, "/commentaires", note, "Commentaires indisponibles");
 export const commenterNote = (serveur, jeton, note, demande) => demanderConversations(serveur, jeton, "/commenter", { ...note, demande }, "Le commentaire n'est pas envoyé");
 async function demanderConversations(serveur, jeton, chemin, demande, echec) {
   const reponse = await demander(serveur, jeton, chemin, { method: "POST", body: JSON.stringify(demande) });
@@ -107,14 +107,14 @@ export async function demanderNotifications(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/notifications", demande && { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: HORS_LIGNE };
   if (reponse.statut === 200 && reponse.contenu?.notifications) return reponse.contenu;
-  return { erreur: reponse.contenu?.erreur ?? "Notifications non disponibles", ...((reponse.statut === 401 || estGroupeSupprime(reponse)) && { refus: true }) };
+  return { erreur: reponse.contenu?.erreur ?? "Notifications indisponibles", ...((reponse.statut === 401 || estGroupeSupprime(reponse)) && { refus: true }) };
 }
 
 // Recherche dans les notes de la personne. Retourne { notes }, ou { erreur }, par exemple si le serveur ne connaît pas encore cette demande.
 export async function demanderRecherche(serveur, jeton, recherche) {
   const reponse = await demander(serveur, jeton, "/recherche", { method: "POST", body: JSON.stringify({ recherche }) });
   if (!reponse) return { erreur: HORS_LIGNE };
-  return reponse.statut === 200 && reponse.contenu?.notes ? reponse.contenu : { erreur: "Recherche non disponible" };
+  return reponse.statut === 200 && reponse.contenu?.notes ? reponse.contenu : { erreur: "Recherche indisponible" };
 }
 
 // Crée une note : { projet, id, nom, description, numero }, où id est choisi par l'ordinateur (voir creerNote dans serveur.js).
@@ -214,7 +214,7 @@ async function demanderPersonnelles(serveur, jeton, chemin, demande) {
   if (!reponse) return { erreur: HORS_LIGNE };
   if (reponse.statut === 200 && reponse.contenu) return reponse.contenu;
   if (reponse.statut >= 500) return { erreur: "Erreur du serveur" }; // affichée dans « Activité ». Le journal du serveur en donne la cause
-  return { erreur: reponse.contenu?.erreur ?? "Notes non disponibles", ...(reponse.statut === 409 && { change: true }) };
+  return { erreur: reponse.contenu?.erreur ?? "Notes indisponibles", ...(reponse.statut === 409 && { change: true }) };
 }
 export const demanderSynchronisation = (serveur, jeton) => ({
   lister: () => demanderPersonnelles(serveur, jeton, "/personnelles"),
@@ -263,7 +263,7 @@ export async function changerInvitations(serveur, jeton, demande) {
 export async function demanderInvitation(serveur, code) {
   const reponse = await demander(serveur, "", "/invitation", { method: "POST", body: JSON.stringify({ code }) });
   if (!reponse) return { erreur: "Le serveur du groupe ne répond pas. Réessayez plus tard." };
-  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? "Invitation non disponible" };
+  return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? "Invitation indisponible" };
 }
 // Vrai si un serveur de Portulan répond à cette adresse. Aucun jeton n'est transmis : l'adresse est peut-être celle d'un autre site.
 export async function repond(serveur) {
@@ -271,7 +271,7 @@ export async function repond(serveur) {
   return reponse?.statut === 404 && typeof reponse.contenu?.erreur === "string";
 }
 // demande : { code, nom, jeton }, où jeton est créé par cet appareil. Retourne un message si le serveur refuse.
-export const accepterInvitation = (serveur, demande) => modifier(serveur, "", "/adhesions", demande, "Le groupe n'est pas joint");
+export const accepterInvitation = (serveur, demande) => modifier(serveur, "", "/adhesions", demande, "Vous n'avez pas rejoint le groupe");
 // Modifie le profil de la personne : { fonction, unite, organisation, courriel, presentation }. Retourne un message si le serveur refuse.
 export const modifierProfil = (serveur, jeton, profil) => modifier(serveur, jeton, "/profils", profil, "Le profil n'est pas modifié");
 // Attribue une valeur à un membre : { id, valeur }, vide pour la retirer. Retourne un message si le serveur refuse.
@@ -283,7 +283,7 @@ export const modifierAcces = (serveur, jeton, acces) => modifier(serveur, jeton,
 // Nomme le responsable d'un projet : { projet, responsable }. Retourne un message si le serveur refuse.
 export const nommerResponsable = (serveur, jeton, demande) => modifier(serveur, jeton, "/responsables", demande, "Le responsable n'est pas modifié");
 // Remplace le texte d'une note par celui d'une version : { projet, id, version }. Retourne un message si le serveur refuse.
-export const retablirVersion = (serveur, jeton, demande) => modifier(serveur, jeton, "/retablissements", demande, "La version n'est pas rétablie");
+export const retablirVersion = (serveur, jeton, demande) => modifier(serveur, jeton, "/retablissements", demande, "La version n'est pas restaurée");
 // Classe un projet dans des mandats : { projet, ajouts, retraits }, où ajouts et retraits contiennent des identifiants de mandats. Retourne un message si le serveur refuse.
 export const classerProjet = (serveur, jeton, demande) => modifier(serveur, jeton, "/classements", demande, "La note n'est pas classée");
 async function modifier(serveur, jeton, chemin, demande, echec) {

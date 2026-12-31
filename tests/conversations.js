@@ -93,7 +93,7 @@ test("un refus va au formulaire, ou à une annonce qui contient le texte", async
 test("une erreur du serveur laisse le commentaire en attente", async (t) => {
   const essai = preparer(t);
   const { repondre } = essai;
-  essai.repondre = () => ({ erreur: "Réponse non disponible", statut: 500 });
+  essai.repondre = () => ({ erreur: "Réponse indisponible", statut: 500 });
   const ordinateur = essai.ouvrir();
   assert.equal((await ordinateur.commenter({ ...NOTE, demande: { action: "ajouter", id: "c2", texte: "Suite" } })).horsLigne, true);
   essai.repondre = repondre;

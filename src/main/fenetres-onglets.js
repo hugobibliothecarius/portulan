@@ -406,8 +406,8 @@ export function listerPartages(fenetre) {
     executer: () => fenetre.isDestroyed() || changerPartage(etat, gauche),
   });
   return [
-    creerChoix("Élargir la moitié de gauche", width + cadre.width / 10),
-    creerChoix("Élargir la moitié de droite", width - cadre.width / 10),
+    creerChoix("Élargir la moitié gauche", width + cadre.width / 10),
+    creerChoix("Élargir la moitié droite", width - cadre.width / 10),
     creerChoix("Moitiés égales", (cadre.width - mesures.filet) / 2),
   ];
 }
@@ -425,7 +425,7 @@ export function listerPlaces(id) {
     { titre: "Vers la gauche", inactif: place === 0, executer: deplacer({ moitie: rang, place: place - 1 }) },
     { titre: "Vers la droite", inactif: place === onglets.length - 1, executer: deplacer({ moitie: rang, place: place + 2 }) },
     null,
-    { titre: rang === 0 ? "Dans la moitié de droite" : "Dans la moitié de gauche", inactif: vues.size === 1 || (rang === 0 && disposition.moities.length === 1 && onglets.length === 1), executer: deplacer({ moitie: 1 - rang }) },
+    { titre: rang === 0 ? "Moitié droite" : "Moitié gauche", inactif: vues.size === 1 || (rang === 0 && disposition.moities.length === 1 && onglets.length === 1), executer: deplacer({ moitie: 1 - rang }) },
     { titre: "Dans une nouvelle fenêtre", inactif: vues.size === 1, executer: () => etats.has(id) && detacher(id) },
     ...autres.map((autre) => ({ titre: `Dans la fenêtre « ${autre.titres.get(lireAffiche(autre.disposition)) ?? TITRE_ATTENTE} »`, executer: () => etats.has(id) && !autre.fenetre.isDestroyed() && placerOnglet(id, autre) })),
   ];

@@ -24,8 +24,8 @@ export const SIGNES_GENRES = { [PERSONNE]: "personne", [ORGANISATION]: "organisa
 export const lireGenre = ({ type }) => (type === TYPES_CONTACT[ORGANISATION] ? ORGANISATION : PERSONNE);
 
 const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Message d'un renseignement non valide, ou undefined.
-export const verifierContact = ({ courriel }) => (courriel && !COURRIEL.test(courriel) ? "Une adresse courriel a la forme nom@exemple.org" : undefined);
+// Message d'un renseignement invalide, ou undefined.
+export const verifierContact = ({ courriel }) => (courriel && !COURRIEL.test(courriel) ? "Format attendu : nom@exemple.org" : undefined);
 // Discussion Teams avec une personne, comme dans Portulan. L'adresse vient du courriel : elle n'est pas écrite dans la note.
 const TEAMS = "https://teams.microsoft.com/l/chat/0/0?users=";
 export const adresserTeams = (courriel) => `${TEAMS}${encodeURIComponent(courriel).replaceAll("%40", "@")}`;

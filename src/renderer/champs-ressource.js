@@ -18,9 +18,9 @@ export function creerChampsRessource(notes, ressource, depuis, sorte) {
   const estNote = sorte === NOTE;
   return {
     champs: [
-      sorte === ADRESSE ? { nom: "ressource", libelle: "Adresse URL", requis: true } : {
-        nom: "ressource", libelle: estNote ? "Note" : "Note ou adresse URL", type: "liens", unique: true, requis: true,
-        vide: estNote ? "Aucune note trouvée" : "Aucune note trouvée. Une adresse commence par « https:// »",
+      sorte === ADRESSE ? { nom: "ressource", libelle: "URL", requis: true } : {
+        nom: "ressource", libelle: estNote ? "Note" : "Note ou URL", type: "liens", unique: true, requis: true,
+        vide: estNote ? "Aucune note trouvée" : "Aucune note trouvée. Utilisez une URL commençant par « https:// »",
         valeur: actuelle ? [actuelle.chemin] : inconnue.map(({ valeur }) => valeur),
         texte: chemin === null ? ressource?.adresse : "",
         options: [...notes.map(({ chemin: valeur, titre, origine, precision }) => ({ valeur, titre, precision, etiquettes: [...creerPrecision(precision), creer("span", "etiquette", origine)] })), ...inconnue],

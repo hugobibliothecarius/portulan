@@ -11,7 +11,7 @@ export function lireRegistre(chemin) {
     if (erreur.code === "ENOENT") return {};
     const copie = `${chemin}.illisible-${Date.now()}`;
     renameSync(chemin, copie);
-    console.error(`Fichier interne illisible, conservé sous le nom « ${basename(copie)} » :`, erreur.code ?? "JSON non valide"); // le message de JSON.parse cite le contenu
+    console.error(`Fichier interne illisible, conservé sous le nom « ${basename(copie)} » :`, erreur.code ?? "JSON invalide"); // le message de JSON.parse cite le contenu
     return {};
   }
 }

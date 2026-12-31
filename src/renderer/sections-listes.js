@@ -6,11 +6,11 @@ import { ajouterPoignee } from "./deplacement.js";
 import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { nommerCle } from "../shared/espace.js";
-import { completer, composerChamps, composerDisposition, composerEtats, corrigerReglages, creerCle, EFFETS, EN_RETARD, estFourni, estSelection, insererChamp, listerAutres, listerDisposition, listerPredefinis, renommer, TYPES_CHAMP, verifierReglages } from "../shared/listes-equipe.js";
+import { completer, composerChamps, composerDisposition, composerEtats, corrigerReglages, creerCle, EFFETS, EN_RETARD, estFourni, estSelection, insererChamp, listerAutres, listerDisposition, listerPredefinis, nommerTypeChamp, renommer, TYPES_CHAMP, verifierReglages } from "../shared/listes-equipe.js";
 import { creerAbsence, creerTableauReglages } from "./tableau-reglages.js";
 import { AJOUTER, MODIFIER, nommerFenetre, SUPPRIMER } from "../shared/verbes.js";
 
-const OFFRES = { titre: "Offerte à", options: [{ valeur: "tous", titre: "Membres, projets et mandats" }, { valeur: "projets", titre: "Projets seulement" }], defaut: "tous" };
+const OFFRES = { titre: "Disponible pour", options: [{ valeur: "tous", titre: "Membres, projets et mandats" }, { valeur: "projets", titre: "Projets seulement" }], defaut: "tous" };
 // Valeurs d'un champ, des textes ou des éléments, séparées par des virgules.
 function enumerer(valeurs) {
   const liste = creer("span", "");
@@ -64,7 +64,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
       bouton: champ ? undefined : AJOUTER,
       champs: [
         { nom: "nom", libelle: "Nom", valeur: champ?.nom, requis: true },
-        { nom: "type", libelle: "Type", type: "choix", valeur: champ?.type ?? TYPES_CHAMP[0], options: TYPES_CHAMP.map((type) => ({ valeur: type, titre: type })), fige: Boolean(champ) },
+        { nom: "type", libelle: "Type", type: "choix", valeur: champ?.type ?? TYPES_CHAMP[0], options: TYPES_CHAMP.map((type) => ({ valeur: type, titre: nommerTypeChamp(type) })), fige: Boolean(champ) },
         { nom: "valeurs", libelle: "Valeurs", type: "valeurs", valeur: champ?.valeurs?.map(({ nom, description = "" }) => ({ nom, detail: description })), detail: DESCRIPTION, visible: ({ type }) => estSelection(champ ?? { type }) },
       ],
       enregistrer({ nom, type = champ?.type, valeurs }) {
@@ -167,7 +167,7 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif }) {
     titre: intitule.id, colonnes: ["Nom", "Type", "Valeurs"], classe: "trois-colonnes",
     vide: "Aucun",
     rangees: champs.map(({ nom, type, estLibre, valeurs = [], dessiner = ({ nom: valeur }) => valeur }) => ({
-      nom, contenu: [nom], cellules: [type, valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : estLibre ? "Libres" : creerAbsence("Aucune")],
+      nom, contenu: [nom], cellules: [nommerTypeChamp(type), valeurs.length > 0 ? enumerer(valeurs.map(dessiner)) : estLibre ? "Libres" : creerAbsence("Aucune")],
       ...(estModifiable && { commandes: () => [] }), // remplacées ci-dessous, avec les déplacements
     })),
   });

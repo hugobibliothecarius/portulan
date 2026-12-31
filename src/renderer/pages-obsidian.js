@@ -1,4 +1,4 @@
-// Page « Importation Obsidian » : la personne choisit un coffre d'Obsidian, voit et change le domaine et les métadonnées de chaque note, puis importe celles qu'elle choisit. Le coffre n'est jamais modifié.
+// Page « Importation Markdown » : la personne choisit un coffre d'Obsidian, voit et change le domaine et les métadonnées de chaque note, puis importe celles qu'elle choisit. Le coffre n'est jamais modifié.
 import { adresserNote } from "../shared/adresses.js";
 import { basculerValeur } from "../shared/chercher.js";
 import { signalerCommande, signalerImportation, surCoupure } from "./banniere.js";
@@ -64,7 +64,7 @@ function creerDetails({ titre, metadonnees }) {
   const tableau = creer("table", "");
   tableau.ariaLabel = `Métadonnées : ${titre}`;
   const colonnes = creer("tr", "");
-  colonnes.append(...["Propriété d'Obsidian", "Valeur", "Métadonnée"].map((nom) => Object.assign(creer("th", "", nom), { scope: "col" })));
+  colonnes.append(...["Propriété", "Valeur", "Métadonnée"].map((nom) => Object.assign(creer("th", "", nom), { scope: "col" })));
   tableau.createTHead().append(colonnes);
   tableau.createTBody().append(...metadonnees.map((ligne) => {
     const lignes = creer("tr", "");
@@ -176,7 +176,7 @@ function afficher() {
   table.hidden = affiches.length === 0;
   const zone = trouver("vide");
   zone.hidden = affiches.length > 0;
-  zone.querySelector("h2").textContent = elements === null ? "Aucun coffre choisi" : choix.filtre ? SANS_RESULTAT : VIDES[choix.portee];
+  zone.querySelector("h2").textContent = elements === null ? "Aucun dossier choisi" : choix.filtre ? SANS_RESULTAT : VIDES[choix.portee];
   zone.querySelector("p").textContent = choix.filtre ? "Modifiez la requête." : "";
   zone.querySelector("button").hidden = elements !== null; // il est déjà au-dessus de la liste
 }

@@ -188,7 +188,7 @@ export function ouvrirSynchronisation({ bases, serveur, locales, demandes, estOu
     surChangement(recues > 0);
   }
 
-  // Une erreur de l'ordinateur a un code et un message en anglais, qui cite le chemin du fichier. Le détail est dans le dossier des erreurs.
+  // Une erreur de l'ordinateur a un code et un message en anglais, qui cite le chemin du fichier. Le détail est dans le dossier des journaux d'erreurs.
   const decrireErreur = (erreur) => (erreur.code ? "Le fichier de la note n'a pas pu être lu ou écrit sur cet appareil" : erreur.message);
   const grouperRaisons = () => [...Map.groupBy(echecs, ([, raison]) => raison)].map(([raison, notes]) => ({ raison, elements: notes.map(([titre]) => titre) }));
 

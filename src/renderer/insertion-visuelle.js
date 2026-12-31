@@ -1,4 +1,4 @@
-// Insertion d'un lien vers une note ou une adresse Web, dans Milkdown. La liste est celle de insertion.js. Elle s'ouvre de deux façons :
+// Insertion d'un lien vers une note ou une URL, dans Milkdown. La liste est celle de insertion.js. Elle s'ouvre de deux façons :
 // - « [[ », tapé dans le texte, est suivi du mot cherché, et le choix les remplace par un lien;
 // - la commande « Insérer un lien » cherche dans un champ, sous le passage sélectionné. Le texte de la note ne change qu'au choix. Dans un lien, elle change sa destination.
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
@@ -35,11 +35,11 @@ function ecrire(vue, saisie, estPassage, { titre, adresse }) {
   vue.focus();
 }
 
-// Adresse Web écrite ou collée à la place du nom d'une note.
+// URL écrite ou collée à la place du nom d'une note.
 function proposerAdresse(saisie) {
   if (!/^(https?:\/\/|www\.)\S+$/i.test(saisie)) return undefined;
   const adresse = /^www\./i.test(saisie) ? `https://${saisie}` : saisie;
-  return [{ creerEntete: () => creer("completion-section", "", "Adresse Web"), notes: [{ nom: saisie, titre: nommerAdresse(adresse), adresse }] }];
+  return [{ creerEntete: () => creer("completion-section", "", "URL"), notes: [{ nom: saisie, titre: nommerAdresse(adresse), adresse }] }];
 }
 
 // Commandes « Insérer un lien » et « Modifier le lien », selon l'endroit du curseur.
@@ -73,7 +73,7 @@ class Liste {
     this.liste.role = "listbox";
     this.liste.ariaLabel = "Notes";
     this.champ = creer("input");
-    Object.assign(this.champ, { type: "text", role: "combobox", placeholder: "Note ou adresse Web", ariaLabel: "Note ou adresse Web", ariaExpanded: "true", spellcheck: false, hidden: true });
+    Object.assign(this.champ, { type: "text", role: "combobox", placeholder: "Note ou URL", ariaLabel: "Note ou URL", ariaExpanded: "true", spellcheck: false, hidden: true });
     this.champ.setAttribute("aria-controls", this.liste.id);
     this.vide = creer("p", "", SANS_RESULTAT);
     this.vide.role = "status";

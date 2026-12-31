@@ -108,4 +108,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           ADRESSE: repos/${{ github.repository }}/releases/${{ github.event.release.id }}
-        run: test "$(gh api "$ADRESSE" --jq .immutable)" = true || { echo "::error::La version est publiée sans être verrouillée. Activer « Enable release immutability » dans les réglages du répertoire GitHub, puis publier une nouvelle version."; exit 1; }
+        run: test "$(gh api "$ADRESSE" --jq .immutable)" = true || { echo "::error::La version est publiée sans être verrouillée. Activer « Enable release immutability » dans les réglages du dépôt GitHub, puis publier une nouvelle version."; exit 1; }

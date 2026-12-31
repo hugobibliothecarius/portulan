@@ -5,12 +5,12 @@ import { join } from "node:path";
 
 // Un logiciel par projet, du plus visible au moins visible. paquets : noms dans package.json. Le premier donne la version.
 // role : description donnée par l'éditeur, rendue en français. Termes de l'OQLF : cadriciel, travail collaboratif, compression de données.
-// adresse : répertoire du code. Celui de CodeMirror a quitté GitHub en avril 2026 : sa copie y est archivée.
+// adresse : dépôt du code. Celui de CodeMirror a quitté GitHub en avril 2026 : sa copie y est archivée.
 // version : seulement pour un logiciel copié dans le code, donc absent de package.json. Un test compare cette liste à package.json et aux licences installées.
 export const LOGICIELS = [
   { nom: "Electron", adresse: "https://github.com/electron/electron", role: "Cadriciel pour applications de bureau", auteur: "Contributeurs d'Electron", licence: "MIT", paquets: ["electron"] },
   { nom: "Milkdown", adresse: "https://github.com/Milkdown/milkdown", role: "Éditeur Markdown visuel", auteur: "Mirone", licence: "MIT", paquets: ["@milkdown/kit"] },
-  { nom: "CodeMirror", adresse: "https://code.haverbeke.berlin/codemirror/dev", role: "Éditeur de code pour le Web", auteur: "Marijn Haverbeke", licence: "MIT",
+  { nom: "CodeMirror", adresse: "https://code.haverbeke.berlin/codemirror/dev", role: "Éditeur de code pour le web", auteur: "Marijn Haverbeke", licence: "MIT",
     paquets: ["@codemirror/view", "@codemirror/state", "@codemirror/language", "@codemirror/lang-markdown", "@codemirror/commands", "@codemirror/search", "@codemirror/autocomplete"] },
   { nom: "Yjs", adresse: "https://github.com/yjs/yjs", role: "Bibliothèque de travail collaboratif", auteur: "Kevin Jahns", licence: "MIT", paquets: ["yjs", "y-protocols", "y-codemirror.next"] },
   { nom: "Hocuspocus", adresse: "https://github.com/ueberdosis/hocuspocus", role: "Serveur de travail collaboratif", auteur: "Tiptap", licence: "MIT", paquets: ["@hocuspocus/server", "@hocuspocus/provider"] },

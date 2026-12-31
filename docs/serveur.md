@@ -10,7 +10,7 @@ Le serveur accepte seulement les connexions de son propre ordinateur, sur le por
 
 ## Installation
 
-1. Sur un ordinateur qui a le même système que le serveur, copiez le répertoire GitHub et installez les bibliothèques, selon les étapes 1 et 2 de la section [« Application »](installation.md#application).
+1. Sur un ordinateur qui a le même système que le serveur, copiez le dépôt GitHub et installez les bibliothèques, selon les étapes 1 et 2 de la section [« Application »](installation.md#application).
 2. Créez l'exécutable dans le dossier `executables` :
 
    ```bash
@@ -53,7 +53,7 @@ L'adresse que donne Tailscale est accessible seulement aux appareils de votre r�
    sudo tailscale serve --bg 4321
    ```
 
-   Si Tailscale vous propose une page Web, ouvrez-la pour activer le protocole HTTPS. Tailscale conserve cette configuration après un redémarrage de l'ordinateur.
+   Si Tailscale vous propose une page web, ouvrez-la pour activer le protocole HTTPS. Tailscale conserve cette configuration après un redémarrage de l'ordinateur.
 4. Affichez l'adresse, par exemple `https://serveur.exemple.ts.net` :
 
    ```bash
@@ -129,7 +129,7 @@ Le serveur contient les protections suivantes :
 - un membre dont l'accès est valide n'est pas bloqué, même s'il utilise la même adresse ;
 - le contenu envoyé par une personne inconnue n'est pas lu, sauf pour une invitation ou la création d'un groupe ;
 - un message de plus de 16 Mo ferme la connexion ;
-- un site Web ne peut ouvrir aucune connexion aux notes.
+- un site web ne peut ouvrir aucune connexion aux notes.
 
 Le serveur ne chiffre pas les notes conservées. Le chiffrement du disque les protège en cas de vol : FileVault sur macOS, LUKS sous Linux, BitLocker sous Windows. L'installation affiche un avertissement si le disque n'est pas chiffré. Le propriétaire voit aussi l'état du disque dans la section « Serveur » des réglages du groupe.
 
@@ -180,7 +180,7 @@ Si vous êtes propriétaire et que vous avez perdu vos appareils et votre clé d
 sudo portulan-serveur lien --proprietaire
 ```
 
-Collez le lien dans **Joindre un groupe**.
+Collez le lien dans **Rejoindre un groupe**.
 
 ## Désinstallation
 

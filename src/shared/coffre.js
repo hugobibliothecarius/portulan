@@ -12,10 +12,10 @@ import { trouverBlocs } from "./renommage.js";
 import { estDate, lireNom, lireSuivi } from "./suivi.js";
 import { RENCONTRE, TYPES } from "./types.js";
 
-export const TITRE_COFFRE = "Importation Obsidian";
-export const CHOISIR_COFFRE = "Choisir un coffre";
+export const TITRE_COFFRE = "Importation Markdown";
+export const CHOISIR_COFFRE = "Choisir un dossier";
 export const AUCUN = "Aucun"; // domaine d'un élément qui n'est pas importé
-export const RACINE = "Racine du coffre"; // dossier d'une note qui n'est dans aucun dossier
+export const RACINE = "Racine du dossier"; // dossier d'une note qui n'est dans aucun dossier
 export const [A_IMPORTER, IMPORTEES, NON_IMPORTEES] = ["À importer", "Importées", "Non importées"];
 
 // « Portulan » contient les réglages, les modèles, les données du groupe et la clé des duos : aucun de ses fichiers n'est ouvert.
@@ -140,7 +140,7 @@ function placer({ chemin, suivi }, choix, estAutre, ajoutes) {
 function expliquer({ titre, domaine, suivi, corps }, personne) {
   if (suivi.erreur) return "Métadonnées illisibles";
   if (suivi.proprietaire && simplifier(suivi.proprietaire) !== simplifier(personne)) return `Reçue de ${suivi.proprietaire}`;
-  if (domaine === JOURNAL && estDate(titre) && retirerCommandes(corps).replace(TITRES_VIDES, "").trim() === "") return "Note du jour vide";
+  if (domaine === JOURNAL && estDate(titre) && retirerCommandes(corps).replace(TITRES_VIDES, "").trim() === "") return "Carnet de bord vide";
   return verifierNouveauNom(titre, []) ? "Titre non accepté" : "";
 }
 
@@ -176,7 +176,7 @@ export function analyserCoffre({ notes: lues, fichiers = [], personne = "", doma
   for (const note of analysees.values()) {
     if (note.raison) continue;
     const cle = `${note.domaine}/${simplifier(note.titre)}`;
-    if (pris.has(cle)) note.raison = "Titre en double dans le coffre";
+    if (pris.has(cle)) note.raison = "Titre en double dans le dossier";
     pris.add(cle);
   }
   const trouver = (ecrit, dossier) => analysees.get(trouverNote(ecrit, dossier));

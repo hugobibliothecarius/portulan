@@ -82,7 +82,7 @@ test("chaque membre modifie son profil, tous le voient, et il est supprimé à s
   assert.deepEqual((await lireEquipe("alice")).membres.map(({ profil }) => profil), [{}, { fonction: "Photographe", photo: creerPhoto(20_000) }]);
   assert.match(await modifierProfil(ADRESSE, "jeton-benoit", { fonction: "Photographe" }), /incomplète/);
   assert.match(await modifierProfil(ADRESSE, "jeton-benoit", { ...VIDE, courriel: "benoit" }), /courriel/);
-  for (const photo of [undefined, "data:image/svg+xml,<svg/>", creerPhoto(60_000)]) assert.match(await modifierPhoto(ADRESSE, "jeton-benoit", { photo }), /image/);
+  for (const photo of [undefined, "data:image/svg+xml,<svg/>", creerPhoto(60_000)]) assert.match(await modifierPhoto(ADRESSE, "jeton-benoit", { photo }), /photo/);
   assert.match(await modifierProfil(ADRESSE, "jeton-inconnu", VIDE), /./);
 
   // Une valeur est attribuée par le propriétaire et les administrateurs seulement.

@@ -16,7 +16,7 @@ Il n'y a pas d'application pour Linux. Un [serveur dédié](serveur.md) peut tou
 
 Vous créez l'installateur à partir du code. Créez celui de macOS sur un Mac et celui de Windows sous Windows.
 
-1. Ouvrez un terminal, puis copiez le répertoire GitHub sur votre appareil (`git clone`) :
+1. Ouvrez un terminal, puis copiez le dépôt GitHub sur votre appareil (`git clone`) :
 
    ```bash
    git clone https://github.com/portulan-org/portulan.git
@@ -73,7 +73,7 @@ Le propriétaire crée ce lien selon la section [« Accès d'un membre »](ser
 À la première ouverture, Portulan vous propose trois commandes :
 
 - **Créer un groupe** : vous devenez propriétaire du groupe. Suivez la section [« Création d'un groupe »](utilisation.md#création-dun-groupe).
-- **Joindre un groupe** : vous avez reçu une invitation. Suivez la section [« Entrée dans un groupe »](utilisation.md#entrée-dans-un-groupe).
+- **Rejoindre un groupe** : vous avez reçu une invitation. Suivez la section [« Entrée dans un groupe »](utilisation.md#entrée-dans-un-groupe).
 - **Récupérer un groupe** : vous avez perdu votre appareil ou votre serveur. Suivez la section [« Récupération d'un groupe »](utilisation.md#récupération-dun-groupe).
 
 ## Deuxième appareil

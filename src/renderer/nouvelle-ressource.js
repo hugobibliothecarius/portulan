@@ -45,10 +45,10 @@ async function ouvrirChamps(ancre, ressource, pourEquipe) {
   const ancienne = ressource && { titre: ressource.titre, adresse: ressource.adresse };
   ouvrirFormulaire({
     ancre,
-    titre: ressource ? nommerFenetre("Modifier la ressource", ressource.titre) : "Ajouter une adresse URL",
+    titre: ressource ? nommerFenetre("Modifier la ressource", ressource.titre) : "Ajouter une URL",
     bouton: ressource ? undefined : AJOUTER,
     champs: [
-      { nom: "adresse", libelle: "Adresse URL", valeur: ressource?.adresse, requis: true, lecture },
+      { nom: "adresse", libelle: "URL", valeur: ressource?.adresse, requis: true, lecture },
       { nom: "titre", libelle: "Titre", valeur: ressource?.titre, requis: true, lecture },
       {
         nom: "association", libelle: "Association", type: "liens", valeur: actuels.map(([valeur]) => valeur), vide: "Aucune note trouvée",
@@ -142,7 +142,7 @@ async function ouvrirNoteExistante(ancre) {
 export const ouvrirNouvelleRessource = (ancre, { pourEquipe = false, avecAdresse = true } = {}) => ouvrirChoix(ancre, AJOUTER, [
   { contenu: ["Note"], choisir: () => ouvrirNote(ancre, undefined, undefined, pourEquipe) },
   ...(pourEquipe ? [{ contenu: ["Note existante"], choisir: () => ouvrirNoteExistante(ancre) }] : []),
-  ...(avecAdresse ? [{ contenu: ["Adresse URL"], choisir: () => ouvrirChamps(ancre, undefined, pourEquipe) }] : []),
+  ...(avecAdresse ? [{ contenu: ["URL"], choisir: () => ouvrirChamps(ancre, undefined, pourEquipe) }] : []),
 ]);
 export const ouvrirModificationNote = ouvrirNote;
 export const ouvrirAssociation = (ancre, note, surChangement) => ouvrirNote(ancre, note, surChangement, false, true);

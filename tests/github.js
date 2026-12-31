@@ -1,4 +1,4 @@
-// Vérifie le dossier de code et le répertoire GitHub d'un projet. git et gh sont remplacés par une fonction : rien n'est envoyé.
+// Vérifie le dossier de code et le dépôt GitHub d'un projet. git et gh sont remplacés par une fonction : rien n'est envoyé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -28,14 +28,14 @@ function preparer(t, { echouer = () => {}, trouver = () => "gh", estActif = true
   return { appels, github, racine, dossier: join(racine, "guide_d_entrevue") };
 }
 
-test("Le nom du répertoire est en minuscules, sans accents ni espaces", () => {
+test("Le nom du dépôt est en minuscules, sans accents ni espaces", () => {
   assert.equal(nommerRepertoire("Guide d\u2019entrevue : l'été"), "guide_d_entrevue_l_ete");
   assert.equal(nommerRepertoire("Œuvres"), "oeuvres");
   assert.equal(nommerRepertoire("../.. ; rm"), "rm");
   assert.equal(nommerRepertoire("a".repeat(150)).length, 100);
 });
 
-test("Le dossier de code et le répertoire privé sont créés, avec un envoi du seul fichier .gitignore", async (t) => {
+test("Le dossier de code et le dépôt privé sont créés, avec un envoi du seul fichier .gitignore", async (t) => {
   const { appels, github, dossier } = preparer(t);
   assert.deepEqual(github.annoncer(PROJET), { dossier: "Developer", nom: "guide_d_entrevue", compte: "exemple", visibilite: "prive" });
   assert.deepEqual(await github.creer(PROJET), { adresse: "https://github.com/exemple/guide_d_entrevue" });
@@ -48,7 +48,7 @@ test("Le dossier de code et le répertoire privé sont créés, avec un envoi du
   assert.equal(readFileSync(join(dossier, ".gitignore"), "utf8"), GITIGNORE);
 });
 
-test("Un répertoire public vient d'un réglage ou d'un choix, et une autre valeur est refusée", async (t) => {
+test("Un dépôt public vient d'un réglage ou d'un choix, et une autre valeur est refusée", async (t) => {
   const { appels, github, racine } = preparer(t);
   assert.match(github.activer({ dossier: racine, compte: "exemple", visibilite: "--public" }), /visibilité/);
   assert.match((await github.creer(PROJET, "--push")).erreur, /visibilité/);
@@ -75,7 +75,7 @@ test("Après un refus de GitHub, le dossier créé est retiré : un nouvel essai
   }
 });
 
-test("Si seul l'envoi échoue, le répertoire et son dossier demeurent", async (t) => {
+test("Si seul l'envoi échoue, le dépôt et son dossier demeurent", async (t) => {
   const envoi = preparer(t, { echouer: (commande, valeurs) => valeurs[1] === "create" && refuser("failed to push") });
   const reponse = await envoi.github.creer(PROJET);
   assert.equal(reponse.adresse, "https://github.com/exemple/guide_d_entrevue");
@@ -86,7 +86,7 @@ test("Si seul l'envoi échoue, le répertoire et son dossier demeurent", async (
   assert.doesNotMatch(commit.appels.at(-1), /--push/);
 });
 
-test("Un double clic ne crée qu'un répertoire", async (t) => {
+test("Un double clic ne crée qu'un dépôt", async (t) => {
   const { appels, github } = preparer(t);
   const reponses = await Promise.all([github.creer(PROJET), github.creer(PROJET)]);
   assert.equal(reponses.filter(({ adresse }) => adresse).length, 1);

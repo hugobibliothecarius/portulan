@@ -15,7 +15,7 @@ export async function ouvrirAjout(ancre, membre) {
     ancre,
     titre: "Ajouter un appareil",
     bouton: "Copier le lien",
-    champs: [{ nom: "lien", libelle: membre ? `Lien à transmettre à ${membre.nom}` : "Lien à coller dans « Joindre un groupe », sur l'autre appareil", valeur: lien, lecture: true }],
+    champs: [{ nom: "lien", libelle: membre ? `Lien à transmettre à ${membre.nom}` : "Lien à coller dans « Rejoindre un groupe », sur l'autre appareil", valeur: lien, lecture: true }],
     effets: () => [
       ...(membre ? [{ texte: ["Ce lien donne accès à ", fort(`toutes les notes de ${membre.nom}`), " sur le serveur."] }] : []),
       { texte: ["Ce lien à usage unique ", fort(membre ? "expire dans 24 heures" : "expire dans 15 minutes"), "."] },

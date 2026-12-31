@@ -152,5 +152,5 @@ test("les pages suivent le droit de chaque note du groupe", () => {
 
   const ferme = composer(undefined, [{ id: "b", nom: "Bilan", type: "rencontre", date: "2026-12-10", responsables: ["Benoît Roy"], niveau: "titre" }]);
   assert.equal(lireDroitNote(ferme, "b"), "lecture");
-  assert.deepEqual(listerNotesEquipe({ espaceEquipe: ferme }).map((note) => [note.titre, note.type, estFermee(note)]), [["Charte", "Note simple", false], ["Bilan", "Rencontre", true]]);
+  assert.deepEqual(listerNotesEquipe({ espaceEquipe: ferme }).map((note) => [note.titre, note.type, estFermee(note)]), [["Charte", "Note", false], ["Bilan", "Rencontre", true]]);
 });

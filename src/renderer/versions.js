@@ -6,7 +6,7 @@ import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { informer } from "./information.js";
 import { nommerMoment } from "../shared/tableau.js";
 import { creerValeurReglable } from "./tableau-reglages.js";
-import { nommerFenetre, RETABLIR } from "../shared/verbes.js";
+import { RESTAURER } from "../shared/verbes.js";
 
 export const VERSIONS_VISIBLES = 6; // les autres s'affichent par un clic
 
@@ -84,12 +84,12 @@ function creerTexte(ancien, nouveau, afficher) {
   return cadre;
 }
 
-const MODES = [["modifications", "Modifications"], ["ecarts", "Écarts avec la note actuelle"]];
+const MODES = [["modifications", "Modifications"], ["ecarts", "Différences avec la note actuelle"]];
 
-// titre : celui de la note. decrite : ligne de cette version dans la liste. lue : { texte, precedent, retabli }, ou { erreur }. retabli : absent si la personne ne peut pas modifier la note.
-// actuel : texte de la note. mode : « modifications » ou « ecarts ». horsLigne : le serveur ne peut pas rétablir la version.
+// decrite : ligne de cette version dans la liste. lue : { texte, precedent, retabli }, ou { erreur }. retabli : absent si la personne ne peut pas modifier la note.
+// actuel : texte de la note. mode : « modifications » ou « ecarts ». horsLigne : le serveur ne peut pas restaurer la version.
 // afficher : voir creerTexte. surMode(mode) : change de mode. retablir() : promesse d'un message si le serveur refuse.
-export function creerVersion({ titre, decrite, lue, actuel, mode, afficher, horsLigne, surMode, retablir }) {
+export function creerVersion({ decrite, lue, actuel, mode, afficher, horsLigne, surMode, retablir }) {
   if (lue.erreur || !decrite) return [creer("p", "vide", lue.erreur ?? "Cette version n'existe pas")];
   const { texte, precedent, retabli } = lue;
   const moment = nommerMoment(decrite.fin, new Date());
@@ -103,16 +103,16 @@ export function creerVersion({ titre, decrite, lue, actuel, mode, afficher, hors
   }))));
   commandes.append(comparaison);
   if (retabli !== undefined) {
-    const bouton = creer("button", "bouton", RETABLIR);
+    const bouton = creer("button", "bouton", RESTAURER);
     bouton.type = "button";
-    const raison = horsLigne ? "La version n'est pas rétablie hors ligne" : retabli === actuel ? "La note a déjà ce texte" : "";
+    const raison = horsLigne ? "La version n'est pas restaurée hors ligne" : retabli === actuel ? "Cette version est identique à la note actuelle" : "";
     if (raison) {
       bouton.ariaDisabled = "true"; // il reste accessible au clavier
       bouton.dataset.infobulle = bouton.ariaDescription = raison;
     } else bouton.addEventListener("click", () => ouvrirFormulaire({
       ancre: bouton,
-      titre: nommerFenetre("Rétablir la version de la note", titre),
-      bouton: RETABLIR,
+      titre: "Restaurer cette version",
+      bouton: RESTAURER,
       objet: { signe: "historique", nom: moment },
       champs: [],
       effets: () => [

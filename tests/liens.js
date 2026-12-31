@@ -17,7 +17,7 @@ const cas = [
     [["Infonuagique", teams], ["GitHub", "https://github.com/a/b"], ["Code", "https://gitlab.com/a"], ["Zotero", "zotero://select/1"], ["Things", "things:///show?id=1"]]],
   ["Things et Zotero", { zotero: ["zotero://select/1"], taches: ["things:///show?id=1"] },
     [["Zotero", "zotero://select/1"], ["Things", "things:///show?id=1"]]],
-  ["même répertoire GitHub écrit de trois façons",
+  ["même dépôt GitHub écrit de trois façons",
     { code: ["https://github.com/Exemple/Outil"], repertoires_github: ["https://github.com/exemple/outil.git", "http://www.github.com/exemple/outil/", "https://github.com/exemple/site"] },
     [["GitHub", "https://github.com/Exemple/Outil", "https://github.com/exemple/site"]]],
   ["code hors de GitHub", { code: ["https://gitlab.com/exemple/outil"] }, [["Code", "https://gitlab.com/exemple/outil"]]],

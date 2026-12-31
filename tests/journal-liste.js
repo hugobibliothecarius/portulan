@@ -17,8 +17,9 @@ const DEPART = { colonne: "date", croissant: false, filtre: "", ouverts: {} };
 const lister = (choix) => retenirNotes(NOTES, { ...CHOIX, ...choix }).map(({ titre }) => titre);
 
 test("le type affiché vient de la propriété, ou du nom pour une note du jour", () => {
-  assert.deepEqual(NOTES.map(({ type }) => type), ["Journal", "Rencontre", "Évènement", "Note simple"]);
-  assert.equal(creer("Idée", "2026-12-18", { type: "note" }).type, "Note simple");
+  assert.deepEqual(NOTES.map(({ type }) => type), ["Carnet de bord", "Rencontre", "Évènement", "Note"]);
+  assert.equal(creer("Idée", "2026-12-18", { type: "note" }).type, "Note");
+  assert.equal(creer("Idée", "2026-12-18", { type: "note simple" }).type, "Note", "ancien nom affiché");
 });
 
 test("la liste suit l'année et le mois", () => {
@@ -44,8 +45,8 @@ test("un filtre s'applique au nom, au texte, au type, aux projets et aux mots-cl
   assert.deepEqual(partout("#entrevues salle", { Pistes: null }), [], "tous les filtres sont exigés");
   assert.deepEqual(partout("projet:balado"), ["Comité", "Pistes"]);
   assert.deepEqual(partout("type:rencontre"), ["Comité"]);
-  assert.deepEqual(partout('type:"Note simple"'), ["Pistes"], "« Journal » est un autre type");
-  assert.deepEqual(partout('type:rencontre,Journal'), [JOUR, "Comité"]);
+  assert.deepEqual(partout('type:"Note"'), ["Pistes"], "« Carnet de bord » est un autre type");
+  assert.deepEqual(partout('type:rencontre,"Carnet de bord"'), [JOUR, "Comité"]);
   for (const filtre of ["2026-12-24", "24 déc.", "carnet de bord"]) assert.deepEqual(partout(filtre), [JOUR], filtre);
   assert.deepEqual(partout("état:Terminé"), [], "une note n'a pas d'état");
   assert.deepEqual(partout("journal"), [], "ni le nom du sous-dossier, ni le type, ne sont cherchés");
@@ -88,8 +89,8 @@ test("les notes du groupe ont une date et un responsable, sans la note principal
   ] } };
   assert.deepEqual(listerNotesEquipe(liste).map(({ titre, type, date, responsables, projet }) => [titre, type, date, responsables.join(", "), projet]), [
     ["Rencontre", "Rencontre", "2026-12-03", "Alice Martin", "equipe"],
-    ["2026-11-02 Bilan", "Note simple", "2026-11-02", "", "equipe"],
-    ["Règles", "Note simple", "2026-10-05", "", "equipe"],
+    ["2026-11-02 Bilan", "Note", "2026-11-02", "", "equipe"],
+    ["Règles", "Note", "2026-10-05", "", "equipe"],
   ]);
   assert.deepEqual(listerRencontresEquipe(liste).map(({ id }) => id), ["1"]);
   assert.deepEqual(listerNotesEquipe({ projets: [] }), [], "serveur plus ancien");

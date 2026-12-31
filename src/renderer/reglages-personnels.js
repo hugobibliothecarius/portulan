@@ -319,9 +319,9 @@ function creerTexteReglable(service, nom, valeur, modifier) {
 // Portulan trouve l'adresse à l'activation (voir reglages-onedrive.js). La rangée est présente seulement s'il ne l'a pas trouvée. Sur macOS, « Trouver » demande l'autorisation de lire le dossier qui la contient.
 relierIntegration("onedrive", ({ adresse, estLue, protege }, modifier, executer) => {
   if (estLue) return [];
-  const texte = creerTexteReglable("onedrive", "Adresse Web", adresse, (saisie) => modifier({ adresse: saisie }));
+  const texte = creerTexteReglable("onedrive", "URL", adresse, (saisie) => modifier({ adresse: saisie }));
   const trouverAdresse = () => executer(async () => (await window.pont.trouverAdresseOneDrive()).erreur);
-  return [["Adresse Web", protege ? creerValeurCommandee(texte, "Adresse Web : OneDrive", [{ titre: TROUVER, executer: trouverAdresse }]) : texte]];
+  return [["URL", protege ? creerValeurCommandee(texte, "URL : OneDrive", [{ titre: TROUVER, executer: trouverAdresse }]) : texte]];
 });
 relierIntegration("icloud");
 relierIntegration("things");
@@ -428,7 +428,7 @@ function listerValeurs(ancre, domaine) {
   return [
     { contenu: [AUCUNE], precision: estPartage ? "Sauf les notes partagées, déjà sur le serveur" : "Les notes demeurent sur cet appareil", inactif: estImpose, actif: actuel === AUCUNE, choisir: () => choisirDomaine(ancre, domaine, []) },
     { contenu: [`${SELECTIONNEES}…`], precision: notes.length > 0 ? "Seulement les notes choisies dans une liste" : "Aucune note dans cet espace", inactif: estImpose || notes.length === 0, actif: actuel.startsWith(SELECTIONNEES), choisir: () => ouvrirDomaine(ancre, domaine) },
-    { contenu: [TOUTES], precision: "Les notes actuelles et les prochaines", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
+    { contenu: [TOUTES], precision: "Les notes actuelles et à venir", actif: actuel === TOUTES, choisir: () => choisirDomaine(ancre, domaine, true) },
   ];
 }
 
@@ -516,8 +516,8 @@ function confirmerDomaine(ancre, domaine) {
 const [APERCU, TITRES] = [5, 3]; // lignes affichées au départ, et titres affichés par ligne
 const accorder = (nombre, suite) => `${nombre} ${nombre > 1 ? "notes" : "note"} ${suite}${nombre > 1 ? "s" : ""}`;
 const RESULTATS = {
-  envoyees: (nombre) => `${accorder(nombre, "envoyée")} au serveur`,
-  recues: (nombre) => `${accorder(nombre, "reçue")} du serveur`,
+  envoyees: (nombre) => accorder(nombre, "envoyée"),
+  recues: (nombre) => accorder(nombre, "reçue"),
   "retirees-serveur": (nombre) => `${accorder(nombre, "supprimée")} du serveur`,
   "retirees-appareil": (nombre) => `${accorder(nombre, "supprimée")} de cet appareil`,
   archive: () => "Sauvegarde créée",

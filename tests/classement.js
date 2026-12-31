@@ -28,8 +28,8 @@ test("une note de projet est mentionnée par un lien ou par la propriété « pr
 });
 
 test("une mention de Journal donne le type et la date de la note, et celle d'une autre sorte n'en a pas", () => {
-  assert.deepEqual(lister({ projet: "balado", id: "p", nom: "Balado" }, "Balado").map(({ nature }) => nature), ["Rencontre, 18 déc. 2026", "Journal, 20 déc. 2026"]);
-  assert.deepEqual(lister({ projet: "balado", id: "s", nom: "Scénario" }).map(({ nature }) => nature), ["Note simple, 21 déc. 2026"]);
+  assert.deepEqual(lister({ projet: "balado", id: "p", nom: "Balado" }, "Balado").map(({ nature }) => nature), ["Rencontre, 18 déc. 2026", "Carnet de bord, 20 déc. 2026"]);
+  assert.deepEqual(lister({ projet: "balado", id: "s", nom: "Scénario" }).map(({ nature }) => nature), ["Note, 21 déc. 2026"]);
   assert.deepEqual(lister({ projet: "balado", id: "l", nom: "Plan" }).map(({ nature }) => nature), [undefined]);
 });
 

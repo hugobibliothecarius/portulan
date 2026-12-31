@@ -306,7 +306,7 @@ function creerListeLiens(saisie, nom, libelle, valeurs, offertes, vide, { libre,
       });
     }));
     // Un texte resté dans le champ n'est relié à rien : l'enregistrement l'annonce au lieu de l'ignorer.
-    saisie.setCustomValidity(texte === "" || estAccepte ? "" : trouver().length > 0 ? "Choisissez une proposition, ou videz le champ." : `${vide}. Videz le champ.`);
+    saisie.setCustomValidity(texte === "" || estAccepte ? "" : trouver().length > 0 ? "Choisissez une suggestion, ou videz le champ." : `${vide}. Videz le champ.`);
   }
   const estOfferte = ({ valeur }) => !reliees.includes(valeur) && exclure(valeur, reliees) === undefined;
   // Raison de l'absence d'un élément qui correspond au texte, ou le message habituel.
@@ -541,7 +541,7 @@ export function creerChamp({ nom, libelle, type = "text", valeur = "", requis = 
 function creerSaisieTouches(saisie, nom, { decrire, seule }) {
   const valeur = creer("input", "");
   Object.assign(valeur, { type: "hidden", name: nom });
-  Object.assign(saisie, { autocomplete: "off", spellcheck: false, placeholder: seule ? "Appuyer sur une touche" : "Appuyer sur les touches" });
+  Object.assign(saisie, { autocomplete: "off", spellcheck: false, placeholder: seule ? "Appuyez sur une touche" : "Appuyez sur les touches" });
   saisie.addEventListener("beforeinput", (evenement) => evenement.preventDefault());
   saisie.addEventListener("keydown", (evenement) => {
     const { key, code, ctrlKey, altKey, shiftKey, metaKey } = evenement;

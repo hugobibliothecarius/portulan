@@ -21,8 +21,8 @@ const cas = [
   ["liste reçue", 200, '{"nom":"Alice","projets":[]}', { nom: "Alice", projets: [] }],
   ["jeton refusé", 401, "{}", { erreur: "Accès refusé", refus: true, retire: false }],
   ["personne retirée du groupe", 401, '{"retire":true}', { erreur: "Accès refusé", refus: true, retire: true }],
-  ["erreur du serveur", 500, "{}", { erreur: "Liste des projets non disponible" }],
-  ["serveur d'une version antérieure", 200, "Welcome to Hocuspocus!", { erreur: "Liste des projets non disponible" }],
+  ["erreur du serveur", 500, "{}", { erreur: "Liste des projets indisponible" }],
+  ["serveur d'une version antérieure", 200, "Welcome to Hocuspocus!", { erreur: "Liste des projets indisponible" }],
 ];
 for (const [nom, code, contenu, attendu] of cas) {
   test(nom, async (t) => {
@@ -35,7 +35,7 @@ const casNote = [
   ["note refusée", 403, '{"erreur":"Accès refusé"}', { erreur: "Accès refusé", refus: true }],
   ["note absente", 404, '{"erreur":"Cette note n\'existe pas"}', { erreur: "Cette note n'existe pas" }],
   ["note supprimée", 410, '{"erreur":"Cette note a été supprimée"}', { erreur: "Cette note a été supprimée", supprimee: true }],
-  ["note demandée à un serveur d'une version antérieure", 200, "Welcome to Hocuspocus!", { erreur: "Note non disponible" }],
+  ["note demandée à un serveur d'une version antérieure", 200, "Welcome to Hocuspocus!", { erreur: "Note indisponible" }],
 ];
 for (const [nom, code, contenu, attendu] of casNote) {
   test(nom, async (t) => {
@@ -45,13 +45,13 @@ for (const [nom, code, contenu, attendu] of casNote) {
 
 test("les mentions ne sont pas disponibles sans serveur, ou avec un serveur d'une version antérieure", async (t) => {
   assert.deepEqual(await demanderMentions(await simuler(t, 200, '{"mentions":[]}'), "jeton", {}), { mentions: [] });
-  assert.deepEqual(await demanderMentions(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), { erreur: "Mentions non disponibles" });
+  assert.deepEqual(await demanderMentions(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), { erreur: "Mentions indisponibles" });
   assert.deepEqual(await demanderMentions("ws://127.0.0.1:1", "jeton", {}), { erreur: "Hors ligne" });
 });
 
 test("l'historique n'est pas disponible sans serveur, ou avec un serveur d'une version antérieure", async (t) => {
   assert.deepEqual(await demanderVersions(await simuler(t, 200, '{"versions":[]}'), "jeton", {}), { versions: [] });
-  assert.deepEqual(await demanderVersions(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), { erreur: "Historique non disponible" });
+  assert.deepEqual(await demanderVersions(await simuler(t, 200, "Welcome to Hocuspocus!"), "jeton", {}), { erreur: "Historique indisponible" });
   assert.deepEqual(await demanderVersions("ws://127.0.0.1:1", "jeton", {}), { erreur: "Hors ligne" });
   assert.deepEqual(await demanderVersion(await simuler(t, 404, '{"erreur":"Cette version n\'existe pas"}'), "jeton", {}), { erreur: "Cette version n'existe pas" });
   assert.equal(await retablirVersion(await simuler(t, 200, "{}"), "jeton", {}), undefined);
@@ -61,7 +61,7 @@ test("l'historique n'est pas disponible sans serveur, ou avec un serveur d'une v
 
 test("un serveur plus ancien ne connaît ni la recherche ni la création d'un projet", async (t) => {
   const ancien = await simuler(t, 200, "Welcome to Hocuspocus!");
-  assert.deepEqual(await demanderRecherche(ancien, "jeton", "a"), { erreur: "Recherche non disponible" });
+  assert.deepEqual(await demanderRecherche(ancien, "jeton", "a"), { erreur: "Recherche indisponible" });
   assert.match((await creerProjet(ancien, "jeton", {})).erreur, /à mettre à jour/);
   assert.deepEqual(await demanderRecherche(await simuler(t, 200, '{"notes":[]}'), "jeton", "a"), { notes: [] });
   assert.deepEqual(await demanderRecherche("ws://127.0.0.1:1", "jeton", "a"), { erreur: "Hors ligne" });

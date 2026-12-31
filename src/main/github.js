@@ -1,6 +1,6 @@
-// GitHub : dossier de code d'un projet sur cet appareil, et son répertoire GitHub, privé ou public, créé par gh, l'outil en ligne de commande de GitHub (https://cli.github.com/manual/gh_repo_create).
-// La personne connecte gh à son compte hors de Portulan, qui ne lit et ne conserve aucun jeton. L'adresse du répertoire est écrite dans la note, par la page (voir ouvrirRepertoireGitHub, edition.js).
-// Forme, dans integrations.json : { github: { dossier, compte, visibilite } }. dossier : celui qui reçoit les dossiers de code. compte : compte ou organisation qui reçoit les répertoires. visibilite : « prive » ou « public », celle qui est proposée pour un nouveau répertoire. Après une désactivation, ses réglages sont dans githubPrecedent.
+// GitHub : dossier de code d'un projet sur cet appareil, et son dépôt GitHub, privé ou public, créé par gh, l'outil en ligne de commande de GitHub (https://cli.github.com/manual/gh_repo_create).
+// La personne connecte gh à son compte hors de Portulan, qui ne lit et ne conserve aucun jeton. L'adresse du dépôt est écrite dans la note, par la page (voir ouvrirRepertoireGitHub, edition.js).
+// Forme, dans integrations.json : { github: { dossier, compte, visibilite } }. dossier : celui qui reçoit les dossiers de code. compte : compte ou organisation qui reçoit les dépôts. visibilite : « prive » ou « public », celle qui est proposée pour un nouveau dépôt. Après une désactivation, ses réglages sont dans githubPrecedent.
 // Le premier envoi contient seulement le fichier .gitignore. C'est le seul commit et le seul envoi que fait Portulan : rien n'est ensuite renommé, archivé ni supprimé dans GitHub.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import { delimiter, join } from "node:path";
 import { estApplication, estDossier, nommerNiveaux } from "./dossiers-synchronises.js";
 
 const DELAI = 90_000;
-const LONGUEUR = 100; // la plus grande d'un nom de répertoire GitHub
+const LONGUEUR = 100; // la plus grande d'un nom de dépôt GitHub
 const [PRIVE, PUBLIC] = ["prive", "public"];
 const OPTIONS = { [PRIVE]: "--private", [PUBLIC]: "--public" };
 const COMMIT = "Création du projet";
@@ -34,7 +34,7 @@ const lancer = (commande, valeurs) => new Promise((resoudre, rejeter) => {
   execFile(commande, valeurs, { timeout: DELAI, env, windowsHide: true }, (erreur, sortie, avis) => (erreur ? rejeter(Object.assign(erreur, { avis: avis.trim() })) : resoudre(sortie.trim())));
 });
 
-// Nom d'un dossier de code et d'un répertoire : minuscules, sans accents, « _ » à la place d'une espace ou d'une apostrophe.
+// Nom d'un dossier de code et d'un dépôt : minuscules, sans accents, « _ » à la place d'une espace ou d'une apostrophe.
 export const nommerRepertoire = (titre) => titre.toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s'\u2019_-]/g, "").trim().replace(/[\s'\u2019]+/g, "_").slice(0, LONGUEUR);
 const estCompte = (compte) => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(compte); // jamais une option de gh
@@ -43,14 +43,14 @@ const DECONNECTE = "L'outil gh n'est pas connecté à GitHub. Vous pouvez le con
 const lireMotif = ({ avis, message }) => avis || message;
 // 4 : code de sortie de gh quand la connexion est à faire (https://cli.github.com/manual/gh_help_exit-codes).
 const expliquer = (erreur) => (erreur.code === 4 || /HTTP 401|gh auth login/.test(lireMotif(erreur)) ? DECONNECTE
-  : /already exists/i.test(lireMotif(erreur)) ? "Un répertoire GitHub a déjà ce nom" : "GitHub n'a pas créé le répertoire. Le détail est dans la page «\u00a0Activité\u00a0».");
+  : /already exists/i.test(lireMotif(erreur)) ? "Un dépôt GitHub a déjà ce nom" : "GitHub n'a pas créé le dépôt. Le détail est dans la page «\u00a0Activité\u00a0».");
 
 // integrations : voir ouvrirIntegrations. essai : programme qui tient lieu de gh dans un test. executer(commande, valeurs) : retourne le texte de la commande, ou rejette.
 export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, executer = lancer, accueil = homedir() }) {
   const lireReglages = () => integrations.lire().github ?? {};
   const chercher = () => essai ?? trouver();
   const nommer = (dossier) => nommerNiveaux(accueil, dossier);
-  const enCours = new Set(); // projets dont le répertoire est en création
+  const enCours = new Set(); // projets dont le dépôt est en création
 
   // offerts : dossiers à choisir. absence : motif, ou une chaîne vide. precedent : réglages d'avant la désactivation.
   function lire() {
@@ -91,7 +91,7 @@ export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, execute
   // Renseignements à montrer avant la création : { dossier, nom, compte, visibilite }.
   const annoncer = (projet) => ({ dossier: nommer(lireReglages().dossier ?? ""), nom: nommerRepertoire(projet?.nom ?? ""), compte: lireReglages().compte, visibilite: lire().visibilite });
 
-  // Crée le dossier de code et son répertoire GitHub. visibilite : celle des réglages si elle est absente. Retourne { adresse, avis }, où avis est absent si tout est fait, ou { erreur }. Un dossier qui existe déjà n'est jamais modifié.
+  // Crée le dossier de code et son dépôt GitHub. visibilite : celle des réglages si elle est absente. Retourne { adresse, avis }, où avis est absent si tout est fait, ou { erreur }. Un dossier qui existe déjà n'est jamais modifié.
   async function creer(projet, visibilite = lire().visibilite) {
     if (!projet) return { erreur: "Ce projet est introuvable" };
     const { dossier: racine, compte } = lireReglages();
@@ -100,8 +100,8 @@ export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, execute
     if (!Object.hasOwn(OPTIONS, visibilite)) return { erreur: "Cette visibilité n'existe pas" };
     if (!estDossier(racine)) return { erreur: `Le dossier «\u00a0${nommer(racine)}\u00a0» est introuvable sur cet appareil` };
     const nom = nommerRepertoire(projet.nom);
-    if (!/[a-z\d]/.test(nom)) return { erreur: "Le titre de ce projet ne peut pas donner un nom de répertoire" };
-    if (enCours.has(projet.cle)) return { erreur: "Le répertoire GitHub de ce projet est en cours d'ajout" };
+    if (!/[a-z\d]/.test(nom)) return { erreur: "Le titre de ce projet ne peut pas donner un nom de dépôt" };
+    if (enCours.has(projet.cle)) return { erreur: "Le dépôt GitHub de ce projet est en cours d'ajout" };
     const [dossier, depot] = [join(racine, nom), `${compte}/${nom}`];
     if (existsSync(dossier)) return { erreur: `Le dossier «\u00a0${nom}\u00a0» existe déjà dans «\u00a0${nommer(racine)}\u00a0»` };
     enCours.add(projet.cle);
@@ -129,7 +129,7 @@ export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, execute
       retirer();
       return { erreur: erreur.code === "ENOENT" ? "Git n'est pas installé sur cet appareil" : "Git n'a pas pu préparer le dossier de code" };
     }
-    // Sans nom ni adresse courriel dans Git, le commit échoue : le répertoire est créé, sans envoi.
+    // Sans nom ni adresse courriel dans Git, le commit échoue : le dépôt est créé, sans envoi.
     let estPret = true;
     try {
       await git("add", ".gitignore");
@@ -138,14 +138,14 @@ export function ouvrirGitHub({ integrations, essai, trouver = trouverGh, execute
       estPret = false;
       console.error("Premier commit non fait :", lireMotif(erreur));
     }
-    const SANS_ENVOI = "Le répertoire GitHub est créé, mais le premier envoi n'est pas fait. Le détail est dans la page «\u00a0Activité\u00a0».";
+    const SANS_ENVOI = "Le dépôt GitHub est créé, mais le premier envoi n'est pas fait. Le détail est dans la page «\u00a0Activité\u00a0».";
     try {
       await executer(chercher(), ["repo", "create", depot, OPTIONS[visibilite], "--source", dossier, "--remote", "origin", ...(estPret ? ["--push"] : [])]);
       return estPret ? { adresse } : { adresse, avis: SANS_ENVOI };
     } catch (erreur) {
-      console.error("Répertoire GitHub non créé :", lireMotif(erreur));
+      console.error("Dépôt GitHub non créé :", lireMotif(erreur));
       const refus = expliquer(erreur);
-      // gh crée le répertoire avant l'envoi : si l'envoi seul a échoué, le répertoire existe et son dossier est conservé.
+      // gh crée le dépôt avant l'envoi : si l'envoi seul a échoué, le dépôt existe et son dossier est conservé.
       if (!/already exists/i.test(lireMotif(erreur)) && refus !== DECONNECTE && await existe(depot)) return { adresse, avis: SANS_ENVOI };
       retirer();
       return { erreur: refus };

@@ -123,7 +123,7 @@ export function ouvrirOnenote({ bases, locales, activites, deplacer, fermer = ()
       await lire([...copies.keys()], ({ chemin: lu, pages: recues, erreur: raison }) => {
         const { carnet, section } = copies.get(lu);
         if (raison) {
-          console.error(`Section de OneNote « ${section} » illisible :`, raison);
+          console.error(`Section OneNote « ${section} » illisible :`, raison);
           illisibles.push(section);
           return;
         }

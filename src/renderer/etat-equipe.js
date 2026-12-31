@@ -1,4 +1,4 @@
-// Ce que les pages « Groupe » et « Réglages » de l'équipe ont en commun : l'ordre des membres, et le message qui remplace une équipe non disponible.
+// Ce que les pages « Groupe » et « Réglages » de l'équipe ont en commun : l'ordre des membres, et le message qui remplace une équipe indisponible.
 import { trouver } from "./commun.js";
 import { ACCES_EXPIRE, ROLES_EQUIPE } from "../shared/libelles.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -6,12 +6,12 @@ import { creerSigne } from "./pictogrammes.js";
 const ABSENCES = {
   retire: ["Vous n'êtes plus membre de ce groupe", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
   appareil: ["Cet appareil n'est plus lié à votre profil", "Les notes du groupe sont supprimées de cet appareil, mais demeurent sur le serveur. Vos autres notes demeurent sur cet appareil."],
-  groupe: ["Ce groupe est supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
-  groupeSien: ["Ce groupe est supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  groupe: ["Ce groupe a été supprimé", "Son propriétaire l'a supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
+  groupeSien: ["Ce groupe a été supprimé", "Vous l'avez supprimé. Ses notes sont supprimées de cet appareil. Vos autres notes demeurent sur cet appareil."],
   expire: ACCES_EXPIRE,
   refus: ["Accès refusé", "Le serveur ne reconnaît pas le jeton de cet appareil."],
-  ancien: ["Groupe non disponible", "Le serveur est à mettre à jour."],
-  horsLigne: ["Groupe non disponible hors ligne", "Les membres apparaîtront dès que le serveur sera disponible."],
+  ancien: ["Groupe indisponible", "Le serveur est à mettre à jour."],
+  horsLigne: ["Le groupe n'est pas disponible hors ligne", "Les membres apparaîtront dès que le serveur sera disponible."],
 };
 // Raison pour laquelle une liste n'a pas d'équipe, ou undefined. liste : null si l'ordinateur n'en a encore reçu aucune.
 export const trouverAbsence = (liste) => (!liste ? "horsLigne" : liste.equipe ? undefined : liste.retire ? (liste.retire === "groupe" && liste.etaitProprietaire ? "groupeSien" : typeof liste.retire === "string" ? liste.retire : "retire") : liste.expire ? "expire" : liste.refus ? "refus" : "ancien");

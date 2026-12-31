@@ -1,4 +1,4 @@
-// Section « Retrait et suppression », au bas de la page « Réglages » d'une note : le seul endroit où l'on supprime une note, un projet ou un mandat.
+// Section « Supprimer », au bas de la page « Réglages » d'une note : le seul endroit où l'on supprime une note, un projet ou un mandat.
 import { adresserProjet, EQUIPE, PROJETS } from "../shared/adresses.js";
 import { annoncerDansPage } from "./banniere.js";
 import { creerChoixNotes } from "./choix-notes.js";
@@ -54,7 +54,7 @@ async function ouvrirSuppression(ancre, decrite) {
   }
 }
 
-// Le titre est seul sur sa ligne. Sous lui, un cadre rouge entoure la commande : c'est la zone, et non la ligne du titre, qui est dangereuse. Source : la « Danger Zone » des réglages d'un répertoire GitHub.
+// Le titre est seul sur sa ligne. Sous lui, un cadre rouge entoure la commande : c'est la zone, et non la ligne du titre, qui est dangereuse. Source : la « Danger Zone » des réglages d'un dépôt GitHub.
 // decrite : voir decrireNote (menu-note.js). La page affiche cette section seulement au responsable de la note (voir estDirigee).
 // offreProjet : faux si le serveur, plus ancien, ne supprime pas un projet. La commande est alors en gris, avec la raison.
 export function creerZoneDangereuse(decrite, offreProjet) {
@@ -66,7 +66,7 @@ export function creerZoneDangereuse(decrite, offreProjet) {
   bouton.ariaLabel = action;
   const motif = decrite.estProjet && !offreProjet ? "Le serveur est à mettre à jour" : undefined;
   if (!motif) bouton.addEventListener("click", () => ouvrirSuppression(bouton, decrite));
-  entete.append(informer(creer("h2", "", "Retrait et suppression"), description));
+  entete.append(informer(creer("h2", "", SUPPRIMER), description));
   section.append(entete, creerRangeeDangereuse(action, bouton, motif));
   return section;
 }

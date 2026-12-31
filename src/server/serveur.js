@@ -242,7 +242,7 @@ function lireSuiviProjet({ id, nom }, cles) {
     return lireSuivi(lireTexteNote(note), cles);
   } catch (erreur) {
     console.error(`${id}/${nom} :`, erreur);
-    return { erreur: "Suivi illisible" }; // les autres projets restent affichés
+    return { erreur: "Métadonnées illisibles" }; // les autres projets restent affichés
   }
 }
 
@@ -662,7 +662,7 @@ const estFerme = () => deplacement !== undefined || suspension !== undefined || 
 
 // Un appareil reçoit la nouvelle adresse. Tant qu'elle n'est pas connue, il se comporte comme sans serveur, et conserve ce que la personne écrit.
 function envoyerFermeture(reponse) {
-  if (estSupprime(DONNEES)) return envoyerReponse(reponse, { code: 410, contenu: { erreur: "Ce groupe est supprimé.", groupeSupprime: true } });
+  if (estSupprime(DONNEES)) return envoyerReponse(reponse, { code: 410, contenu: { erreur: "Ce groupe a été supprimé.", groupeSupprime: true } });
   if (deplacement?.adresse) reponse.setHeader("Adresse-Serveur", deplacement.adresse);
   else if (deplacement) reponse.setHeader("Serveur-Deplace", "oui"); // l'application le dit à la personne : le propriétaire doit ajouter une adresse
   envoyerReponse(reponse, { code: deplacement?.adresse ? 410 : 503, contenu: { erreur: "Le serveur du groupe est déplacé." } });
@@ -1069,7 +1069,7 @@ function changerProfil(personne, demande) {
 }
 // photo : null pour la retirer.
 function changerPhoto(personne, { photo }) {
-  if (photo !== null && !estPhoto(photo)) return { code: 400, contenu: { erreur: "Cette image ne peut pas être employée." } };
+  if (photo !== null && !estPhoto(photo)) return { code: 400, contenu: { erreur: "Cette photo ne peut pas être employée." } };
   modifierPhoto(DONNEES, personne, photo);
   profils = lireProfils(DONNEES);
   return FAIT;
@@ -2136,7 +2136,7 @@ async function repondre(requete, reponse) {
   } catch (erreur) {
     // Une erreur non traitée ici arrêterait le serveur.
     console.error(erreur);
-    resultat = { code: 500, contenu: { erreur: "Réponse non disponible" } };
+    resultat = { code: 500, contenu: { erreur: "Réponse indisponible" } };
   }
   envoyerReponse(reponse, resultat);
 }

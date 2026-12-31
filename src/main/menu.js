@@ -173,10 +173,10 @@ const MENU_MAC = [
 ];
 
 // Sur macOS, le rôle « help » ajoute au menu le champ de recherche du système.
-const creerAide = (ouvrirErreurs) => ({ label: "Aide", role: "help", submenu: [{ label: "Ouvrir le dossier des erreurs", click: () => ouvrirErreurs() }] });
+const creerAide = (ouvrirErreurs) => ({ label: "Aide", role: "help", submenu: [{ label: "Ouvrir le dossier des journaux d'erreurs", click: () => ouvrirErreurs() }] });
 
 // parcourir(page, sens) : affiche la page précédente ou suivante de la fenêtre. raccourcis : ceux que la personne a changés.
-// ouvrirVide(fenetre) : ajoute un onglet sans note. ouvrirErreurs() : ouvre le dossier des erreurs.
+// ouvrirVide(fenetre) : ajoute un onglet sans note. ouvrirErreurs() : ouvre le dossier des journaux d'erreurs.
 export function installerMenu({ basculerSource, parcourir, ouvrirVide, ouvrirErreurs }, raccourcis) {
   choisis = raccourcis;
   const creerParcours = (label, sens, fleche) => ({
@@ -268,12 +268,12 @@ export function afficherMenuTexte(page, { isEditable: estModifiable, selectionTe
 }
 
 // Clic droit sur un élément de la page, ou dans un texte en lecture seule, annoncé par la page.
-// commandes : { titre, inactif, coche }, où null place un séparateur, et { titre, commandes } un sous-menu. chemin : rang de la commande dans chaque menu. x et y ne tiennent pas compte de l'agrandissement.
+// commandes : { titre, inactif, coche, sansSigne }, où null place un séparateur, et { titre, commandes } un sous-menu. chemin : rang de la commande dans chaque menu. x et y ne tiennent pas compte de l'agrandissement.
 const creerElements = (commandes, chemin = []) => commandes.map((commande, rang) => {
   if (commande === null) return SEPARATEUR;
-  const { titre, inactif, coche, commandes: suite } = commande;
+  const { titre, inactif, coche, sansSigne, commandes: suite } = commande;
   const place = [...chemin, rang];
-  return suite ? { label: titre, signe: trouverSigne(titre), submenu: creerElements(suite, place) } : { label: titre, signe: trouverSigne(titre), enabled: !inactif, ...(coche !== undefined && { type: "checkbox", checked: coche }), click: envoyer(place) };
+  return suite ? { label: titre, signe: trouverSigne(titre), submenu: creerElements(suite, place) } : { label: titre, signe: sansSigne ? undefined : trouverSigne(titre), enabled: !inactif, ...(coche !== undefined && { type: "checkbox", checked: coche }), click: envoyer(place) };
 });
 export function afficherMenuPage(page, { titre, commandes, texte, x, y }, { commandes: offertes = [] }, surFermeture) {
   const duTexte = texte ? creerMenuTexte({ ...texte, estNote: true, peutCommenter: offertes.includes("commenter") }) : [];

@@ -102,7 +102,7 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
       const inactif = estInactif();
       const creerCommande = (titre, agir) => ({ titre, inactif, executer: () => agir(ligne.querySelector(".actions"), espace) });
       const placer = (titre, nouveau, absent) => ({ titre, inactif: inactif || absent, executer: () => deplacer(nouveau) });
-      const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === presents.length - 1), placer("Mettre en tête", 0, rang === 0)] }];
+      const deplacements = [{ titre: "Déplacer", commandes: [placer("Monter", rang - 1, rang === 0), placer("Descendre", rang + 1, rang === presents.length - 1), placer("Déplacer en haut", 0, rang === 0)] }];
       return { titre: espace.nom, commandes: [{ titre: MODIFIER, executer: () => ouvrir(espace.cle) }, ...(estDeplacable ? deplacements : []), ...(espace.cle === "journal" ? [] : [null, creerCommande(SUPPRIMER, ouvrirSuppression)])] };
     });
   });
