@@ -584,7 +584,8 @@ const lireChamps = (formulaire) => Object.fromEntries([...new FormData(formulair
 // manquer(valeurs) : facultatif, motif d'un choix obligatoire parmi plusieurs champs, ou undefined (voir champs-requis.js).
 // surAnnulation : facultative, appelée si la fenêtre est fermée sans enregistrer.
 // enregistrer(valeurs) : reçoit le texte de chaque champ, et retourne un message, ou la promesse d'un message, si la modification est impossible.
-export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, objet, avertissement, effets, manquer, bouton = t("Enregistrer"), danger = false }) {
+// patience : facultative, phrase affichée pendant une réponse plus lente.
+export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulation, patience = "", objet, avertissement, effets, manquer, bouton = t("Enregistrer"), danger = false }) {
   ouvert?.fermer();
   document.querySelector(".liste-ouverte:popover-open")?.hidePopover(); // par exemple « Mentions »
   const texte = ancre.closest(".cm-content"); // lien dans le texte d'une note
@@ -595,6 +596,8 @@ export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulat
   const { entete, croix } = creerEntete(titre);
   const message = creer("p", "retard");
   message.role = "alert";
+  const progres = creer("p", "");
+  progres.role = "status";
   const annuler = creerBouton("button", "bouton annuler", t("Annuler"));
   const boutons = creer("div", "boutons");
   const principal = creerBouton("submit", danger ? "bouton danger" : "bouton principal", typeof bouton === "string" ? bouton : "");
@@ -605,7 +608,7 @@ export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulat
   boutons.append(annuler, principal);
   const corps = creer("div", "champs"); // seule partie qui défile dans une petite fenêtre
   const estCase = ({ type }) => type === "case"; // un choix facultatif suit les conséquences
-  corps.append(...champs.filter((champ) => !estCase(champ)).map(creerChamp), message);
+  corps.append(...champs.filter((champ) => !estCase(champ)).map(creerChamp), message, ...(patience ? [progres] : []));
   formulaire.append(entete, corps, boutons);
   fenetre.append(formulaire);
   const conditionnels = champs.map(({ visible }, rang) => [visible, corps.children[rang]]).filter(([visible]) => visible);
@@ -686,11 +689,13 @@ export function ouvrirFormulaire({ ancre, titre, champs, enregistrer, surAnnulat
     evenement.preventDefault();
     if (enCours) return; // la réponse du serveur est attendue
     enCours = true;
-    const attente = setTimeout(() => { principal.ariaDisabled = "true"; }, 300); // une réponse plus lente se voit : la fenêtre n'est pas figée
+    message.textContent = "";
+    const attente = setTimeout(() => { principal.ariaDisabled = "true"; progres.textContent = patience; }, 300); // une réponse plus lente se voit : la fenêtre n'est pas figée
     const refus = enregistrer(lireChamps(formulaire));
     message.textContent = (refus instanceof Promise ? await refus : refus) ?? "";
     enCours = false;
     clearTimeout(attente);
+    progres.textContent = "";
     reglerPrincipal();
     if (message.textContent === "" && formulaire.isConnected) fermer();
   });

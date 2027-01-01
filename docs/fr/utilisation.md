@@ -1,5 +1,7 @@
 # Utilisation
 
+[English](../usage.md) | Français
+
 Dans Portulan, vous classez vos notes et vos projets, et vous en partagez une partie avec un groupe.
 
 ## Introduction
@@ -69,7 +71,9 @@ Pour chercher dans toutes vos notes, ouvrez le menu **Édition**, puis cliquez s
 
 ### Commentaires et notifications
 
-Pour commenter un passage, sélectionnez-le, puis cliquez sur **Commenter**. Tapez `@` dans le commentaire pour mentionner un participant.
+Pour commenter un passage, sélectionnez-le, faites un clic droit, puis cliquez sur **Commenter**. Tapez `@` dans le commentaire pour mentionner une personne qui a accès à la note.
+
+Vous pouvez aussi commenter une note que vous ne partagez pas. Si vous la partagez ensuite, vous seul voyez les commentaires antérieurs au partage.
 
 La cloche, en haut de la fenêtre, ouvre vos notifications.
 
@@ -81,7 +85,11 @@ La cloche, en haut de la fenêtre, ouvre vos notifications.
 
 ### Historique
 
-Portulan conserve pendant 12 mois les versions précédentes d'une note partagée. Pour les consulter, cliquez sur la roue dentée de la note, puis ouvrez la section « Historique ».
+Portulan conserve pendant 12 mois les versions précédentes d'une note. Pour les consulter, cliquez sur la roue dentée de la note, puis ouvrez la section « Historique ».
+
+Chaque version a ses commentaires. Si vous restaurez une version, les commentaires plus récents quittent la note. Ils demeurent dans l'historique, avec la version où ils ont été écrits.
+
+Si vous partagez la note, vous seul voyez ses versions antérieures au partage. Les personnes qui ont accès à la note voient les versions suivantes, y compris le texte retiré depuis.
 
 ### Suppression d'une note
 
@@ -97,8 +105,8 @@ Le niveau d'accès détermine ce que les autres membres voient dans un espace :
 | --- | --- |
 | Aucun | Les membres ne voient pas la note. |
 | Métadonnées seulement | Les membres voient le titre et d'autres métadonnées, comme l'état d'un projet. |
-| Lecture | Les membres peuvent consulter la note. |
-| Écriture | Les membres peuvent consulter la note et modifier son contenu. |
+| Lecture | Les membres peuvent consulter la note et ses versions, et la commenter. |
+| Écriture | Les membres peuvent consulter la note et ses versions, la commenter et modifier son contenu. |
 
 Le propriétaire choisit le niveau de chaque espace dans les réglages du groupe, section « Espaces ». Un niveau plus ouvert s'applique à vos notes seulement après votre confirmation. Un niveau plus fermé s'applique immédiatement.
 
@@ -114,7 +122,7 @@ Vous pouvez aussi donner accès à une note ou à un projet à des membres préc
 
 ### Synchronisation entre vos appareils
 
-La synchronisation conserve vos notes sur le serveur du groupe. Vous y avez alors accès à partir de vos autres appareils. Elle ne les partage pas avec le groupe.
+La synchronisation conserve vos notes sur le serveur du groupe. Vous y avez alors accès à partir de vos autres appareils. Elle ne les partage pas avec le groupe. Les versions et les commentaires de ces notes sont synchronisés aussi.
 
 Dans la section « Appareils » de vos réglages, choisissez les notes à synchroniser pour chaque espace.
 
@@ -171,7 +179,7 @@ Le propriétaire gère le groupe. Les administrateurs peuvent aussi inviter des 
 2. Inscrivez le nom du groupe, votre nom et votre courriel.
 3. Choisissez la langue du groupe. Portulan écrit dans cette langue les propriétés des notes et le nom des dossiers. Vous ne pouvez plus la changer ensuite.
 4. Choisissez l'emplacement du serveur :
-   - **Cet appareil** : le serveur fonctionne dans l'application et s'arrête quand vous fermez Portulan. Ce choix convient si vous utilisez Portulan seul, sur un appareil.
+   - **Cet appareil** : le serveur fonctionne dans l'application et s'arrête quand vous fermez Portulan, sauf si vous activez l'[arrière-plan](#serveur-en-arrière-plan). Ce choix convient si vous utilisez Portulan seul, sur un appareil.
    - **Serveur dédié** : le serveur fonctionne en tout temps sur un autre ordinateur. Collez le lien créé pendant l'[installation du serveur](serveur.md#installation).
 5. Cliquez sur **Créer**.
 6. Notez la clé de récupération ailleurs que sur cet appareil, cochez la case qui le confirme, puis cliquez sur **Terminer**.
@@ -191,7 +199,7 @@ Le propriétaire et les administrateurs peuvent inviter un membre. Portulan n'en
 Le lien est valide pendant 7 jours et sert une seule fois.
 
 > [!NOTE]
-> Les autres membres ont besoin de l'adresse du serveur. Si le serveur est sur votre appareil, configurez d'abord cette adresse, selon la section [« Adresse du serveur »](serveur.md#adresse-du-serveur). Si elle vient de Tailscale, [partagez aussi le serveur](serveur.md#accès-dun-membre) avec le membre.
+> Si le serveur est sur votre appareil et n'a pas d'accès à distance, Portulan vous demande d'abord d'en [choisir un](serveur.md#choix-de-laccès-dans-lapplication). Pour un réseau privé virtuel, [donnez aussi accès au serveur](serveur.md#accès-dun-membre) dans Tailscale, puis collez le lien généré par Tailscale dans la fenêtre d'invitation.
 
 ### Espaces
 
@@ -240,15 +248,29 @@ Le profil est un fichier qui contient les espaces, les champs, les états, les p
 2. Dans la même section de l'autre groupe, cliquez sur **Importer**, puis choisissez le fichier.
 3. Vérifiez les changements affichés, dont les espaces à supprimer, puis cliquez sur **Importer**.
 
+### Serveur en arrière-plan
+
+Un serveur créé sur votre appareil peut demeurer actif quand la fenêtre de Portulan est fermée. Les membres ont alors encore accès au groupe.
+
+1. Dans les réglages du groupe, section « Général », cliquez sur la valeur de la rangée « Arrière-plan », puis choisissez **Activé**. Portulan s'ouvre ensuite avec votre session, sans fenêtre.
+2. Pour que l'appareil ne se mette pas en veille automatiquement quand il est branché, choisissez **Activé** dans la rangée « Maintien en éveil ».
+
+L'icône de Portulan apparaît dans la barre d'état système de Windows, ou dans la barre des menus de macOS. Windows peut la placer parmi les icônes cachées : pour qu'elle demeure visible, faites-la glisser vers la barre d'état système. Son menu offre deux actions :
+
+- Le nom d'un groupe ouvre ce groupe dans la fenêtre. Ouvrir Portulan à partir du menu Démarrer ou du Dock affiche aussi la fenêtre.
+- **Arrêter le serveur** quitte Portulan. Les membres n'ont plus accès au groupe jusqu'à la prochaine ouverture de Portulan.
+
+Le serveur s'arrête aussi quand l'appareil est éteint ou en veille. Fermer l'écran d'un ordinateur portable le met en veille. Pour un accès en tout temps, employez un [serveur dédié](serveur.md).
+
 ### Déplacement du serveur
 
 Le propriétaire peut déplacer le serveur de son appareil à un serveur dédié, ou l'inverse. Les membres demeurent dans le groupe.
 
 1. Pour un serveur dédié, [installez-le](serveur.md#installation), puis copiez son lien.
-2. Dans les réglages du groupe, section « Serveur », cliquez sur la valeur de la rangée « Emplacement », puis choisissez le nouvel emplacement.
+2. Dans les réglages du groupe, section « Général », cliquez sur la valeur de la rangée « Hébergement », puis choisissez le nouvel hébergement.
 3. Collez le lien, s'il est demandé, puis cliquez sur **Déplacer**.
 
-Après un passage au serveur dédié, laissez Portulan ouvert sur votre appareil : il transmet la nouvelle adresse aux membres. Après un retour sur votre appareil, inscrivez une adresse dans **Adresse publique** pour redonner l'accès aux membres.
+Après un passage au serveur dédié, laissez Portulan ouvert sur votre appareil : il transmet la nouvelle adresse URL aux membres. Après un retour sur votre appareil, choisissez un accès à distance dans la rangée « Accès » pour redonner l'accès aux membres.
 
 ### Récupération d'un groupe
 
@@ -257,7 +279,7 @@ Le propriétaire récupère son groupe après la perte de son appareil ou du ser
 1. À la première ouverture de Portulan, cliquez sur **Récupérer un groupe**. Si vous avez déjà un groupe, cliquez sur son nom, en haut, puis sur **Ajouter un groupe** et sur **Récupérer**.
 2. Choisissez l'origine :
    - **Sauvegarde** : Portulan place le serveur du groupe sur cet appareil, à partir du fichier `.zip` que vous choisissez.
-   - **Serveur dédié** : Portulan rétablit votre accès au serveur, à partir de son adresse publique.
+   - **Serveur dédié** : Portulan rétablit votre accès au serveur, à partir de son adresse URL.
 3. Inscrivez la clé de récupération, puis cliquez sur **Récupérer**.
 
 ## Importation
@@ -306,7 +328,7 @@ Pour ouvrir vos réglages, cliquez sur votre photo ou vos initiales, puis sur **
 
 La section « Apparence » contient la langue, le thème, la police, la taille du texte et le format des dates.
 
-À la première ouverture, Portulan suit la langue de votre système. Chaque membre choisit la sienne, même dans un groupe commun. Elle ne change pas la langue du groupe, choisie à sa création. Un changement de langue prend effet au prochain lancement.
+À la première ouverture, Portulan est en anglais. Pour changer la langue, cliquez sur l'icône du globe (**Language**), en haut à droite de la fenêtre. Portulan s'ouvre alors de nouveau dans la langue choisie. Chaque membre choisit sa langue, même dans un groupe commun. Elle ne change pas la langue du groupe, choisie à sa création. Un changement dans les réglages prend effet au prochain lancement.
 
 Le format des dates vaut pour toutes les dates affichées. Les fichiers de vos notes conservent la forme `AAAA-MM-JJ`.
 
@@ -330,8 +352,8 @@ Portulan crée une sauvegarde chaque jour où vos notes sont modifiées et conse
 
 | Sauvegarde | Contenu | Emplacement |
 | --- | --- | --- |
-| Appareil | Notes de l'appareil | Dossier `Portulan` de votre dossier d'utilisateur |
-| Serveur | Notes partagées et accès du groupe | [Dossier du serveur dédié](serveur.md#emplacements), ou celui de l'appareil qui sert de serveur |
+| Appareil | Notes de l'appareil, sans leurs versions ni leurs commentaires | Dossier `Portulan` de votre dossier d'utilisateur |
+| Serveur | Notes partagées et accès du groupe. Si le groupe a une clé de récupération, aussi les notes synchronisées des membres | [Dossier du serveur dédié](serveur.md#emplacements), ou celui de l'appareil qui sert de serveur |
 
 La sauvegarde de l'appareil est active dès l'installation. Pour la déplacer ou la désactiver, ouvrez la section « Sauvegarde » de vos réglages.
 
@@ -345,7 +367,7 @@ Le propriétaire d'un groupe qui a un serveur dédié peut aussi copier la sauve
 Portulan cherche une nouvelle version toutes les 4 heures et affiche un avis quand elle est disponible.
 
 1. Dans l'avis, cliquez sur **Mettre à jour**. Vous pouvez continuer à travailler pendant le téléchargement.
-2. Cliquez sur **Redémarrer**. Si vous fermez plutôt l'application, la version s'installe à la fermeture.
+2. Cliquez sur **Redémarrer**. Si vous quittez plutôt l'application, la version s'installe à ce moment.
 
 La commande **À propos**, dans le menu de votre photo ou de vos initiales, affiche votre version et propose la même mise à jour.
 

@@ -30,6 +30,7 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 - N'ajouter aucune dépendance sans l'accord du responsable du projet. Fixer sa version exacte et inscrire sa licence dans `LICENCES-TIERS.txt`.
 - Ajouter un test dans `tests/` pour chaque comportement modifié.
 - Lancer `npm test` et `npm run verification` avant de remettre un changement.
+- Écrire les messages de commit en anglais, à l'impératif, comme « Prepare version 0.2.0 ». N'y mentionner ni Claude ni un autre outil d'IA.
 - Tester avec des données fictives. Ne jamais lire ni modifier les notes d'un utilisateur.
 - Mettre à jour la documentation anglaise (racine et `docs/`) et la documentation française (`docs/fr/`) quand un libellé, une commande ou un emplacement change.
 
@@ -61,18 +62,18 @@ Portulan est une application Electron et un serveur Node.js, écrits en JavaScri
 ## Serveur et installation
 
 - Le serveur écoute seulement sur `127.0.0.1`. Ne jamais le faire écouter sur `0.0.0.0` ni sur une autre adresse.
-- Le code n'appelle pas Tailscale : l'utilisateur lance `tailscale serve`, qui limite l'adresse au réseau privé. C'est le choix par défaut. `tailscale funnel` rend le serveur accessible par Internet : le présenter seulement comme un choix du propriétaire, après un avertissement.
+- Le code appelle Tailscale seulement dans `src/server/tailscale.js`. Un groupe n'a aucun accès à distance au départ. Dans l'application, Portulan lance une commande qui ouvre un accès ou change un réglage de Tailscale seulement après un clic du propriétaire sur **Activer**. Dans la fenêtre d'installation sous Windows, ce clic est sur **Créer le lien**. Les autres commandes lisent seulement l'état de Tailscale, ou ferment un accès que le propriétaire retire, annule ou supprime avec le groupe. `tailscale serve` limite l'accès au réseau privé virtuel. `tailscale funnel` expose le serveur sur Internet : le présenter seulement comme un choix du propriétaire, dans une fenêtre qui le dit. Ne jamais modifier une adresse de Tailscale qui mène à un autre programme.
 - Ne pas affaiblir les limites de `src/server/demandes-refusees.js` et de `src/server/connexions-en-attente.js`, qui protègent un serveur accessible par Internet.
 - Ne retirer aucune vérification d'accès du serveur, même sur un réseau privé.
 - Lancer un programme avec `execFile` et une liste d'arguments, jamais avec `exec` ni une commande assemblée en texte. Conserver les délais, les codes de sortie et la lecture des erreurs.
 - Ne pas retirer un champ reçu d'un programme externe parce que le code ne l'emploie pas.
 - Conserver ce qui est propre à macOS, à Windows et à Linux, et les vérifications des droits d'administrateur.
 - Une installation interrompue peut être relancée. Un nettoyage ne supprime ni service, ni règle de pare-feu, ni données d'un programme externe.
-- Les commandes du système sont dans `src/server/installation.js`, et les fichiers de service, dans `src/server/service.js`. Sans `ESSAI_SERVICE=oui`, les tests ne modifient pas le système.
+- Les commandes du système sont dans `src/server/installation.js`, et celles de Windows, dans `src/server/windows.js`. Les fichiers de service sont dans `src/server/service.js`. Sans `ESSAI_SERVICE=oui`, les tests ne modifient pas le système.
 
 ## Documentation
 
-Ces règles s'appliquent aux deux langues, non aux textes de l'interface. L'anglais est à la racine et dans `docs/`. Le français est dans `docs/fr/`, avec le même contenu.
+Ces règles s'appliquent aux deux langues, non aux textes de l'interface. L'anglais est à la racine et dans `docs/`. Le français est dans `docs/fr/`, avec le même contenu. Chaque fichier est dans une seule langue et commence, sous son titre, par un lien vers la même page dans l'autre langue.
 
 - Écrire pour un utilisateur ordinaire, et non seulement pour un développeur. Expliquer chaque notion sans supposer que le lecteur connaît les réseaux ou le terminal.
 - Employer un ton direct, serviable et naturel, avec le vouvoiement, la voix active et des phrases courtes.

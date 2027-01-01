@@ -1,5 +1,7 @@
 # FAQ
 
+English | [Français](fr/faq.md)
+
 Answers to common questions about how Portulan works, security, network, connection, updates, and backup.
 
 ## How it works
@@ -24,8 +26,8 @@ No. Portulan runs on computers with macOS or Windows.
 
 It's the program that syncs shared notes to members. Each group has its own server, on a computer the owner chooses.
 
-- In the app, it runs as long as Portulan is open on the owner's device.
-- On a [dedicated server](server.md), it runs all the time.
+- **This device**: It runs in the app, as long as Portulan is open on the owner's device.
+- **Dedicated server**: It runs all the time on a [dedicated device](server.md) with Windows, macOS, or Linux.
 
 ### What happens to my notes if I stop using Portulan?
 
@@ -37,11 +39,11 @@ If you leave a group, you lose access to its shared notes. See [Leaving or delet
 
 ### Can my notes be accessed from the internet?
 
-No. With Tailscale, the server address responds only to your devices and to the Tailscale accounts you've shared the server with. The connection between devices is encrypted.
+No, unless the owner chooses access through the internet or a custom domain. In a virtual private network, the server responds only to your devices and to the Tailscale accounts you've shared the server with. Access is encrypted.
 
 Tailscale access alone isn't enough to read notes. A person must also be a member of the group in Portulan, and the server checks permissions on every request.
 
-If your server has an address that's reachable from the internet without Tailscale, other computers can reach that address. Only group members can access the notes.
+With access through the internet or a custom domain, the server is exposed to the internet: anyone can reach it. Only group members have access to its notes.
 
 ### Who in the group can read my notes?
 
@@ -55,7 +57,7 @@ The owner and the person who manages the server have broader access, as describe
 
 ### Do I need Tailscale?
 
-Yes, if you use Portulan on more than one device and your server doesn't already have another encrypted address. In that case, install Tailscale on the computer that runs the server and on every device that connects to it.
+Yes, if you use Portulan on more than one device, unless your server has a custom domain. In a virtual private network, Tailscale is installed and running on the server and on every device that connects to it. With access through the internet, it's installed and running on the server only.
 
 You don't need it on a single device. For the steps, see [Installation](installation.md#tailscale).
 
@@ -84,13 +86,13 @@ Some actions, such as adding a member or a device, require a connection.
 
 ### Why is the server offline?
 
-The computer that runs the server is turned off or asleep, Portulan is closed on it (if the server runs in the app), or Tailscale is disconnected on one of the devices.
+The computer that runs the server is turned off or asleep, Portulan isn't open on it (if the server runs in the app, with or without [Background](usage.md#running-the-server-in-the-background)), or Tailscale is disconnected on one of the devices.
 
 If the group uses Tailscale, first check that it's open and connected on your device. If you don't manage the server, contact the group owner. If you do, follow the steps in [The server isn't responding](troubleshooting.md#the-server-isnt-responding).
 
 ### Why did the connection stop after several months?
 
-The Tailscale key on one of the devices may have expired. This key authorizes the device on your private network. By default, you need to renew it every 180 days.
+The Tailscale key on one of the devices may have expired. This key authorizes the device on your virtual private network. By default, you need to renew it every 180 days.
 
 1. On the affected device, open Tailscale, then sign in to your account again.
 2. To prevent another server interruption, turn off expiry for the server's key, as described in [Key expiry](server.md#key-expiry).
@@ -101,7 +103,7 @@ A Tailscale auth key is different. It's used to add a device without a browser, 
 
 ### How do I update the app?
 
-Click **Update** when Portulan announces a new version. Then click **Restart** to install it, or close the app.
+Click **Update** when Portulan announces a new version. Then click **Restart** to install it, or quit the app.
 
 If you built the app from the code, you won't get this notice. For the steps, see [Contributing](../CONTRIBUTING.md#setting-up-the-code).
 

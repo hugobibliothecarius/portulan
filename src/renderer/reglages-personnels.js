@@ -11,7 +11,6 @@ import { creer, lireListe, SANS_RESULTAT, suivreServeur, trouver } from "./commu
 import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { listerEspaces, nommerCle, nommerGroupe } from "../shared/espace.js";
 import { rendreDeroulant } from "./deroulement.js";
-import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { reglerMotif } from "./infobulle.js";
 import { informerTitres } from "./information.js";
@@ -550,7 +549,7 @@ function confirmerDomaine(ancre, domaine) {
     ancre, titre: estRetrait ? t("Retirer du serveur") : t("Synchroniser avec le serveur"), champs: [], bouton: estRetrait ? t("Retirer") : t("Synchroniser"), danger: estRetrait, enregistrer, surAnnulation: abandonner,
     objet: estRetrait ? [decrire(domaine, compterNotes(retirees.length))] : ajoutes.map((autre) => decrire(autre, choix[autre] === true ? t("toutes les notes") : compterNotes(compter(autre)))),
     effets: () => [
-      ...(retirees.length === 0 ? [] : [{ texte: estRetrait ? [t("Elles demeureront sur vos "), fort(t("appareils")), "."] : [t("Les notes retirées de la sélection seront supprimées du "), fort(t("serveur")), t(", et demeureront sur vos "), fort(t("appareils")), "."] }]),
+      ...(retirees.length === 0 ? [] : [{ texte: estRetrait ? [t("Elles demeureront sur vos appareils.")] : [t("Les notes retirées de la sélection seront supprimées du serveur, et demeureront sur vos appareils.")] }]),
     ],
   });
 }

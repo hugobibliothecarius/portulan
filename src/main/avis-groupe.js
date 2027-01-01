@@ -21,8 +21,8 @@ const PHRASES = {
   appareil: ({ nom }) => t`Cet appareil n'est plus lié à votre profil dans le groupe «\u00a0${nom}\u00a0».`,
   expire: ({ nom }) => t`L'accès de cet appareil au groupe «\u00a0${nom}\u00a0» a expiré.`,
   groupe: ({ nom }) => t`Le groupe «\u00a0${nom}\u00a0» a été supprimé.`,
-  sansAdresse: () => t("Le serveur est sur cet appareil, sans adresse publique. Les autres membres n'ont plus accès au groupe."),
-  deplace: ({ proprietaire }) => t`Le serveur du groupe a été déplacé. Le propriétaire${proprietaire ? `, ${proprietaire},` : ""} doit ajouter une adresse publique.`,
+  sansAdresse: () => t("Le serveur est sur cet appareil, sans accès à distance. Les autres membres n'ont plus accès au groupe."),
+  deplace: ({ proprietaire }) => t`Le serveur du groupe a été déplacé. Le propriétaire${proprietaire ? `, ${proprietaire},` : ""} doit choisir un accès à distance.`,
   inaccessible: ({ proprietaire, date }) => t`Le serveur du groupe est inaccessible depuis le ${ecrireDate(new Date(date))}. Vos modifications sont enregistrées sur cet appareil.${proprietaire ? t` Communiquez avec le propriétaire, ${proprietaire}.` : ""}`,
 };
 // nom : celui du groupe.

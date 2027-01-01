@@ -1,5 +1,7 @@
 # Installation
 
+[English](../installation.md) | Français
+
 Pour installer Portulan, installez l'application, configurez Tailscale au besoin, puis créez ou rejoignez un groupe.
 
 ## Prérequis
@@ -54,25 +56,28 @@ L'installateur peut aussi être créé à partir du code, selon [« Contributio
 
 ## Tailscale
 
-Tailscale est une application distincte de Portulan. Elle crée un réseau privé entre vos appareils, même s'ils sont dans des lieux différents. Dès que vous utilisez Portulan sur plus d'un appareil, installez Tailscale sur l'ordinateur qui sert de serveur et sur chaque appareil qui s'y connecte.
+Tailscale est une application distincte de Portulan. Elle crée un [réseau privé virtuel](https://portulan.org/fr/acces-reseau-prive-virtuel.html) entre vos appareils, même s'ils sont dans des lieux différents. Dès que vous utilisez Portulan sur plus d'un appareil, installez Tailscale sur le serveur et sur chaque appareil qui s'y connecte.
 
-Vous n'avez pas besoin de Tailscale dans deux cas :
+Un autre réseau privé virtuel (VPN) actif sur le même appareil peut empêcher Tailscale de fonctionner. Déconnectez-le pendant que vous utilisez Tailscale. Source : Tailscale, [« Can I use Tailscale alongside other VPNs? »](https://tailscale.com/docs/reference/faq/other-vpns).
+
+Vous n'avez pas besoin de Tailscale dans trois cas :
 
 - vous utilisez Portulan sur un seul appareil ;
-- votre serveur a déjà une autre adresse chiffrée.
+- l'accès au serveur de votre groupe est par [Internet](https://portulan.org/fr/acces-internet.html). Tailscale est alors installé et actif sur le serveur seulement ;
+- votre serveur a un [domaine personnalisé](https://portulan.org/fr/acces-domaine-personnalise.html).
 
 ### Appareils d'un membre invité
 
-Vous utilisez votre propre compte Tailscale. Le propriétaire du groupe vous transmet deux liens : le lien de partage du serveur, pour Tailscale, et le lien d'invitation, pour Portulan.
+Vous utilisez votre propre compte Tailscale. Vous recevez deux liens : le lien généré par Tailscale et partagé par l'hôte du serveur, puis le lien d'invitation généré par Portulan et partagé par le propriétaire du groupe.
 
 1. Installez Tailscale à partir de la page Tailscale, [« Download »](https://tailscale.com/download).
 2. Connectez-vous à votre compte Tailscale, ou créez-en un.
-3. Ouvrez le lien de partage du serveur, puis acceptez le partage.
+3. Ouvrez le lien généré par Tailscale, puis acceptez le partage.
 4. Sur vos autres appareils, installez Tailscale et connectez-vous au même compte.
 
 ### Ordinateur qui sert de serveur
 
-Si vous créez le groupe, votre serveur a besoin d'une adresse pour que les autres appareils le trouvent. Suivez la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
+Si vous créez le groupe, votre serveur a besoin d'une adresse URL pour que les autres appareils le trouvent. Suivez la section [« Adresse URL du serveur »](serveur.md#adresse-url-du-serveur).
 
 Pour donner accès au serveur à un membre, suivez la section [« Accès d'un membre »](serveur.md#accès-dun-membre).
 

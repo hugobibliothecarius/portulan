@@ -26,7 +26,7 @@ jobs:
     name: ${{ matrix.name }} (unsigned)
     if: ${{ !inputs.sign }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy: &platforms
       fail-fast: false # a failure on one platform does not stop the others
       matrix:
@@ -35,6 +35,7 @@ jobs:
           # macOS: Intel runner, because GitHub is short of Apple silicon runners. The executable is still built for Apple silicon.
           - { name: macOS, os: macos-26-intel, binary: portulan-serveur, suffix: mac-arm64 }
           - { name: Linux, os: ubuntu-latest, binary: portulan-serveur, suffix: linux-x64 }
+          - { name: Linux ARM, os: ubuntu-24.04-arm, binary: portulan-serveur, suffix: linux-arm64 }
     steps: &steps
       # Each action is pinned to a commit SHA, so its code cannot change.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,6 +104,7 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # The executable contains the Windows service program (src/server/service-windows.cs), which is signed first.
       - name: Sign the Windows executable
         if: inputs.sign && runner.os == 'Windows'
         shell: pwsh
@@ -115,14 +117,21 @@ jobs:
           foreach ($name in "ENDPOINT", "ACCOUNT", "PROFILE", "PUBLISHER") {
             if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value) { Write-Output "::error::Cannot sign: $name is empty. Unsigned releases are not allowed."; exit 1 }
           }
-          $file = (Get-Item executables/portulan-serveur.exe).FullName
           Install-Module -Name TrustedSigning -RequiredVersion 0.5.0 -Force -Repository PSGallery -Scope CurrentUser
-          Invoke-TrustedSigning -Endpoint $env:ENDPOINT -CodeSigningAccountName $env:ACCOUNT -CertificateProfileName $env:PROFILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -Files $file
-          $signature = Get-AuthenticodeSignature $file
-          $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo("SimpleName", $false) }
-          if ($signature.Status -ne "Valid" -or $signer -ne $env:PUBLISHER -or -not $signature.TimeStamperCertificate) {
-            Write-Output "::error::Invalid signature ($($signature.Status), $signer)."
-            exit 1
+          foreach ($name in "portulan-service.exe", "portulan-serveur.exe") {
+            if ($name -eq "portulan-serveur.exe") {
+              $env:SERVICE_SIGNE = "executables/portulan-service.exe"
+              npm run executable
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+            }
+            $file = (Get-Item "executables/$name").FullName
+            Invoke-TrustedSigning -Endpoint $env:ENDPOINT -CodeSigningAccountName $env:ACCOUNT -CertificateProfileName $env:PROFILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -Files $file
+            $signature = Get-AuthenticodeSignature $file
+            $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo("SimpleName", $false) }
+            if ($signature.Status -ne "Valid" -or $signer -ne $env:PUBLISHER -or -not $signature.TimeStamperCertificate) {
+              Write-Output "::error::Invalid signature on $name ($($signature.Status), $signer)."
+              exit 1
+            }
           }
 
       # Tests run after signing, on the file that will be published. An Intel runner cannot run the macOS file: see the "Test macOS server" job in release.yml.
@@ -130,9 +139,14 @@ jobs:
         if: runner.os != 'macOS'
         run: node --test tests/executable.js
       # Installs the server as a service on the GitHub runner, then removes it.
-      - name: Test the service
+      - name: Test the service (Linux)
         if: runner.os == 'Linux'
         run: sudo env "PATH=$PATH" ESSAI_SERVICE=oui node --test tests/service.js
+      - name: Test the service (Windows)
+        if: runner.os == 'Windows'
+        env:
+          ESSAI_SERVICE: oui
+        run: node --test tests/service.js
 
       - name: Name the file
         id: file

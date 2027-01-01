@@ -15,12 +15,15 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utim
 import { dirname, join } from "node:path";
 import { remplacerFichier } from "../server/conservation.js";
 import { reunir } from "../server/fusions.js";
+import { retenirConversations } from "../server/historique.js";
 import { corrigerLiens, lireDossier, retirerLiens } from "../shared/renommage.js";
 import { DATE_INVALIDE, estDate, lireSuivi, TOUTES } from "../shared/suivi.js";
 import { lireGenre, ORGANISATION, PERSONNE, PROPRIETES_CONTACT, separerNom, separerNoms, TYPES_CONTACT } from "../shared/contacts-liste.js";
 import { CONTACTS, ESPACE, estAjoute, IDEES, IMPORTATION, JOURNAL, lireSorte, MANDATS, NON_ASSOCIEES, RESSOURCES, trouverType } from "../shared/espace.js";
 import { situerCorbeille, situerRegistre, situerVersion } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
+import { ouvrirCommentaires } from "./commentaires-locaux.js";
+import { ouvrirVersions } from "./versions-locales.js";
 import { trouverEtat } from "../shared/listes-equipe.js";
 import { ecrireAdresse, trouverChemin } from "../shared/lien.js";
 import { deplacerLiens } from "../shared/liens-deplaces.js";
@@ -42,6 +45,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   const chemin = situerRegistre(bases, "locales");
   const { notes, fusions, suppressions, partages, vierges } = lireLocales();
   const interrompus = Object.keys(partages).filter((id) => Object.hasOwn(notes, id)); // envois que la dernière fermeture de l'application a interrompus
+  const [versions, commentaires] = [ouvrirVersions(bases), ouvrirCommentaires(bases)]; // un seul dossier par note : versions.effacer retire aussi les commentaires
   const lues = new Map(); // propriétés de chaque fichier, relues seulement quand il change
 
   // Avec un registre vide, les notes sont retrouvées d'après leurs fichiers.
@@ -112,13 +116,33 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
   };
   // Enregistre le texte d'une note, ou du fichier des ressources non associées, modifié à partir d'une autre page.
   // conserverDate : vrai pour un changement que la personne n'a pas écrit, comme un partage. La note demeure à sa place dans les listes.
-  function ecrireTexte(id, texte, { conserverDate = false } = {}) {
+  // estAutomatique : vrai si Portulan corrige la note après un renommage. La version n'a alors aucun auteur.
+  function ecrireTexte(id, texte, { conserverDate = false, estAutomatique = false, exclusions } = {}) {
+    const avant = lireEtat(id);
+    deposerTexte(id, texte, conserverDate);
+    if (aHistorique(id)) versions.ajouter(id, avant, texte, { estAutomatique, exclusions });
+  }
+  function deposerTexte(id, texte, conserverDate = false) {
     const fichier = trouverFichier(id);
     const date = conserverDate && statSync(fichier).mtime;
     if (lireChemin(id) === undefined) remplacerFichier(fichier, texte);
     else deposer(lireChemin(id), texte);
     if (date) utimesSync(fichier, date, date);
   }
+  const aHistorique = (id) => id !== NON_ASSOCIEES && !estEnAttente(id);
+  // Texte d'une note et date de son fichier, ou null si le fichier n'existe pas.
+  function lireEtat(id) {
+    const fichier = statSync(trouverFichier(id), { throwIfNoEntry: false });
+    return fichier ? { texte: lireTexte(id), date: fichier.mtime.toISOString() } : null;
+  }
+  // Une page enregistre la note. ecrire() : écrit le fichier (voir fichiers.js).
+  function suivreSaisie(id, ecrire) {
+    const avant = aHistorique(id) ? lireEtat(id) : null;
+    ecrire();
+    if (avant) versions.saisir(id, avant, lireTexte(id));
+  }
+  // La page d'une note s'ouvre, ou son historique est demandé : un autre logiciel a pu modifier le fichier.
+  const relever = (id) => aHistorique(id) && lireNomNote(id) && versions.relever(id, lireTexte(id));
   const trouver = (nom) => lister().find((note) => simplifier(note.nom) === simplifier(nom))?.id;
 
   // Note qui a reçu le texte d'une note fusionnée, même après plusieurs fusions.
@@ -134,10 +158,13 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const niveau = type && ecrireNiveau(type, lireVisibilite()?.[type]);
     return niveau ? modifierPropriete(texte, "visibilite", niveau) ?? texte : texte;
   }
-  function ajouter(nom, texte) {
+  // estVierge : note du jour, dont l'historique commence quand la personne y écrit.
+  function ajouter(nom, texte, estVierge = false) {
     const id = randomUUID();
-    deposer(nom, inscrireVisibilite(nom, texte));
+    const complet = inscrireVisibilite(nom, texte);
+    deposer(nom, complet);
     inscrire(id, nom);
+    if (!estVierge && aHistorique(id)) versions.ajouter(id, { texte: "" }, complet);
     return id;
   }
   // Une ancienne note du même nom, retirée du dossier, cède son nom.
@@ -214,7 +241,9 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       notes[id] = nom;
       conserver();
     }
-    ecrireTexte(id, texte);
+    const avant = id === NON_ASSOCIEES ? null : lireEtat(id);
+    deposerTexte(id, texte);
+    if (id !== NON_ASSOCIEES) versions.constater(id, avant, texte);
     if (date) utimesSync(cheminTexte(id === NON_ASSOCIEES ? id : notes[id]), new Date(), new Date(date));
   }
   // La note de cet ordinateur est la même que celle d'un autre, par exemple la note du jour : elle reçoit son identifiant.
@@ -224,6 +253,8 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     fusions[ancien] = id;
     delete vierges[ancien];
     conserver();
+    commentaires.transferer(ancien, id);
+    versions.adopter(ancien, id);
   }
   const lireModification = (id) => statSync(cheminTexte(id === NON_ASSOCIEES ? id : notes[id]), { throwIfNoEntry: false })?.mtime.toISOString();
   // Vrai si la personne a supprimé, fusionné ou partagé la note dans Portulan. Un fichier seulement absent du dossier n'est pas une suppression.
@@ -324,7 +355,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       if (Boolean(actuel) === choisies.includes(id)) continue;
       const resultat = actuel ? reporterRessource(texte, actuel) : reporterRessource(texte, undefined, { titre, adresse: ecrireAdresse(`${ESPACE}/${dossier}`, chemin), description: "" });
       if (resultat.erreur) return { erreur: t`« ${nommerTitreComplet({ nom, type })} » : ${resultat.erreur}` };
-      ecritures.push(() => deposer(nom, resultat.texte));
+      ecritures.push(() => ecrireTexte(id, resultat.texte));
     }
     return { ecrire: () => ecritures.forEach((ecrire) => ecrire()) };
   }
@@ -334,7 +365,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const texte = lireTexte(id);
     const nouveau = Object.entries({ prenom, nom }).reduce((resultat, [cle, valeur]) => (resultat === null ? null : modifierPropriete(resultat, cle, valeur)), texte);
     if (nouveau === null) return t("Corrigez les métadonnées de cette note en mode source");
-    if (nouveau !== texte) deposer(notes[id], nouveau);
+    if (nouveau !== texte) ecrireTexte(id, nouveau);
     return "";
   }
 
@@ -344,7 +375,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       const texte = Object.entries({ participants: note.participants, formateur: note.formateurs, organisateur: note.organisateurs, responsables: separerNoms(note.contact?.responsables) }).reduce((resultat, [propriete, noms = []]) => (
         resultat === null || !noms.some((autre) => simplifier(autre) === simplifier(ancien)) ? resultat
           : modifierListe(resultat, propriete, noms.map((autre) => (simplifier(autre) === simplifier(ancien) ? `[[${nouveau}]]` : autre)))), lireTexte(id));
-      if (texte !== null && texte !== lireTexte(id)) ecrireTexte(id, texte);
+      if (texte !== null && texte !== lireTexte(id)) ecrireTexte(id, texte, { estAutomatique: true });
     }
   }
 
@@ -353,7 +384,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     for (const { nom, id, contact } of [...lister(), ...listerSupprimees()]) {
       if (lireSorte(nom) !== CONTACTS || !contact?.organisation || simplifier(contact.organisation) !== simplifier(ancien)) continue;
       const texte = modifierPropriete(lireTexte(id), "organisation", nouveau);
-      if (texte !== null) ecrireTexte(id, texte);
+      if (texte !== null) ecrireTexte(id, texte, { estAutomatique: true });
     }
   }
 
@@ -365,7 +396,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       if (projets.some(estMeme) === choisis.includes(id)) continue;
       const texte = modifierListe(lireTexte(id), "projet", choisis.includes(id) ? [...projets, `[[${projet}]]`] : projets.filter((autre) => !estMeme(autre)));
       if (texte === null) return t`Corrigez les métadonnées de la note « ${finDe(nom)} » en mode source`;
-      deposer(nom, texte);
+      ecrireTexte(id, texte);
     }
     return "";
   }
@@ -377,7 +408,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     if (presente) return presente;
     const [retiree] = Object.entries(vierges).find(([id, vierge]) => vierge.nom === nom && !Object.hasOwn(notes, id) && !estRetiree(id)) ?? []; // elle reprend son identifiant
     if (retiree) return remettreVierge(retiree);
-    const id = ajouter(nom, modifierPropriete(modifierPropriete("", "date", date), "tags", ["journal"]));
+    const id = ajouter(nom, modifierPropriete(modifierPropriete("", "date", date), "tags", ["journal"]), true);
     vierges[id] = { nom, texte: lireTexte(id) };
     conserver();
     return id;
@@ -403,6 +434,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     rmSync(cheminBase(nom), { force: true });
     delete notes[id];
     conserver();
+    versions.effacer(id);
   }
   // Remet une note retirée, avec son identifiant. Retourne celui de la note de cette date, qui a pu être créée entre-temps par un autre logiciel, ou undefined.
   function remettreVierge(id) {
@@ -423,20 +455,23 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
 
   // Corrige les liens des notes hors projet vers une note renommée. projet : celui de la note renommée.
   // Une note ouverte reçoit la correction comme une modification externe de son fichier. Une note supprimée la reçoit aussi, car elle peut être restaurée.
-  const corriger = (projet, ancien, nouveau) => modifierLiens(projet, nouveau, (texte, liens) => corrigerLiens(texte, { ...liens, ancien, nouveau }), listerSupprimees());
+  function corriger(projet, ancien, nouveau) {
+    modifierLiens(projet, nouveau, (texte, liens) => corrigerLiens(texte, { ...liens, ancien, nouveau }), listerSupprimees(), true);
+    versions.noterNoms({ projet, ancien, nouveau });
+  }
   // Retire les liens des notes hors projet vers une note supprimée : leur texte reste écrit.
   const retirerMentions = (projet, nom) => modifierLiens(projet, nom, (texte, liens) => retirerLiens(texte, { ...liens, cible: nom }));
 
   // designee : nom actuel de la note que les liens désignent. calculer(texte, liens) : retourne le nouveau texte (voir reconnaitre).
   // supprimees : notes supprimées à modifier aussi.
-  function modifierLiens(projet, designee, calculer, supprimees = []) {
+  function modifierLiens(projet, designee, calculer, supprimees = [], estAutomatique = false) {
     const liste = lister();
     for (const { id, nom } of [...liste, ...supprimees]) {
       try {
         const texte = lireTexte(id);
         const autres = projet === ESPACE ? liste.map((note) => note.nom).filter((autre) => autre !== designee && autre !== nom) : [];
         const corrige = calculer(texte, { source: nom, autres, projetSource: ESPACE, projetCible: projet });
-        if (corrige !== texte) ecrireTexte(id, corrige);
+        if (corrige !== texte) ecrireTexte(id, corrige, { estAutomatique });
       } catch (erreur) {
         console.error(`Note « ${nom} », liens non corrigés :`, erreur.message);
       }
@@ -450,7 +485,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       const suivis = noms.map((autre) => (simplifier(autre) === simplifier(ancien) ? nouveau : autre));
       const texte = modifierListe(lireTexte(id), propriete, suivis.filter((autre, rang) => suivis.findIndex((candidat) => simplifier(candidat) === simplifier(autre)) === rang)
         .map((autre) => (autre === nouveau ? `[[${autre}]]` : autre)));
-      if (texte !== null) ecrireTexte(id, texte);
+      if (texte !== null) ecrireTexte(id, texte, { estAutomatique: true });
     }
   }
   const renommerProjet = (ancien, nouveau) => suivreNom("projets", "projet", ancien, nouveau);
@@ -511,12 +546,15 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     const [texte, ajoute] = [lireTexte(cible), lireTexte(id)];
     const reuni = reunir(texte, ajoute);
     const completer = { [MANDATS]: (contenu) => reunirClassement(contenu, ajoute), [CONTACTS]: (contenu) => completerContact(contenu, ajoute), [IDEES]: (contenu) => completerIdee(contenu, ajoute) }[lireSorte(conservee)] ?? ((contenu) => contenu);
-    deposer(conservee, completer(reuni));
+    ecrireTexte(cible, completer(reuni));
     await jeter(cheminTexte(ajout));
     rmSync(cheminBase(ajout), { force: true });
     delete notes[id];
     fusions[id] = cible;
     conserver();
+    const arrivee = new Date().toISOString();
+    commentaires.transferer(id, cible, (conversations) => retenirConversations(conversations, versions.lireExclusions(id)).map((conversation) => ({ ...conversation, arrivee }))); // les autres sont effacées avec les versions
+    versions.effacer(id);
     corriger(ESPACE, ajout, conservee);
     if (lireSorte(ajout) === MANDATS) suivreNom("mandats", "mandat", finDe(ajout), finDe(conservee));
     return "";
@@ -597,6 +635,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     }
     suppressions[id] = { nom: suppressions[id].nom, effacee: true };
     conserver();
+    versions.effacer(id);
     return "";
   }
   const estEffacee = (id) => Boolean(suppressions[id]?.effacee);
@@ -608,6 +647,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
       try {
         if (existsSync(cheminSupprimee(id))) await jeter(cheminSupprimee(id));
         rmSync(dossierSupprimee(id), { recursive: true, force: true });
+        versions.effacer(id);
       } catch (erreur) {
         console.error(`Note « ${suppression.nom} » non supprimée définitivement :`, erreur.message);
       }
@@ -628,8 +668,9 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     for (const { id, nom } of [...liste, ...listerSupprimees()]) {
       const texte = lireTexte(id);
       const corrige = deplacerLiens(texte, { depart: `${ESPACE}/${lireDossier(nom)}`, noms, suivre });
-      if (corrige !== texte) ecrireTexte(id, corrige);
+      if (corrige !== texte) ecrireTexte(id, corrige, { estAutomatique: true });
     }
+    versions.noterNoms({ places });
   }
 
   // Le serveur conserve maintenant ce mandat ou cette ressource : son fichier va dans la corbeille, et les notes hors projet qui désignent la note mènent à celle de l'équipe.
@@ -652,6 +693,7 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     if (lireSorte(ancien) === MANDATS) renommerMandat(finDe(ancien), titre);
     delete notes[id];
     conserver();
+    versions.noterNoms({ depart: lireDossier(ancien) }, id);
     return "";
   }
   // Retire le fichier des notes dont l'envoi a été interrompu. Une seule fois par ouverture de l'application : un échec est repris à la suivante.
@@ -677,5 +719,26 @@ export function ouvrirLocales({ dossiers, bases, jeter, lireVisibilite = () => u
     return projet && { projet, note };
   }
 
-  return { lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, creerNote, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, suivreDeplacements, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
+  // Texte d'une version, dont les liens suivent les noms et les places donnés aux notes depuis sa fin.
+  // partage : pour une note que le serveur conserve maintenant, le dossier de sa nouvelle place, « projet/ » (voir lirePartage).
+  function actualiserVersion(id, { fin, texte }, partage) {
+    const changements = versions.lireNoms();
+    const dossier = lireDossier(notes[id] ?? "") || (changements.find(({ note, depart }) => note === id && depart)?.depart ?? "");
+    const noms = lister().map(({ nom }) => nom);
+    const corrige = changements.filter(({ date, depart }) => date > fin && depart === undefined).reduce((actuel, { places, projet, ancien, nouveau }) => {
+      if (places) {
+        const nouvelles = new Map(places.map(([avant, apres]) => [simplifier(avant), apres]));
+        return deplacerLiens(actuel, { depart: `${ESPACE}/${dossier}`, noms: [...noms, ...places.map(([avant]) => avant.slice(avant.indexOf("/") + 1))], suivre: (chemin) => nouvelles.get(simplifier(chemin)) ?? chemin });
+      }
+      const autres = projet === ESPACE ? noms.filter((autre) => autre !== nouveau) : [];
+      return corrigerLiens(actuel, { source: `${dossier}note`, ancien, nouveau, autres, projetSource: ESPACE, projetCible: projet });
+    }, texte);
+    if (!partage) return corrige;
+    const sansAcces = modifierPropriete(corrige, "visibilite", null) ?? corrige;
+    return deplacerLiens(sansAcces, { depart: `${ESPACE}/${dossier}`, arrivee: partage, noms });
+  }
+  // Identifiant qu'avait sur cet appareil un mandat que le serveur conserve maintenant. Une autre note partagée conserve le sien.
+  const trouverMandatPartage = (projet) => Object.keys(partages).find((id) => partages[id] === projet);
+
+  return { versions, commentaires, suivreSaisie, relever, actualiserVersion, trouverMandatPartage, lister, lireNom: lireNomNote, lireTexte, trouver, suivreFusions, creer, creerMandat, creerContact, creerIdee, creerRessource, creerNote, ajouterAttente, estEnAttente, lireAttente, placerAttente, retirerAttente, preparerAssociation, inscrireNom, ecrireTexte, classer, ouvrirJour, estVierge, listerVierges, retirerVierge, remettreVierge, noterEnvoi, renommer, renommerProjet, renommerMandat, lirePartage, partager, terminerPartages, trouverPartage, corriger, suivreDeplacement, suivreDeplacements, retirerMentions, fusionner, supprimer, listerSupprimees, restaurer, effacer, estEffacee, effacerPerimees, recevoir, adopter, lireModification, estRetiree, estSupprimee, estNomSupprime, importer };
 }

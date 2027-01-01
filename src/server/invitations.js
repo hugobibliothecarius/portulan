@@ -1,6 +1,7 @@
 // Invitations à joindre l'équipe, et membres qui les ont acceptées.
-// invitations.json contient { identifiant: { code, nom, courriel, role, auteur, expire } }. Une invitation acceptée ou retirée disparaît : son code sert une seule fois.
+// invitations.json contient { identifiant: { code, nom, courriel, role, auteur, expire, chiffre } }. Une invitation acceptée ou retirée disparaît : son code sert une seule fois.
 // role « proprietaire » : lien de création, sur un serveur qui n'a encore aucun membre. Il n'a ni nom, ni courriel, ni auteur.
+// chiffre : facultatif, ce qui accompagne le secret du lien, que l'application chiffre (voir src/main/cles-membres.js). Le serveur n'en lit que la taille.
 // code : partie secrète du lien. Il est conservé tel quel, car la personne qui invite peut copier le lien de nouveau. Il donne accès à l'équipe jusqu'à la date expire.
 // membres.json contient { identifiant: { nom, empreinte } }, comme les personnes d'acces.json, que le serveur ne modifie jamais (voir lireRegistre, acces.js).
 import { t } from "../shared/langue.js";
@@ -46,7 +47,7 @@ function trouver(invitations, id) {
 }
 
 // Retourne { code, expire }.
-export function ajouterInvitation(donnees, auteur, { nom, courriel, role = "membre" }, maintenant = Date.now()) {
+export function ajouterInvitation(donnees, auteur, { nom, courriel, role = "membre", chiffre }, maintenant = Date.now()) {
   const nomCorrige = corrigerNom(nom);
   verifierNom(nomCorrige);
   trouverPlaceMembre(donnees, nomCorrige);
@@ -56,7 +57,7 @@ export function ajouterInvitation(donnees, auteur, { nom, courriel, role = "memb
   const invitations = lireInvitations(donnees);
   const connue = Object.values(invitations).find((autre) => simplifier(autre.nom) === simplifier(nomCorrige) || autre.courriel.toLowerCase() === adresse.toLowerCase());
   if (connue) throw new Error(t`${connue.nom} a déjà une invitation.`);
-  const invitation = { code: creerCode(), nom: nomCorrige, courriel: adresse, role, auteur, expire: calculerFin(maintenant) };
+  const invitation = { code: creerCode(), nom: nomCorrige, courriel: adresse, role, auteur, expire: calculerFin(maintenant), chiffre };
   conserver(donnees, "invitations", { ...invitations, [randomBytes(6).toString("hex")]: invitation });
   return { code: invitation.code, expire: invitation.expire };
 }
@@ -74,18 +75,18 @@ export function creerCodeCreation(donnees, maintenant = Date.now()) {
 export function lireCode(donnees, id, maintenant = Date.now()) {
   const invitation = trouver(lireInvitations(donnees), id);
   if (estExpiree(invitation, maintenant)) throw new Error(t("Cette invitation a expiré."));
-  return { code: invitation.code, expire: invitation.expire };
+  return { code: invitation.code, expire: invitation.expire, ...(invitation.chiffre && { chiffre: invitation.chiffre }) };
 }
 
 // L'ancien lien n'est plus valide.
-export function renouvelerInvitation(donnees, id, maintenant = Date.now()) {
+export function renouvelerInvitation(donnees, id, maintenant = Date.now(), chiffre = undefined) {
   const invitations = lireInvitations(donnees);
-  conserver(donnees, "invitations", { ...invitations, [id]: { ...trouver(invitations, id), code: creerCode(), expire: calculerFin(maintenant) } });
+  conserver(donnees, "invitations", { ...invitations, [id]: { ...trouver(invitations, id), code: creerCode(), expire: calculerFin(maintenant), chiffre } });
 }
 
-export function changerRoleInvite(donnees, id, role) {
+export function changerRoleInvite(donnees, id, role, chiffre) {
   const invitations = lireInvitations(donnees);
-  conserver(donnees, "invitations", { ...invitations, [id]: { ...trouver(invitations, id), role } });
+  conserver(donnees, "invitations", { ...invitations, [id]: { ...trouver(invitations, id), role, chiffre } });
 }
 
 export function retirerInvitation(donnees, id) {
@@ -95,10 +96,10 @@ export function retirerInvitation(donnees, id) {
 
 const trouverCode = (donnees, code) => Object.entries(lireInvitations(donnees)).find(([, invitation]) => invitation.code === code);
 
-// Pour la personne invitée, qui n'a pas encore de jeton : { nom, auteur, expire, estExpiree, estCreation }, où auteur est un identifiant, et estCreation présent et vrai pour un lien de création. undefined si le code est inconnu.
+// Pour la personne invitée, qui n'a pas encore de jeton : { nom, auteur, expire, estExpiree, estCreation, chiffre }, où auteur est un identifiant, et estCreation présent et vrai pour un lien de création. undefined si le code est inconnu.
 export function lireInvitation(donnees, code, maintenant = Date.now()) {
   const [, invitation] = trouverCode(donnees, code) ?? [];
-  return invitation && { nom: invitation.nom, auteur: invitation.auteur, expire: invitation.expire, estExpiree: estExpiree(invitation, maintenant), ...(invitation.role === CREATION && { estCreation: true }) };
+  return invitation && { nom: invitation.nom, auteur: invitation.auteur, expire: invitation.expire, estExpiree: estExpiree(invitation, maintenant), ...(invitation.role === CREATION && { estCreation: true }), ...(invitation.chiffre && { chiffre: invitation.chiffre }) };
 }
 
 // Ajoute la personne à l'équipe, avec le jeton que son appareil a créé. Retourne son identifiant.

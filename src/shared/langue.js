@@ -2,7 +2,7 @@
 // Une valeur écrite dans un fichier ou dans un registre n'est jamais traduite : seul son affichage l'est.
 import { ANGLAIS } from "./anglais.js";
 
-export const LANGUES = [{ cle: "fr", nom: "Français" }, { cle: "en", nom: "English" }];
+export const LANGUES = [{ cle: "en", nom: "English" }, { cle: "fr", nom: "Français" }];
 export const estLangue = (cle) => LANGUES.some((langue) => langue.cle === cle);
 // D'après les langues préférées du système, dans l'ordre : la première que Portulan offre, sinon l'anglais.
 export const choisirLangue = (preferees = []) => preferees.map((langue) => langue.slice(0, 2).toLowerCase()).find(estLangue) ?? "en";

@@ -1,5 +1,7 @@
 # Generative AI disclosure
 
+English | [Français](docs/fr/DECLARATION-IA.md)
+
 ## Tools
 
 - Claude Opus 5.6, through Anthropic's Claude app, since December 22, 2026.

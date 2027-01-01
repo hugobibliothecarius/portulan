@@ -1,5 +1,7 @@
 # Contributing
 
+English | [Français](docs/fr/CONTRIBUTING.md)
+
 Bug reports and suggestions are welcome. External code isn't accepted: pull requests are closed without review.
 
 ## Reporting an issue

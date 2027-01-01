@@ -1,18 +1,12 @@
 // Langue de l'application, réglée avant tout autre module : beaucoup de textes sont lus au chargement. Un changement vaut donc au prochain lancement.
-// Celle que la personne a choisie dans « Réglages », sinon celle du système.
 import { app } from "electron";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
-import { situerRegistre } from "../server/fichiers-internes.js";
-import { choisirLangue, estLangue, suivreLangue } from "../shared/langue.js";
+import { suivreLangue } from "../shared/langue.js";
+import { trouverLangue } from "./langue-depart.js";
 
 export const DONNEES = join(process.env.PORTULAN_DOSSIER ?? app.getPath("appData"), "Portulan", "donnees");
+export const JETONS = join(import.meta.dirname, "..", "..", ".env"); // d'un serveur configuré à la main. Une installation n'a pas ce fichier.
 
-function lireChoix() {
-  try {
-    const { langue } = JSON.parse(readFileSync(situerRegistre(DONNEES, "reglages"), "utf8"));
-    return estLangue(langue) ? langue : undefined;
-  } catch { /* aucun réglage : la langue du système est employée */ }
-}
-const langue = lireChoix() ?? choisirLangue(app.getPreferredSystemLanguages());
+const langue = trouverLangue({ donnees: DONNEES, preferees: app.getPreferredSystemLanguages(), estConfigure: existsSync(JETONS) });
 suivreLangue(() => langue);

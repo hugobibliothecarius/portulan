@@ -22,7 +22,7 @@ Portulan est un outil libre pour structurer les notes, les projets et les savoir
 
 - Vos notes et vos projets sont réunis dans un groupe. Vous l'utilisez seul ou avec les membres que vous invitez.
 - Vos notes sont des fichiers Markdown (`.md`) sur votre appareil, lisibles avec un autre éditeur de texte.
-- Le serveur du groupe transmet les notes partagées aux membres. Il tourne directement dans l'application du propriétaire, ou en continu sur un ordinateur dédié.
+- Le serveur du groupe transmet les notes partagées aux membres. Il peut fonctionner directement dans l'application du propriétaire, ou en continu sur un appareil dédié.
 
 > [!WARNING]
 > Portulan est fourni sans garantie, selon sa [licence](../../LICENSE). Sa sécurité n'a pas été vérifiée par un tiers. Le propriétaire du groupe est responsable du serveur, des accès et des sauvegardes. Avant d'y conserver des renseignements personnels ou confidentiels, consultez [« Sécurité »](securite.md).
@@ -30,7 +30,7 @@ Portulan est un outil libre pour structurer les notes, les projets et les savoir
 ## Prérequis
 
 - Un Mac à puce Apple sous macOS 13 (Ventura), ou un ordinateur sous Windows 10, ou une version plus récente de ces systèmes. Portulan ne fonctionne pas sur les appareils mobiles.
-- Tailscale et un compte Tailscale, si vous utilisez Portulan sur plus d'un ordinateur. Tailscale relie vos ordinateurs par un réseau privé. Vous n'en avez pas besoin si votre serveur a déjà une autre adresse chiffrée.
+- Tailscale et un compte Tailscale, si vous utilisez Portulan sur plus d'un ordinateur. Tailscale relie vos ordinateurs par un [réseau privé virtuel](https://portulan.org/fr/acces-reseau-prive-virtuel.html). Il y a deux autres types d'accès : par [Internet](https://portulan.org/fr/acces-internet.html), avec Tailscale sur le serveur seulement, et avec un [domaine personnalisé](https://portulan.org/fr/acces-domaine-personnalise.html), sans Tailscale.
 
 ## Installation rapide
 
@@ -51,7 +51,7 @@ Le guide [« Installation »](installation.md) explique chaque étape, dont l'
 ## Sauvegarde et serveur
 
 - Portulan crée une sauvegarde chaque jour où vos notes sont modifiées et conserve les 30 dernières. Pour la placer sur un autre disque, consultez [« Sauvegarde »](utilisation.md#sauvegarde).
-- Le serveur du groupe fonctionne dans l'application, sur l'ordinateur du propriétaire. Pour qu'il fonctionne même quand cet ordinateur est éteint, installez un [serveur dédié](serveur.md).
+- Le serveur du groupe fonctionne dans l'application, sur l'ordinateur du propriétaire. Pour qu'il fonctionne même quand cet ordinateur est éteint, installez un [serveur dédié](serveur.md) sous Windows, macOS ou Linux.
 - L'application et le serveur dédié ont chacun leur mise à jour : consultez [« Mise à jour de l'application »](utilisation.md#mise-à-jour-de-lapplication) et [« Mise à jour »](serveur.md#mise-à-jour) du serveur.
 
 ## Guides
@@ -62,7 +62,7 @@ Le guide [« Installation »](installation.md) explique chaque étape, dont l'
 - [Sécurité](securite.md) : emplacement des notes, chiffrement, accès, responsabilités et limites.
 - [Dépannage](depannage.md) : messages affichés et solutions.
 - [Serveur dédié](serveur.md) : guide destiné à la personne qui gère le serveur du groupe.
-- [Notes de version](../../CHANGELOG.md) : changements de chaque version.
+- [Notes de version](CHANGELOG.md) : changements de chaque version.
 
 ## Contribution
 

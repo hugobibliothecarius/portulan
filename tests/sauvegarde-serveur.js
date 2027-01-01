@@ -42,6 +42,7 @@ function preparer(t) {
   remplacerFichier(join(donnees, "copies", "2026-12-01", "acces.json"), "{}");
   remplacerFichier(join(donnees, "notes/personnelles/alice/notes.json"), JSON.stringify({ choix: { journal: true }, revision: 8, notes: { x: { revision: 7, nom: "Journal/Privé", date: "" }, y: { revision: 8, etat: "supprimee" } } }));
   remplacerFichier(join(donnees, "notes/personnelles/alice/x.md"), "texte privé");
+  remplacerFichier(join(donnees, "notes/personnelles/alice/annexes/x/commentaires.json"), JSON.stringify({ fin: "", contenu: "texte privé" }));
   let dossier = archives;
   const ouvrir = () => ouvrirSauvegardeServeur({
     donnees, lireDossier: () => dossier, attendre: async (action) => action(),
@@ -130,6 +131,8 @@ test("une archive rétablit les données, et une archive abîmée est refusée",
   assert.throws(essayer({ "empreintes.txt": Buffer.from("") }), /pas une sauvegarde|abîmée/);
   const { createHash } = await import("node:crypto");
   assert.throws(essayer({ "donnees/notes/../../a": Buffer.from("x"), "empreintes.txt": Buffer.from(`${createHash("sha256").update("x").digest("hex")}  donnees/notes/../../a\n`) }), /Fichier inconnu/);
+  const lot = Buffer.from(JSON.stringify({ "../notes.json": "{}" }));
+  assert.throws(essayer({ "donnees/notes/personnelles/alice/annexes.json": lot, "empreintes.txt": Buffer.from(`${createHash("sha256").update(lot).digest("hex")}  donnees/notes/personnelles/alice/annexes.json\n`) }), /Fichier inconnu/);
   writeFileSync(join(racine, "tronquee.zip"), readFileSync(archive).subarray(0, 500));
   assert.throws(() => extraireDonnees(join(racine, "tronquee.zip"), join(racine, "vide")), /abîmé/);
   assert.equal(existsSync(join(racine, "vide")), false);

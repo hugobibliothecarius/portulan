@@ -2,7 +2,6 @@
 import { lireLangue, t } from "../shared/langue.js";
 import { lireDossier } from "../shared/renommage.js";
 import { estPresent, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
-import { fort } from "./effets.js";
 import { CONTACTS, estEspaceEquipe, estLocale, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, MANDATS, nommerSorte } from "../shared/espace.js";
 import { simplifier } from "../shared/notes.js";
 import { DELAI_RESTAURATION } from "../shared/suppressions-liste.js";
@@ -64,11 +63,10 @@ export function annoncerSuppression({ projet, note, nom, estProjet }, { estResta
   const sujet = !estProjet ? t("La note") : choisies === 0 ? t`Le ${sorte}` : t`Le ${sorte} et ${choisies > 1 ? t`${choisies} notes` : t("1 note")}`;
   const [pluriel, e] = [choisies > 0, estProjet ? "" : "e"];
   const relies = estProjet ? (estMandatEquipe(projet) ? suivi?.projets?.length ?? 0 : 0) : locale && [MANDATS, IDEES].includes(lireSorte(nom)) ? projets.length : 0;
-  const delai = fort(t`${DELAI_RESTAURATION} jours`);
   const restaurer = pluriel ? t("pourront être restaurés") : t`pourra être restauré${e}`;
   return [
-    ...(pour ? [{ texte: [t`${sujet} ${pluriel ? t("seront supprimés") : t`sera supprimé${e}`} pour `, fort(pour), "."] }] : []),
-    { texte: !estRestaurable ? [t("La note ne pourra pas être restaurée.")] : pour ? [t`${pluriel ? t("Ils") : estProjet ? t("Il") : t("Elle")} ${restaurer} pendant `, delai, "."] : [t`${sujet} ${restaurer} pendant `, delai, "."] },
+    ...(pour ? [{ texte: [t`${sujet} ${pluriel ? t("seront supprimés") : t`sera supprimé${e}`} pour ${pour}.`] }] : []),
+    { texte: !estRestaurable ? [t("La note ne pourra pas être restaurée.")] : pour ? [t`${pluriel ? t("Ils") : estProjet ? t("Il") : t("Elle")} ${restaurer} pendant ${DELAI_RESTAURATION} jours.`] : [t`${sujet} ${restaurer} pendant ${DELAI_RESTAURATION} jours.`] },
     ...(relies === 0 ? [] : [{ texte: [relies > 1 ? t`Ses ${relies} projets seront conservés.` : t("Son projet sera conservé.")] }]),
   ];
 }

@@ -9,6 +9,7 @@ import { isSea } from "node:sea";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
 import { ajouterAppareil, creerCodeAppareil, creerCodeMembre, lireCodeAppareil, listerAppareils, nommerAppareil, noterConnexion, prolongerAppareil, remplacerAppareils, retirerAppareil } from "./appareils.js";
+import { decrireCles, estChiffre, noterAttestations, noterRole, publierFiche, TAILLE_CHIFFRE } from "./cles-membres.js";
 import { accepterInvitation, ajouterInvitation, changerRoleInvite, decrireInvitations, lireCode, lireInvitation, renouvelerInvitation, retirerInvitation, ROLES_INVITES } from "./invitations.js";
 import { decrireEquipe, DROITS, estAppareilExpire, estParticipant, estAppareilRetire, estProjetSupprime, estResponsable, estRetiree, lireProjets, lireRegistre, lireSupprimes, listerAutresProjets, listerEspacesOuverts, listerEspacesVisibles, listerProjets, lireNiveauProjet, nommerResponsable, peutDiriger, peutRegler, trouverDroit, trouverDroitGroupe, trouverNiveauAConfirmer, trouverPersonne, trouverPersonneEmpreinte, trouverRole } from "./acces.js";
 import { conserverActivite, lireActivite, lireActiviteNote, lireEtat, lireEtatCommentaires, lireLecture, noterCommentaire, noterLecture, noterModification, oublierNote, remettreNote } from "./activite.js";
@@ -18,13 +19,15 @@ import { conserverNote, estConservee, lireDateConservation, lireNote, lireTexte,
 import {
   conserverIdentifiants, inscrireNote, lireDocument, lireIdentifiants, listerIdentifiants, nommerDocument, trouverIdentifiant,
 } from "./identifiants.js";
-import { effacerVersions, lireNoms, listerVersions, lireVersion, nettoyer, suivreSeances } from "./historique.js";
+import { effacerVersions, estListeExclusions, fermerExclusions, lireExclusions, lireExclusionsVersion, lireNoms, listerNotesSuivies, listerVersions, lireVersion, nettoyer, retenirConservees, retenirConversations, suivreSeances } from "./historique.js";
+import { conserverOriginaux, lireOriginaux, listerOublies } from "./originaux.js";
 import { calculerEmpreinte, conserverCopie, conserverFusions, effacerCopies, lireFusions, reunir, reunirProjet, suivreFusions } from "./fusions.js";
 import {
   conserverSupprimee, conserverSuppressions, dossierCommentaires, effacerPerimees, effacerSupprimees, estNomSupprime, estRestaurable, estSupprimee, lireSupprimee, lireSuppressions, oublierProjet, retirerSupprimee,
 } from "./suppressions.js";
 import { lancerCommande } from "./commandes.js";
-import { estDisqueChiffre } from "./chiffrement-disque.js";
+import { estOuvertSeul, ouvrirAccueil } from "./fenetre.js";
+import { EN_ATTENTE, estDisqueChiffre } from "./chiffrement-disque.js";
 import { DELAI, lireAdresse, suivreRefus } from "./demandes-refusees.js";
 import { daterJournal, epurerNom, limiterJournal } from "./journal.js";
 import { suivreLangueGroupe } from "../shared/langue-groupe.js";
@@ -34,9 +37,9 @@ import { trouverDonnees } from "./installation.js";
 import { accepterReception, annulerDeplacement, lireDeplacement, lirePartie, listerFichiers, noterDeplacement, oublierReception, recevoirPartie, terminerReception, verifierReception } from "./deplacement.js";
 import { ajouterNotePartagee, ajouterProjet, changerSupprime, creerEspaceEquipe, creerRegistre, marquerSupprime, modifierAcces, ouvrirEspaceVisible, renommerProjet } from "./invitation.js";
 import { comparerTextes } from "../shared/fusion.js";
-import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
+import { ecrireAnnexe, ecrirePersonnelle, lireAnnexe, lirePersonnelle, lirePersonnelles, listerAnnexes, nettoyerPersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "./personnelles.js";
 import { attribuerValeur, corrigerProfil, estPhoto, lireProfils, modifierPhoto, modifierProfil, supprimerProfil, verifierProfil } from "./profils.js";
-import { estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, NOM_ESPACE_EQUIPE, RESSOURCES, trouverSorte } from "../shared/espace.js";
+import { ESPACE, estAjoute, estCible, estEspaceEquipe, estEspaceVisible, estLocale, estMandatEquipe, estNotePartagee, lireSorte, MANDAT, NOM_ESPACE_EQUIPE, RESSOURCES, trouverSorte } from "../shared/espace.js";
 import { completer, conserverEspaces, corrigerReglages, corrigerTexte, effacerEspaces, listerAttribuables, listerChampsCherches, nommerAttribution, trouverAttribution, trouverNomme, verifierReglages } from "../shared/listes-equipe.js";
 import { ADRESSE_REFUSEE, corrigerAdresse, estAdresseServeur } from "../shared/lien-invitation.js";
 import { ajouterElement, modifierElement, modifierListe, modifierPropriete, retirerElement } from "../shared/modification.js";
@@ -68,12 +71,17 @@ const COMMENTAIRES = situerCommentaires(DONNEES);
 const NOTIFICATIONS = situerRegistre(DONNEES, "notifications");
 const ACTIVITE = situerRegistre(DONNEES, "activite");
 const IDENTIFIANTS = situerRegistre(DONNEES, "notes");
+const ORIGINAUX = situerRegistre(DONNEES, "originaux");
 const CORBEILLE = situerCorbeille(DONNEES); // copies des notes fusionnées, et notes supprimées, à restaurer pendant 90 jours
 const HISTORIQUE = situerHistorique(DONNEES); // versions antérieures des notes
 
 // Une commande, comme « inviter », est lancée à la place du serveur. Un serveur déjà lancé relit le registre et accepte la personne.
 const commande = process.argv.slice(2);
 if (commande.length > 0) await lancerCommande(commande, DONNEES);
+if (estOuvertSeul()) {
+  ouvrirAccueil();
+  process.exit(0);
+}
 
 if (process.env.JOURNAL) daterJournal();
 terminerReception(DONNEES);
@@ -100,23 +108,42 @@ let fusions = lireFusions(CORBEILLE);
 let suppressions = lireSuppressions(CORBEILLE);
 let notifications = lireNotifications(NOTIFICATIONS);
 let activite = lireActivite(ACTIVITE);
+let originaux = lireOriginaux(ORIGINAUX);
 
 // Le serveur ne conserve aucune version lisible d'une note chiffrée.
 const estChiffree = (id) => identifiants[id]?.chiffree === true;
-// La copie d'une note visible n'a pas d'historique non plus : son auteur a pu en retirer un passage avant de la montrer.
+// L'historique d'une copie est sous l'identifiant de son original (voir trouverSuivi).
 const estSansHistorique = (id) => estChiffree(id) || identifiants[id]?.source !== undefined;
 const historique = suivreSeances(HISTORIQUE, {
   estChiffree: estSansHistorique,
-  lireAvant: (id) => (estConservee(NOTES, id) ? { texte: lireTexte(NOTES, id), date: lireDateConservation(NOTES, id) } : null),
+  lireAvant(id) {
+    const note = estConservee(NOTES, id) ? id : trouverCopie(id);
+    return note ? { texte: lireTexte(NOTES, note), date: lireDateConservation(NOTES, note) } : null;
+  },
 });
 function nettoyerAvis() {
-  const estConnue = (note) => identifiants[note] !== undefined || (suppressions[note] !== undefined && estRestaurable(CORBEILLE, suppressions, note));
+  const estConnue = (note) => identifiants[note] !== undefined || originaux[note] !== undefined || (suppressions[note] !== undefined && estRestaurable(CORBEILLE, suppressions, note));
   if (nettoyerNotifications(notifications, { estMembre: (id) => Object.hasOwn(registre.personnes, id), estConnue, estProjet: (id) => Object.hasOwn(registre.projets, id) || estProjetSupprime(registre, id) })) conserverNotifications(NOTIFICATIONS, notifications);
+}
+// Les commentaires qu'une restauration a retirés d'une note sont effacés avec leur version.
+function nettoyerCommentaires() {
+  for (const note of listerNotesSuivies(HISTORIQUE)) {
+    try {
+      const conversations = lireCommentaires(COMMENTAIRES, note);
+      const retenues = retenirConservees(HISTORIQUE, note, conversations);
+      if (retenues.length < conversations.length) conserverCommentaires(COMMENTAIRES, note, retenues);
+    } catch (erreur) {
+      console.error(`Commentaires non nettoyés, ${note} :`, erreur); // les autres notes sont vérifiées
+    }
+  }
 }
 // Efface les versions périmées et les notes supprimées depuis plus de 90 jours, au démarrage, puis chaque jour. Les versions des notes fusionnées ou supprimées sont dans la corbeille.
 function nettoyerDonnees() {
   try {
+    oublierOriginaux(listerOublies(originaux, (id) => Object.hasOwn(registre.personnes, id)));
     for (const dossier of [HISTORIQUE, join(CORBEILLE, "historique")]) nettoyer(dossier, estSansHistorique);
+    nettoyerCommentaires();
+    for (const personne of Object.keys(registre.personnes)) nettoyerPersonnelles(DONNEES, personne);
   } catch (erreur) {
     console.error("Historique non nettoyé :", erreur);
   }
@@ -143,6 +170,7 @@ suivreLangueGroupe(() => registre.equipe.langue);
 creerEquipe(DONNEES, registre.personnes, Object.keys({ ...registre.projets, ...registre.supprimes }).length === 0);
 creerNotesEquipe();
 relireRegistre(); // avec le propriétaire et les notes de l'équipe
+for (const { projet, source, niveau } of Object.values(identifiants)) if (source && niveau === NOTE) suivreOriginal(source, registre.projets[projet].auteur); // notes reçues par un serveur plus ancien
 nettoyerDonnees();
 setInterval(nettoyerDonnees, 24 * 60 * 60_000).unref();
 let profils = lireProfils(DONNEES);
@@ -169,6 +197,37 @@ function trouverNoteVisible(projet) {
 // Note qui décrit un projet ou un mandat, ou la seule note d'un espace de note partagée. undefined si elle n'existe pas.
 const trouverNoteEspace = (projet) => (estNotePartagee(registre.projets[projet]) ? listerIdentifiants(identifiants, projet)[0] : trouverIdentifiant(identifiants, projet, registre.projets[projet].nom));
 
+// Identifiant sous lequel une copie a son historique et ses commentaires : celui de l'original. null si l'original n'est pas à l'auteur de la copie : un identifiant envoyé par une autre personne ne donne accès à rien.
+function trouverSuivi(copie) {
+  const { projet, source } = identifiants[copie];
+  const auteur = Object.hasOwn(identifiants, source) ? registre.projets[identifiants[source].projet]?.responsable : originaux[source]?.auteur;
+  return auteur !== undefined && auteur === registre.projets[projet]?.auteur ? source : null;
+}
+// Copie que tous les membres lisent d'un original, avec tout son texte, ou undefined.
+const trouverCopie = (original) => Object.keys(identifiants).find((id) => identifiants[id].source === original && identifiants[id].niveau === NOTE && trouverSuivi(id) === original);
+
+// Une note devient lisible par les membres. Retourne faux si le serveur en a l'original, ou si une autre personne a déjà employé cet identifiant.
+function suivreOriginal(id, auteur) {
+  if (Object.hasOwn(identifiants, id)) return false;
+  if (!originaux[id]) {
+    originaux[id] = { auteur };
+    conserverOriginaux(ORIGINAUX, originaux);
+  }
+  return originaux[id].auteur === auteur;
+}
+// Les commentaires et les versions d'une note partagée depuis demeurent : elle a le même identifiant.
+function oublierOriginaux(ids) {
+  if (ids.length === 0) return;
+  for (const id of ids.filter((autre) => !Object.hasOwn(identifiants, autre))) {
+    effacerVersions(HISTORIQUE, id);
+    retirerCommentaires(COMMENTAIRES, id);
+    oublierNote(activite, id);
+  }
+  for (const id of ids) delete originaux[id];
+  conserverActivite(ACTIVITE, activite);
+  conserverOriginaux(ORIGINAUX, originaux);
+}
+
 // Vrai si tous les membres de l'équipe modifient le contenu de cette note.
 const estOuverte = (projet) => lireNiveauProjet(registre, projet) === ECRITURE;
 
@@ -191,6 +250,22 @@ function lireDroit(personne, document) {
   const visible = trouverNoteVisible(projet);
   const note = reste.join("/");
   return visible && (note === visible || trouverIdentifiant(identifiants, projet, note) === visible) ? (estOuverte(projet) ? "modification" : "lecture") : null;
+}
+
+// Note dont une personne lit les commentaires et l'historique, et ses droits : { note, document, membre }, ou { refus }. note : identifiant sous lequel ils sont.
+// Un membre qui lit seulement la note a les droits d'un lecteur. L'auteur d'une note qui est sur son appareil la désigne par son propre identifiant, dans l'espace « Hors projets ».
+function trouverLecteur(personne, { projet: demande, id: note }) {
+  if (typeof demande !== "string" || typeof note !== "string") return { refus: { code: 400, contenu: { erreur: t("Demande incomplète") } } };
+  if (estLocale(demande) && !Object.hasOwn(identifiants, note)) {
+    return originaux[note]?.auteur === personne ? { note, document: `${ESPACE}/${note}`, membre: { personne, droit: "modification", estResponsable: true } } : { refus: REFUS };
+  }
+  const projet = estLocale(demande) ? identifiants[note].projet : demande;
+  const document = `${projet}/${note}`;
+  const droit = lireDroit(personne, document);
+  if (!droit || !lireDocument(identifiants, document)) return { refus: REFUS };
+  if (!estEspaceVisible(registre.projets[projet])) return { note, document, membre: { personne, droit, estResponsable: estResponsable(registre, personne, projet) } };
+  const original = identifiants[note].niveau === NOTE ? trouverSuivi(note) : null;
+  return original ? { note: original, document, membre: { personne, droit: "lecture", estResponsable: false } } : { refus: REFUS };
 }
 
 // Relit le registre. S'il est illisible, par exemple pendant son enregistrement, les accès restent inchangés.
@@ -272,14 +347,14 @@ function lireNotesProjet(personne, projet) {
       nouveau,
       // Date du texte sur le disque, y compris après la correction d'un lien. Une copie n'est à refaire que si cette date change.
       enregistrement: lireDateConservation(NOTES, id),
-      commentaires: decrireCommentaires(personne, id),
+      commentaires: decrireCommentaires(personne, identifiants[id].source === undefined ? id : identifiants[id].niveau === NOTE ? trouverSuivi(id) : null),
     }));
 }
 
 // Commentaires d'une note, pour la liste des projets, ou null si elle n'en a pas.
 // enregistrement : comme pour le texte, une copie n'est à refaire que si cette date change.
 function decrireCommentaires(personne, id) {
-  const enregistrement = lireDateCommentaires(COMMENTAIRES, id);
+  const enregistrement = id && lireDateCommentaires(COMMENTAIRES, id);
   if (!enregistrement) return null;
   const dernier = lireEtatCommentaires(activite, personne, id);
   return { enregistrement, nouveau: dernier?.nouveau ?? false, dernier: dernier && { nom: nommerPersonne(dernier.personne), date: dernier.date } };
@@ -390,6 +465,9 @@ function participeOriginal(personne, copie) {
 }
 // Notes de la personne que le serveur conserve comme visibles, d'après leur identifiant sur son ordinateur. Le serveur tient lui-même à jour la copie d'une note partagée.
 const listerEnvoyees = (personne) => Object.values(identifiants).filter(({ projet, source }) => source && !Object.hasOwn(identifiants, source) && registre.projets[projet]?.auteur === personne).map(({ source }) => source);
+// Notes de la personne qui ont un historique ou des commentaires sur le serveur, alors que l'original est sur son appareil. estLisible : les membres en lisent le texte. estSupprimee : le serveur sait que l'auteur l'a supprimée.
+const listerSuivies = (personne) => Object.keys(originaux).filter((id) => originaux[id].auteur === personne && !Object.hasOwn(identifiants, id))
+  .map((id) => ({ id, estLisible: trouverCopie(id) !== undefined, ...(originaux[id].suppression && { estSupprimee: true }), commentaires: decrireCommentaires(personne, id) }));
 
 // Écran d'accueil : l'équipe, les projets et les mandats que la personne peut ouvrir. autres et autresMandats : ceux dont elle voit seulement le titre.
 // Les mandats, l'espace des notes de l'équipe et les notes personnelles partagées ont leurs propres clés : une application plus ancienne les ignore, au lieu de les afficher parmi les projets.
@@ -415,7 +493,7 @@ function repondreProjets(personne) {
     contenu: {
       version: paquet.version, // comparée à celle de l'application, qui signale un serveur plus ancien
       nom: registre.personnes[personne].nom,
-      equipe: { ...equipe, adresse: registre.equipe.adresse ?? "", estSurAppareil: Boolean(process.parentPort), ...(equipe.role === "proprietaire" && { disque: { estChiffre: disqueChiffre, systeme: process.platform } }), membres: equipe.membres.map((membre) => ({ ...membre, profil: profils[membre.id] ?? {} })), ...(equipe.role !== "membre" && { invitations: decrireInvitations(DONNEES), sauvegarde: { ...sauvegarde.lire(), ...(equipe.role === "proprietaire" && { dossier: lireDossierSauvegarde() }) } }), ...(equipe.role === "proprietaire" && { recuperation: decrireRecuperation(personne), estSupprimable: true }) },
+      equipe: { ...equipe, adresse: registre.equipe.adresse ?? "", estSurAppareil: Boolean(process.parentPort), ...(equipe.role === "proprietaire" && { disque: { ...decrireDisque(), systeme: process.platform } }), membres: equipe.membres.map((membre) => ({ ...membre, profil: profils[membre.id] ?? {} })), cles: decrireCles(DONNEES, personne, Object.keys(registre.personnes)), ...(equipe.role !== "membre" && { invitations: decrireInvitations(DONNEES), sauvegarde: { ...sauvegarde.lire(), ...(equipe.role === "proprietaire" && { dossier: lireDossierSauvegarde() }) } }), ...(equipe.role === "proprietaire" && { recuperation: decrireRecuperation(personne), estSupprimable: true }) },
       projets: [...projets.map(decrire), ...projetsVisibles],
       autres: autres.map((projet) => decrireAutre(personne, projet)),
       mandats: [...mandats.map(decrire), ...mandatsVisibles],
@@ -424,6 +502,7 @@ function repondreProjets(personne) {
       notesPartagees: accessibles.filter(estNotePartagee).map(decrire),
       espacesVisibles: decrireEspacesVisibles(personne),
       envoyees: listerEnvoyees(personne),
+      suivies: listerSuivies(personne), // sa présence dit que les membres commentent les notes qu'ils lisent, et en voient l'historique
       synchronisation: resumerPersonnelles(DONNEES, personne),
       notifications: listerNotifications(personne),
       choixNotes: true, // ce serveur conserve les notes non choisies d'un projet supprimé
@@ -451,14 +530,23 @@ function decrireEspaceEquipe(personne, espace) {
 }
 const choisirBase = ({ id, nom, type, date, creation, responsable, responsables, modification }) => ({ id, nom, type, date, creation, responsable, responsables: responsables ?? [responsable].filter(Boolean), niveau: TITRE, ...(modification && { modification: { date: modification.date } }) });
 
+// Place où une personne lit une note : { projet, note }, ou null si elle n'y a pas accès. Un membre qui ne participe pas à une note partagée en lit la copie. nom : pour l'auteur d'une note qui est sur son appareil.
+function trouverPlace(personne, id) {
+  const projet = identifiants[id]?.projet;
+  if (projet && lireDroit(personne, `${projet}/${id}`)) return { projet, note: id };
+  const copie = trouverCopie(id);
+  if (!copie) return null;
+  if (originaux[id]?.auteur === personne) return { projet: ESPACE, note: id, nom: identifiants[copie].nom };
+  return lireDroit(personne, nommerDocument(identifiants, copie)) ? { projet: identifiants[copie].projet, note: copie } : null;
+}
 // Notifications d'une personne, dans les notes auxquelles elle a encore accès.
 const listerNotifications = (personne) => presenterNotifications(notifications, personne, (note) => {
-  const { projet } = identifiants[note] ?? {};
-  if (!projet || !lireDroitRegistre(personne, `${projet}/${note}`)) return null;
+  const place = trouverPlace(personne, note);
+  if (!place) return null;
   try {
-    return { projet, conversations: lireCommentaires(COMMENTAIRES, note) };
+    return { ...place, conversations: lireCommentaires(COMMENTAIRES, note), exclusions: lireExclusions(HISTORIQUE, note) };
   } catch (erreur) {
-    console.error(`Commentaires illisibles, ${projet}/${note} :`, erreur); // les autres notifications restent dans la liste
+    console.error(`Commentaires illisibles, ${place.projet}/${place.note} :`, erreur); // les autres notifications restent dans la liste
     return null;
   }
 }, nommerPersonne, (projet) => estParticipant(registre, personne, projet));
@@ -466,7 +554,8 @@ const repondreNotifications = (personne) => ({ code: 200, contenu: { notificatio
 
 // Change l'état de ses notifications (voir reglerNotifications), puis les retourne.
 function changerNotifications(personne, demande) {
-  const change = reglerNotifications(notifications, personne, demande);
+  const { source } = identifiants[demande.note] ?? {};
+  const change = reglerNotifications(notifications, personne, { ...demande, note: source ?? demande.note });
   if (change === undefined) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (change) conserverNotifications(NOTIFICATIONS, notifications);
   return repondreNotifications(personne);
@@ -567,41 +656,45 @@ function compterUsages(personne) {
 }
 
 // Le propriétaire donne un rôle à un membre. Un autre propriétaire le remplace : les fenêtres des deux personnes se reconnectent avec leur nouveau droit.
-function nommerRole(personne, { id, role }) {
+// attestation et succession : signatures du propriétaire, pour les applications des membres (voir cles-membres.js).
+function nommerRole(personne, { id, role, attestation, succession }) {
   if (typeof id !== "string" || !ROLES.includes(role)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier les rôles.") } };
   if (!Object.hasOwn(registre.personnes, id)) return { code: 400, contenu: { erreur: t("Cette personne n'est plus membre du groupe.") } };
   if (id === personne) return role === "proprietaire" ? FAIT : { code: 400, contenu: { erreur: t("Nommez d'abord un autre propriétaire.") } };
   changerRole(DONNEES, id, role);
+  noterRole(DONNEES, id, { attestation, succession });
   relireRegistre();
   fermerConnexionsPerimees();
   console.log(`${id} : ${role} du groupe, par ${personne}`);
   return FAIT;
 }
 
-// Le propriétaire et les administrateurs invitent. demande : { action, id, nom, courriel, role }. Retourne { code, expire } si l'action donne un lien.
+// Le propriétaire et les administrateurs invitent. demande : { action, id, nom, courriel, role, chiffre }. Retourne { code, expire, chiffre } si l'action donne un lien.
 // Le propriétaire seul attribue les rôles : un administrateur n'invite que des membres.
-function changerInvitations(personne, { action, id, nom, courriel, role }) {
+function changerInvitations(personne, { action, id, nom, courriel, role, chiffre }) {
   const sien = trouverRole(registre, personne);
   if (sien === "membre") return { code: 403, contenu: { erreur: t("Seuls le propriétaire et les administrateurs peuvent inviter un membre.") } };
+  if (!estChiffre(chiffre)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const actions = {
-    ajouter: () => typeof nom === "string" && typeof courriel === "string" && ajouterInvitation(DONNEES, personne, { nom, courriel }),
+    ajouter: () => typeof nom === "string" && typeof courriel === "string" && ajouterInvitation(DONNEES, personne, { nom, courriel, chiffre }),
     lire: () => typeof id === "string" && lireCode(DONNEES, id),
-    renouveler: () => typeof id === "string" && (renouvelerInvitation(DONNEES, id) ?? {}),
+    renouveler: () => typeof id === "string" && (renouvelerInvitation(DONNEES, id, Date.now(), chiffre) ?? {}),
     retirer: () => typeof id === "string" && (retirerInvitation(DONNEES, id) ?? {}),
-    attribuer: () => typeof id === "string" && ROLES_INVITES.includes(role) && (changerRoleInvite(DONNEES, id, role) ?? {}),
+    attribuer: () => typeof id === "string" && ROLES_INVITES.includes(role) && (changerRoleInvite(DONNEES, id, role, chiffre) ?? {}),
   };
   if (action === "attribuer" && sien !== "proprietaire") return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier les rôles.") } };
   return tenter(() => Object.hasOwn(actions, action) && actions[action]());
 }
 
-// Appareils de la personne. demande : { action, id, nom }. « ajouter » retourne { code, expire }, et « lister », { appareils }, où par est le nom de la personne qui a ajouté l'appareil.
+// Appareils de la personne. demande : { action, id, nom, chiffre }. « ajouter » retourne { code, expire }, et « lister », { appareils }, où par est le nom de la personne qui a ajouté l'appareil.
 // « ajouter-membre » : le propriétaire crée le lien d'un membre qui n'a plus d'appareil, désigné par id. Ce lien ouvre les notes du membre : un administrateur n'en crée pas.
-function changerAppareils(personne, { action, id, nom }, jeton) {
+function changerAppareils(personne, { action, id, nom, chiffre }, jeton) {
+  if (!estChiffre(chiffre)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   const actions = {
     lister: () => ({ appareils: listerAppareils(DONNEES, personne, jeton).map(({ par, ...appareil }) => ({ ...appareil, ...(par && { par: registre.personnes[par]?.nom ?? par }) })) }),
-    ajouter: () => creerCodeAppareil(DONNEES, personne),
-    "ajouter-membre": () => typeof id === "string" && id !== personne && Object.hasOwn(registre.personnes, id) && creerCodeMembre(DONNEES, id, personne),
+    ajouter: () => creerCodeAppareil(DONNEES, personne, Date.now(), false, chiffre),
+    "ajouter-membre": () => typeof id === "string" && id !== personne && Object.hasOwn(registre.personnes, id) && creerCodeMembre(DONNEES, id, personne, Date.now(), chiffre),
     nommer: () => typeof id === "string" && typeof nom === "string" && (nommerAppareil(DONNEES, personne, { id, nom }) ?? {}),
     retirer: () => typeof id === "string" && (retirerAppareil(DONNEES, personne, { id }, jeton) ?? {}),
   };
@@ -613,6 +706,18 @@ function changerAppareils(personne, { action, id, nom }, jeton) {
     fermerConnexionsPerimees();
   }
   return resultat;
+}
+
+// --- Clés des membres (voir cles-membres.js) ---
+
+// demande : { action: "publier", fiche }, pour la personne, ou { action: "attester", attestations }, pour le propriétaire.
+function changerCles(personne, { action, fiche, attestations }) {
+  if (action === "attester" && registre.equipe.proprietaire !== personne) return { code: 403, contenu: { erreur: t("Seul le propriétaire peut modifier les rôles.") } };
+  const actions = {
+    publier: () => publierFiche(DONNEES, personne, fiche),
+    attester: () => noterAttestations(DONNEES, attestations, Object.keys(registre.personnes)),
+  };
+  return tenter(() => Object.hasOwn(actions, action) && actions[action]());
 }
 
 // --- Clé de récupération du propriétaire (voir recuperation.js) ---
@@ -814,6 +919,7 @@ function rechargerDonnees() {
   suppressions = lireSuppressions(CORBEILLE);
   notifications = lireNotifications(NOTIFICATIONS);
   activite = lireActivite(ACTIVITE);
+  originaux = lireOriginaux(ORIGINAUX);
   profils = lireProfils(DONNEES);
   proprietes.clear();
   relireRegistre();
@@ -825,7 +931,7 @@ function rechargerDonnees() {
 // estAppareil : présent, et vrai, pour le lien d'un appareil. nom est alors celui du membre.
 function montrerInvitation({ code }) {
   const appareil = typeof code === "string" && lireCodeAppareil(DONNEES, code);
-  if (appareil && Object.hasOwn(registre.personnes, appareil.personne)) return { code: 200, contenu: { nom: registre.personnes[appareil.personne].nom, estAppareil: true, expire: appareil.expire, estExpiree: appareil.estExpire, groupe: registre.equipe.nom } };
+  if (appareil && Object.hasOwn(registre.personnes, appareil.personne)) return { code: 200, contenu: { nom: registre.personnes[appareil.personne].nom, estAppareil: true, expire: appareil.expire, estExpiree: appareil.estExpire, groupe: registre.equipe.nom, ...(!appareil.estExpire && { chiffre: appareil.chiffre }) } };
   const invitation = typeof code === "string" && lireInvitation(DONNEES, code);
   if (!invitation) return { code: 404, contenu: { erreur: t("Cette invitation n'est plus valide. Demandez un nouveau lien.") } };
   const { auteur, ...reste } = invitation;
@@ -899,23 +1005,28 @@ async function changerVisibiliteProjet(personne, { projet, niveau }) {
 }
 
 // Reçoit la copie d'une note personnelle que son auteur rend visible, ou la retire. source : identifiant de la note sur l'ordinateur de l'auteur.
-// type : voir TYPES (visibilite.js). nom : titre de la note. Le même envoi, reçu deux fois, ne change rien.
-async function recevoirVisible(personne, { source, type, niveau: demande, nom, texte }) {
+// supprimee : vrai si l'auteur a supprimé la note. type : voir TYPES (visibilite.js). nom : titre de la note. Le même envoi, reçu deux fois, ne change rien.
+async function recevoirVisible(personne, { source, type, niveau: demande, nom, texte, exclusions, supprimee = false }) {
   if (typeof source !== "string" || !IDENTIFIANT.test(source)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (Object.hasOwn(identifiants, source)) return FAIT; // la note est maintenant partagée : voir publier
   const dossier = trouverSorte(type);
+  if (exclusions !== undefined && !estListeExclusions(exclusions)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   if (demande !== INVISIBLE && (!dossier || !estNiveau(type, demande) || typeof nom !== "string" || typeof texte !== "string")) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
   // L'ordinateur peut avoir un réglage plus ancien que celui de l'équipe : le plus fermé s'applique. Une copie se lit seulement : les membres modifient une note quand elle passe sur le serveur (voir partagerNote).
   const niveau = demande === INVISIBLE ? demande : limiterNiveau(demande, NOTE, registre.equipe.visibilite[type]);
   const titre = niveau === INVISIBLE ? "" : nom.normalize("NFC");
   const erreur = niveau === INVISIBLE ? "" : verifierNouveauNom(titre, []);
   if (erreur) return { code: 400, contenu: { erreur } };
-  await copierVisible(personne, { source, type, niveau, nom: `${dossier}/${titre}`, texte });
+  await copierVisible(personne, { source, type, niveau, nom: `${dossier}/${titre}`, texte, exclusions });
+  if (originaux[source]?.auteur === personne && Boolean(originaux[source].suppression) !== (supprimee === true)) {
+    originaux[source] = { auteur: personne, ...(supprimee === true && { suppression: new Date().toISOString() }) };
+    conserverOriginaux(ORIGINAUX, originaux);
+  }
   return FAIT;
 }
 
-// Crée, modifie ou retire la copie d'une note que les autres membres voient, dans l'espace de son auteur. nom : avec le dossier de la note.
-async function copierVisible(personne, { source, type, niveau, nom, texte }) {
+// Crée, modifie ou retire la copie d'une note que les autres membres voient, dans l'espace de son auteur. nom : avec le dossier de la note. exclusions : celles de la note sur l'appareil, si une version y a été restaurée (voir historique.js).
+async function copierVisible(personne, { source, type, niveau, nom, texte, exclusions }) {
   const estCopie = (id) => identifiants[id].source === source && registre.projets[identifiants[id].projet]?.auteur === personne;
   let id = Object.keys(identifiants).find(estCopie);
   if (niveau === INVISIBLE) {
@@ -931,11 +1042,18 @@ async function copierVisible(personne, { source, type, niveau, nom, texte }) {
   const projet = ouvrirEspaceVisible(DONNEES, personne, Object.values(identifiants).map((note) => note.projet));
   if (!Object.hasOwn(registre.projets, projet)) relireRegistre();
   const visible = preparerTexte(type, niveau, texte);
+  const estSuivie = niveau === NOTE && suivreOriginal(source, personne);
+  const ancien = id && identifiants[id].niveau === NOTE ? lireTexteNote(id) : undefined;
+  const estRestauree = estSuivie && exclusions !== undefined && JSON.stringify(fermerExclusions(exclusions, new Date().toISOString())) !== JSON.stringify(lireExclusions(HISTORIQUE, source));
+  if (estSuivie && (ancien === undefined || estRestauree)) historique.ajouter(source, [personne], ancien ?? "", visible, { copie: true, exclusions }); // l'historique des membres commence quand la note devient lisible
+  else if (estSuivie && ancien !== visible) historique.noter(source, personne, true);
   if (id) await modifierNote(id, () => visible);
   else {
     id = randomUUID();
     ecrireCopie(id, visible);
   }
+  if (estSuivie && ancien !== undefined) historique.enregistrer(source, visible);
+  if (estRestauree) annoncerCommentaires(source);
   identifiants[id] = { projet, nom, source, niveau };
   conserverIdentifiants(IDENTIFIANTS, identifiants);
   noterModification(activite, personne, id, new Date().toISOString(), []);
@@ -967,7 +1085,7 @@ async function partagerNote(personne, { id, type, nom, texte, niveau, participan
   const incomplete = ![id, nom, texte].every((valeur) => typeof valeur === "string") || !IDENTIFIANT.test(id) || !trouverSorte(type) || !estNiveau(type, niveau)
     || typeof participants !== "object" || participants === null || (Object.keys(participants).length === 0 && limiterNiveau(niveau, registre.equipe.visibilite[type]) !== ECRITURE) || !Object.values(participants).every((droit) => DROITS.includes(droit));
   if (incomplete) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
-  if (Object.hasOwn(fusions, id) || Object.hasOwn(suppressions, id)) return REFUS;
+  if (Object.hasOwn(fusions, id) || Object.hasOwn(suppressions, id) || (originaux[id] && originaux[id].auteur !== personne)) return REFUS;
   if (Object.hasOwn(identifiants, id)) {
     const { projet } = identifiants[id];
     return estNotePartagee(registre.projets[projet]) && estResponsable(registre, personne, projet) ? { code: 200, contenu: { projet, nom: identifiants[id].nom } } : REFUS;
@@ -979,10 +1097,12 @@ async function partagerNote(personne, { id, type, nom, texte, niveau, participan
 
   const projet = ajouterNotePartagee(DONNEES, personne, { type, niveau, participants }, Object.values(identifiants).map((note) => note.projet));
   relireRegistre();
+  const copie = trouverCopie(id); // les membres lisaient déjà la note : son historique continue
   ecrireCopie(id, texte);
-  historique.ajouter(id, [personne], "", texte);
+  historique.ajouter(id, [personne], copie ? lireTexteNote(copie) : "", texte);
   const complet = `${trouverSorte(type)}/${titre}`;
   attribuerNom(projet, id, complet);
+  if (originaux[id]) oublierOriginaux([id]);
   noterModification(activite, personne, id, new Date().toISOString(), [personne]);
   conserverActivite(ACTIVITE, activite);
   console.log(`${projet}/${id} : note partagée par ${personne}`);
@@ -992,9 +1112,11 @@ async function partagerNote(personne, { id, type, nom, texte, niveau, participan
 // Pour un message.
 const nommerObjet = (projet) => (estNotePartagee(registre.projets[projet]) ? t("cette note") : estMandatEquipe(registre.projets[projet]) ? t("ce mandat") : t("ce projet"));
 
-// Supprime la copie d'une note visible, sans corbeille : l'original est chez son auteur.
+// Supprime la copie d'une note visible, sans corbeille : l'original est chez son auteur. Si le serveur n'a pas l'original, il ne conserve aucune version d'un texte que les membres ne lisent plus.
 function retirerVisible(id) {
   const document = nommerDocument(identifiants, id);
+  const { source } = identifiants[id];
+  if (trouverCopie(source) === id && !Object.hasOwn(identifiants, source)) historique.effacer(source);
   delete identifiants[id];
   conserverIdentifiants(IDENTIFIANTS, identifiants);
   retirerNote(NOTES, id);
@@ -1052,6 +1174,7 @@ async function sortir(id, motif) {
   profils = lireProfils(DONNEES);
   relireRegistre();
   for (const projet of dirigees) await publier(projet);
+  oublierOriginaux(Object.keys(originaux).filter((note) => originaux[note].auteur === id));
   nettoyerAvis();
   fermerConnexionsPerimees();
   console.log(`${id} : ${motif}`);
@@ -1190,13 +1313,14 @@ function repondreNote(personne, { projet, nom, id: connu }) {
 // Remplace le texte d'une note par celui que calculer(texte) retourne. Seuls les passages différents changent.
 // Sans personne dans le contexte, ce n'est pas une modification de quelqu'un (voir onChange).
 // auteurs : pour l'historique, la personne qui a demandé la modification. Vide pour une correction de liens.
-async function modifierNote(id, calculer, auteurs = []) {
+// exclusions : pour une restauration (voir historique.js).
+async function modifierNote(id, calculer, auteurs = [], exclusions = undefined) {
   const connexion = await serveur.hocuspocus.openDirectConnection(nommerDocument(identifiants, id), {});
   await connexion.transact((note) => {
     const contenu = note.getText("contenu");
     const actuel = contenu.toString();
     const nouveau = calculer(actuel);
-    historique.ajouter(id, auteurs, actuel, nouveau);
+    historique.ajouter(id, auteurs, actuel, nouveau, { exclusions });
     // De la fin vers le début : les positions restantes demeurent exactes.
     for (const { position, retire, ajoute } of comparerTextes(actuel, nouveau).reverse()) {
       contenu.delete(position, retire.length);
@@ -1505,8 +1629,9 @@ async function fusionner(personne, { projet, id, cible }) {
 
   fusions[id] = { projet, cible, empreinte: calculerEmpreinte(texte) };
   conserverFusions(CORBEILLE, fusions);
+  const exclusions = lireExclusions(HISTORIQUE, id);
   oublier(id, texte);
-  transferer(id, cible);
+  transferer(id, cible, exclusions);
   noterModification(activite, personne, cible, new Date().toISOString(), []);
   conserverActivite(ACTIVITE, activite);
   console.log(`${document} : fusionnée avec ${projet}/${cible}`);
@@ -1922,32 +2047,34 @@ function repondreMentions(personne, { projet, id }) {
   return { code: 200, contenu: { mentions: listerMentions(listerNotesPersonne(personne), { projet, id, nom: identifiants[id].nom }, lireTexteNote) } };
 }
 
-// Historique d'une note, de la version la plus récente à la plus ancienne, sans les textes. Il est offert à toute personne qui participe au projet.
-// Une note visible n'y donne pas accès : elle a pu contenir un texte que personne d'autre ne devait lire.
-function repondreHistorique(personne, { projet, id }) {
-  if (typeof projet !== "string" || typeof id !== "string") return { code: 400, contenu: { erreur: t("Demande incomplète") } };
-  const document = `${projet}/${id}`;
-  if (!lireDroitRegistre(personne, document) || !lireDocument(identifiants, document)) return REFUS;
-  const versions = estChiffree(id) ? [] : listerVersions(HISTORIQUE, id).reverse().map((version) => {
-    const { debut, fin, personnes, depart = false } = lireVersion(HISTORIQUE, id, version);
+// Historique d'une note, de la version la plus récente à la plus ancienne, sans les textes. Il est offert à toute personne qui lit la note, membre du groupe compris.
+function repondreHistorique(personne, demande) {
+  const { refus, note } = trouverLecteur(personne, demande);
+  if (refus) return refus;
+  const versions = estChiffree(note) ? [] : listerVersions(HISTORIQUE, note).reverse().map((version) => {
+    const { debut, fin, personnes, depart = false, copie } = lireVersion(HISTORIQUE, note, version);
     // null : personne retirée du registre.
-    return { version, debut, fin, depart, personnes: personnes.map((auteur) => registre.personnes[auteur]?.nom ?? null) };
+    return { version, debut, fin, depart, ...(copie && { copie }), personnes: personnes.map((auteur) => registre.personnes[auteur]?.nom ?? null) };
   });
   return { code: 200, contenu: { versions } };
 }
 
 // Texte d'une version et de celle qui la précède, pour les comparer. precedent : null si la version est la plus ancienne.
 // retabli : texte que la note aurait si la personne rétablissait la version. Absent si elle ne peut pas modifier la note.
+// conversations : celles de la version (voir historique.js), et exclusions, qui permet à l'auteur d'y joindre les siennes.
 function repondreVersion(personne, { projet, id, version }) {
   const reponse = repondreHistorique(personne, { projet, id });
   if (reponse.code !== 200) return reponse;
   const versions = reponse.contenu.versions.map((element) => element.version);
   const rang = versions.indexOf(version);
   if (rang === -1) return { code: 404, contenu: { erreur: t("Cette version n'existe pas") } };
-  const lue = lireVersion(HISTORIQUE, id, version);
-  const precedent = versions[rang + 1] ? lireVersion(HISTORIQUE, id, versions[rang + 1]).texte : null;
-  const estPermis = lireDroit(personne, `${projet}/${id}`) === "modification";
-  return { code: 200, contenu: { texte: lue.texte, precedent, ...(estPermis && { retabli: actualiserLiens(id, lue) }) } };
+  const { note, membre } = trouverLecteur(personne, { projet, id });
+  const lue = lireVersion(HISTORIQUE, note, version);
+  const precedent = versions[rang + 1] ? lireVersion(HISTORIQUE, note, versions[rang + 1]).texte : null;
+  const estPermis = membre.droit === "modification" && Object.hasOwn(identifiants, note); // l'auteur d'une note qui est sur son appareil l'y restaure
+  const exclusions = lireExclusionsVersion(HISTORIQUE, note, version);
+  const conversations = presenter(retenirConversations(lireCommentaires(COMMENTAIRES, note), exclusions), membre, nommerPersonne);
+  return { code: 200, contenu: { texte: lue.texte, precedent, conversations, exclusions, ...(estPermis && { retabli: actualiserLiens(note, lue) }) } };
 }
 
 // Texte d'une version, dont les liens suivent les noms donnés aux notes depuis sa fin.
@@ -1960,13 +2087,24 @@ function actualiserLiens(id, { fin, texte }) {
 }
 
 // Remplace le texte d'une note par celui d'une version. Le texte remplacé reste dans l'historique, et le texte rétabli forme une version au nom de la personne.
-async function retablir(personne, { projet, id, version }) {
+// texte et exclusions, au lieu de version : une version antérieure au partage, que seul l'appareil de l'auteur conserve.
+async function retablir(personne, { projet, id, version, texte, exclusions }) {
+  if (texte !== undefined) {
+    if (typeof texte !== "string" || !estListeExclusions(exclusions)) return { code: 400, contenu: { erreur: t("Demande incomplète") } };
+    const { refus, membre } = trouverLecteur(personne, { projet, id });
+    if (refus || membre.droit !== "modification" || !Object.hasOwn(identifiants, id) || estChiffree(id)) return refus ?? REFUS;
+    return remplacerTexte(personne, { projet, id, version: "antérieure au partage", texte, exclusions });
+  }
   const reponse = repondreVersion(personne, { projet, id, version });
   if (reponse.code !== 200) return reponse;
   const { retabli } = reponse.contenu;
   if (retabli === undefined) return REFUS;
-  if (retabli === lireTexteNote(id)) return { code: 200, contenu: {} }; // la note a déjà ce texte
-  await modifierNote(id, () => retabli, [personne]);
+  return remplacerTexte(personne, { projet, id, version, texte: retabli, exclusions: reponse.contenu.exclusions });
+}
+async function remplacerTexte(personne, { projet, id, version, texte, exclusions }) {
+  if (texte === lireTexteNote(id)) return { code: 200, contenu: {} }; // la note a déjà ce texte
+  await modifierNote(id, () => texte, [personne], exclusions);
+  annoncerCommentaires(id);
   noterModification(activite, personne, id, new Date().toISOString(), []);
   conserverActivite(ACTIVITE, activite);
   console.log(`${projet}/${id} : version ${version} rétablie`);
@@ -1974,64 +2112,78 @@ async function retablir(personne, { projet, id, version }) {
   return { code: 200, contenu: {} };
 }
 
-// Note dont une personne lit ou écrit les commentaires, et ses droits. Une note fusionnée est remplacée par celle qui a reçu ses commentaires.
-// La copie d'une note visible n'en a pas : l'original est sur l'ordinateur de son auteur. Une note chiffrée non plus : le serveur lirait leur texte.
+// Comme trouverLecteur, pour les commentaires. Une note fusionnée est remplacée par celle qui les a reçus. Une note chiffrée n'en a pas : le serveur lirait leur texte.
 function trouverMembre(personne, { projet, id }) {
-  if (typeof projet !== "string" || typeof id !== "string") return { refus: { code: 400, contenu: { erreur: t("Demande incomplète") } } };
-  const note = suivreFusions(fusions, id);
-  const document = `${projet}/${note}`;
-  const droit = lireDroitRegistre(personne, document);
-  if (!droit || !lireDocument(identifiants, document) || estEspaceVisible(registre.projets[projet]) || estChiffree(note)) return { refus: REFUS };
-  return { note, document, membre: { personne, droit, estResponsable: estResponsable(registre, personne, projet) } };
+  const trouvee = trouverLecteur(personne, { projet, id: typeof id === "string" ? suivreFusions(fusions, id) : id });
+  return !trouvee.refus && estChiffree(trouvee.note) ? { refus: REFUS } : trouvee;
 }
 
-// Commentaires d'une note : { projet, id }.
-function repondreCommentaires(personne, demande) {
+// Commentaires d'une note : { projet, id, toutes }. toutes : facultatif, vrai pour ceux de toutes les versions. L'auteur d'une note qui est sur son appareil les reçoit tous : il y a l'historique complet.
+function repondreCommentaires(personne, { toutes = false, ...demande }) {
   const { refus, note, membre } = trouverMembre(personne, demande);
-  return refus ?? { code: 200, contenu: { conversations: presenter(lireCommentaires(COMMENTAIRES, note), membre, nommerPersonne) } };
+  return refus ?? { code: 200, contenu: montrerCommentaires(note, membre, lireCommentaires(COMMENTAIRES, note), toutes) };
+}
+function montrerCommentaires(note, membre, conversations, toutes = false) {
+  const exclusions = lireExclusions(HISTORIQUE, note);
+  const estOriginal = !Object.hasOwn(identifiants, note) && originaux[note]?.auteur === membre.personne;
+  return { conversations: presenter(toutes || estOriginal ? conversations : retenirConversations(conversations, exclusions), membre, nommerPersonne), exclusions };
+}
+// Une restauration a changé les conversations que la note affiche. Le fichier est écrit de nouveau : sa date dit aux appareils que leur copie est périmée.
+function annoncerCommentaires(note) {
+  try {
+    if (lireDateCommentaires(COMMENTAIRES, note)) conserverCommentaires(COMMENTAIRES, note, lireCommentaires(COMMENTAIRES, note));
+  } catch (erreur) {
+    console.error(`Commentaires illisibles, ${note} :`, erreur); // le texte est déjà restauré
+  }
+  for (const ouverte of listerOuvertes(note)) ouverte.broadcastStateless("commentaires");
 }
 
-// Un fichier de commentaires illisible reste en place : la fusion du texte se termine quand même.
-function transferer(id, cible) {
+// Un fichier de commentaires illisible reste en place : la fusion du texte se termine quand même. exclusions : celles de la note fusionnée. Les conversations qu'elle n'affiche plus sont effacées, comme ses versions.
+function transferer(id, cible, exclusions) {
   try {
-    transfererCommentaires(COMMENTAIRES, id, cible);
+    transfererCommentaires(COMMENTAIRES, id, cible, (conversations) => retenirConversations(conversations, exclusions));
     deplacerNotifications(notifications, id, cible);
     conserverNotifications(NOTIFICATIONS, notifications);
-    serveur.hocuspocus.documents.get(nommerDocument(identifiants, cible))?.broadcastStateless("commentaires");
+    for (const ouverte of listerOuvertes(cible)) ouverte.broadcastStateless("commentaires");
   } catch (erreur) {
     console.error(`Commentaires non transférés de ${id} à ${cible} :`, erreur);
   }
 }
 
+// Documents ouverts d'une note : l'original et la copie que les membres lisent.
+const listerOuvertes = (note) => [note, trouverCopie(note)].filter((id) => id && Object.hasOwn(identifiants, id)).map((id) => serveur.hocuspocus.documents.get(nommerDocument(identifiants, id))).filter(Boolean);
+
 // Modifie les commentaires d'une note, puis les retourne. demande : { action, id, … }, voir commentaires.js.
 function commenter(personne, { projet, id, demande }) {
   const { refus, note, document, membre } = trouverMembre(personne, { projet, id });
   if (refus) return refus;
+  const participants = Object.hasOwn(identifiants, note) ? listerParticipants(identifiants[note].projet) : [originaux[note].auteur];
+  const estPourTous = trouverCopie(note) !== undefined || (Object.hasOwn(identifiants, note) && trouverNoteVisible(identifiants[note].projet) === note);
+  const estDestinataire = (autre) => participants.includes(autre) || (estPourTous && Object.hasOwn(registre.personnes, autre));
   const date = new Date().toISOString(); // celle du serveur : l'ordinateur ne la choisit pas
-  const { code, erreur, conversations, change } = appliquerDemande(lireCommentaires(COMMENTAIRES, note), membre, demande ?? {}, date, (autre) => estParticipant(registre, autre, projet), nommerPersonne);
+  const { code, erreur, conversations, change } = appliquerDemande(lireCommentaires(COMMENTAIRES, note), membre, demande ?? {}, date, estDestinataire, nommerPersonne);
   if (erreur) return { code, contenu: { erreur } };
   if (change) {
     conserverCommentaires(COMMENTAIRES, note, conversations);
-    const ouverte = serveur.hocuspocus.documents.get(document);
+    const ouvertes = listerOuvertes(note);
     if (demande.action === "ajouter") {
-      noterCommentaire(activite, personne, note, date, ouverte ? listerLecteurs(ouverte) : []);
+      noterCommentaire(activite, personne, note, date, ouvertes.flatMap(listerLecteurs));
       conserverActivite(ACTIVITE, activite);
       const conversation = conversations.find(({ commentaires }) => commentaires.some((commentaire) => commentaire.id === demande.id));
-      const participants = Object.keys(registre.personnes).filter((autre) => estParticipant(registre, autre, projet));
       aviser(notifications, listerAvisees(conversation, participants, personne), note, conversation);
       conserverNotifications(NOTIFICATIONS, notifications);
     }
-    ouverte?.broadcastStateless("commentaires");
+    for (const ouverte of ouvertes) ouverte.broadcastStateless("commentaires");
     console.log(`${document} : ${personne}, commentaire, ${demande.action}`);
   }
-  return { code: 200, contenu: { conversations: presenter(conversations, membre, nommerPersonne) } };
+  return { code: 200, contenu: montrerCommentaires(note, membre, conversations) };
 }
 
 // Personnes qui ont la note à l'écran. Une copie sans affichage ne compte pas.
 const listerLecteurs = (document) => document.getConnections().filter(({ context }) => !context.copie).map(({ context }) => context.personne);
 
 // Lit le contenu JSON d'une requête. Une requête plus longue que la limite est refusée.
-const LIMITES = { "/creations-projets": 1_000_000, "/creations-mandats": 1_000_000, "/visibles": 1_000_000, "/notes-partagees": 1_000_000, "/personnelles": 1_000_000, "/photos": 50_000, "/commenter": 40_000, "/reglages-equipe": 1_000_000, "/receptions": 20_000_000, "/notifications": 100_000 }; // le texte entier d'un projet, d'un mandat ou d'une note écrits sur un ordinateur, une image, toutes les listes de l'équipe, un choix de plusieurs centaines de notifications, et un commentaire de 5 000 caractères, même écrits en JSON sous la forme \u0000. Une réception contient une partie d'un fichier, ou la liste de tous les fichiers du groupe
+const LIMITES = { "/creations-projets": 1_000_000, "/creations-mandats": 1_000_000, "/visibles": 1_000_000, "/notes-partagees": 1_000_000, "/retablissements": 1_000_000, "/personnelles": 1_000_000, "/envois-annexes": 2_000_000, "/photos": 50_000, "/cles": 100_000, "/invitations": TAILLE_CHIFFRE + 20_000, "/commenter": 40_000, "/reglages-equipe": 1_000_000, "/receptions": 20_000_000, "/notifications": 100_000 }; // le texte entier d'un projet, d'un mandat ou d'une note écrits sur un ordinateur, une image, toutes les listes de l'équipe, un choix de plusieurs centaines de notifications, et un commentaire de 5 000 caractères, même écrits en JSON sous la forme \u0000. Une réception contient une partie d'un fichier, ou la liste de tous les fichiers du groupe
 async function lireContenu(requete) {
   const limite = requete.url === "/receptions" && Object.keys(registre.personnes).length > 0 ? 10_000 : LIMITES[requete.url] ?? 10_000; // un serveur qui a déjà un groupe ne reçoit rien
   let texte = "";
@@ -2053,15 +2205,19 @@ const REPONSES = {
   "POST /reglages-equipe": attendreSonTour(changerListes),
   "POST /invitations": attendreSonTour(changerInvitations),
   "POST /appareils": attendreSonTour(changerAppareils),
+  "POST /cles": attendreSonTour(changerCles),
   "POST /recuperation": attendreSonTour(changerRecuperation),
   "POST /roles": attendreSonTour(nommerRole),
   "POST /visibilites": attendreSonTour(nommerVisibilite),
   "POST /visibilites-projets": attendreSonTour(changerVisibiliteProjet),
   "POST /visibles": attendreSonTour(recevoirVisible),
   "POST /notes-partagees": attendreSonTour(partagerNote),
-  "GET /personnelles": (personne) => ({ code: 200, contenu: lirePersonnelles(DONNEES, personne) }),
+  "GET /personnelles": (personne) => ({ code: 200, contenu: { ...lirePersonnelles(DONNEES, personne), annexes: true } }), // un serveur plus ancien n'a pas cette clé : les versions restent sur les ordinateurs
   "POST /personnelles": attendreSonTour((personne, demande) => ecrirePersonnelle(DONNEES, personne, demande)),
   "POST /lectures-personnelles": (personne, demande) => lirePersonnelle(DONNEES, personne, demande),
+  "POST /annexes": (personne, demande) => listerAnnexes(DONNEES, personne, demande),
+  "POST /lectures-annexes": (personne, demande) => lireAnnexe(DONNEES, personne, demande),
+  "POST /envois-annexes": attendreSonTour((personne, demande) => ecrireAnnexe(DONNEES, personne, demande)),
   "POST /synchronisations": attendreSonTour((personne, demande) => reglerPersonnelles(DONNEES, personne, demande)),
   "POST /deplacements": changerDeplacement,
   "POST /sauvegardes": repondreSauvegarde,
@@ -2218,7 +2374,9 @@ const serveur = new Server({
   // Une fenêtre vient d'ouvrir une note : la personne l'a lue. Une note seulement copiée n'est pas lue.
   async connected({ documentName, context }) {
     if (!context.copie) {
-      noterLecture(activite, context.personne, lireDocument(identifiants, documentName), new Date().toISOString());
+      const id = lireDocument(identifiants, documentName);
+      const original = identifiants[id].source && trouverSuivi(id); // les commentaires de la copie sont ceux de l'original
+      for (const note of [id, ...(original ? [original] : [])]) noterLecture(activite, context.personne, note, new Date().toISOString());
       conserverActivite(ACTIVITE, activite);
     }
     fermerConnexionsPerimees(); // le registre a pu changer pendant l'ouverture de la note
@@ -2290,9 +2448,11 @@ setTimeout(sauvegarder, 10_000).unref();
 setInterval(sauvegarder, 60 * 60_000).unref();
 setInterval(() => attente.verifier(), 500).unref();
 
-// État du disque, donné au propriétaire dans les réglages du groupe : vrai, faux, ou null s'il est inconnu.
+// État du disque, donné au propriétaire dans les réglages du groupe : voir chiffrement-disque.js.
 let disqueChiffre = null;
 const verifierDisque = async () => { disqueChiffre = await estDisqueChiffre(DONNEES); };
+// Une application plus ancienne lit seulement estChiffre : il demeure inconnu pendant l'attente.
+const decrireDisque = () => (disqueChiffre === EN_ATTENTE ? { estChiffre: null, estEnAttente: true } : { estChiffre: disqueChiffre });
 verifierDisque();
 setInterval(verifierDisque, 60 * 60_000).unref();
 
@@ -2301,14 +2461,19 @@ if (process.env.JOURNAL) {
   setInterval(() => limiterJournal(process.env.JOURNAL), 60_000).unref(); // chaque minute : des demandes refusées, venues de beaucoup d'adresses, le font grossir vite
 }
 
-// Lancé par l'application, le serveur s'arrête avec elle (voir src/main/serveurs-locaux.js). Un message remplace le signal, que Windows n'a pas : les dernières modifications sont écrites avant l'arrêt.
-process.parentPort?.on("message", async ({ data }) => {
+// Les dernières modifications sont écrites avant l'arrêt. Windows n'a pas de signal d'arrêt : un message ou la fin de l'entrée le remplace.
+async function arreter() {
+  await serveur.destroy();
+  process.exit(0);
+}
+if (process.env.ARRET === "entree") process.stdin.once("end", arreter).resume(); // service de Windows (voir service-windows.cs)
+// Lancé par l'application, le serveur s'arrête avec elle (voir src/main/serveurs-locaux.js).
+process.parentPort?.on("message", ({ data }) => {
   if (data?.type === "sauvegarde") {
     dossierSauvegarde = data.dossier; // absent si la personne n'en veut pas
     sauvegarder();
   }
-  if (data !== "arreter") return;
-  await serveur.destroy();
-  process.exit(0);
+  if (data === "ecrire") serveur.hocuspocus.flushPendingStores(); // Windows s'arrête peut-être
+  if (data === "arreter") arreter();
 });
 process.parentPort?.postMessage("pret");

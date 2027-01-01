@@ -1,5 +1,7 @@
 # Security policy
 
+English | [Français](docs/fr/SECURITY.md)
+
 Report security vulnerabilities privately through GitHub. To learn how notes are protected and what the group is responsible for, see [Security](docs/security.md).
 
 ## Reporting a vulnerability

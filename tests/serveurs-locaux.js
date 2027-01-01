@@ -41,6 +41,20 @@ test("un serveur arrêté seul est relancé au même port, et un serveur arrêt�
   assert.ok(serveurs.estVide());
 });
 
+test("à l'annonce de l'arrêt de Windows, chaque serveur écrit sans s'arrêter", () => {
+  const lances = [];
+  const serveurs = ouvrirServeursLocaux({ lancer: ({ id }) => {
+    const processus = Object.assign(new EventEmitter(), { id, messages: [], postMessage: (message) => processus.messages.push(message), kill() {} });
+    lances.push(processus);
+    return processus;
+  } });
+  serveurs.demarrer({ id: "a", port: 1 });
+  serveurs.demarrer({ id: "b", port: 2 });
+  serveurs.ecrire();
+  assert.deepEqual(lances.map(({ messages }) => messages), [["ecrire"], ["ecrire"]]);
+  assert.equal(serveurs.estVide(), false);
+});
+
 test("un serveur qui ne démarre pas l'annonce, et la fermeture arrête tous les serveurs", async () => {
   const { lances, serveurs } = simuler();
   const depart = serveurs.demarrer({ id: "a", port: 1 });

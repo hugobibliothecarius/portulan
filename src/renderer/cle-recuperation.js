@@ -9,8 +9,8 @@ const COPIER = t("Copier");
 
 const champCle = (cle, reste) => ({ nom: "cle", libelle: t("Clé"), valeur: cle, lecture: true, ...reste });
 const decrireEffets = (groupe) => () => [
-  { texte: [t("Elle ouvre les sauvegardes du groupe "), fort(groupe), t(", qui sont chiffrées.")] },
-  { texte: [t("Si vous perdez cette clé "), fort(t("et")), t(" l'appareil, les sauvegardes ne pourront "), fort(t("plus être ouvertes")), "."] },
+  { texte: [t`Elle ouvre les sauvegardes du groupe ${groupe}, qui sont chiffrées.`] },
+  { texte: [t("Si vous perdez cette clé et l'appareil, les sauvegardes ne pourront "), fort(t("plus être ouvertes")), "."] },
 ];
 function creerCopie({ value }) {
   const bouton = creer("button", "bouton copie-champ", COPIER);
@@ -46,8 +46,8 @@ export const ouvrirRemplacement = (ancre, creer) => ouvrirFormulaire({
   bouton: t("Remplacer"),
   champs: [],
   effets: () => [
-    { texte: [t("Les prochaines sauvegardes s'ouvriront avec la "), fort(t("nouvelle clé")), "."] },
-    { texte: [t("Les sauvegardes déjà créées s'ouvriront "), fort(t("seulement avec l'ancienne")), "."] },
+    { texte: [t("Les prochaines sauvegardes s'ouvriront avec la nouvelle clé.")] },
+    { texte: [t("Les sauvegardes déjà créées s'ouvriront seulement avec l'ancienne.")] },
   ],
   enregistrer: creer,
 });

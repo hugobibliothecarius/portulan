@@ -1,5 +1,7 @@
 # Publication d'une version
 
+[English](../../RELEASING.md) | Français
+
 GitHub crée une version de Portulan à partir d'une étiquette (`tag`), puis le responsable du projet la publie à la main.
 
 ## Introduction
@@ -40,7 +42,7 @@ Ce test crée les fichiers signés sans rien publier. Il montre que les signatur
 
 ## Préparation
 
-1. Dans `CHANGELOG.md`, ajoutez en haut la section de la version, avec la date de publication : `## X.Y.Z (AAAA-MM-JJ)`. Écrivez les notes en anglais, puis en français sous le titre `### Français`. Ce texte devient celui de la page de la version.
+1. Ajoutez la section de la version en haut de `CHANGELOG.md`, en anglais, et de `docs/fr/CHANGELOG.md`, en français. Dans les deux fichiers, le titre contient la date de publication : `## X.Y.Z (AAAA-MM-JJ)`. La page de la version affiche les notes en anglais, avec un lien vers les notes en français.
 2. Changez le numéro de la version dans `package.json` et `package-lock.json` :
 
    ```bash
@@ -50,8 +52,8 @@ Ce test crée les fichiers signés sans rien publier. Il montre que les signatur
 3. Créez le commit, puis envoyez-le :
 
    ```bash
-   git add CHANGELOG.md package.json package-lock.json
-   git commit -m "Préparer la version X.Y.Z"
+   git add CHANGELOG.md docs/fr/CHANGELOG.md package.json package-lock.json
+   git commit -m "Prepare version X.Y.Z"
    git push origin main
    ```
 
@@ -104,7 +106,7 @@ Un brouillon peut être supprimé. Les fichiers d'une version publiée ne peuven
 
 Le workflow `release.yml` comprend quatre étapes, et un échec empêche la création du brouillon :
 
-1. La préparation vérifie que l'étiquette a la forme `vX.Y.Z`, que son numéro est celui de `package.json`, que son commit est dans `main` et que `CHANGELOG.md` contient des notes datées.
+1. La préparation vérifie que l'étiquette a la forme `vX.Y.Z`, que son numéro est celui de `package.json`, que son commit est dans `main` et que `CHANGELOG.md` et `docs/fr/CHANGELOG.md` contiennent des notes datées.
 2. Les tests automatiques sont lancés.
 3. `build-installers.yml` et `build-server.yml` créent et signent les fichiers, vérifient les signatures et ajoutent une attestation. L'attestation est la preuve que GitHub a créé le fichier à partir de ce code.
 4. Le brouillon est créé si les dix fichiers attendus sont présents.

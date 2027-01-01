@@ -6,7 +6,7 @@ import { ECRITURE, estLisible, NOTE, TITRE } from "../shared/visibilite.js";
 import { adresserProjet, adresserReglages, REGLAGES_EQUIPE } from "../shared/adresses.js";
 import { estHorsLigne, signalerCommande } from "./banniere.js";
 import { creer, creerPastilleMuette, marquerAjout } from "./commun.js";
-import { estEspaceEquipe, estLocale, estMandatEquipe, estNotePartagee } from "../shared/espace.js";
+import { estEspaceEquipe, estEspacePersonnel, estLocale, estMandatEquipe } from "../shared/espace.js";
 import { fort } from "./effets.js";
 import { creerListeDeroulante, ouvrirFormulaire } from "./formulaire.js";
 import { informer } from "./information.js";
@@ -30,9 +30,9 @@ const MOTIF_REGLAGES = t("Accès contrôlés dans les réglages du groupe"); // 
 
 // Ce qu'un ancien participant voit encore, comme les autres membres de l'équipe.
 const ACCES_RETIRE = {
-  [TITRE]: (nom) => [fort(nom), t(" verra seulement les "), fort(t("métadonnées")), t(" de la note.")],
-  [NOTE]: (nom) => [fort(nom), t(" pourra encore "), fort(t("consulter")), t(" la note.")],
-  [ECRITURE]: (nom) => [fort(nom), t(" pourra encore "), fort(t("modifier")), t(" le contenu de la note.")],
+  [TITRE]: (nom) => [nom, t(" verra seulement les métadonnées de la note.")],
+  [NOTE]: (nom) => [nom, t(" pourra encore consulter la note.")],
+  [ECRITURE]: (nom) => [nom, t(" pourra encore modifier le contenu de la note.")],
 };
 
 // Chaque participant ajouté a son rôle, dans un champ à son nom.
@@ -57,7 +57,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
   // Sous « Écriture », la personne qui a créé la note et le propriétaire du groupe sont seuls à la modifier. Les autres membres sont réunis dans une seule ligne.
   const estAuteur = ({ id, nom }) => nom === projet.createur || equipe.membres.some((membre) => membre.id === id && membre.role === "proprietaire");
   const membres = estLimite ? projet.membres.filter((membre) => !membre.droit || estAuteur(membre)) : projet.membres;
-  const estPersonnelle = estLocale(projet.id) || estNotePartagee(projet);
+  const estPersonnelle = estLocale(projet.id) || estEspacePersonnel(projet);
   const nommerObjet = (article) => (estPersonnelle ? { au: t("à la note"), du: t("de la note") } : estMandatEquipe(projet) ? { au: t("au mandat"), du: t("du mandat") } : { au: t("au projet"), du: t("du projet") })[article];
 
   // Le propriétaire de l'équipe a les droits du responsable dans ses projets et ses mandats, même s'il n'y participe pas. La page le montre. Un serveur plus ancien ne donne pas les rôles.
@@ -105,7 +105,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
     danger: true,
     champs: [],
     effets: () => [{ texte: !droit ? [t("Le nom "), fort(nom), t(" sera retiré de la note.")]
-      : (estPersonnelle && ACCES_RETIRE[projet.visibilite]?.(nom)) || [fort(nom), t(" n'aura "), fort(t("plus accès")), estPersonnelle ? t(" à la note.") : t` aux notes ${nommerObjet("du")}.`] },
+      : (estPersonnelle && ACCES_RETIRE[projet.visibilite]?.(fort(nom))) || [fort(nom), estPersonnelle ? t(" n'aura plus accès à la note.") : t` n'aura plus accès aux notes ${nommerObjet("du")}.`] },
     ...(droit && !estPersonnelle && estLisible(projet.visibilite) ? [{ texte: ACCES_RETIRE[projet.visibilite](nom) }] : [])],
     enregistrer: () => (droit ? changer([id], null) : retirerNom(nom)),
   });
@@ -116,7 +116,7 @@ export function creerReglages({ projet, equipe, estNote, estPartageable, partage
     titre: t("Changer le responsable"),
     bouton: t("Changer"),
     champs: [],
-    effets: () => [{ texte: projet.responsable ? [fort(nom), t(" remplacera "), fort(projet.responsable), t`, qui aura le rôle «\u00a0${ROLES_NOTES.modification}\u00a0».`]
+    effets: () => [{ texte: projet.responsable ? [fort(nom), t` remplacera ${projet.responsable}, qui aura le rôle «\u00a0${ROLES_NOTES.modification}\u00a0».`]
       : [fort(nom), t` sera responsable ${nommerObjet("du")}.`] }],
     enregistrer: async () => terminer(await window.pont.nommerResponsable({ projet: projet.id, responsable: id })),
   });

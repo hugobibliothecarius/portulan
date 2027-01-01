@@ -5,25 +5,39 @@ import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { ecrireDate } from "../shared/tableau.js";
 
-// demande : voir changerInvitations (serveur.js). Le lien reçu est copié. Retourne un message si le serveur refuse.
-async function demander(demande) {
+// demande : voir changerInvitations (serveur.js). Le lien reçu est copié, dans le texte que retourne rediger(lien). Retourne un message si le serveur refuse.
+async function demander(demande, rediger = (lien) => lien) {
   const { erreur, lien } = await window.pont.changerInvitation(demande);
-  if (lien) window.pont.copier(lien);
+  if (lien) window.pont.copier(rediger(lien));
   return erreur;
 }
 
-// terminer(refus) : affiche de nouveau la liste, puis retourne le refus. estLocal : le serveur n'a que l'adresse de cet appareil.
-export const ouvrirInviter = (ancre, { terminer, estLocal }) => ouvrirFormulaire({
+// Dans un réseau privé virtuel, la personne a besoin de deux liens, dans cet ordre.
+const redigerEtapes = (groupe, acces) => (lien) => [
+  t`Pour rejoindre le groupe ${groupe}\u00a0:`,
+  t("1. Installez Tailscale et connectez-vous à votre compte\u00a0: https://tailscale.com/download"),
+  t`2. Acceptez l'accès au serveur\u00a0: ${acces}`,
+  t`3. Ouvrez votre lien d'invitation à Portulan\u00a0: ${lien}`,
+].join("\n");
+const verifierAcces = (acces) => (acces && !/^https:\/\/login\.tailscale\.com\/\S+$/.test(acces) ? t("Ce lien ne vient pas de Tailscale. Il commence par https://login.tailscale.com/.") : undefined);
+
+// terminer(refus) : affiche de nouveau la liste, puis retourne le refus. estLocal : le serveur n'a que l'adresse de cet appareil. estPrivee : son adresse est dans le réseau privé de Tailscale. groupe : son nom.
+export const ouvrirInviter = (ancre, { terminer, estLocal, estPrivee, groupe }) => ouvrirFormulaire({
   ancre,
   titre: t("Inviter un membre"),
   bouton: t("Inviter"),
-  champs: [{ nom: "nom", libelle: t("Nom"), requis: true }, { nom: "courriel", libelle: t("Courriel"), requis: true }],
-  effets: () => [
-    { texte: [t("Le lien d'invitation sera "), fort(t("copié dans le presse-papiers")), "."] },
-    { texte: [t("Il est à usage unique et "), fort(t("valide pendant 7 jours")), "."] },
-    ...(estLocal ? [{ signe: "avertissement", texte: [t("Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil.")] }] : []),
+  champs: [
+    { nom: "nom", libelle: t("Nom"), requis: true }, { nom: "courriel", libelle: t("Courriel"), requis: true },
+    ...(estPrivee ? [{ nom: "acces", libelle: t("Lien généré par Tailscale (facultatif)"), indication: "https://login.tailscale.com/", preciser: () => [{ texte: [t("Ce lien donne accès au serveur. Créez-le dans la console de Tailscale, sauf si la personne a déjà cet accès.")] }] }] : []),
   ],
-  enregistrer: async ({ nom, courriel }) => terminer(await demander({ action: "ajouter", nom, courriel })),
+  effets: ({ acces }) => [
+    { texte: [acces ? t("Les deux liens seront copiés dans le presse-papiers, avec les étapes à suivre.") : t("Le lien d'invitation sera copié dans le presse-papiers.")] },
+    { texte: [acces ? t("Le lien d'invitation est à usage unique et valide pendant 7 jours.") : t("Il est à usage unique et valide pendant 7 jours.")] },
+    ...(estLocal ? [{ signe: "avertissement", texte: [t("Le serveur n'a pas d'accès à distance. Le lien fonctionne seulement sur cet appareil.")] }] : []),
+  ],
+  async enregistrer({ nom, courriel, acces }) {
+    return verifierAcces(acces) ?? terminer(await demander({ action: "ajouter", nom, courriel }, acces ? redigerEtapes(groupe, acces) : undefined));
+  },
 });
 
 const ouvrirRetrait = ({ id, nom }, ancre, terminer) => ouvrirFormulaire({
@@ -32,7 +46,7 @@ const ouvrirRetrait = ({ id, nom }, ancre, terminer) => ouvrirFormulaire({
   bouton: t("Retirer"),
   danger: true,
   champs: [],
-  effets: () => [{ texte: [t("Le lien transmis à "), fort(nom), t(" ne sera "), fort(t("plus valide")), "."] }],
+  effets: () => [{ texte: [t("Le lien transmis à "), fort(nom), t(" ne sera plus valide.")] }],
   enregistrer: async () => terminer(await demander({ action: "retirer", id })),
 });
 

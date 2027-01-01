@@ -19,7 +19,7 @@ export async function ouvrirCreerGroupe(ancre, { estPremier = false } = {}) {
       { nom: "nom", libelle: t("Propriétaire"), requis: true, valeur: membre?.nom },
       { nom: "courriel", libelle: t("Courriel"), requis: true, valeur: membre?.profil?.courriel },
       { nom: "langue", libelle: t("Langue"), type: "choix", valeur: lireLangue(), options: LANGUES.map(({ cle, nom }) => ({ valeur: cle, titre: nom })), preciser: () => [{ texte: [t("Elle s'applique aux propriétés et aux dossiers, et ne peut pas être changée ensuite.")] }] },
-      { nom: "serveur", libelle: t("Serveur"), type: "choix", valeur: "appareil", options: [{ valeur: "appareil", titre: t("Cet appareil") }, { valeur: DEDIE, titre: t("Serveur dédié") }] },
+      { nom: "serveur", libelle: t("Hébergement"), type: "choix", valeur: "appareil", options: [{ valeur: "appareil", titre: t("Cet appareil") }, { valeur: DEDIE, titre: t("Serveur dédié") }] },
       { nom: "lien", libelle: t("Lien"), indication: t("Lien"), requis: true, dessous: true, visible: ({ serveur }) => serveur === DEDIE },
     ],
     enregistrer: ({ groupe, nom, courriel, langue, lien }) => window.pont.creerGroupe({ groupe, nom, courriel, langue, lien }), // la page du groupe remplace celle-ci

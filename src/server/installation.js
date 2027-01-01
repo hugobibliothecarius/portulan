@@ -10,6 +10,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { setTimeout as attendre } from "node:timers/promises";
 import { estDisqueChiffre } from "./chiffrement-disque.js";
+import { rediger } from "../shared/chiffrement-disque.js";
 import { analyserRegistre, lireRegistre } from "./acces.js";
 import { remplacerFichier } from "./conservation.js";
 import { DOSSIERS_GROUPE, estPropre } from "./deplacement.js";
@@ -19,10 +20,11 @@ import { creerRegistre } from "./invitation.js";
 import { corrigerCle } from "./recuperation.js";
 import { dechiffrerArchive, estChiffree, extraireDonnees } from "./sauvegarde-serveur.js";
 import { decrireLaunchd, decrireSystemd } from "./service.js";
+import { decrireWindows } from "./windows.js";
 import { estAnglais, t } from "../shared/langue.js";
 
 const NOM = "portulan-serveur";
-const PORT = 4321; // celui du serveur installé sans nom de groupe
+export const PORT = 4321; // celui du serveur installé sans nom de groupe
 
 const lancer = (programme, ...options) => execFileSync(programme, options, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const reussit = (programme, ...options) => {
@@ -32,10 +34,77 @@ const reussit = (programme, ...options) => {
 // Une machine peut avoir plusieurs serveurs, un par groupe. Chacun a ses dossiers, son compte, son service, son port et sa commande.
 // suffixe : « -recherche » pour le groupe « recherche », ou vide pour le serveur installé sans nom de groupe.
 
-// Ce qui change d'un système à l'autre.
+// Ce que Linux et macOS ont en commun.
+const decrireUnix = (suffixe, compte, code) => {
+  const executable = join(code, NOM);
+  const commande = `/usr/local/bin/${NOM}${suffixe}`;
+  const lireNumero = (option) => Number(lancer("id", option, compte));
+  return {
+    compte,
+    code,
+    executable,
+    commande, // lien vers l'exécutable installé, accessible partout
+    appel: `sudo ${NOM}${suffixe}`,
+    exempleDossier: t("/chemin/du/dossier"),
+    exigerDroits() {
+      if (process.getuid() !== 0) throw new Error(t("Cette commande modifie le système : la lancer avec sudo."));
+    },
+    verifierCommande() { lireLien(commande); },
+    async preparerCompte() {
+      if (!reussit("id", compte)) this.creerCompte();
+      // Le système peut mettre quelques secondes à reconnaître un nouveau compte.
+      for (let essai = 0; !reussit("id", compte); essai += 1) {
+        if (essai === 10) throw new Error(t`Le compte ${compte} n'a pas été créé.`);
+        await attendre(1_000);
+      }
+    },
+    // Le code appartient à l'administrateur : le compte réservé le lance sans pouvoir le modifier.
+    placerNouveau(source) {
+      mkdirSync(code, { recursive: true });
+      chownSync(code, 0, 0);
+      chmodSync(code, 0o755);
+      copyFileSync(source, `${executable}.nouveau`);
+      chownSync(`${executable}.nouveau`, 0, 0);
+      chmodSync(`${executable}.nouveau`, 0o755);
+    },
+    // 1770 : le compte réservé ajoute des fichiers, mais ne remplace pas ceux de l'administrateur, comme le registre des accès.
+    preparerDossier(dossier) {
+      mkdirSync(dossier, { recursive: true });
+      chownSync(dossier, 0, lireNumero("-g"));
+      chmodSync(dossier, 0o1770);
+    },
+    protegerRegistre(registre) {
+      chownSync(registre, 0, lireNumero("-g"));
+      chmodSync(registre, 0o640);
+    },
+    // Donne au compte réservé des fichiers et des dossiers, avec leur contenu.
+    donnerAuCompte(chemins) {
+      const [numero, groupe] = [lireNumero("-u"), lireNumero("-g")];
+      for (const chemin of chemins) {
+        const contenu = lstatSync(chemin).isDirectory() ? readdirSync(chemin, { recursive: true }).map((nom) => join(chemin, nom)) : [];
+        for (const element of [chemin, ...contenu]) {
+          const entree = lstatSync(element);
+          if (entree.isSymbolicLink()) continue;
+          chownSync(element, numero, groupe);
+          chmodSync(element, entree.isDirectory() ? 0o700 : 0o600);
+        }
+      }
+    },
+    lier() {
+      mkdirSync(dirname(commande), { recursive: true });
+      if (lireLien(commande)) rmSync(commande);
+      symlinkSync(executable, commande);
+    },
+    retirerCode() {
+      if (lireLien(commande)) rmSync(commande);
+      for (const version of ["", ".ancien", ".nouveau"]) rmSync(executable + version, { force: true });
+    },
+  };
+};
+
+// Ce qui change d'un système à l'autre. Windows est dans windows.js.
 const decrireLinux = (suffixe) => ({
-  compte: `portulan${suffixe}`,
-  code: `/usr/local/lib/portulan${suffixe}`,
+  ...decrireUnix(suffixe, `portulan${suffixe}`, `/usr/local/lib/portulan${suffixe}`),
   donnees: `/var/lib/portulan${suffixe}`,
   service: `/etc/systemd/system/portulan${suffixe}.service`,
   sauvegardes: "/var/backups",
@@ -62,8 +131,7 @@ const decrireLinux = (suffixe) => ({
 
 const nommerEtiquette = (suffixe) => `info.hugobernier.portulan${suffixe}`;
 const decrireMac = (suffixe) => ({
-  compte: `_portulan${suffixe}`,
-  code: `/usr/local/portulan${suffixe}`,
+  ...decrireUnix(suffixe, `_portulan${suffixe}`, `/usr/local/portulan${suffixe}`),
   donnees: `/usr/local/var/portulan${suffixe}`,
   sauvegardes: "/usr/local/var/backups",
   estFichierJournal: true,
@@ -101,23 +169,21 @@ const decrireMac = (suffixe) => ({
   oublier() { rmSync(this.service); },
 });
 
-const SYSTEMES = { linux: decrireLinux, darwin: decrireMac };
+const SYSTEMES = { linux: decrireLinux, darwin: decrireMac, win32: decrireWindows };
 
 // Un compte de Linux a au plus 32 caractères, « portulan- » compris.
 const estNomCourt = (nom) => /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(nom) && nom.length <= 20;
 
-// groupe : nom court, ou vide. commande : lien vers l'exécutable installé, accessible partout.
-export function decrireSysteme(groupe, plateforme = process.platform) {
-  const suffixe = groupe && `-${groupe}`;
-  const systeme = SYSTEMES[plateforme]?.(suffixe);
-  return systeme && { ...systeme, commande: `/usr/local/bin/${NOM}${suffixe}` };
-}
+// groupe : nom court, ou vide.
+export const decrireSysteme = (groupe, plateforme = process.platform) => SYSTEMES[plateforme]?.(groupe && `-${groupe}`);
 
 // Groupe dont le serveur est installé dans ce dossier : son nom court, ou vide. Retourne null pour tout autre dossier.
 export function trouverGroupe(dossierCode, plateforme = process.platform) {
-  const base = decrireSysteme("", plateforme)?.code;
-  if (dossierCode === base) return "";
-  const groupe = base && dossierCode.startsWith(`${base}-`) ? dossierCode.slice(base.length + 1) : "";
+  const normaliser = (dossier) => (plateforme === "win32" ? dossier?.toLowerCase() : dossier); // Windows confond les majuscules et les minuscules
+  const base = normaliser(decrireSysteme("", plateforme)?.code);
+  const dossier = normaliser(dossierCode);
+  if (dossier === base) return "";
+  const groupe = base && dossier.startsWith(`${base}-`) ? dossier.slice(base.length + 1) : "";
   return estNomCourt(groupe) ? groupe : null;
 }
 
@@ -129,8 +195,8 @@ export function trouverDonnees(dossierCode) {
 
 function preparer(groupe) {
   const systeme = decrireSysteme(groupe);
-  if (!systeme) throw new Error(t("L'installation comme service existe seulement sur Mac et sur Linux."));
-  if (process.getuid() !== 0) throw new Error(t("Cette commande modifie le système : la lancer avec sudo."));
+  if (!systeme) throw new Error(t("L'installation comme service existe seulement sur Mac, sur Windows et sur Linux."));
+  systeme.exigerDroits();
   return systeme;
 }
 
@@ -241,7 +307,8 @@ export function choisirSauvegarde(choix, donnees, plateforme = process.platform)
   const dossier = resolve(choix);
   if (!statSync(dossier, { throwIfNoEntry: false })?.isDirectory()) throw new Error(t`Le dossier des sauvegardes est introuvable : ${dossier}`);
   const reel = realpathSync(dossier);
-  const estDans = (parent) => reel === parent || reel.startsWith(`${parent}${sep}`);
+  const normaliser = (chemin) => (plateforme === "win32" ? chemin.toLowerCase() : chemin);
+  const estDans = (parent) => normaliser(reel) === normaliser(parent) || normaliser(reel).startsWith(normaliser(`${parent}${sep}`));
   if (estDans(existsSync(donnees) ? realpathSync(donnees) : donnees)) throw new Error(t("Le dossier des sauvegardes est dans les données du serveur. En choisir un autre, de préférence sur un autre disque."));
   if (plateforme === "linux" && PRIVES.some(estDans)) throw new Error(t`Le service n'a pas accès à ${reel}. Choisir un dossier hors de ${PRIVES.join(", ")}.`);
   return join(reel, basename(donnees));
@@ -266,24 +333,24 @@ function verifierNoms(donnees) {
   if (inconnues.length > 0) throw new Error(t`Notes sans titre connu : ${inconnues.length}. Rien n'est repris.\n${inconnues.join("\n")}`);
 }
 
-// Donne au compte réservé les fichiers que le serveur modifie. Le registre des accès et les copies restent à l'administrateur.
-function donnerAuCompte(donnees, compte, groupe) {
-  const numero = Number(lancer("id", "-u", compte));
-  const registres = readdirSync(join(donnees, "registres")).filter((nom) => !["acces.json", "port", "dossier-sauvegarde"].includes(nom)).map((nom) => join("registres", nom));
-  const chemins = ["notes", "corbeille", ...registres].map((nom) => join(donnees, nom)).filter((chemin) => existsSync(chemin));
-  for (const chemin of chemins) {
-    const contenu = lstatSync(chemin).isDirectory() ? readdirSync(chemin, { recursive: true }).map((nom) => join(chemin, nom)) : [];
-    for (const element of [chemin, ...contenu]) {
-      const entree = lstatSync(element);
-      if (entree.isSymbolicLink()) continue;
-      chownSync(element, numero, groupe);
-      chmodSync(element, entree.isDirectory() ? 0o700 : 0o600);
-    }
-  }
+// Registres que le serveur modifie. Celui des accès, le port et le dossier des sauvegardes restent à l'administrateur.
+const listerRegistres = (donnees) => readdirSync(join(donnees, "registres")).filter((nom) => !["acces.json", "port", "dossier-sauvegarde"].includes(nom)).map((nom) => join(donnees, "registres", nom));
+
+// Sous Windows, un registre modifié par une commande appartient ensuite à l'administrateur. Le rend au compte réservé, sinon le serveur ne pourrait plus l'enregistrer.
+// Sous Linux et macOS, le fichier conserve son propriétaire (voir remplacerFichier dans conservation.js).
+// systeme : celui du service dont les données viennent. Par défaut, le service de l'exécutable installé.
+export function rendreRegistres(donnees, systeme = trouverServiceWindows()) {
+  if (systeme && existsSync(join(donnees, "registres"))) systeme.donnerAuCompte(listerRegistres(donnees));
+}
+
+function trouverServiceWindows() {
+  const groupe = isSea() && process.platform === "win32" ? trouverGroupe(dirname(process.execPath)) : null;
+  return groupe === null ? null : decrireSysteme(groupe);
 }
 
 // Étape qui suit l'installation : [texte], ou [] si le groupe existe déjà, comme après une mise à jour.
-export const decrireSuite = (donnees, commande) => (lireRegistre(donnees).equipe.proprietaire ? [] : [t`Pour créer le groupe : sudo ${basename(commande)} lien wss://adresse-du-serveur`]);
+// appel : façon d'écrire la commande dans un terminal.
+export const decrireSuite = (donnees, appel) => (lireRegistre(donnees).equipe.proprietaire ? [] : [t`Pour créer le groupe : ${appel} lien wss://adresse-du-serveur`]);
 
 // Installe le serveur, ou remplace une version déjà installée. Les données existantes sont conservées.
 // « --sauvegarde » choisit le dossier des sauvegardes. Sans cette option, une mise à jour conserve le choix déjà fait, et une première installation emploie celui du système.
@@ -296,9 +363,8 @@ export async function installer(_, ...options) {
   const installe = trouverGroupe(dirname(process.execPath));
   if (installe !== null && (nomCourt === "" || nomCourt === installe)) throw new Error(t("Lancer l'installation à partir du nouvel exécutable, non de celui qui est installé."));
   systeme.verifier();
-  const { compte, code, donnees, commande } = systeme;
-  const executable = join(code, NOM);
-  const lien = lireLien(commande);
+  systeme.verifierCommande();
+  const { compte, code, donnees, executable } = systeme;
   const origine = lireOrigine(reprendre, donnees);
   const cle = origine && estArchive(origine) && estChiffree(origine) ? await demanderCle() : undefined;
   if (cle) dechiffrerArchive(origine, cle); // une autre clé arrête l'installation avant tout changement
@@ -306,30 +372,10 @@ export async function installer(_, ...options) {
   const port = nomCourt === "" ? PORT : lirePort(donnees) ?? await choisirPort(decrireSysteme("").donnees);
   const adresse = `http://127.0.0.1:${port}`;
 
-  if (!reussit("id", compte)) systeme.creerCompte();
-  // Le système peut mettre quelques secondes à reconnaître un nouveau compte.
-  for (let essai = 0; !reussit("id", compte); essai += 1) {
-    if (essai === 10) throw new Error(t`Le compte ${compte} n'a pas été créé.`);
-    await attendre(1_000);
-  }
-  const groupe = Number(lancer("id", "-g", compte));
-
-  // Le code appartient à l'administrateur : le compte réservé le lance sans pouvoir le modifier.
-  mkdirSync(code, { recursive: true });
-  chownSync(code, 0, 0);
-  chmodSync(code, 0o755);
-  copyFileSync(process.execPath, `${executable}.nouveau`);
-  chownSync(`${executable}.nouveau`, 0, 0);
-  chmodSync(`${executable}.nouveau`, 0o755);
-
-  // 1770 : le compte réservé ajoute des fichiers, mais ne remplace pas ceux de l'administrateur, comme le registre des accès.
-  const preparerDossier = (dossier) => {
-    mkdirSync(dossier, { recursive: true });
-    chownSync(dossier, 0, groupe);
-    chmodSync(dossier, 0o1770);
-  };
-  preparerDossier(donnees);
-  if (systeme.estFichierJournal) preparerDossier(dirname(systeme.journal));
+  await systeme.preparerCompte();
+  systeme.placerNouveau(process.execPath);
+  systeme.preparerDossier(donnees);
+  if (systeme.estFichierJournal) systeme.preparerDossier(dirname(systeme.journal));
 
   // Le serveur s'arrête seulement quand tout est prêt. Si la reprise échoue, l'ancienne version est relancée.
   const actif = systeme.estActif();
@@ -344,18 +390,15 @@ export async function installer(_, ...options) {
   }
   const ancienJournal = join(donnees, "portulan.log");
   if (systeme.estFichierJournal && existsSync(ancienJournal) && !existsSync(systeme.journal)) renameSync(ancienJournal, systeme.journal);
-  preparerDossier(join(donnees, "registres"));
-  const registre = situerRegistre(donnees, "acces");
-  chownSync(registre, 0, groupe);
-  chmodSync(registre, 0o640);
+  systeme.preparerDossier(join(donnees, "registres"));
+  systeme.protegerRegistre(situerRegistre(donnees, "acces"));
   if (nomCourt !== "") writeFileSync(situerPort(donnees), `${port}\n`, { mode: 0o644 });
   for (const nom of ["invitations", "appareils"]) if (!existsSync(situerRegistre(donnees, nom))) remplacerFichier(situerRegistre(donnees, nom), "{}\n"); // créés par la commande « lien », ils seraient à l'administrateur, et le serveur ne pourrait plus les modifier
-  donnerAuCompte(donnees, compte, groupe);
+  systeme.donnerAuCompte([...["notes", "corbeille"].map((nom) => join(donnees, nom)).filter((chemin) => existsSync(chemin)), ...listerRegistres(donnees)]);
   writeFileSync(situerDossierSauvegarde(donnees), `${sauvegarde}\n`, { mode: 0o644 });
   if (sauvegarde && !estConservee) { // un dossier déjà inscrit peut être sur un disque débranché : il n'est pas créé de nouveau
     mkdirSync(sauvegarde, { recursive: true });
-    chownSync(sauvegarde, Number(lancer("id", "-u", compte)), groupe);
-    chmodSync(sauvegarde, 0o700); // une archive contient les notes et les accès du groupe
+    systeme.donnerAuCompte([sauvegarde]); // fermé aux autres comptes : une archive contient les notes et les accès du groupe
   }
   decrireDonnees(donnees);
   if (origine && existsSync(systeme.service)) copyFileSync(systeme.service, join(code, "service.ancien")); // permet le retour en arrière
@@ -363,23 +406,21 @@ export async function installer(_, ...options) {
   // La version précédente est conservée à côté de la nouvelle.
   if (existsSync(executable)) renameSync(executable, `${executable}.ancien`);
   renameSync(`${executable}.nouveau`, executable);
-  mkdirSync(dirname(commande), { recursive: true });
-  if (lien) rmSync(commande);
-  symlinkSync(executable, commande);
+  systeme.lier();
 
   writeFileSync(systeme.service, systeme.decrire({ compte, executable, donnees, journal: systeme.journal, sauvegarde, port: nomCourt === "" ? undefined : port }), { mode: 0o644 });
   systeme.demarrer();
   if (!await attendreReponse(adresse)) throw new Error(t`Le serveur ne répond pas. Journal : ${systeme.journal}`);
-  const avertissement = await estDisqueChiffre(donnees) === false ? `${t("Attention : le disque n'est pas chiffré. Les notes du groupe sont lisibles sur un disque volé.")}\n` : "";
-  return `${avertissement}${[
+  return [
     t("Portulan est installé et se lance au démarrage de l'ordinateur."),
     t`Données : ${donnees}`,
     t`Sauvegarde automatique : ${sauvegarde || t("aucune")}`,
-    t("Pour choisir un dossier sur un autre disque, ajouter --sauvegarde /chemin/du/dossier à cette commande."),
+    t`Pour choisir un dossier sur un autre disque, ajouter --sauvegarde ${systeme.exempleDossier} à cette commande.`,
     t`Journal : ${systeme.journal}`,
     ...(nomCourt === "" ? [] : [t`Adresse locale : ${adresse}`]),
-    ...decrireSuite(donnees, commande),
-  ].join("\n")}`;
+    ...decrireSuite(donnees, systeme.appel),
+    ...(await estDisqueChiffre(donnees) === false ? ["", rediger()] : []),
+  ].join("\n");
 }
 
 // Retire le service et l'exécutable. Les données et le compte réservé restent en place.
@@ -390,8 +431,7 @@ export async function desinstaller(_, ...options) {
   if (!existsSync(systeme.service)) throw new Error(groupe ? t`Portulan n'est pas installé comme service pour le groupe « ${groupe} ».` : t("Portulan n'est pas installé comme service."));
   if (systeme.estActif()) await systeme.arreter();
   systeme.oublier();
-  if (lireLien(systeme.commande) !== undefined) rmSync(systeme.commande);
-  for (const version of ["", ".ancien", ".nouveau"]) rmSync(join(systeme.code, NOM + version), { force: true });
+  systeme.retirerCode();
   const sauvegarde = lireSauvegarde(systeme.donnees);
   return sauvegarde ? t`Portulan est désinstallé. Les données restent dans ${systeme.donnees}, et les sauvegardes dans ${sauvegarde}.` : t`Portulan est désinstallé. Les données restent dans ${systeme.donnees}.`;
 }

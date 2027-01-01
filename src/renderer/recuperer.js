@@ -2,7 +2,6 @@
 import { t } from "../shared/langue.js";
 import { CLE } from "./cle-recuperation.js";
 import { creer } from "./commun.js";
-import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
 const RECUPERER_GROUPE = t("Récupérer un groupe");
@@ -27,12 +26,12 @@ export function ouvrirRecuperer(ancre) {
           return { nom: choix.nom, apercu: choix.erreur ? [creer("p", "detail-erreur", choix.erreur)] : [] };
         },
       },
-      { nom: "adresse", libelle: t("Adresse publique"), indication: "https://", requis: true, visible: estDedie },
+      { nom: "adresse", libelle: t("Adresse URL"), indication: "https://", requis: true, visible: estDedie },
       { nom: "cle", libelle: CLE, requis: true, visible: demandeCle },
     ],
     effets: (valeurs) => [
-      { texte: [t("Vos anciens appareils n'auront "), fort(t("plus accès")), t(" au groupe.")] },
-      ...(estDedie(valeurs) ? [] : [{ texte: [t("Le serveur du groupe sera sur "), fort(t("cet appareil")), "."] }, { texte: [t("Les autres membres retrouveront le groupe quand son "), fort(t("adresse publique")), t(" mènera à cet appareil.")] }]),
+      { texte: [t("Vos anciens appareils n'auront plus accès au groupe.")] },
+      ...(estDedie(valeurs) ? [] : [{ texte: [t("Le serveur du groupe sera sur cet appareil.")] }, { texte: [t("Les autres membres retrouveront le groupe quand son adresse URL mènera à cet appareil.")] }]),
     ],
     manquer: (valeurs) => (estDedie(valeurs) || (archive && !archive.erreur) ? undefined : t("Choisir une sauvegarde")),
     enregistrer: ({ adresse, cle, ...valeurs }) => window.pont.recupererGroupe({ ...(estDedie(valeurs) && { adresse }), cle }), // la page du groupe remplace celle-ci

@@ -728,6 +728,7 @@ kbd { padding: 0 6px; border: 1px solid var(--bordure); border-radius: 4px; font
 #colonne a { text-decoration: none; }
 .titre-document { min-width: 0; overflow-wrap: anywhere; } /* un nom long continue sur la ligne suivante : le format et le point restent visibles */
 .suite { display: flex; align-items: center; padding: var(--espace-xs) 0 0; border: 0; background: none; color: var(--texte-discret); font: var(--legende); cursor: pointer; }
+.suite[hidden] { display: none; }
 .suite .pictogramme { width: 12px; height: 12px; margin: 0 0 0 var(--espace-xs); }
 #colonne .suite { padding-left: 24px; } /* sous le texte des éléments, et non sous leur icône */
 #colonne :is(#ressources, #ressources-equipe, #projets, #personnes, #journal, #emplacements) li > :is(a, .sans-lien, .ouvrir-liste) { display: flex; gap: var(--espace-s); }

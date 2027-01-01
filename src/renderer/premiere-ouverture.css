@@ -1,6 +1,11 @@
 /* Première ouverture : le logo, le slogan et son sous-titre, puis une rangée par choix. */
 body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
 main { width: min(640px, 100vw - 64px); }
+/* Langue, en haut à droite : une icône seule, comme dans la barre du haut des autres pages. */
+#langue { position: fixed; top: var(--espace-l); right: var(--espace-l); display: grid; place-items: center; width: var(--hauteur-bouton); height: var(--hauteur-bouton); padding: 0; border: 0; border-radius: var(--arrondi); background: none; color: inherit; cursor: pointer; }
+#langue:is(:hover, :focus-visible) { background: var(--fond-survol); }
+#langue:is(:active, [aria-expanded="true"]) { background: var(--fond-enfonce); }
+#langue .pictogramme { margin: 0; stroke: var(--texte-discret); }
 #marque { display: grid; gap: var(--espace-l); margin-bottom: 40px; }
 #marque img { display: block; height: 48px; }
 .sous-titre { margin-top: calc(var(--espace-xs) - var(--espace-l)); color: var(--texte-discret); font: var(--donnees); text-wrap: balance; } /* rapproché du slogan qu'il complète */

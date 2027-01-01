@@ -26,6 +26,11 @@ contextBridge.exposeInMainWorld("pont", {
   changerAppareils: (demande) => ipcRenderer.invoke("changer-appareils", demande), // voir changerAppareils (serveur.js)
   changerInvitation: (demande) => ipcRenderer.invoke("changer-invitation", demande), // voir changerInvitations (serveur.js)
   lireHote: () => ipcRenderer.invoke("lire-hote"),
+  lireTailscale: () => ipcRenderer.invoke("lire-tailscale"), // { etat, adresse, estPublique }, ou undefined
+  activerAdresse: (estPublique) => ipcRenderer.invoke("activer-adresse", estPublique), // retourne un message si c'est impossible
+  annulerAdresse: () => ipcRenderer.invoke("annuler-adresse"),
+  desactiverAdresse: () => ipcRenderer.invoke("desactiver-adresse"),
+  choisirArrierePlan: (choix) => ipcRenderer.invoke("choisir-arriere-plan", choix), // { actif } ou { eveil }
   surGroupes: (action) => ipcRenderer.on("groupes", () => action()),
   projets: () => ipcRenderer.invoke("projets"),
   surCopies: (action) => ipcRenderer.on("copies", () => action()),
@@ -104,7 +109,7 @@ contextBridge.exposeInMainWorld("pont", {
   effacerProjet: (projet) => ipcRenderer.invoke("effacer", { projet, entier: true }),
   mentions: (note) => ipcRenderer.invoke("mentions", note),
   demanderCommentaires: (note) => ipcRenderer.invoke("commentaires", note),
-  lireCommentaires: (id) => ipcRenderer.invoke("commentaires-copies", id),
+  lireCommentaires: (note) => ipcRenderer.invoke("commentaires-copies", note),
   commenter: (demande) => ipcRenderer.invoke("commenter", demande),
   surCommentaires: (action) => ipcRenderer.on("commentaires", (_, id) => action(id)),
   lireNotifications: () => ipcRenderer.invoke("notifications"),
@@ -150,6 +155,7 @@ contextBridge.exposeInMainWorld("pont", {
   },
   lireHistorique: () => ipcRenderer.invoke("historique"),
   parcourir: (sens) => ipcRenderer.send("parcourir", sens),
+  ouvrirReglagesChiffrement: () => ipcRenderer.invoke("ouvrir-reglages-chiffrement"),
   ouvrirAdresse: (adresse) => ipcRenderer.invoke("adresse", adresse),
   ouvrirSurWeb: (adresse) => ipcRenderer.invoke("adresse-web", adresse),
   ouvrirDossierService: (service) => ipcRenderer.invoke("ouvrir-dossier-service", service),
@@ -187,6 +193,7 @@ contextBridge.exposeInMainWorld("pont", {
   creerGitHub: (projet, visibilite) => ipcRenderer.invoke("creer-github", projet, visibilite),
   ouvrir: (id, modifiable, etat) => ipcRenderer.invoke("ouvrir", id, modifiable, etat),
   ecrire: (id, contenu, etat) => ipcRenderer.send("ecrire", id, contenu, etat),
+  surFinSession: (action) => ipcRenderer.on("fin-session", () => action()),
   separer: (id, contenu) => ipcRenderer.invoke("separer", id, contenu),
   surModification: (action) => ipcRenderer.on("modification", (_, id, resultat) => action(id, resultat)),
   copier: (texte) => ipcRenderer.send("copier", texte),

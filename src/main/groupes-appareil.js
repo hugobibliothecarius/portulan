@@ -1,10 +1,11 @@
 // Groupes auxquels la personne a accès sur cet appareil, et celui qu'elle affiche. Ce fichier ne dépend pas d'Electron (voir principal.js).
-// Forme de serveurs.json : { personne: { affiche, serveurs: [{ adresse, jeton, chiffre, local }], hotes: [{ id, adresse, groupe }], cles: { adresse: { texte, chiffre, estAConserver, proposee } } } }. Un serveur a un seul groupe : son adresse désigne donc le groupe.
+// Forme de serveurs.json : { personne: { affiche, serveurs: [{ adresse, jeton, chiffre, local }], hotes: [{ id, adresse, groupe }], cles: { adresse: { texte, chiffre, estAConserver, proposee } }, identites: { adresse: { texte, chiffre } } } }. Un serveur a un seul groupe : son adresse désigne donc le groupe.
 // local : identifiant du serveur que cet appareil fait fonctionner pour ce groupe, absent pour un serveur dédié (voir serveurs-locaux.js).
 // hotes : serveurs de cet appareil où un groupe a été déplacé. groupe : la première adresse du groupe (voir adresses-serveur.js). Le serveur de départ demeure : il donne la nouvelle adresse aux autres appareils.
 // cles : clé de récupération de chaque groupe, que le propriétaire a créée ou employée sur cet appareil (voir recuperation.js). Un groupe ouvert par le fichier .env en a une aussi, sans être dans « serveurs ». estAConserver : la personne n'a pas encore confirmé qu'elle l'a conservée ailleurs.
 // proposee : { texte, chiffre, remplace, estNotee }, clé que le serveur n'a pas encore reçue (voir cles-groupe.js). Une version précédente écrivait la clé dans « serveurs », sous le nom « cle ».
-// chiffre : vrai si le système chiffre le jeton ou la clé, avec le trousseau de macOS ou son équivalent sous Windows. Un système sans trousseau conserve le jeton tel quel, dans un fichier que seule la personne peut lire.
+// identites : clés de la personne et des membres vérifiés, en JSON (voir cles-membres.js).
+// chiffre : vrai si le système chiffre le jeton ou la clé, avec le trousseau de macOS ou son équivalent sous Windows et Linux. Un système sans trousseau conserve le jeton tel quel, dans un fichier que seule la personne peut lire.
 import { lireLangue } from "../shared/langue.js";
 import { chmodSync, existsSync, readFileSync } from "node:fs";
 import { remplacerFichier } from "../server/conservation.js";
@@ -15,7 +16,7 @@ const listerHotes = ({ serveurs, hotes }) => [...serveurs.filter(({ local }) => 
 export function ouvrirGroupesAppareil(chemin, chiffrement) {
   // Un fichier illisible arrête l'application : vide, il ferait oublier l'accès aux groupes.
   let connus = existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : {};
-  const lire = (personne) => ({ serveurs: [], hotes: [], cles: {}, ...connus[personne] });
+  const lire = (personne) => ({ serveurs: [], hotes: [], cles: {}, identites: {}, ...connus[personne] });
   function conserver(personne, valeurs) {
     const suivants = { ...connus, [personne]: { ...lire(personne), ...valeurs } };
     remplacerFichier(chemin, JSON.stringify(suivants, null, 2));
@@ -46,10 +47,10 @@ export function ouvrirGroupesAppareil(chemin, chiffrement) {
     // À appeler au lancement, avant toute lecture. macOS peut demander à la personne d'autoriser l'accès au trousseau, par exemple si la signature de l'application a changé.
     // Une lecture ordinaire arrêterait toute l'application jusqu'à la réponse : Electron perd alors les programmes qui dessinent ses fenêtres, et elles demeurent noires.
     async preparer() {
-      for (const { serveurs, cles = {} } of Object.values(connus)) {
+      for (const { serveurs, cles = {}, identites = {} } of Object.values(connus)) {
         const acces = (serveurs ?? []).flatMap(({ adresse, jeton, chiffre, cle }) => [[adresse, { texte: jeton, chiffre }], [adresse, cle]]);
         const conservees = Object.entries(cles).flatMap(([adresse, cle]) => [[adresse, cle], [adresse, cle.proposee]]);
-        for (const [adresse, connu] of [...acces, ...conservees]) {
+        for (const [adresse, connu] of [...acces, ...conservees, ...Object.entries(identites)]) {
           if (!connu?.chiffre || !connu.texte || lus.has(connu.texte)) continue;
           try {
             lus.set(connu.texte, await chiffrement.dechiffrerSansBloquer(connu.texte));
@@ -89,10 +90,24 @@ export function ouvrirGroupesAppareil(chemin, chiffrement) {
       const cle = proposee && lireTexte(adresse, proposee);
       return cle && { cle, remplace: proposee.remplace, estNotee: proposee.estNotee === true };
     },
+    // Retourne undefined si l'appareil n'en a pas, ou null si le système refuse de la lire : elle n'est alors jamais remplacée.
+    lireIdentite(personne, adresse) {
+      const conservee = lire(personne).identites[adresse];
+      if (!conservee) return undefined;
+      const texte = lireTexte(adresse, conservee);
+      return texte === undefined ? null : JSON.parse(texte);
+    },
+    noterIdentite(personne, adresse, identite) {
+      const texte = JSON.stringify(identite);
+      const protege = proteger(texte);
+      conserver(personne, { identites: { ...lire(personne).identites, [adresse]: protege } });
+      if (protege.chiffre) lus.set(protege.texte, texte); // lue à chaque liste reçue : le trousseau n'est pas demandé chaque fois
+    },
     // La personne n'a plus accès à ce groupe. Ses notes demeurent dans leur dossier.
     retirer(personne, adresse) {
-      const { affiche, serveurs, hotes, cles } = lire(personne);
-      conserver(personne, { affiche: affiche === adresse ? undefined : affiche, serveurs: serveurs.filter((connu) => connu.adresse !== adresse), hotes: hotes.filter(({ groupe }) => groupe !== adresse), cles: Object.fromEntries(Object.entries(cles).filter(([autre]) => autre !== adresse)) });
+      const { affiche, serveurs, hotes, cles, identites } = lire(personne);
+      const oublier = (objets) => Object.fromEntries(Object.entries(objets).filter(([autre]) => autre !== adresse));
+      conserver(personne, { affiche: affiche === adresse ? undefined : affiche, serveurs: serveurs.filter((connu) => connu.adresse !== adresse), hotes: hotes.filter(({ groupe }) => groupe !== adresse), cles: oublier(cles), identites: oublier(identites) });
     },
     ajouterHote: (personne, hote) => conserver(personne, { hotes: [...lire(personne).hotes, hote] }),
     retirerHote: (personne, id) => conserver(personne, { hotes: lire(personne).hotes.filter((hote) => hote.id !== id) }),

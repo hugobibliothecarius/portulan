@@ -54,6 +54,16 @@ export function ouvrirMiseAJour({ outil, surChangement, delai = DELAI }) {
     verifier,
     reprendre: () => aEchoue && verifier(), // la connexion est de retour
     telecharger,
-    redemarrer: () => etat.etape === PRETE && outil.quitAndInstall(true, true), // sans fenêtre d'installation, puis l'application s'ouvre de nouveau
+    reporter() { if (outil) outil.autoInstallOnAppQuit = false; }, // l'arrêt de Windows interromprait l'installation : la version est offerte de nouveau au prochain lancement
+    // Sans fenêtre d'installation. relancer : l'outil ouvre ensuite l'application. Retourne faux si l'installation a échoué aussitôt.
+    redemarrer({ relancer }) {
+      if (etat.etape !== PRETE) return false;
+      let aReussi = true;
+      const noter = () => { aReussi = false; };
+      outil.once("error", noter);
+      outil.quitAndInstall(true, relancer);
+      outil.off("error", noter);
+      return aReussi;
+    },
   };
 }

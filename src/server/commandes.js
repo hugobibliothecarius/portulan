@@ -7,7 +7,8 @@ import { creerCodeAppareil } from "./appareils.js";
 import { creerLien, lireLien } from "../shared/lien-invitation.js";
 import { creerCodeCreation } from "./invitations.js";
 import { suivreLangue, t } from "../shared/langue.js";
-import { demanderCle, desinstaller, installer } from "./installation.js";
+import { installerParFenetre } from "./fenetre.js";
+import { demanderCle, desinstaller, installer, rendreRegistres } from "./installation.js";
 import { inviter, lireMembres, listerResponsables, nommerEquipe, nommerResponsable } from "./invitation.js";
 import { dechiffrerArchive, estChiffree } from "./sauvegarde-serveur.js";
 
@@ -77,10 +78,15 @@ export async function lancerCommande([commande, ...options], donnees) {
   const langue = nom === commande ? "fr" : "en";
   suivreLangue(() => langue);
   try {
+    if (commande === "fenetre") { // lancée par la fenêtre d'installation, non par une personne : absente de la liste des commandes
+      await installerParFenetre();
+      process.exit(0);
+    }
     if (!Object.hasOwn(COMMANDES, nom)) {
       throw new Error(`Commande inconnue : ${commande}. Commandes acceptées : ${Object.keys(COMMANDES).join(", ")}\nIn English: ${Object.keys(ANGLAISES).join(", ")}`);
     }
     const resultat = await COMMANDES[nom](donnees, ...options);
+    if (["lien", "equipe", "responsable", "inviter"].includes(nom)) rendreRegistres(donnees);
     await new Promise((fin) => process.stdout.write(`${resultat}\n`, fin)); // un long texte serait coupé par la fin du programme
     process.exit(0);
   } catch (erreur) {

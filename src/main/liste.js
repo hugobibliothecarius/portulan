@@ -1,5 +1,5 @@
 // Dernière liste des projets reçue du serveur, conservée sur l'ordinateur pour l'afficher sans serveur.
-// Forme de liste.json : { adresse du serveur: { nom, equipe, projets, autres, mandats, autresMandats, espaceEquipe, notesPartagees, espacesVisibles, envoyees, synchronisation, notifications } }, comme la réponse du serveur.
+// Forme de liste.json : { adresse du serveur: { nom, equipe, projets, autres, mandats, autresMandats, espaceEquipe, notesPartagees, espacesVisibles, envoyees, suivies, synchronisation, notifications } }, comme la réponse du serveur.
 // recueLe : date de la réponse du serveur, ajoutée par cet appareil.
 // Après un refus : { ancien: { nom, estProprietaire } }, le dernier nom connu du groupe, et vrai si la personne en était propriétaire.
 // visite d'un projet : date de sa dernière ouverture, selon le serveur ou selon cet ordinateur, la plus récente des deux.

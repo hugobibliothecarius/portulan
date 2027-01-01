@@ -1,4 +1,5 @@
-// Lien d'une invitation : l'adresse d'une page Web, puis, après « # », l'adresse du serveur et le code. Un navigateur ne transmet pas au site ce qui suit « # » : le code demeure sur l'appareil.
+// Lien d'une invitation : l'adresse d'une page Web, puis, après « # », l'adresse du serveur, le code et le secret. Un navigateur ne transmet pas au site ce qui suit « # » : ils demeurent sur l'appareil.
+// Le code est donné au serveur du groupe. Le secret ne lui est jamais donné : il ouvre ce que le serveur ne doit pas lire (voir src/main/cles-membres.js). Un lien créé par une version précédente n'en a pas.
 // Ce fichier est employé par l'application et ses tests : il ne contient rien qui dépend d'une page ni d'Electron.
 import { t } from "./langue.js";
 const PAGE_INVITATION = "https://portulan.org/invitation/";
@@ -7,7 +8,7 @@ export const ADRESSE_REFUSEE = t("Cette adresse n'est pas celle d'un serveur. Ex
 const LOCALES = ["127.0.0.1", "localhost", "[::1]"];
 
 // serveur : adresse « ws: » ou « wss: ».
-export const creerLien = ({ serveur, code }) => `${PAGE_INVITATION}#${new URLSearchParams({ serveur, code })}`;
+export const creerLien = ({ serveur, code, secret }) => `${PAGE_INVITATION}#${new URLSearchParams({ serveur, code, ...(secret && { secret }) })}`;
 
 // Vrai pour une adresse que seul cet appareil peut joindre.
 export const estLocale = (serveur) => LOCALES.includes(URL.parse(serveur)?.hostname);
@@ -27,13 +28,23 @@ export function estAdresseServeur(texte) {
   return Boolean(adresse) && !adresse.username && (adresse.protocol === "wss:" || (adresse.protocol === "ws:" && estLocale(adresse.href)));
 }
 
-// Retourne { serveur, code }, ou null si le texte n'est pas le lien d'une invitation.
+// Retourne { serveur, code, secret }, sans secret si le lien n'en a pas, ou null si le texte n'est pas le lien d'une invitation.
 export function lireLien(texte) {
   const { hash } = URL.parse(texte.trim()) ?? {};
   if (!hash) return null;
   const valeurs = new URLSearchParams(hash.slice(1));
   const code = valeurs.get("code");
+  const secret = valeurs.get("secret");
   const serveur = valeurs.get("serveur");
   if (!code || !estAdresseServeur(serveur)) return null;
-  return { serveur: new URL(serveur).href.replace(/[?#].*$/, "").replace(/\/$/, ""), code };
+  return { serveur: new URL(serveur).href.replace(/[?#].*$/, "").replace(/\/$/, ""), code, ...(secret && { secret }) };
+}
+
+// adresse : celle que contiennent les liens, ou une chaîne vide. tailscale : voir lireAccesTailscale. Retourne « privee », « publique », « autre », « aucune », ou « inconnue » si Tailscale ne répond pas.
+// Une adresse publique est annoncée même si les liens en contiennent une autre : le serveur est alors accessible par Internet.
+export function trouverSorte(adresse, tailscale) {
+  if (tailscale.estPublique) return "publique";
+  if (tailscale.adresse && (!adresse || adresse === tailscale.adresse)) return "privee";
+  if (!adresse) return "aucune";
+  return tailscale.etat !== "connecte" && new URL(adresse).hostname.endsWith(".ts.net") ? "inconnue" : "autre";
 }

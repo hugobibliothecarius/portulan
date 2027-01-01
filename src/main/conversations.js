@@ -9,6 +9,7 @@ import { listerNommes } from "../shared/arobase.js";
 import { remplacerFichier } from "../server/conservation.js";
 import { situerCommentaires, situerRegistre } from "../server/fichiers-internes.js";
 import { lireRegistre } from "./registres.js";
+import { estLocale } from "../shared/espace.js";
 import { HORS_LIGNE } from "../shared/projets.js";
 
 const estIdentifiant = (id) => typeof id === "string" && /^[\w-]+$/.test(id); // il devient un nom de fichier
@@ -43,7 +44,8 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
     const copie = lireRegistre(cheminCopie(note));
     return copie.serveur === serveur && Array.isArray(copie.conversations) ? copie : undefined;
   }
-  const conserverCopie = (note, conversations, enregistrement) => remplacerFichier(cheminCopie(note), JSON.stringify({ serveur, enregistrement, conversations }, null, 2));
+  const conserverCopie = (note, { conversations, exclusions }, enregistrement) => remplacerFichier(cheminCopie(note), JSON.stringify({ serveur, enregistrement, exclusions, conversations }, null, 2));
+  const lireExclusions = (note) => (estIdentifiant(note) && lireCopie(note)?.exclusions) || []; // voir historique.js du serveur
 
   const joindre = (note, conversations) => joindreAttente(conversations, attente.filter((autre) => autre.note === note), decrire());
   const lire = (note) => (estIdentifiant(note) ? joindre(note, lireCopie(note)?.conversations ?? []) : []);
@@ -64,7 +66,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
       if (reponse.erreur === HORS_LIGNE || reponse.statut >= 500) break;
       attente.splice(attente.indexOf(element), 1);
       conserverAttente();
-      if (!reponse.erreur) conserverCopie(note, reponse.conversations);
+      if (!reponse.erreur) conserverCopie(note, reponse);
       if (estAttendu) formulaires.set(demande.id, reponse.erreur);
       else changees.add(note);
       if (reponse.erreur && !estAttendu) annonces.push(t`Votre commentaire dans « ${nommerNote(note) ?? t("une note")} » n'a pas été envoyé (${reponse.erreur}). Son texte : « ${demande.texte} »`);
@@ -80,7 +82,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
     const reponse = await demandes.lire({ projet, id });
     if (reponse.erreur === HORS_LIGNE) return { conversations: lire(id), horsLigne: true };
     if (reponse.erreur) return { erreur: reponse.erreur };
-    conserverCopie(id, reponse.conversations, lireCopie(id)?.enregistrement);
+    conserverCopie(id, reponse, lireCopie(id)?.enregistrement);
     return { conversations: joindre(id, reponse.conversations) };
   }
 
@@ -90,7 +92,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
     if (demande.action !== "ajouter") {
       const reponse = await demandes.commenter({ projet, id: note }, demande);
       if (reponse.erreur) return { erreur: reponse.erreur };
-      conserverCopie(note, reponse.conversations);
+      conserverCopie(note, reponse);
       return { conversations: joindre(note, reponse.conversations) };
     }
     // Conservé avant l'envoi : le texte n'est pas perdu si l'application se ferme.
@@ -107,7 +109,7 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
     }
   }
 
-  // Met les copies à jour. projets : liste reçue du serveur. Les commentaires d'une note qui n'est plus accessible quittent l'ordinateur.
+  // Met les copies à jour. projets : liste reçue du serveur, avec les notes de l'ordinateur que les membres commentent. Les commentaires d'une note qui n'est plus accessible quittent l'ordinateur.
   async function synchroniser(projets) {
     const notes = projets.flatMap(({ id: projet, notes: siennes }) => siennes.filter(({ id, commentaires }) => commentaires && estIdentifiant(id)).map((note) => ({ projet, ...note })));
     const voulues = new Set(notes.map(({ id }) => `${id}.json`));
@@ -116,9 +118,11 @@ export function ouvrirConversations({ bases, serveur, demandes, decrire, nommerN
       if (lireCopie(id)?.enregistrement === enregistrement) continue;
       const reponse = await demandes.lire({ projet, id });
       if (reponse.erreur === HORS_LIGNE) return;
-      if (!reponse.erreur) conserverCopie(id, reponse.conversations, enregistrement);
+      if (reponse.erreur) continue;
+      conserverCopie(id, reponse, enregistrement);
+      if (estLocale(projet)) surChangement(id); // sa page n'a pas de connexion avec le serveur
     }
   }
 
-  return { lire, demander, commenter, reprendre, synchroniser, annonces };
+  return { lire, lireExclusions, demander, commenter, reprendre, synchroniser, annonces };
 }

@@ -1,5 +1,7 @@
 # Questions fréquentes
 
+[English](../faq.md) | Français
+
 Les réponses portent sur le fonctionnement, la sécurité, le réseau, la connexion, les mises à jour et la sauvegarde.
 
 ## Fonctionnement
@@ -24,8 +26,8 @@ Non. Portulan fonctionne sur un ordinateur, sous macOS ou Windows.
 
 C'est le programme qui transmet les notes partagées aux membres. Chaque groupe a le sien, sur un ordinateur que le propriétaire choisit.
 
-- Dans l'application, il fonctionne tant que Portulan est ouvert sur l'appareil du propriétaire.
-- Sur un [serveur dédié](serveur.md), il fonctionne en tout temps.
+- **Cet appareil** : il fonctionne dans l'application, tant que Portulan est ouvert sur l'appareil du propriétaire.
+- **Serveur dédié** : il fonctionne en tout temps sur un [appareil dédié](serveur.md), sous Windows, macOS ou Linux.
 
 ### Que deviennent mes notes si je n'utilise plus Portulan ?
 
@@ -37,11 +39,11 @@ Si vous quittez un groupe, vous perdez l'accès à ses notes partagées. Consult
 
 ### Mes notes sont-elles accessibles sur Internet ?
 
-Non. Avec Tailscale, l'adresse du serveur répond seulement à vos appareils et aux comptes Tailscale avec lesquels vous avez partagé le serveur. La connexion entre les appareils est chiffrée.
+Non, sauf si le propriétaire choisit un accès par Internet ou un domaine personnalisé. Dans un réseau privé virtuel, le serveur répond seulement à vos appareils et aux comptes Tailscale avec lesquels vous avez partagé le serveur. L'accès est chiffré.
 
 Tailscale ne suffit pas pour lire les notes. Il faut aussi être membre du groupe dans Portulan, et le serveur vérifie les droits à chaque demande.
 
-Si votre serveur a une adresse accessible par Internet, sans Tailscale, d'autres ordinateurs peuvent joindre cette adresse. Seuls les membres du groupe ont accès aux notes.
+Avec un accès par Internet ou un domaine personnalisé, le serveur est exposé sur Internet : toute personne peut le joindre. Seuls les membres du groupe ont accès à ses notes.
 
 ### Qui peut lire mes notes dans le groupe ?
 
@@ -55,7 +57,7 @@ Le propriétaire et la personne qui gère le serveur ont des accès plus larges,
 
 ### Ai-je besoin de Tailscale ?
 
-Oui, si vous utilisez Portulan sur plus d'un appareil et que votre serveur n'a pas déjà une autre adresse chiffrée. Tailscale va alors sur l'ordinateur qui sert de serveur et sur chaque appareil qui s'y connecte.
+Oui, si vous utilisez Portulan sur plus d'un appareil, sauf si votre serveur a un domaine personnalisé. Dans un réseau privé virtuel, Tailscale est installé et actif sur le serveur et sur chaque appareil qui s'y connecte. Avec un accès par Internet, il est installé et actif sur le serveur seulement.
 
 Sur un seul appareil, vous n'en avez pas besoin. Les étapes sont dans [« Installation »](installation.md#tailscale).
 
@@ -84,13 +86,13 @@ Certaines commandes, comme l'ajout d'un membre ou d'un appareil, demandent une c
 
 ### Pourquoi le serveur est-il hors ligne ?
 
-L'ordinateur qui sert de serveur est éteint ou en veille, Portulan y est fermé (si le serveur tourne dans l'application), ou Tailscale est déconnecté sur l'un des appareils.
+L'ordinateur qui sert de serveur est éteint ou en veille, Portulan n'y est pas ouvert (si le serveur fonctionne dans l'application, avec ou sans [arrière-plan](utilisation.md#serveur-en-arrière-plan)), ou Tailscale est déconnecté sur l'un des appareils.
 
 Vérifiez d'abord que Tailscale est ouvert et connecté sur votre appareil, si le groupe l'utilise. Si vous ne gérez pas le serveur, communiquez ensuite avec le propriétaire du groupe. Si vous gérez le serveur, suivez la marche à suivre dans [« Le serveur ne répond pas »](depannage.md#le-serveur-ne-répond-pas).
 
 ### Pourquoi la connexion s'est-elle arrêtée après plusieurs mois ?
 
-La clé Tailscale de l'un des appareils a peut-être expiré. Cette clé est l'autorisation de l'appareil dans votre réseau privé. Par défaut, elle doit être renouvelée après 180 jours.
+La clé Tailscale de l'un des appareils a peut-être expiré. Cette clé est l'autorisation de l'appareil dans votre réseau privé virtuel. Par défaut, elle doit être renouvelée après 180 jours.
 
 1. Sur l'appareil touché, ouvrez Tailscale, puis connectez-vous de nouveau à votre compte.
 2. Pour éviter une nouvelle interruption du serveur, désactivez l'expiration de sa clé, selon la section [« Expiration de la clé »](serveur.md#expiration-de-la-clé).
@@ -101,7 +103,7 @@ La clé d'authentification (`Auth key`) de Tailscale est différente. Elle sert 
 
 ### Comment mettre à jour l'application ?
 
-Cliquez sur **Mettre à jour** quand Portulan annonce une nouvelle version. Cliquez ensuite sur **Redémarrer** pour l'installer, ou fermez l'application.
+Cliquez sur **Mettre à jour** quand Portulan annonce une nouvelle version. Cliquez ensuite sur **Redémarrer** pour l'installer, ou quittez l'application.
 
 Une application que vous avez créée à partir du code ne reçoit pas cet avis. Les étapes sont dans [« Contribution »](CONTRIBUTING.md#préparation-du-code).
 

@@ -1,4 +1,4 @@
-# Builds the application installers for macOS and Windows. Nothing is published: the files can be downloaded at the bottom of the run page.
+# Builds the application installers for macOS, Windows and Linux. Nothing is published: the files can be downloaded at the bottom of the run page.
 # Without signing, the file name contains "unsigned". A release is always signed, otherwise the run fails: see release.yml.
 name: Build installers
 
@@ -35,6 +35,9 @@ jobs:
           # Xcode 26, available on this runner, creates the dark version of the icon.
           - { name: macOS, os: macos-26-intel, options: "--mac dmg --arm64 -c.mac.icon=installateur/icone.icon", file: "*.dmg", extra: "*.zip*", index: latest-mac.yml }
           - { name: Windows, os: windows-latest, options: "--win", file: "*.exe", extra: "*.exe.blockmap", index: latest.yml }
+          # Linux: each package is built and tested on its own architecture. Linux has no signing service: the attestation proves where the file comes from.
+          - { name: Linux, os: ubuntu-latest, options: "--linux deb --x64", file: "*.deb", extra: "*.deb", index: latest-linux.yml }
+          - { name: Linux-ARM, os: ubuntu-24.04-arm, options: "--linux deb --arm64", file: "*.deb", extra: "*.deb", index: latest-linux-arm64.yml }
     steps: &steps
       # Each action is pinned to a commit SHA, so its code cannot change.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -119,6 +122,27 @@ jobs:
               exit 1
             }
           }
+
+      - name: Build the Linux packages for a release
+        if: inputs.sign && runner.os == 'Linux'
+        run: npm run installateur -- ${{ matrix.options }} $RELEASES
+      # Installs the package and opens the application. Ubuntu blocks the page sandbox unless the package installs its AppArmor profile.
+      - name: Test the Linux package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ./installateurs/*.deb xvfb
+          test "$(xdg-mime query default x-scheme-handler/portulan)" = portulan.desktop
+          sudo aa-status | grep -qw portulan || { echo "::error::The AppArmor profile is not loaded."; exit 1; }
+          xvfb-run --auto-servernum portulan > portulan.log 2>&1 &
+          for _ in $(seq 30); do
+            if pgrep --full '^/opt/Portulan/portulan --type=renderer' > /dev/null; then opened=yes; break; fi
+            sleep 1
+          done
+          sleep 5
+          pgrep --full '^/opt/Portulan/portulan --type=renderer' > /dev/null && test "$opened" = yes || { cat portulan.log; echo "::error::The application did not open."; exit 1; }
+          if pgrep --full --list-full '^/opt/Portulan/portulan.* --no-sandbox'; then echo "::error::The page sandbox is off."; exit 1; fi
+          pkill --full '^/opt/Portulan/portulan' || true
 
       - name: Verify the dark icon and the architecture
         if: runner.os == 'macOS'

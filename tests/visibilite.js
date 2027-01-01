@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { calculerEmpreinte } from "../src/server/acces.js";
-import { creerMandat, creerNote, creerProjet, demanderMentions, demanderNote, demanderProjets, demanderRecherche, demanderVersions, envoyerVisible, modifierAcces, modifierVisibilite, modifierVisibiliteProjet, renommerNote, restaurerNote, retirerMembre, supprimerNote } from "../src/shared/projets.js";
+import { commenterNote, creerMandat, creerNote, creerProjet, demanderMentions, demanderNote, demanderProjets, demanderRecherche, demanderVersions, envoyerVisible, modifierAcces, modifierVisibilite, modifierVisibiliteProjet, renommerNote, restaurerNote, retirerMembre, supprimerNote } from "../src/shared/projets.js";
 import { reduireTexte } from "../src/shared/reduction.js";
 import { completerNiveaux, estNiveau, lireNiveau } from "../src/shared/visibilite.js";
 import { remplacerFichier } from "../src/server/conservation.js";
@@ -113,7 +113,12 @@ test("un membre lit la note d'un projet visible, et aucune autre note de ce proj
   assert.deepEqual((await demanderRecherche(ADRESSE, "jeton-chloe", "lisible")).notes.length, 1);
   assert.deepEqual((await demanderRecherche(ADRESSE, "jeton-chloe", "plan")).notes.map((note) => note.id), [id], "« Plan » elle-même n'est pas trouvée");
   assert.deepEqual((await demanderMentions(ADRESSE, "jeton-chloe", { projet, id })).mentions, []);
-  assert.ok((await demanderVersions(ADRESSE, "jeton-chloe", { projet, id })).erreur, "l'historique reste aux participants");
+  assert.ok((await demanderVersions(ADRESSE, "jeton-chloe", { projet, id })).versions, "un membre voit l'historique de la note qu'il lit");
+  assert.ok((await demanderVersions(ADRESSE, "jeton-chloe", { projet, id: plan })).erreur, "et non celui des autres notes");
+  const commentaire = { action: "ajouter", id: randomUUID(), texte: "@Benoît Roy Merci", destinataires: ["benoit", "alice"] };
+  assert.equal((await commenterNote(ADRESSE, "jeton-chloe", { projet, id }, commentaire)).conversations[0].commentaires[0].destinataires.length, 2, "tous les membres lisent la note");
+  assert.deepEqual((await lister("benoit")).notifications.map((avis) => [avis.projet, avis.note, avis.genre]), [[projet, id, "adresse"]]);
+  assert.equal((await commenterNote(ADRESSE, "jeton-chloe", { projet, id: plan }, { ...commentaire, id: randomUUID() })).statut, 403);
   assert.ok(await renommerNote(ADRESSE, "jeton-chloe", { projet, id, nom: "Autre" }), "lecture seulement");
 
   // Une fenêtre de Chloé est ouverte au moment où la note redevient invisible.

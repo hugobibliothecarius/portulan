@@ -6,6 +6,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { adresserNote, adresserProjet } from "../shared/adresses.js";
 import { A_RELIRE, decrireCopie, SANS_FORME } from "../shared/avis.js";
+import { differerEcriture } from "./ecriture-differee.js";
 import { ecouterRefus } from "./refus.js";
 import { DELAI_REPRISE } from "./reprise.js";
 import { annulationDe } from "./texte.js";
@@ -43,17 +44,7 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
   let affichage; // celui de Milkdown
   let avis = ""; // copie datée, ou note à relire : l'avis reste affiché quand la connexion est établie
 
-  // Écrit le fichier .md une demi-seconde après la dernière modification.
-  let minuterie;
-  function planifierEcriture() {
-    clearTimeout(minuterie);
-    minuterie = setTimeout(ecrireFichier, 500);
-  }
-  function ecrireFichier() {
-    clearTimeout(minuterie);
-    minuterie = undefined;
-    window.pont.ecrire(id, texte.toString(), Y.encodeStateAsUpdate(documentPartage));
-  }
+  const ecriture = differerEcriture(() => window.pont.ecrire(id, texte.toString(), Y.encodeStateAsUpdate(documentPartage)));
 
   // Applique le résultat de la lecture du fichier .md.
   function appliquer(resultat) {
@@ -62,7 +53,7 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
       avis = decrireCopie(resultat.copie);
       surEtat(avis);
     }
-    planifierEcriture();
+    ecriture.planifier();
   }
   const lireFichier = async () =>
     appliquer(await window.pont.ouvrir(id, modifiable, Y.encodeStateAsUpdate(documentPartage)));
@@ -73,7 +64,7 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
     if (ouverte) return;
     ouverte = true;
     await lireFichier();
-    texte.observe(planifierEcriture);
+    texte.observe(ecriture.planifier);
     window.pont.surModification((autre, resultat) => autre === id && appliquer(resultat));
     editeur = new EditorView({
       parent,
@@ -157,16 +148,14 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
   async function separer() {
     if (separee || !ouverte) return;
     separee = true;
-    clearTimeout(minuterie);
-    minuterie = undefined;
+    ecriture.annuler();
     await window.pont.separer(id, texte.toString());
     window.location.reload();
   }
 
   // À la fermeture de la page, écrit une modification encore en attente.
-  const terminerEcriture = () => { if (minuterie) ecrireFichier(); };
-  ecritures.add(terminerEcriture);
-  window.addEventListener("beforeunload", terminerEcriture);
+  ecritures.add(ecriture.terminer);
+  window.addEventListener("beforeunload", ecriture.terminer);
 
   let connexion; // absente après un refus, et pour une note hors projet
   let locale = false; // vrai pour une note hors projet, qui ne passe pas par le serveur
@@ -187,7 +176,7 @@ export async function relierNote({ note, affichee = true, parent, creerReglages,
   function signalerSuppression({ erreur, supprimee }) {
     if (!supprimee) return false;
     clearTimeout(attente);
-    if (minuterie) ecrireFichier();
+    ecriture.terminer();
     connexion?.destroy();
     connexion = undefined;
     modifiable = false;

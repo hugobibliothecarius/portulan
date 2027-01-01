@@ -2,7 +2,6 @@
 import { t } from "../shared/langue.js";
 import { creer, creerPastilleMuette } from "./commun.js";
 import { comparerVersions } from "./ecarts.js";
-import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { informer } from "./information.js";
 import { nommerMoment } from "../shared/tableau.js";
@@ -24,7 +23,7 @@ function creerAuteurs({ personnes, depart }) {
   return auteurs;
 }
 
-// versions : liste reçue du serveur, de la plus récente à la plus ancienne, ou undefined avant sa réponse. erreur : message qui la remplace.
+// versions : liste reçue, de la plus récente à la plus ancienne, ou undefined avant sa réponse. erreur : message qui la remplace.
 // visibles : nombre de versions affichées. adresser(version) : adresse de sa page. suite : bouton qui affiche les autres, facultatif.
 export function creerHistorique({ versions, erreur, visibles, adresser, suite }) {
   const section = creer("section", "");
@@ -32,7 +31,7 @@ export function creerHistorique({ versions, erreur, visibles, adresser, suite })
   const entete = creer("header", "");
   const titre = creer("h2", "", t("Historique"));
   titre.id = "titre-historique";
-  entete.append(informer(titre, t("Versions de la note conservées sur le serveur.")));
+  entete.append(informer(titre, t("Versions de la note conservées pendant 12 mois.")));
   section.append(entete);
   if (!versions?.length) {
     const message = erreur ?? (versions && t("Aucune version"));
@@ -87,12 +86,12 @@ function creerTexte(ancien, nouveau, afficher) {
 
 const MODES = [["modifications", t("Modifications")], ["ecarts", t("Différences avec la note actuelle")]];
 
-// decrite : ligne de cette version dans la liste. lue : { texte, precedent, retabli }, ou { erreur }. retabli : absent si la personne ne peut pas modifier la note.
+// decrite : ligne de cette version dans la liste. lue : { texte, precedent, retabli, conversations, sortants }, ou { erreur }. sortants : nombre de commentaires que la restauration retirerait de la note. retabli : absent si la personne ne peut pas modifier la note.
 // actuel : texte de la note. mode : « modifications » ou « ecarts ». horsLigne : le serveur ne peut pas restaurer la version.
-// afficher : voir creerTexte. surMode(mode) : change de mode. retablir() : promesse d'un message si le serveur refuse.
-export function creerVersion({ decrite, lue, actuel, mode, afficher, horsLigne, surMode, retablir }) {
+// creerCommentaires(conversations) : section des commentaires de la version. afficher : voir creerTexte. surMode(mode) : change de mode. retablir() : promesse d'un message si le serveur refuse.
+export function creerVersion({ decrite, lue, actuel, mode, creerCommentaires, afficher, horsLigne, surMode, retablir }) {
   if (lue.erreur || !decrite) return [creer("p", "vide", lue.erreur ?? t("Cette version n'existe pas"))];
-  const { texte, precedent, retabli } = lue;
+  const { texte, precedent, retabli, conversations = [], sortants = 0 } = lue;
   const moment = nommerMoment(decrite.fin, new Date());
   const barre = creer("div", "barre-version");
   const commandes = creer("div", "commandes-version");
@@ -117,7 +116,9 @@ export function creerVersion({ decrite, lue, actuel, mode, afficher, horsLigne, 
       objet: { signe: "historique", nom: moment },
       champs: [],
       effets: () => [
-        { texte: [t("Le texte actuel sera remplacé. Il demeurera dans l'"), fort(t("historique")), "."] },
+        { texte: sortants > 0
+          ? [t`Le texte actuel et ${sortants > 1 ? t`${sortants} commentaires récents` : t("un commentaire récent")} quitteront la note. Ils demeureront dans l'historique.`]
+          : [t("Le texte actuel sera remplacé. Il demeurera dans l'historique.")] },
       ],
       enregistrer: retablir,
     }));
@@ -126,5 +127,5 @@ export function creerVersion({ decrite, lue, actuel, mode, afficher, horsLigne, 
   barre.append(creer("h2", "", moment), creerAuteurs(decrite), commandes);
   // Le texte affiché est toujours celui de la version. Avec la note actuelle, le vert est ce que la version ajouterait, et le rouge ce qu'elle retirerait.
   const [ancien, nouveau] = mode === "ecarts" ? [actuel, retabli ?? texte] : [precedent ?? texte, texte];
-  return [barre, creerTexte(ancien, nouveau, afficher)];
+  return [barre, creerTexte(ancien, nouveau, afficher), ...(conversations.length > 0 ? [creerCommentaires(conversations)] : [])];
 }

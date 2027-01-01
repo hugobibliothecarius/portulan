@@ -26,8 +26,7 @@ import {
 } from "./edition.js";
 import { adresserTeams, decrireContact, estTeams, lireGenre, listerJournal, listerPersonnes, listerProprietesContact, ORGANISATION, PERSONNE, separerNoms, trouverProjets } from "../shared/contacts-liste.js";
 import { ajouterPoignee } from "./deplacement.js";
-import { CONTACTS as SORTE_CONTACTS, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles, trouverSigne, trouverType } from "../shared/espace.js";
-import { fort } from "./effets.js";
+import { CONTACTS as SORTE_CONTACTS, ESPACE, estAjoute, estEspaceEquipe, estEspacePersonnel, estEspaceVisible, estFermee, estLocale, estMandatEquipe, estNotePartagee, IDEES as SORTE_IDEES, JOURNAL as SORTE_JOURNAL, lireSorte, listerFiches, MANDATS as SORTE_MANDATS, NOM_EQUIPE, nommerEspace, nommerSorte, offreMandats, offrePartage, partagerEspace, RESSOURCE, RESSOURCES as SORTE_RESSOURCES, retenirSorte, retirerPrincipale, reunirLisibles, trouverSigne, trouverType } from "../shared/espace.js";
 import { ouvrirChoix } from "./formulaire.js";
 import { lireFormat, MARKDOWN } from "../shared/formats.js";
 import { estIdeeClose, lireEtatIdee, listerTypes, trouverRetenue } from "../shared/idees-liste.js";
@@ -49,6 +48,7 @@ import { estExterne, estTypeRessource, lireOrigine } from "./origine-ressource.j
 import { reunirRessources } from "../shared/ressources-liste.js";
 import { inscrireNotes } from "../shared/modification.js";
 import { lireNiveauApplique } from "../shared/niveaux.js";
+import { estLisible, TITRE } from "../shared/visibilite.js";
 import { ajouterNotes, rattacherAttentes, trierJalons } from "../shared/note.js";
 import { simplifier } from "../shared/notes.js";
 import { ouvrirNouveauContact } from "./nouveau-contact.js";
@@ -87,11 +87,16 @@ const reglages = new URLSearchParams(location.search);
 const id = reglages.get("id");
 const idNote = reglages.get("note"); // absent dans la page du projet
 const enReglages = reglages.has("reglages"); // la page « Réglages » de la note est demandée, à la place de son texte
-const version = enReglages ? reglages.get("version") : null; // version de la note à afficher, à la place de ses réglages
+let version = enReglages ? reglages.get("version") : null; // version de la note à afficher, à la place de ses réglages
+let conversationDemandee = reglages.get("commentaire"); // une notification mène à une conversation
 const locale = estLocale(id); // note hors projet
 let nomNote; // nom de cette note, avec son dossier dans le projet
 const pourEquipe = () => estEspaceEquipe(projet); // note de l'équipe
 const estVisible = () => estEspaceVisible(projet); // copie d'une note personnelle qu'un autre membre a rendue visible : la page d'une note hors projet, en lecture
+const estOuvrable = () => projet.participe !== false || projet.estResponsable === true || (suivies !== undefined && lireNiveauVisible() !== TITRE); // un membre commente une note qu'il lit seulement, et en voit les accès et l'historique
+const lireNiveauVisible = () => (estVisible() ? projet.notes.find((note) => note.id === idNote)?.niveau : undefined);
+// Vrai si tous les membres du groupe lisent la note affichée, et donc ses commentaires.
+const estLueParTous = () => pourEquipe() || (suivies !== undefined && (locale ? suivies.some((suivie) => suivie.id === idNote && suivie.estLisible) : estVisible() || ((!idNote || estNotePartagee(projet)) && estLisible(projet.visibilite))));
 const estPersonnelle = () => locale || estEspacePersonnel(projet); // elle a le dossier de sa sorte, sur cet ordinateur ou sur le serveur
 const estAutonome = () => pourEquipe() || estPersonnelle(); // les sections de la colonne sont celles de la note, et non celles d'un projet
 // Sorte d'une note autonome, ou undefined avant de connaître son nom. Une note de l'équipe est une ressource, ou se présente comme une note de Journal.
@@ -118,6 +123,7 @@ let autres; // autres projets de l'équipe, que la personne ne peut pas ouvrir. 
 let autresMandats = []; // autres mandats de l'équipe
 let mandats = []; // tous les mandats, dans la forme de la page « Mandats »
 let offreProjet = false; // vrai si le serveur supprime un projet ou un mandat entier
+let suivies; // notes de la personne que les membres commentent. undefined : un serveur plus ancien ne les donne pas
 let offreParticipants = false; // vrai si le serveur conserve les notes personnelles partagées
 let avecMandats = false; // le serveur conserve les mandats
 let personne; // nom de la personne
@@ -442,15 +448,15 @@ function afficherValeurs() {
   });
 }
 
-// Commentaires de la note affichée. La personne qui lit un projet le commente aussi. Une note personnelle, la copie d'une note visible et une note chiffrée n'en ont pas.
+// Commentaires de la note affichée. La personne qui lit une note la commente aussi. Une note hors projet que les membres ne lisent pas a les siens, sur l'appareil. Une note chiffrée n'en a pas.
 // Un serveur plus ancien n'envoie pas de notifications : il n'a pas de commentaires non plus.
 const commentaires = creerCommentaires({
   decrire: () => ({
     projet: id, id: idAffichee,
-    estOffert: Boolean(idAffichee && projet && notifications) && !locale && !estVisible() && (projet.participe !== false || projet.estResponsable === true) && !enReglages,
-    participants: (projet?.membres ?? []).filter((membre) => membre.id && membre.id !== equipe?.id).toSorted((a, b) => a.nom.localeCompare(b.nom, lireLangue()))
+    estOffert: Boolean(idAffichee && projet) && !enReglages && (locale ? nomNote !== undefined && !trouverAttente() : Boolean(notifications) && estOuvrable()),
+    participants: ((projet && estLueParTous() ? equipe?.membres : projet?.membres) ?? []).filter((membre) => membre.id && membre.id !== equipe?.id).toSorted((a, b) => a.nom.localeCompare(b.nom, lireLangue()))
       .map(({ id: membre, nom }) => ({ id: membre, nom, precision: equipe?.membres.find((autre) => autre.id === membre)?.profil?.courriel })),
-    estEquipe: pourEquipe(), personne: equipe?.id,
+    estEquipe: Boolean(projet) && estLueParTous(), personne: equipe?.id,
   }),
   creerLien,
   surNombre: () => projet && afficherValeurs(),
@@ -466,6 +472,7 @@ function creerNombreCommentaires(nombre) {
 }
 window.pont.surCommentaires((note) => note === idAffichee && commentaires.charger());
 window.pont.surNotifications(() => commentaires.marquerLues());
+window.pont.surFinSession(ecrireFichiers);
 
 // Personne qui écrit dans la note affichée.
 const presence = creerPresence({ lireMoi: () => equipe?.id });
@@ -613,7 +620,7 @@ function afficherTransformation() {
 }
 trouver("transformer").addEventListener("click", ({ target }) => ajouterProjet(target, lireTitre(), retenirIdee, {
   intitule: t`${nommerFenetre(t("Transformer la note"), lireTitre())} en projet`,
-  effets: () => [{ texte: estPresent("idees", "etat") ? [t`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état «\u00a0`, fort(trouverRetenue()), "\u00a0»."] : [t`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, archivée.`] }],
+  effets: () => [{ texte: estPresent("idees", "etat") ? [t`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, à l'état «\u00a0${trouverRetenue()}\u00a0».`] : [t`La note demeurera dans ${nommerSorte(SORTE_IDEES)}, archivée.`] }],
 }));
 // Page de OneNote à préparer. Le texte encore en attente est écrit d'abord : la commande déplace le fichier.
 async function attribuerDomaine(choix) {
@@ -1097,7 +1104,7 @@ const estPartageable = () => offreParticipants && nomNote !== undefined && trouv
 function decrirePersonnelle() {
   const type = trouverType(lireSorteNote());
   const decrit = { ...projet, type, nom: lireTitre(), suivi: {} };
-  if (!locale) return decrit;
+  if (!locale) return estVisible() ? { ...decrit, visibilite: lireNiveauVisible() } : decrit;
   const note = projet.notes.find((autre) => autre.id === idNote);
   return { ...decrit, visibilite: type && lireNiveauApplique(type, note?.visibilite, equipe?.visibilite), membres: projet.membres.map((membre) => ({ ...membre, id: equipe?.id })) };
 }
@@ -1108,8 +1115,8 @@ async function partagerAvec(participants) {
   return erreur;
 }
 
-// Toute personne qui participe au projet ouvre ses réglages. Un serveur plus ancien ne les donne pas. Ceux d'une note de l'ordinateur s'ouvrent toujours, car elle s'y supprime.
-const ouvreReglages = () => Boolean(projet) && !trouverAttente() && !estVisible() && (locale ? nomNote !== undefined : (projet.participe !== false || projet.estResponsable) && autres !== undefined && equipe !== undefined);
+// Toute personne qui lit la note ouvre ses réglages. Un serveur plus ancien ne les donne pas. Ceux d'une note de l'ordinateur s'ouvrent toujours, car elle s'y supprime.
+const ouvreReglages = () => Boolean(projet) && !trouverAttente() && (locale ? nomNote !== undefined : estOuvrable() && autres !== undefined && equipe !== undefined);
 const lireAdresseNote = () => (idNote ? adresserNote({ projet: id, id: idNote }) : adresserProjet(id));
 function afficherReglages() {
   const horsLigne = estHorsLigne(id);
@@ -1139,7 +1146,7 @@ function afficherReglages() {
       afficherReglages();
       trouver("historique").querySelectorAll("tbody a")[VERSIONS_VISIBLES]?.focus(); // première version ajoutée
     });
-    return [disposerSections([...sections, creerHistorique({ ...(locale ? { versions: [] } : historique), visibles: versionsVisibles, adresser: (autre) => adresserVersion(lireAdresseNote(), autre), suite }), ...zone]).element];
+    return [disposerSections([...sections, creerHistorique({ ...historique, visibles: versionsVisibles, adresser: (autre) => adresserVersion(lireAdresseNote(), autre), suite }), ...zone]).element];
   });
 }
 
@@ -1154,6 +1161,7 @@ function afficherVersion(horsLigne) {
     lue: versionLue,
     actuel,
     mode: modeVersion,
+    creerCommentaires: commentaires.creerLecture,
     afficher: (parent, ancien, nouveau) => afficherTexteVersion(parent, ancien, nouveau, ouvrirLienTexte),
     horsLigne,
     surMode(mode) {
@@ -1168,14 +1176,25 @@ function afficherVersion(horsLigne) {
   }));
 }
 
-// Demande au serveur l'historique de la note, dans ses réglages seulement. Pendant une coupure, le dernier reçu reste affiché.
+// Demande l'historique de la note, dans ses réglages seulement. Pendant une coupure, le dernier reçu reste affiché.
 async function chercherVersions() {
-  if (!enReglages || locale || !idAffichee) return;
+  if (!enReglages || !idAffichee) return;
   const note = { projet: id, id: idAffichee };
-  const [liste, lue] = await Promise.all([window.pont.versions(note), version && window.pont.version({ ...note, version })]);
+  const demande = window.pont.versions(note);
+  if (version && conversationDemandee) version = (await demande).versions?.find((autre) => autre.version <= version)?.version ?? version; // une notification donne la date de la conversation
+  const [liste, lue] = await Promise.all([demande, version && window.pont.version({ ...note, version })]);
   if (liste.versions || !historique.versions) historique = liste;
   if (version && (!lue.erreur || !versionLue?.texte)) versionLue = lue;
-  if (projet) afficherReglages();
+  if (!projet) return;
+  afficherReglages();
+  if (versionLue?.conversations) await montrerConversation(versionLue.conversations);
+}
+// La conversation d'une notification est dans une version. Elle est lue dès qu'elle est affichée.
+async function montrerConversation(conversations) {
+  if (conversationDemandee) document.querySelector(`#commentaires-version [data-conversation="${CSS.escape(conversationDemandee)}"]`)?.scrollIntoView({ block: "center" });
+  conversationDemandee = undefined;
+  const nonLues = (await window.pont.lireNotifications() ?? []).filter((avis) => avis.version && !avis.lue && conversations.some((autre) => autre.id === avis.id));
+  if (nonLues.length > 0 && !estHorsLigne()) await window.pont.reglerNotifications({ action: "lire", conversations: nonLues.map((avis) => ({ id: avis.id, date: avis.date })) });
 }
 // Dans l'entête, tous les boutons ont une icône.
 trouver("importer").prepend(creerSigne("importation"));
@@ -1420,7 +1439,7 @@ function afficherNoteAffichee() {
 
 // Affiche la description du projet. Si la liste ne la contient pas, la dernière reste affichée.
 function afficherProjet(liste) {
-  if (liste) ({ accessibles: projets, autres, autresMandats = [], tousMandats: mandats, equipe, notifications, nom: personne } = liste);
+  if (liste) ({ accessibles: projets, autres, autresMandats = [], tousMandats: mandats, equipe, notifications, suivies, nom: personne } = liste);
   if (liste) [offreParticipants, avecMandats, offreProjet] = [offrePartage(liste), offreMandats(liste), offreSuppressionProjet(liste)];
   projet = liste?.accessibles.find((candidat) => candidat.id === id) ?? projet;
   if (pourEquipe() && !idNote) return window.location.replace(EQUIPE); // la note principale de l'espace n'est pas affichée
@@ -1503,14 +1522,13 @@ async function actualiser() {
   actualiserCommentaires();
 }
 
-// Le droit de commenter, la connexion ou les commentaires ont pu changer. Une notification mène à une conversation, dans l'adresse de la page.
-let conversationDemandee = reglages.get("commentaire");
+// Le droit de commenter, la connexion ou les commentaires ont pu changer.
 async function actualiserCommentaires() {
   if (!trouverEditeur()) return;
   commentaires.actualiser();
   offrirCommandes();
   await commentaires.charger();
-  if (!conversationDemandee) return;
+  if (!conversationDemandee || version) return; // celle d'une version : voir montrerConversation
   commentaires.ouvrirPassage(conversationDemandee);
   conversationDemandee = undefined;
 }

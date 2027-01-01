@@ -1,8 +1,8 @@
 // Contenu de la page « Notifications » : une ligne par conversation, avec son dernier commentaire, et une ligne par changement d'accès ou par projet supprimé ou restauré.
 import { t } from "./langue.js";
 import { contientTexte, lireRecherche, retenirProprietes } from "./chercher.js";
-import { adresserNote, adresserProjet, adresserReglages } from "./adresses.js";
-import { estEspaceEquipe, estNotePartagee, lireSorte, nommerProjet, nommerSorte, reunirAccessibles } from "./espace.js";
+import { adresserNote, adresserProjet, adresserReglages, adresserVersion } from "./adresses.js";
+import { ESPACE, estEspaceEquipe, estEspacePersonnel, estLocale, lireSorte, nommerProjet, nommerSorte, reunirLisibles } from "./espace.js";
 import { lireCitation } from "./lien.js";
 import { nommerHeure, nommerJour } from "./tableau.js";
 import { nommerTitre } from "./types.js";
@@ -46,21 +46,22 @@ export const PORTEES_NOTIFICATIONS = {
 // Un serveur plus ancien n'envoie pas de notifications.
 export const compterNonLues = (notifications = []) => notifications.filter(PORTEES_NOTIFICATIONS["non-lues"].retenir).length;
 
-// Ajoute à chaque notification sa provenance, « Projet / Note » ou le titre d'une note de l'équipe ou d'une note personnelle partagée, et l'adresse de sa conversation. Une note que la liste ne contient plus n'est pas affichée.
+// Ajoute à chaque notification sa provenance, « Projet / Note » ou le titre d'une note de l'équipe ou d'une note personnelle, et l'adresse de sa conversation. Une note que la liste ne contient plus n'est pas affichée.
 export function decrireNotifications(liste) {
-  const projets = reunirAccessibles(liste ?? {});
+  const projets = reunirLisibles(liste ?? {});
   return (liste?.notifications ?? []).flatMap((notification) => {
-    const projet = projets.find(({ id }) => id === notification.projet);
+    const projet = estLocale(notification.projet) ? { id: ESPACE, nom: ESPACE, notes: [{ id: notification.note, nom: notification.nomNote }] } : projets.find(({ id }) => id === notification.projet); // une note de l'appareil : le serveur en donne le nom
     if (estAcces(notification)) return [decrireAcces(notification, projet)];
     const note = projet?.notes.find(({ id }) => id === notification.note);
     if (!note) return [];
     const estPrincipale = note.nom === projet.nom;
     const titre = nommerTitre(note);
+    const estSeule = estLocale(projet.id) || estEspacePersonnel(projet);
     const adresse = estPrincipale ? adresserProjet(projet.id) : adresserNote({ projet: projet.id, id: note.id });
     return [{
-      ...notification, espace: projet, origine: estNotePartagee(projet) ? nommerSorte(lireSorte(note.nom)) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estNotePartagee(projet) ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? t("Commentaire"),
+      ...notification, espace: projet, origine: estSeule ? nommerSorte(lireSorte(note.nom)) : nommerProjet(projet), provenance: estPrincipale ? nommerProjet(projet) : estEspaceEquipe(projet) || estSeule ? titre : `${projet.nom} / ${titre}`, type: GENRES[notification.genre]?.titre ?? t("Commentaire"),
       extrait: `${notification.citation ? t`«\u00a0${lireCitation(notification.citation)}\u00a0»\u00a0: ` : ""}${notification.texte.replace(/\s+/g, " ")}`,
-      adresse: `${adresse}&commentaire=${encodeURIComponent(notification.id)}`,
+      adresse: `${notification.version ? adresserVersion(adresse, notification.version) : adresse}&commentaire=${encodeURIComponent(notification.id)}`,
     }];
   });
 }

@@ -3,7 +3,6 @@ import { t } from "../shared/langue.js";
 import { creer, creerBoutonAction } from "./commun.js";
 import { associerMenu } from "./contexte.js";
 import { installerDeplacement } from "./deplacement.js";
-import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { ouvrirSaisie } from "./saisie.js";
 import { creerAbsence, creerTableauReglages, creerValeurReglable } from "./tableau-reglages.js";
@@ -75,7 +74,7 @@ export function creerValeurs({ nom: nomChamp, valeurs, detail, choix, numerotees
   });
   const ouvrirSuppression = (ancre, rang) => ouvrirFormulaire({
     ancre, titre: nommerFenetre(t("Supprimer la valeur"), valeurs[rang].nom), bouton: SUPPRIMER, danger: true, champs: [],
-    effets: () => [{ texte: [t("Cette valeur "), fort(t("demeurera")), t(" inscrite dans les notes qui la contiennent.")] }],
+    effets: () => [{ texte: [t("Cette valeur demeurera inscrite dans les notes qui la contiennent.")] }],
     enregistrer: () => enregistrer(saisies.toSpliced(rang, 1)),
   });
 

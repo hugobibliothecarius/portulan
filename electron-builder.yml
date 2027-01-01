@@ -1,5 +1,5 @@
 # Installateurs de l'application, créés par « npm run installateur » dans le dossier installateurs. Rien n'est publié.
-appId: info.hugobernier.portulan # identité de l'application pour macOS et Windows : ne change plus après la première version
+appId: info.hugobernier.portulan # identité de l'application pour macOS et Windows : ne change plus après la première version. Sous Linux, c'est « desktopName », dans package.json
 productName: Portulan
 extraMetadata:
   name: portulan # nom du dossier de l'application installée sous Windows
@@ -19,6 +19,7 @@ files: # le reste, dont .env et les données, n'est jamais dans l'installateur
   - LICENSE
   - LICENCES-TIERS.txt
   - "!src/server/executables.js"
+  - "!src/server/service-windows.cs"
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
 # La mise à jour emploie le fichier .zip, et l'installation, le fichier .dmg.
@@ -47,6 +48,18 @@ win:
   icon: installateur/icone-windows.png # sans la marge d'une icône de macOS
   target: { target: nsis, arch: [x64, arm64] }
   signExecutable: false # aucun certificat pour l'instant
+
+# Un fichier par architecture, pour Ubuntu, Debian et les systèmes qui en viennent. L'installation demande les droits d'administrateur.
+# Il installe aussi l'autorisation d'AppArmor : sans elle, Ubuntu empêche le bac à sable des pages, et l'application ne s'ouvre pas. Un AppImage ne peut pas l'installer.
+linux:
+  icon: installateur/icone-linux.png # icone-windows.png en 512 x 512, la plus grande taille que les bureaux de Linux cherchent. En 1024 x 1024, ils montrent une icône générique
+  target: { target: deb, arch: [x64, arm64] }
+  category: Office
+  maintainer: Hugo Bernier
+  description: An open-source tool for organizing your notes, projects, and knowledge.
+  desktop:
+    entry:
+      Comment[fr]: Un outil libre pour structurer vos notes, vos projets et vos savoirs.
 
 # Installation pour l'utilisateur seulement, sans droit d'administrateur.
 # Un seul fichier contient les deux architectures, x64 et ARM64.

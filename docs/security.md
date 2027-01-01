@@ -1,5 +1,7 @@
 # Security
 
+English | [Français](fr/securite.md)
+
 The security of your notes depends on Portulan, on the computer that runs the server, and on every device in the group.
 
 ## Overview
@@ -19,7 +21,7 @@ The group chooses the computer that stores its shared notes. The Portulan projec
 
 If a workspace's access level is “Metadata only”, the server also stores the title and visible metadata of your notes in that workspace.
 
-You can restore a deleted note within 90 days. Versions of a shared note are kept for 12 months. A backup created before the deletion still contains the note.
+You can restore a deleted note within 90 days. Versions of a note are kept for 12 months, in the same place as the note. People with access to a note can also see its versions, except those from before it was shared. A backup created before the deletion still contains the note.
 
 ## Encryption
 
@@ -27,23 +29,23 @@ Encryption makes content unreadable without the key that unlocks it.
 
 | Item | Encrypted by Portulan |
 | --- | --- |
-| Connection between a device and the server | Yes, an encrypted address is required between two computers |
+| Connection between a device and the server | Yes, encrypted access is required between two computers |
 | Group access, stored on your device | Yes, by the device's operating system |
 | Server backups | Yes, if the group has a recovery key |
 | Notes on your device | No |
 | Backups of your device | No |
 | Notes on the server | No |
 
-Disk encryption protects what Portulan doesn't encrypt if the computer is stolen while it's turned off. Turn it on in your system settings: FileVault on macOS, BitLocker or device encryption on Windows.
+Disk encryption protects what Portulan doesn't encrypt if the computer is stolen while it's turned off. The server guide has the steps for each system, in [Disk encryption](server.md#disk-encryption).
 
-Notes aren't end-to-end encrypted: the server can read their content.
+Notes aren't end-to-end encrypted: the server can read their content. Each member also has [keys](member-keys.md), which don't encrypt notes.
 
 ## Who can read your notes
 
 | Person | Access |
 | --- | --- |
 | Member | Notes allowed by [access levels](usage.md#access-levels) and by the access you give |
-| Group owner | Notes that a member can see, plus all shared projects and areas, even without being a participant |
+| Group owner | Notes that a member can see, plus all shared projects and areas, even without being a participant. With the recovery key, also members' synced notes, in a server backup |
 | Person who manages the server's computer | All notes stored on the server, including your synced notes |
 | Person who uses your computer account | All notes on your device |
 
@@ -69,11 +71,13 @@ A removed member or device loses access to the server immediately. The group's n
 
 ## What Tailscale does
 
-Tailscale limits which devices can reach the server and encrypts the connection. According to its documentation, Tailscale can't decrypt the traffic between your devices.
+In a virtual private network, Tailscale limits which devices can reach the server and encrypts access. According to its documentation, Tailscale can't decrypt the traffic between your devices.
+
+With access through the internet, the server is exposed to the internet: anyone can reach it. Portulan's access controls are then the only protection for the notes. According to its documentation, Tailscale doesn't decrypt this connection either. Source: Tailscale, [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel).
 
 Tailscale doesn't protect notes already saved on a device or on the server. It doesn't replace Portulan's access controls either: the server checks the person's permissions on every request.
 
-If the server has another encrypted address, connection security depends on the service that provides that address.
+With a custom domain, the server is hosted and configured by the host, encryption included. Access security therefore depends on the host.
 
 ## Responsibilities
 
@@ -101,7 +105,7 @@ The server's built-in protections are described in [Dedicated server](server.md#
 - Lock your computer account with a password, and turn on disk encryption.
 - Install system and Portulan updates.
 - Remove a lost device in the Devices section of your settings.
-- Keep a [backup](usage.md#backup) somewhere other than your device. Server backups don't include the text of notes that are synced but not shared.
+- Keep a [backup](usage.md#backup) somewhere other than your device. Server backups include your synced notes only if the group has a recovery key.
 - Choose a private location for your backups: anyone with access to it can read them.
 
 ## Known limitations

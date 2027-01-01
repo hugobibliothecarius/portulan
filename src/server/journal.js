@@ -1,9 +1,9 @@
-// Journal d'un serveur installé sur un Mac. Le système l'écrit sans en limiter la taille. Sous Linux, journald la limite.
+// Journal d'un serveur installé sur un Mac ou sous Windows. Rien d'autre n'en limite la taille. Sous Linux, journald la limite.
 import { copyFileSync, statSync, truncateSync } from "node:fs";
 
 const MAXIMUM = 5_000_000;
 
-// Le système conserve le fichier ouvert : il est copié puis vidé, car un fichier renommé continuerait de grossir.
+// Le système du Mac conserve le fichier ouvert : il est copié puis vidé, car un fichier renommé continuerait de grossir.
 export function limiterJournal(chemin, maximum = MAXIMUM) {
   try {
     if (statSync(chemin).size <= maximum) return;
@@ -14,7 +14,7 @@ export function limiterJournal(chemin, maximum = MAXIMUM) {
   }
 }
 
-// Le système du Mac n'inscrit pas la date de chaque ligne, contrairement à journald.
+// La date de chaque ligne n'est pas inscrite par le système, contrairement à journald.
 export function daterJournal() {
   for (const niveau of ["log", "error"]) {
     const ecrire = console[niveau];

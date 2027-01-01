@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { creerEquipe } from "../src/server/equipe.js";
 import { choisirPort, decrireSuite, decrireSysteme, lireOptions, lirePort, reglerSauvegarde, trouverGroupe } from "../src/server/installation.js";
 import { creerRegistre, inviter } from "../src/server/invitation.js";
+import { calculerIdentifiant, droitsDossier, lireEtat } from "../src/server/windows.js";
 import { parler } from "../src/shared/langue.js";
 
 const ACCEPTEES = { groupe: "nom-court", reprendre: "/chemin/des/donnees" };
@@ -36,6 +37,31 @@ test("chaque groupe a ses emplacements, son service et son port", () => {
   }
 });
 
+test("sous Windows, chaque groupe a son service, ses emplacements et son port", () => {
+  const seul = decrireSysteme("", "win32");
+  assert.deepEqual(
+    [seul.compte, seul.code, seul.donnees, seul.journal, seul.appel],
+    ["NT SERVICE\\portulan", "C:\\Program Files\\portulan-serveur", "C:\\ProgramData\\Portulan\\donnees\\portulan", "C:\\ProgramData\\Portulan\\journaux\\portulan\\portulan.log", '& "C:\\Program Files\\portulan-serveur\\portulan-serveur.exe"'],
+  );
+  const recherche = decrireSysteme("recherche", "win32");
+  for (const champ of ["compte", "code", "donnees", "service", "journal", "commande"]) assert.notEqual(seul[champ], recherche[champ], champ);
+  assert.equal(seul.decrire({ donnees: "C:\\d é", journal: "C:\\j" }), "DONNEES=C:\\d é\nJOURNAL=C:\\j\nARRET=entree\n");
+  assert.match(recherche.decrire({ donnees: "d", journal: "j", port: 4322 }), /^PORT=4322$/m);
+});
+
+test("le compte réservé de Windows lit le registre des accès sans pouvoir le modifier", () => {
+  assert.equal(calculerIdentifiant("TrustedInstaller"), "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"); // compte connu de Windows
+  const droits = droitsDossier("S-1-5-80-1");
+  assert.match(droits, /^O:BAD:P/, "rien n'est hérité de ProgramData, où tout utilisateur peut écrire");
+  assert.deepEqual(droits.match(/\([^)]*S-1-5-80-1\)/g), ["(A;;0x1200af;;;S-1-5-80-1)", "(A;OICIIO;0x1200a9;;;S-1-5-80-1)"]);
+});
+
+test("l'état d'un service de Windows se lit dans toutes les langues", () => {
+  const decrire = (etat) => `\r\nSERVICE_NAME: portulan-4 \r\n        TYPE               : 10  WIN32_OWN_PROCESS  \r\n        ÉTAT               : ${etat} \r\n        CODE_SORTIE_WIN32  : 0  (0x0)\r\n`;
+  assert.equal(lireEtat(decrire("4  RUNNING")), 4);
+  assert.equal(lireEtat(decrire("1  STOPPED")), 1);
+});
+
 test("le dossier de l'exécutable installé désigne son groupe", () => {
   assert.equal(trouverGroupe("/usr/local/lib/portulan", "linux"), "");
   assert.equal(trouverGroupe("/usr/local/lib/portulan-archives-orales", "linux"), "archives-orales");
@@ -44,6 +70,8 @@ test("le dossier de l'exécutable installé désigne son groupe", () => {
     assert.equal(trouverGroupe(dossier, "linux"), null, dossier);
   }
   assert.equal(trouverGroupe("C:\\portulan", "win32"), null);
+  assert.equal(trouverGroupe("c:\\program files\\Portulan-Serveur", "win32"), "");
+  assert.equal(trouverGroupe("C:\\Program Files\\portulan-serveur-archives-orales", "win32"), "archives-orales");
 });
 
 test("les options se lisent dans n'importe quel ordre, et les autres sont refusées", () => {
@@ -100,10 +128,10 @@ test("une installation sans choix a un dossier des sauvegardes, et une mise à j
 test("la commande qui crée le groupe est affichée seulement si aucun groupe n'existe", (t) => {
   const donnees = mkdtempSync(join(tmpdir(), "portulan-"));
   t.after(() => rmSync(donnees, { recursive: true }));
-  const commande = "/usr/local/bin/portulan-serveur";
+  const { appel } = decrireSysteme("", "linux");
   creerRegistre(donnees);
-  assert.match(decrireSuite(donnees, commande)[0], /sudo portulan-serveur lien wss:/);
-  assert.match(parler("en", () => decrireSuite(donnees, commande))[0], /sudo portulan-serveur link wss:/);
+  assert.match(decrireSuite(donnees, appel)[0], /sudo portulan-serveur lien wss:/);
+  assert.match(parler("en", () => decrireSuite(donnees, appel))[0], /sudo portulan-serveur link wss:/);
   creerEquipe(donnees, { [inviter(donnees, "Alice").id]: {} });
-  assert.deepEqual(decrireSuite(donnees, commande), []);
+  assert.deepEqual(decrireSuite(donnees, appel), []);
 });

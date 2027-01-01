@@ -12,6 +12,13 @@ test("le lien donne l'adresse du serveur et le code, que le site de la page ne r
   assert.ok(!`${pathname}${search}`.includes(INVITATION.code));
 });
 
+test("le lien conserve son secret, lui aussi après « # », et la page Web le transmet à l'application", () => {
+  const avecSecret = { ...INVITATION, secret: "s_-9" };
+  const { hash, pathname, search } = new URL(creerLien(avecSecret));
+  assert.ok(hash.includes("secret=s_-9") && !`${pathname}${search}`.includes("s_-9"));
+  assert.deepEqual(lireLien(creerLien(lireLien(creerLien(avecSecret)))), avecSecret);
+});
+
 test("un autre texte, ou un serveur sans connexion chiffrée, est refusé", () => {
   const avec = (serveur) => creerLien({ serveur, code: "abc" });
   for (const texte of ["", "abc", "https://exemple.org/", "https://exemple.org/#abc", avec(""), avec("ws://exemple.org"), avec("https://exemple.org"), avec("file:///etc"), avec("wss://alice@exemple.org"), creerLien({ serveur: INVITATION.serveur, code: "" })]) assert.equal(lireLien(texte), null, texte);

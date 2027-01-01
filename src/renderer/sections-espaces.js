@@ -52,8 +52,8 @@ export function creerEspaces({ equipe, changer, signaler, estInactif, creerNivea
     ouvrirFormulaire({
       ancre, titre: nommerFenetre(t("Supprimer l'espace"), espace.nom), bouton: SUPPRIMER, danger: true, champs: [],
       effets: () => [
-        { texte: estVide ? [t("Cet espace sera "), fort(t("supprimé définitivement")), t(", avec ses métadonnées.")] : [t("Les notes de cet espace "), fort(t("demeureront")), "."] },
-        { texte: [t("L'onglet demeurera pour les membres qui y ont "), fort(t("encore des notes")), "."] },
+        { texte: estVide ? [t("Cet espace sera "), fort(t("supprimé définitivement")), t(", avec ses métadonnées.")] : [t("Les notes de cet espace demeureront.")] },
+        { texte: [t("L'onglet demeurera pour les membres qui y ont encore des notes.")] },
       ],
       enregistrer: () => enregistrer(remplacer(espace, { retire: true })),
     });

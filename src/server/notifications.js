@@ -4,8 +4,9 @@
 // Les textes n'y sont pas : ils restent avec les commentaires de la note. Un accès retiré retire donc aussi la notification de la liste.
 // Changement d'accès : { "acces:projet": { projet, date, genre, par, responsable, nom, sorte, lue } }, un seul par projet. genre : « responsable », « retrait », « suppression » ou « restauration » (voir aviserProjet).
 import { existsSync, readFileSync } from "node:fs";
-import { lireTexteActuel } from "./commentaires.js";
+import { lireDebut, lireTexteActuel } from "./commentaires.js";
 import { remplacerFichier } from "./conservation.js";
+import { nommerVersion, retenirConversations } from "./historique.js";
 
 const DELAI_LUES = 90; // jours pendant lesquels une notification lue est conservée, comme une note supprimée
 const LONGUEUR_EXTRAIT = 300; // caractères
@@ -13,10 +14,10 @@ const LONGUEUR_EXTRAIT = 300; // caractères
 export const lireNotifications = (fichier) => (existsSync(fichier) ? JSON.parse(readFileSync(fichier, "utf8")) : {});
 export const conserverNotifications = (fichier, notifications) => remplacerFichier(fichier, JSON.stringify(notifications, null, 2));
 
-// Personnes avisées d'un commentaire : les participants de la note, et celles qui ont déjà écrit dans la conversation, sauf son auteur.
+// Personnes avisées d'un commentaire : les participants de la note, celles qui ont déjà écrit dans la conversation et celles à qui il est adressé, sauf son auteur.
 // Le propriétaire de l'équipe, qui a accès à tous les projets, est ainsi avisé des réponses qu'il attend, sans l'être de chaque commentaire.
 export const listerAvisees = ({ commentaires }, participants, auteur) =>
-  [...new Set([...participants, ...commentaires.map(({ personne }) => personne)])].filter((personne) => personne && personne !== auteur);
+  [...new Set([...participants, ...commentaires.map(({ personne }) => personne), ...(commentaires.at(-1).destinataires ?? [])])].filter((personne) => personne && personne !== auteur);
 
 // Avise ces personnes du dernier commentaire d'une conversation. Une notification lue redevient non lue.
 // Un commentaire adressé à la personne le reste jusqu'à sa lecture, même si une réponse suit.
@@ -110,7 +111,8 @@ const abreger = (texte) => (texte.length > LONGUEUR_EXTRAIT ? `${texte.slice(0, 
 
 // Notifications d'une personne, de la plus récente à la plus ancienne : [{ id, projet, note, genre, date, lue, noms, texte, citation, resolue }].
 // Un changement d'accès, ou un projet supprimé ou restauré : { id, projet, genre, date, lue, noms, nom, sorte, responsable }, où projet est null si la personne n'y a plus accès, noms la personne qui a fait le changement et responsable le nom du nouveau.
-// aAcces(projet) : vrai si la personne y a accès. lireNote(note) : { projet, conversations }, ou null si la personne n'y a pas accès. nommer : voir presenter (commentaires.js).
+// version : pour une conversation qui n'est plus affichée avec la note, le nom qu'aurait une version commencée en même temps qu'elle. La page affiche celle qui la précède.
+// aAcces(projet) : vrai si la personne y a accès. lireNote(note) : { projet, note, nom, conversations, exclusions }, où projet et note disent où la personne la lit, ou null si elle n'y a pas accès. nom : seulement pour une note qui est sur l'appareil de la personne. nommer : voir presenter (commentaires.js).
 // noms : les autres personnes de la conversation, en commençant par la dernière qui a écrit. Une conversation dont il ne reste que ses propres commentaires est omise.
 export function presenterNotifications(notifications, personne, lireNote, nommer, aAcces) {
   const notes = new Map();
@@ -128,9 +130,10 @@ export function presenterNotifications(notifications, personne, lireNote, nommer
     const recus = (conversation?.commentaires ?? []).filter((commentaire) => !commentaire.supprime && commentaire.personne !== personne).toReversed();
     if (recus.length === 0) return [];
     return [{
-      id, projet: source.projet, note, genre, date, lue,
+      id, projet: source.projet, note: source.note ?? note, ...(source.nom && { nomNote: source.nom }), genre, date, lue,
       noms: [...new Set(recus.map((commentaire) => commentaire.personne))].map(nommer),
       texte: abreger(lireTexteActuel(recus[0], nommer)),
+      ...(retenirConversations([conversation], source.exclusions ?? []).length === 0 && { version: nommerVersion(new Date(lireDebut(conversation))) }),
       ...(conversation.passage && { citation: conversation.passage.citation }),
       resolue: Boolean(conversation.resolution),
     }];

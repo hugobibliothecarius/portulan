@@ -1,5 +1,7 @@
 # Politique de sécurité
 
+[English](../../SECURITY.md) | Français
+
 Une faille de sécurité est signalée en privé, par GitHub. La protection des notes et les responsabilités du groupe sont décrites dans [« Sécurité »](securite.md).
 
 ## Signalement

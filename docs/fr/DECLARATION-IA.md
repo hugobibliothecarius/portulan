@@ -1,5 +1,7 @@
 # Déclaration d'utilisation de l'intelligence artificielle générative
 
+[English](../../AI-DISCLOSURE.md) | Français
+
 ## Outil
 
 - Claude Opus 5.6, par l'application Claude d'Anthropic, depuis le 22 décembre 2026.

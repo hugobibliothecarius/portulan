@@ -36,8 +36,8 @@ const CHAMPS_AJOUTE = [t("le titre"), t("le responsable"), t("les mots-clés")];
 export const enumerer = (elements) => t`${elements.slice(0, -1).join(", ")} et ${elements.at(-1)}`;
 const COURTS = { projets: [t("le titre"), t("le responsable"), t("les participants"), t("l'état"), t("l'échéance")] }; // la liste au complet est dans la fenêtre du partage
 export function decrireNiveau(type, niveau) {
-  if (niveau === ECRITURE) return t("Consulter les notes et modifier le contenu");
-  if (niveau === NOTE) return t("Consulter les notes, sans les modifier");
+  if (niveau === ECRITURE) return t("Consulter et commenter les notes, et modifier leur contenu");
+  if (niveau === NOTE) return t("Consulter et commenter les notes");
   if (niveau !== TITRE) return t("Aucune note n'est visible");
   const champs = (COURTS[type] ?? CHAMPS[type] ?? CHAMPS_AJOUTE).map((champ) => champ.replace(/^(les? |la |l'|the )/, ""));
   const texte = COURTS[type] ? t`${champs.join(", ")}, etc.` : enumerer(champs);

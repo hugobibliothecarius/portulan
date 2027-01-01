@@ -2,7 +2,6 @@
 import { t } from "../shared/langue.js";
 import { estHorsLigne, signalerCommande, surCoupure } from "./banniere.js";
 import { creer, marquerAjout, trouver } from "./commun.js";
-import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { creerTableauReglages } from "./tableau-reglages.js";
 import { MODIFIER, nommerFenetre } from "../shared/verbes.js";
@@ -18,9 +17,9 @@ export async function ouvrirAjout(ancre, membre) {
     bouton: t("Copier le lien"),
     champs: [{ nom: "lien", libelle: membre ? t`Lien à transmettre à ${membre.nom}` : t("Lien à coller dans « Rejoindre un groupe », sur l'autre appareil"), valeur: lien, lecture: true }],
     effets: () => [
-      ...(membre ? [{ texte: [t("Ce lien donne accès à "), fort(t`toutes les notes de ${membre.nom}`), t(" sur le serveur.")] }] : []),
-      { texte: [t("Ce lien à usage unique "), fort(membre ? t("expire dans 24 heures") : t("expire dans 15 minutes")), "."] },
-      ...(estLocal ? [{ signe: "avertissement", texte: [t("Le serveur n'a pas d'adresse publique. Le lien fonctionne seulement sur cet appareil.")] }] : []),
+      ...(membre ? [{ texte: [t`Ce lien donne accès à toutes les notes de ${membre.nom} sur le serveur.`] }] : []),
+      { texte: [t`Ce lien à usage unique ${membre ? t("expire dans 24 heures") : t("expire dans 15 minutes")}.`] },
+      ...(estLocal ? [{ signe: "avertissement", texte: [t("Le serveur n'a pas d'accès à distance. Le lien fonctionne seulement sur cet appareil.")] }] : []),
     ],
     enregistrer: () => void window.pont.copier(lien),
   });
@@ -52,7 +51,7 @@ export function relierAppareils(nommerMoment) {
     danger: true,
     champs: [],
     effets: () => [
-      { texte: [t("Cet appareil n'aura "), fort(t("plus accès au groupe")), "."] },
+      { texte: [t("Cet appareil n'aura plus accès au groupe.")] },
       { texte: [t("Les notes du groupe en seront supprimées à sa prochaine connexion.")] },
     ],
     enregistrer: () => terminer({ action: "retirer", id }),

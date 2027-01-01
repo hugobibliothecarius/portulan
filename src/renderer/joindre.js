@@ -1,6 +1,5 @@
 // Fenêtre « Rejoindre un groupe » : le lien d'une invitation, puis le nom que verront les membres. Le serveur du groupe répond avant que la personne accepte.
 import { t } from "../shared/langue.js";
-import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 
 const JOINDRE = t("Rejoindre un groupe");
@@ -14,8 +13,8 @@ export function ouvrirJoindre(ancre, recu) {
     if (!invitation) return [];
     const { erreur, auteur, groupe, estAppareil, nom } = invitation;
     if (erreur) return [{ signe: "avertissement", texte: [erreur] }];
-    if (estAppareil) return [{ texte: [t("Profil\u00a0: "), fort(nom)] }, { texte: [t("Groupe\u00a0: "), fort(groupe)] }, { texte: [t("Les notes seront synchronisées sur cet appareil.")] }];
-    return [{ texte: auteur ? [t`${auteur} vous invite à rejoindre le groupe `, fort(groupe), "."] : [t("Invitation à rejoindre le groupe "), fort(groupe), "."] }];
+    if (estAppareil) return [{ texte: [t`Profil\u00a0: ${nom}`] }, { texte: [t`Groupe\u00a0: ${groupe}`] }, { texte: [t("Les notes seront synchronisées sur cet appareil.")] }];
+    return [{ texte: auteur ? [t`${auteur} vous invite à rejoindre le groupe ${groupe}.`] : [t`Invitation à rejoindre le groupe ${groupe}.`] }];
   };
   ouvrirFormulaire({
     ancre,

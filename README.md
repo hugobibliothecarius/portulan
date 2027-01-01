@@ -17,7 +17,7 @@ Portulan is an open-source tool for organizing a group's notes, projects, and kn
 
 - Your notes and projects are kept in a group. Use it on your own or with the members you invite.
 - Your notes are Markdown files (`.md`) on your device. You can read them in any text editor.
-- The group's server syncs shared notes to members. It runs inside the owner's app, or around the clock on a dedicated computer.
+- The group's server syncs shared notes to members. It can run inside the owner's app, or around the clock on a dedicated device.
 
 > [!WARNING]
 > Portulan is provided without warranty, under its [license](LICENSE). Its security hasn't been independently audited. The group owner is responsible for the server, access, and backups. Before you store personal or confidential information, read [Security](docs/security.md).
@@ -25,7 +25,7 @@ Portulan is an open-source tool for organizing a group's notes, projects, and kn
 ## Requirements
 
 - A Mac with Apple silicon running macOS 13 (Ventura) or later, or a computer running Windows 10 or later. Portulan doesn't run on mobile devices.
-- Tailscale and a Tailscale account, if you use Portulan on more than one computer. Tailscale connects your computers through a private network. You don't need it if your server already has another encrypted address.
+- Tailscale and a Tailscale account, if you use Portulan on more than one computer. Tailscale connects your computers through a [virtual private network](https://portulan.org/access-virtual-private-network.html). There are two other access types: through the [internet](https://portulan.org/access-internet.html), with Tailscale on the server only, and with a [custom domain](https://portulan.org/access-custom-domain.html), without Tailscale.
 
 ## Quick start
 
@@ -46,7 +46,7 @@ The [Installation](docs/installation.md) guide explains each step, including the
 ## Backup and server
 
 - Portulan creates a backup every day your notes change and keeps the last 30. To store backups on another drive, see [Backup](docs/usage.md#backup).
-- The group's server runs in the app, on the owner's computer. To keep it running when that computer is off, install a [dedicated server](docs/server.md).
+- The group's server runs in the app, on the owner's computer. To keep it running when that computer is off, install a [dedicated server](docs/server.md) on Windows, macOS, or Linux.
 - The app and the dedicated server are updated separately. See [App updates](docs/usage.md#app-updates) and [Server updates](docs/server.md#updates).
 
 ## Guides

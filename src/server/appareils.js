@@ -1,8 +1,9 @@
 // Appareils d'un membre : chacun a son jeton. Un appareil perdu est retiré seul, et les autres demeurent liés.
-// appareils.json contient { appareils: { empreinte: { personne, nom, connexion, estNomme, retire, par } }, codes: { personne: { code, expire, remplace, par } } }.
+// appareils.json contient { appareils: { empreinte: { personne, nom, connexion, estNomme, retire, par } }, codes: { personne: { code, expire, remplace, par, chiffre } } }.
 // empreinte : celle du jeton de l'appareil. connexion : date de la dernière. estNomme : la personne a choisi le nom, que l'appareil ne remplace plus. retire : son jeton est refusé.
 // Le premier appareil d'un membre a le jeton d'acces.json ou de membres.json. Il est inscrit ici à sa première connexion.
 // codes : partie secrète du lien qui ajoute un appareil. Un seul par personne, valide 15 minutes, à usage unique.
+// chiffre : facultatif, clés du membre chiffrées avec le secret du lien (voir src/main/cles-membres.js). Le serveur ne peut pas les lire, et les oublie quand le lien sert ou est remplacé.
 // par : propriétaire qui a créé le lien pour un membre sans appareil. Ce lien est valide 24 heures, le temps de le transmettre. Le membre voit qui a ajouté l'appareil.
 import { lireRegion, t } from "../shared/langue.js";
 import { randomBytes } from "node:crypto";
@@ -28,8 +29,8 @@ const corriger = (nom) => corrigerNom(nom).slice(0, LONGUEUR);
 
 // Retourne { code, expire }. Un nouveau lien remplace le précédent.
 // remplace : vrai pour un appareil qui remplace tous ceux de la personne.
-export const creerCodeAppareil = (donnees, personne, maintenant = Date.now(), remplace = false) => creerCode(donnees, personne, maintenant + DUREE, remplace && { remplace });
-export const creerCodeMembre = (donnees, membre, par, maintenant = Date.now()) => creerCode(donnees, membre, maintenant + DUREE_MEMBRE, { par });
+export const creerCodeAppareil = (donnees, personne, maintenant = Date.now(), remplace = false, chiffre = undefined) => creerCode(donnees, personne, maintenant + DUREE, { ...(remplace && { remplace }), chiffre });
+export const creerCodeMembre = (donnees, membre, par, maintenant = Date.now(), chiffre = undefined) => creerCode(donnees, membre, maintenant + DUREE_MEMBRE, { par, chiffre });
 function creerCode(donnees, personne, fin, details) {
   const contenu = lireAppareils(donnees);
   const code = { code: randomBytes(16).toString("base64url"), expire: new Date(fin).toISOString() };
@@ -37,10 +38,10 @@ function creerCode(donnees, personne, fin, details) {
   return code;
 }
 
-// Retourne { personne, expire, estExpire }, ou undefined si le code est inconnu.
+// Retourne { personne, expire, estExpire, chiffre }, ou undefined si le code est inconnu.
 export function lireCodeAppareil(donnees, code, maintenant = Date.now()) {
   const [personne, lien] = Object.entries(lireAppareils(donnees).codes).find(([, autre]) => autre.code === code) ?? [];
-  return lien && { personne, expire: lien.expire, estExpire: estExpire(lien, maintenant), ...(lien.remplace && { remplace: true }), ...(lien.par && { par: lien.par }) };
+  return lien && { personne, expire: lien.expire, estExpire: estExpire(lien, maintenant), ...(lien.remplace && { remplace: true }), ...(lien.par && { par: lien.par }), ...(lien.chiffre && { chiffre: lien.chiffre }) };
 }
 
 // Inscrit un appareil, avec le jeton qu'il a créé. Retourne l'identifiant de la personne.

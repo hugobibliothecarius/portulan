@@ -5,7 +5,6 @@ import { t } from "../shared/langue.js";
 import { associerMenu } from "./contexte.js";
 import { creer, creerBoutonAction, dessinerPriorite } from "./commun.js";
 import { installerDeplacement } from "./deplacement.js";
-import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { nommerCle } from "../shared/espace.js";
 import { completer, composerChamps, composerDisposition, composerEtats, corrigerReglages, creerCle, EFFETS, EN_RETARD, estFourni, estSelection, insererChamp, listerAutres, listerDisposition, listerPredefinis, nommerTypeChamp, renommer, TYPES_CHAMP, verifierReglages } from "../shared/listes-equipe.js";
@@ -122,8 +121,8 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
 
   // Conséquence propre à un champ que l'application emploie elle-même.
   const PERTES = {
-    etat: { texte: [t("La commande «\u00a0"), fort(t("Archiver")), t`\u00a0» remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
-    echeance: { texte: [t("Aucun projet ne sera affiché «\u00a0"), fort(EN_RETARD), "\u00a0»."] },
+    etat: { texte: [t`La commande «\u00a0Archiver\u00a0» remplacera les états qui archivent ${SINGULIERS[cible]}.`] },
+    echeance: { texte: [t`Aucun projet ne sera affiché «\u00a0${EN_RETARD}\u00a0».`] },
     type: { texte: [t("Les champs des rencontres et des évènements seront disponibles dans toutes les notes.")] },
     origine: { texte: [t("La provenance et l'évaluation seront disponibles pour toutes les ressources.")] },
     courriel: { texte: [t("Le lien vers Teams ne sera plus affiché.")] },
@@ -135,9 +134,9 @@ export function creerListes(cible, { equipe, changer, signaler, estInactif, ouvr
     ouvrirFormulaire({
       ancre, titre: nommerFenetre(t("Supprimer le champ"), champ.nom), bouton: SUPPRIMER, danger: true, champs: [],
       effets: () => [
-        ...(nombre ? [{ texte: [t("Ce champ est utilisé dans "), fort(`${nombre} ${nombre > 1 ? cible : cible.slice(0, -1)}`), "."] }] : []),
+        ...(nombre ? [{ texte: [t`Ce champ est utilisé dans ${`${nombre} ${nombre > 1 ? cible : cible.slice(0, -1)}`}.`] }] : []),
         ...(estFourni(cible, champ) && PERTES[champ.cle] ? [PERTES[champ.cle]] : []),
-        { texte: [t("Les valeurs "), fort(t("demeureront")), t(" inscrites.")] },
+        { texte: [t("Les valeurs demeureront inscrites.")] },
       ],
       enregistrer: () => enregistrer({ [cible]: { ...(!estFourni(cible, champ) && ecrireChamps(autres.filter(({ cle }) => cle !== champ.cle))), ...restants } }),
     });

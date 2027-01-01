@@ -11,7 +11,6 @@ import { lireNoms } from "./champs-noms.js";
 import { creerChampsOrigine, ecrireOrigine } from "./champs-origine.js";
 import { creer, creerPrecision, lireDate } from "./commun.js";
 import { ESPACE, estFermee, MANDATS, NOM_EQUIPE, nommerNature, reunirAccessibles, trouverSigne } from "../shared/espace.js";
-import { fort } from "./effets.js";
 import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { listerCrees } from "../shared/listes-equipe.js";
 import { listerNotesEquipe } from "./journal-liste.js";
@@ -55,7 +54,7 @@ async function ouvrirChamps(ancre, ressource, pourEquipe) {
         nom: "association", libelle: t("Association"), type: "liens", valeur: actuels.map(([valeur]) => valeur), vide: t("Aucune note trouvée"),
         autre: AUTRE, image: creerImage(notes),
         options: [...notes].map(([valeur, { nom, sorte, precision, fixe }]) => ({ valeur, titre: nom, precision, fixe, etiquettes: [...creerPrecision(precision), ...creerEtiquettes([nommerEtiquette(nom, sorte), fixe && t("Lecture seule")].filter(Boolean))] })),
-        preciser: lecture ? () => [{ signe: "cadenas", texte: [fort(fixes.join(", ")), t` ${fixes.length > 1 ? "sont" : "est"} en lecture seule.`] }] : undefined,
+        preciser: lecture ? () => [{ signe: "cadenas", texte: [t`${fixes.join(", ")} ${fixes.length > 1 ? "sont" : "est"} en lecture seule.`] }] : undefined,
       },
     ],
     async enregistrer({ titre, adresse, association }) {
@@ -107,7 +106,7 @@ async function ouvrirNote(ancre, note, surChangement, pourEquipe, associationSeu
         preciser({ association }) {
           // Rien à dire si la personne est seule.
           return trouverProjets(association).flatMap((choisi) => (estEquipe(choisi) ? [{ texte: [decrireAccesGroupe(liste?.equipe?.visibilite?.groupe)] }]
-            : (liste?.projets.find(({ id }) => id === choisi.projet)?.membres.length ?? 0) > 1 ? [{ texte: [fort(t`Les participants du ${nommerContenant(choisi)}`), t` «\u00a0${choisi.nom}\u00a0» y auront accès.`] }] : []));
+            : (liste?.projets.find(({ id }) => id === choisi.projet)?.membres.length ?? 0) > 1 ? [{ texte: [t`Les participants du ${nommerContenant(choisi)} «\u00a0${choisi.nom}\u00a0» y auront accès.`] }] : []));
         },
       },
       ...(note ? [] : creerChampsOrigine(organisations)), ...groupe.champs, // ceux d'une note existante sont dans sa section « Description »

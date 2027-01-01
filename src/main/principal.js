@@ -1,8 +1,9 @@
 // Processus principal d'Electron : ouvre une fenêtre pour chaque personne et relie ses pages au serveur et aux fichiers .md.
-import { DONNEES } from "./langue.js"; // en premier : les autres modules lisent leurs textes au chargement
+import { DONNEES, JETONS } from "./langue.js"; // en premier : les autres modules lisent leurs textes au chargement
 import { dansGroupe } from "./langue-groupes.js";
+import { creerActivations } from "./activations-adresse.js";
 import { lireLangue, t } from "../shared/langue.js";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, safeStorage, screen, shell, utilityProcess, webContents } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, powerMonitor, safeStorage, screen, shell, utilityProcess, webContents } from "electron";
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -16,10 +17,12 @@ import { chercherNotes } from "../shared/chercher.js";
 import { lireRegistre } from "../server/acces.js";
 import { remplacerAppareils } from "../server/appareils.js";
 import { corrigerNom, verifierNom } from "../server/equipe.js";
+import { retenirConversations } from "../server/historique.js";
 import { creerCodeCreation } from "../server/invitations.js";
 import { corrigerCle, prouver } from "../server/recuperation.js";
 import { estChiffree as estArchiveChiffree, extraireDonnees } from "../server/sauvegarde-serveur.js";
 import { verifierCourriel } from "../server/profils.js";
+import { attendreCertificat, donnerAdresse, lireAccesTailscale, lirePortsRelies, retirerAdresseTailscale } from "../server/tailscale.js";
 import { listerMentions } from "../shared/mentions.js";
 import { lireDossier } from "../shared/renommage.js";
 import { DATE_INVALIDE, estDate } from "../shared/suivi.js";
@@ -40,7 +43,9 @@ import { ouvrirErreurs, suivreErreurs } from "./erreurs.js";
 import { composerEspaces, CONTACTS, decrireEspace, ESPACE, estAjoute, estArchivable, estCible, estEspaceEquipe, estLocale, estEspaceVisible, estMandatEquipe, estNotePartagee, IDEES, JOURNAL, lireSorte, listerFiches, MANDAT, MANDATS, NON_ASSOCIEES, offreMandats, PROJETS, RESSOURCE, RESSOURCES, retirerPrincipale, reunirLisibles, trouverType } from "../shared/espace.js";
 import { ouvrirExportation } from "./exportation-pdf.js";
 import { creerFenetre as creerFenetreOnglets, creerOnglet, decrireFenetre, estActive, lirePage, reglerApparence, remplacerOnglets, rouvrirOnglets, suivreBarres } from "./fenetres-onglets.js";
+import { ARGUMENT_SESSION, decrireMenu, ouvrirArrierePlan, reglerSessionLinux } from "./arriere-plan.js";
 import { creerRetenue } from "./fermeture.js";
+import { afficherIcone, reglerEveil, suivreAlimentation } from "./icone-systeme.js";
 import { relierFichier } from "./fichier.js";
 import { decrireDossiers, situerJournaux, situerRegistre, situerServeur, situerVersion } from "../server/fichiers-internes.js";
 import { ouvrirFichiers } from "./fichiers.js";
@@ -73,10 +78,11 @@ import { choisirPort, nommerAdresse, ouvrirServeursLocaux } from "./serveurs-loc
 import { ouvrirMiseAJour } from "./mise-a-jour.js";
 import { decrireMiseAJour, decrireServeur, PRETE } from "../shared/nouvelle-version.js";
 import { listerPartages, LOCALE, MANDAT_LOCAL, retenirOuverts, SUR_SERVEUR } from "../shared/partages.js";
-import { accepterInvitation, associerNote, attribuerValeur, changerAppareils, changerInvitations, classerProjet, commenterNote, creerMandat, creerNote, creerProjet, demanderCommentaires, demanderInvitation, demanderMentions, demanderNote, demanderNotifications, demanderProjets, demanderRecherche, demanderSauvegarde, demanderUsages, demanderSynchronisation, demanderVersion, demanderVersions, effacerNote, estDeplace, repond, reprendreAcces, envoyerVisible, fusionnerNotes, HORS_LIGNE, modifierAcces, modifierEquipe, modifierPhoto, modifierProfil, modifierRecuperation, modifierReglages, modifierRole, modifierVisibilite, modifierVisibiliteProjet, nommerResponsable, partagerNote, demanderDeplacement, quitterGroupe as demanderDepart, supprimerGroupe as demanderSuppression, reglerSynchronisation, renommerNote, restaurerNote, retablirVersion, retirerMembre, suivreAdresses, supprimerNote } from "../shared/projets.js";
+import { accepterInvitation, associerNote, attribuerValeur, changerAppareils, changerInvitations, classerProjet, commenterNote, creerMandat, creerNote, creerProjet, demanderCommentaires, demanderInvitation, demanderMentions, demanderNote, demanderNotifications, demanderProjets, demanderRecherche, demanderSauvegarde, demanderUsages, demanderSynchronisation, demanderVersion, demanderVersions, effacerNote, estDeplace, repond, reprendreAcces, envoyerVisible, fusionnerNotes, HORS_LIGNE, modifierAcces, modifierCles, modifierEquipe, modifierPhoto, modifierProfil, modifierRecuperation, modifierReglages, modifierRole, modifierVisibilite, modifierVisibiliteProjet, nommerResponsable, partagerNote, demanderDeplacement, quitterGroupe as demanderDepart, supprimerGroupe as demanderSuppression, reglerSynchronisation, renommerNote, restaurerNote, retablirVersion, retirerMembre, suivreAdresses, supprimerNote } from "../shared/projets.js";
 import { decrireEtat, trouverEtat } from "./avis-groupe.js";
 import { ouvrirAdresses } from "./adresses-serveur.js";
 import { ouvrirCles } from "./cles-groupe.js";
+import { lireArrivee, ouvrirClesMembres } from "./cles-membres.js";
 import { deplacerGroupe, reprendreDeplacement } from "./deplacer-groupe.js";
 import { ADRESSE_REFUSEE, listerLiens } from "../shared/ressources-liste.js";
 import { nommerOrdinateur, ouvrirSauvegarde } from "./sauvegarde.js";
@@ -107,7 +113,6 @@ if (app.isPackaged && !app.requestSingleInstanceLock()) app.exit();
 if (app.isPackaged) app.setAppUserModelId("info.hugobernier.portulan");
 
 // Lit les réglages du fichier .env : jetons et adresse du serveur du premier groupe.
-const JETONS = join(import.meta.dirname, "..", "..", ".env"); // d'un serveur configuré à la main. Une installation n'a pas ce fichier.
 if (existsSync(JETONS)) process.loadEnvFile(JETONS);
 const SERVEUR = process.env.ADRESSE_SERVEUR ?? "ws://127.0.0.1:4321";
 
@@ -143,13 +148,37 @@ const theme = ouvrirTheme({
   },
 });
 
+// Serveur en arrière-plan. L'ouverture avec la session change seulement avec le choix de la personne : elle peut aussi l'avoir refusée dans les réglages du système.
+const arrierePlan = lireDonnees(() => ouvrirArrierePlan({
+  chemin: situerRegistre(DONNEES, "arriere-plan"),
+  appliquer({ actif, eveil }, precedent) {
+    if (app.isPackaged && precedent && precedent.actif !== actif) {
+      if (process.platform === "linux") reglerSessionLinux(actif, { reglages: app.getPath("appData"), executable: process.execPath });
+      else app.setLoginItemSettings({ openAtLogin: actif, args: [ARGUMENT_SESSION] });
+    }
+    reglerEveil(eveil);
+    actualiserIcone();
+  },
+}));
+const listerHeberges = () => PERSONNES.filter((personne) => listerServeurs(personne).length > 0);
+function actualiserIcone() {
+  const groupes = listerHeberges().map((personne) => ({ cle: personne.cle, nom: nommerGroupe(personne) }));
+  const { etape, version } = miseAJour.lire();
+  afficherIcone(arrierePlan.lire().actif ? decrireMenu({ groupes, version: etape === PRETE ? version : undefined }) : [], { ouvrir: ouvrirHeberge, quitter: () => app.quit(), redemarrer: installerVersion });
+}
+// Un serveur ou un groupe a pu changer sur cet appareil.
+function suivreServeursLocaux() {
+  arrierePlan.suivreServeurs(groupesAppareil.listerLocaux().length);
+  actualiserIcone();
+}
+
 const raccourcis = ouvrirRaccourcis(situerRegistre(DONNEES, "raccourcis"));
 
 const exporter = ouvrirExportation(situerRegistre(DONNEES, "exportation"));
 
 const ongletsConserves = ouvrirOngletsConserves(situerRegistre(DONNEES, "onglets"));
 
-// Serveurs des groupes créés sur cet appareil : ils s'arrêtent avec l'application.
+// Serveurs des groupes créés sur cet appareil : ils s'arrêtent avec l'application, qui peut demeurer ouverte sans fenêtre (voir arriere-plan.js).
 const serveursLocaux = ouvrirServeursLocaux({
   lancer: ({ id, port }) => utilityProcess.fork(join(import.meta.dirname, "..", "server", "serveur.js"), [], { env: { ...process.env, PORT: String(port), DONNEES: situerServeur(DONNEES, id) }, serviceName: "Portulan, serveur" }),
   surPret: (id) => PERSONNES.filter((personne) => listerServeurs(personne).includes(id)).forEach(reglerSauvegardeServeur),
@@ -293,7 +322,10 @@ function ouvrirGroupe(personne, { serveur, jeton, nom }) {
       const { nom = personne.nom, equipe } = complete.liste.lireConservee();
       return { nom, nommer: (id) => equipe?.membres.find((membre) => membre.id === id)?.nom ?? null };
     },
-    nommerNote: (id) => (noms.lireNom(id) ? nommerTitreComplet({ nom: noms.lireNom(id) }) : undefined),
+    nommerNote(id) {
+      const nom = noms.lireNom(id) ?? complete.locales.lireNom(id);
+      return nom ? nommerTitreComplet({ nom }) : undefined;
+    },
     surChangement(note) {
       prevenirPersonne(complete, "commentaires", note);
       if (complete.conversations.annonces.length > 0) prevenirPages(complete);
@@ -418,7 +450,7 @@ const decrireReglages = (personne) => ({
   nom: PROFILS.length > 1 ? personne.nom : "",
   personne,
   ouvrirAutre: (place) => creerFenetre(personne, place),
-  retenir: (fenetre) => estDerniere(fenetre) && retenirFermeture(),
+  retenir: (fenetre) => estDerniere(fenetre) && (arrierePlan.lire().actif ? annoncerServeurActif(fenetre) : retenirFermeture()),
   // Sur macOS, l'orthographe est vérifiée par le système. Ailleurs, aucun dictionnaire n'est téléchargé.
   preferences: { preload: PONT, spellcheck: process.platform === "darwin" },
   preparer: (page) => preparerPage(personne, page),
@@ -485,13 +517,14 @@ const lireGroupes = ({ dossier }) => decrireGroupes(PERSONNES.filter((autre) => 
 }));
 // Le nom ou les notifications d'un groupe ont pu changer : la fenêtre du groupe affiché le montre.
 function prevenirGroupes({ dossier }) {
+  suivreServeursLocaux();
   const affichee = PERSONNES.find((autre) => autre.dossier === dossier && autre.estAffichee);
   if (!affichee) return;
   prevenirPersonne(affichee, "groupes");
   prevenirAnnonces(affichee);
 }
 
-// Invitation que désigne un lien : { groupe, auteur, nom }, ou { erreur }.
+// Invitation que désigne un lien : { groupe, auteur, nom, chiffre }, ou { erreur }.
 async function lireInvitation(personne, lien) {
   const adresse = lireLien(lien);
   if (!adresse) return { erreur: t("Ce lien n'est pas celui d'une invitation.") };
@@ -511,13 +544,15 @@ async function joindreGroupe(sender, { lien, nom }) {
   const adresse = lireLien(lien);
   const invitation = await lireInvitation(personne, lien);
   if (invitation.erreur && !jetonsProposes.has(adresse?.code)) return invitation.erreur;
+  if (!invitation.erreur) arriveesProposees.set(adresse.code, lireArrivee(adresse.secret, invitation.chiffre));
   const { jeton, refus } = await adherer(adresse, invitation.estAppareil ? nommerOrdinateur() : nom);
-  if (!refus) ajouterGroupe(sender, { serveur: adresse.serveur, jeton, nom: invitation.groupe });
+  if (!refus) ajouterGroupe(sender, { serveur: adresse.serveur, jeton, nom: invitation.groupe, arrivee: arriveesProposees.get(adresse.code) });
   return refus;
 }
 
 // Demande au serveur d'accepter la personne. Retourne { jeton }, ou { refus }.
 const jetonsProposes = new Map(); // code → jeton : si la réponse du serveur se perd, le même jeton est proposé de nouveau
+const arriveesProposees = new Map(); // code → clés que le lien a données : le serveur ne les donne plus après l'adhésion
 async function adherer({ serveur, code }, nom) {
   if (!jetonsProposes.has(code)) jetonsProposes.set(code, randomBytes(32).toString("hex"));
   const jeton = jetonsProposes.get(code);
@@ -527,14 +562,15 @@ async function adherer({ serveur, code }, nom) {
 
 // « Ouvrir Portulan », dans la page Web de l'invitation. Le lien est offert dans « Rejoindre un groupe » : rien n'est joint sans l'accord de la personne.
 let lienRecu;
+let lienDonne; // le dernier lien, tel que le système l'a donné : la première fenêtre le reprend après un changement de langue
 function recevoirLien(texte) {
   const adresse = texte.startsWith(LIEN_APPLICATION) && lireLien(texte);
   if (!adresse) return;
   lienRecu = creerLien(adresse);
+  lienDonne = texte;
   const fenetre = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+  ouvrirFenetre();
   if (!fenetre) return; // la première page le demandera
-  if (fenetre.isMinimized()) fenetre.restore();
-  fenetre.focus();
   (lirePage(fenetre) ?? fenetre.webContents).send("lien-recu");
 }
 const lireArguments = (textes) => textes.filter((texte) => texte.startsWith(LIEN_APPLICATION)).forEach(recevoirLien);
@@ -542,11 +578,16 @@ app.on("open-url", (evenement, lien) => {
   evenement.preventDefault();
   recevoirLien(lien);
 }); // macOS
-app.on("second-instance", (_, textes) => lireArguments(textes)); // Windows ouvre l'application une deuxième fois : la première reçoit le lien
+// Windows et Linux ouvrent l'application une deuxième fois : la première reçoit le lien, ou montre sa fenêtre.
+app.on("second-instance", (_, textes) => {
+  if (textes.includes(ARGUMENT_SESSION)) return;
+  ouvrirFenetre();
+  lireArguments(textes);
+});
 
 // Conserve l'accès à un groupe, puis l'affiche dans la fenêtre de sender. local : voir groupes-appareil.js.
-// cle : facultative, clé que la personne vient d'écrire pour récupérer le groupe.
-function ajouterGroupe(sender, { serveur: adresse, jeton, nom, langue, local, cle }) {
+// cle : facultative, clé que la personne vient d'écrire pour récupérer le groupe. arrivee : facultative, voir lireArrivee (cles-membres.js).
+function ajouterGroupe(sender, { serveur: adresse, jeton, nom, langue, local, cle, arrivee }) {
   const { personne, estPremiere } = contextes.get(sender.id);
   if (estJoint(personne, adresse)) return; // une demande répétée
   const ancienne = trouverJoint(personne, adresse); // son accès a été retiré ou est expiré : le nouveau la remplace
@@ -556,6 +597,7 @@ function ajouterGroupe(sender, { serveur: adresse, jeton, nom, langue, local, cl
   if (etaitAffichee) ancienne.estAffichee = true; // ses fenêtres passent au nouvel accès (voir afficherGroupe)
   groupesAppareil.ajouter(personne.dossier, { serveur, jeton, local });
   if (cle) groupesAppareil.noterCle(personne.dossier, serveur, cle);
+  if (arrivee) clesMembres.accueillir({ dossier: personne.dossier, serveur }, arrivee);
   const nouvelle = lireDonnees(() => ouvrirPersonneGroupe(PROFILS.find(({ dossier }) => dossier === personne.dossier), { serveur, jeton, nom, langue }));
   PERSONNES.push(nouvelle);
   dansGroupe(nouvelle, () => suivrePersonne(nouvelle));
@@ -600,6 +642,7 @@ async function supprimerGroupe(sender, nom) {
     await Promise.all(hotes.filter(({ id }) => existsSync(situerServeur(DONNEES, id))).map(demarrerLocal));
     return t("Le groupe n'est pas supprimé : la corbeille de cet appareil n'est pas disponible.");
   }
+  await Promise.all(hotes.map(couperAdresse));
   emplacements.oublier(personne.dossier, personne.serveur);
   adresses.oublier(personne.serveur);
   retirerGroupe(sender, personne);
@@ -613,6 +656,7 @@ function retirerGroupe(sender, personne) {
   if (!suivante) ouvrirPremiere(PROFILS.find(({ dossier }) => dossier === personne.dossier)); // avant la fermeture des autres : sans fenêtre, l'application s'arrête
   oublierPersonne(personne);
   groupesAppareil.retirer(personne.dossier, personne.serveur);
+  suivreServeursLocaux();
   if (!suivante) fenetres.forEach((fenetre) => fenetre.close());
   else prevenirGroupes(personne);
 }
@@ -642,6 +686,7 @@ function ouvrirPremiere(profil) {
 }
 function quitterPremiere(sender, personne) {
   const fenetre = BrowserWindow.fromWebContents(sender);
+  theme.choisir({ langue: lireLangue() }); // celle de cette fenêtre demeure, même si la personne n'a rien choisi
   groupesAppareil.afficher(personne.dossier, personne.serveur);
   installerMenu(COMMANDES, raccourcis);
   personne.estAffichee = true;
@@ -667,9 +712,11 @@ async function creerGroupe(sender, { groupe, nom, courriel, langue, lien }) {
 }
 
 const demarrerLocal = ({ id, adresse }) => serveursLocaux.demarrer({ id, port: Number(new URL(adresse).port) });
-const choisirPortGroupe = () => choisirPort([...groupesAppareil.listerLocaux().map(({ adresse }) => adresse), ...PERSONNES.map(({ serveur }) => serveur), ...adresses.lister()]);
+const choisirPortGroupe = async () => choisirPort([...(await lirePortsRelies()).map(nommerAdresse), ...groupesAppareil.listerLocaux().map(({ adresse }) => adresse), ...PERSONNES.map(({ serveur }) => serveur), ...adresses.lister()]);
 // Le serveur ne reçoit que les parties publiques de la clé, une fois qu'elle est conservée ici (voir cles-groupe.js).
 const cles = ouvrirCles(groupesAppareil, ({ serveur, jeton }, publiques) => modifierRecuperation(serveur, jeton, publiques));
+const clesMembres = ouvrirClesMembres(groupesAppareil, ({ serveur, jeton }, demande) => modifierCles(serveur, jeton, demande));
+const lireIdentifiant = ({ liste }) => liste.lireConservee()?.equipe?.id;
 const lireSignature = ({ liste }) => liste.lireConservee()?.equipe?.recuperation?.signature; // undefined pour un membre, ou si la liste n'est pas encore reçue
 // Clé à montrer. Le serveur la reçoit seulement quand la personne confirme qu'elle l'a notée. Retourne { cle }, ou { erreur }.
 function proposerCle(sender) {
@@ -852,11 +899,17 @@ async function suivreDeplacement({ dossier, serveur, jeton }) {
   const hote = groupesAppareil.listerHotes(dossier, serveur).find(({ adresse }) => adresse === enCours.actuelle);
   if (hote) await retirerServeurLocal(dossier, hote.id);
 }
+// Le serveur de cet appareil n'existe plus : l'adresse de Tailscale ne mène plus à son port. Le groupe est supprimé même si Tailscale ne répond pas.
+async function couperAdresse({ adresse }) {
+  if (!(await lirePortsRelies()).includes(Number(new URL(adresse).port))) return;
+  await retirerAdresseTailscale(Number(new URL(adresse).port)).catch((erreur) => console.error("Adresse de Tailscale non retirée :", erreur));
+}
 // Le serveur ne contient qu'une copie : le groupe est encore sur l'autre.
 async function retirerServeurLocal(dossier, id) {
   groupesAppareil.retirerHote(dossier, id);
   await serveursLocaux.arreter(id);
   rmSync(situerServeur(DONNEES, id), { recursive: true, force: true });
+  suivreServeursLocaux();
 }
 // L'ancien serveur donne la nouvelle adresse aux appareils des membres. Celle d'un serveur sur cet appareil est l'adresse publique que choisit le propriétaire.
 async function annoncerDeplacement({ serveur, jeton }, { equipe }) {
@@ -892,15 +945,28 @@ async function fonderGroupe(sender, { serveur, code, groupe, nom, courriel, lang
 
 // Change une invitation du groupe affiché. Retourne { lien }, {} ou { erreur }.
 async function changerInvitation(sender, demande) {
-  const [serveur, jeton] = lireConnexion(sender);
-  const { code, erreur } = await changerInvitations(serveur, jeton, demande);
-  return code ? { lien: creerLien({ serveur: lireAdresse(sender), code }) } : { erreur };
+  const { personne } = contextes.get(sender.id);
+  const envoyer = (valeurs) => changerInvitations(personne.serveur, personne.jeton, valeurs);
+  const moi = lireIdentifiant(personne);
+  const relire = ({ chiffre }) => clesMembres.relire(personne, moi, chiffre);
+  if (demande.action === "lire") {
+    const { code, erreur, chiffre } = await envoyer(demande);
+    return code ? { lien: creerLien({ serveur: lireAdresse(sender), code, secret: relire({ chiffre }) }) } : { erreur };
+  }
+  // Un nouveau rôle est signé pour le même lien, qui est peut-être déjà transmis.
+  const connu = demande.action === "attribuer" ? relire(await envoyer({ action: "lire", id: demande.id })) : undefined;
+  const { secret, chiffre } = demande.action === "retirer" || (demande.action === "attribuer" && !connu) ? {} : clesMembres.inviter(personne, moi, { role: demande.role, secret: connu });
+  const { code, erreur } = await envoyer({ ...demande, chiffre });
+  return code ? { lien: creerLien({ serveur: lireAdresse(sender), code, secret }) } : { erreur };
 }
 // Comme pour une invitation. estLocal : le lien ne fonctionne que sur cet appareil.
 async function changerAppareil(sender, demande) {
-  const { code, ...reponse } = await changerAppareils(...lireConnexion(sender), demande);
+  const { personne } = contextes.get(sender.id);
+  const preparations = { ajouter: () => clesMembres.ajouterAppareil(personne), "ajouter-membre": () => clesMembres.inviter(personne, lireIdentifiant(personne), { membre: demande.id }) };
+  const { secret, chiffre } = preparations[demande.action]?.() ?? {};
+  const { code, ...reponse } = await changerAppareils(personne.serveur, personne.jeton, { ...demande, chiffre });
   const adresse = lireAdresse(sender);
-  return code ? { lien: creerLien({ serveur: adresse, code }), estLocal: estServeurLocal(adresse) } : reponse;
+  return code ? { lien: creerLien({ serveur: adresse, code, secret }), estLocal: estServeurLocal(adresse) } : reponse;
 }
 // Adresse que contiennent les liens : celle que le propriétaire a choisie, ou celle qu'emploie cet appareil.
 const lireAdresse = (sender) => {
@@ -916,6 +982,48 @@ async function changerEquipe(sender, demande) {
   if (!adresse) return ADRESSE_PUBLIQUE_REFUSEE;
   if (!await repond(adresse)) return t("Aucun serveur Portulan ne répond à cette adresse.");
   return modifierEquipe(serveur, jeton, { adresse });
+}
+
+// --- Adresse que Tailscale donne au serveur de cet appareil (voir tailscale.js) ---
+
+// Port du serveur, si la personne est la propriétaire du groupe et que son serveur est sur cet appareil. undefined sinon.
+function lirePortProprietaire(sender) {
+  const { dossier, serveur, liste } = contextes.get(sender.id).personne;
+  const actuelle = adresses.trouver(serveur);
+  return liste.lireConservee()?.equipe?.role === "proprietaire" && groupesAppareil.estHote(dossier, serveur, actuelle) ? Number(new URL(actuelle).port) : undefined;
+}
+const REFUS_ADRESSE = t("Le propriétaire choisit cette adresse sur l'appareil qui héberge le serveur.");
+function expliquerTailscale(erreur) {
+  console.error("Adresse de Tailscale non modifiée :", erreur);
+  return /access denied/i.test(erreur.message) ? t("Tailscale refuse ce changement. Dans un terminal, tapez « sudo tailscale set --operator=$USER », puis réessayez.") : erreur.message;
+}
+const activations = creerActivations({ lire: lireAccesTailscale, donner: donnerAdresse, retirer: retirerAdresseTailscale, certifier: attendreCertificat, repond, activer: (page) => shell.openExternal(page), expliquer: expliquerTailscale });
+// Une page fermée ou remplacée ne peut plus annuler : l'adresse ne demeure pas ouverte sans l'accord de la personne.
+const pagesSuivies = new Set();
+function suivrePage(sender) {
+  const { id } = sender;
+  if (pagesSuivies.has(id)) return;
+  pagesSuivies.add(id);
+  sender.on("did-navigate", () => activations.annuler(id));
+  sender.once("destroyed", () => { pagesSuivies.delete(id); activations.annuler(id); });
+}
+function activerAdresse(sender, estPublique) {
+  const port = lirePortProprietaire(sender);
+  if (!port) return REFUS_ADRESSE;
+  const [serveur, jeton] = lireConnexion(sender);
+  suivrePage(sender);
+  return activations.activer(sender.id, port, estPublique, (adresse) => modifierEquipe(serveur, jeton, { adresse }));
+}
+async function desactiverAdresse(sender) {
+  const port = lirePortProprietaire(sender);
+  if (!port) return REFUS_ADRESSE;
+  const [serveur, jeton] = lireConnexion(sender);
+  try {
+    if ((await lirePortsRelies()).includes(port)) await retirerAdresseTailscale(port); // une autre adresse n'a aucun lien avec Tailscale
+  } catch (erreur) {
+    return expliquerTailscale(erreur);
+  }
+  return modifierEquipe(serveur, jeton, { adresse: "" });
 }
 
 // Ouvre une page à une autre place que sender. place : « onglet », « droite » ou « fenetre ». charger(page) : affiche son contenu.
@@ -992,6 +1100,7 @@ const miseAJour = ouvrirMiseAJour({
       prevenirPersonne(personne, "mise-a-jour", etat); // la fenêtre « À propos »
       prevenirAnnonces(personne);
     }
+    actualiserIcone();
   },
 });
 
@@ -1154,10 +1263,151 @@ async function restaurer(personne, { projet, id, entier = false }) {
   return reponse;
 }
 
+// Versions et commentaires d'une note que l'appareil conserve : ceux d'une note hors projet, ou ceux qui précèdent le partage d'une note. Retourne l'identifiant sous lequel ils sont, ou undefined.
+function trouverConservees({ locales, liste }, { projet, id }) {
+  if (estLocale(projet)) return id;
+  if (locales.versions.lister(id).length > 0 || locales.commentaires.lire(id).date) return id;
+  const espace = liste.lireConservee().projets.find((autre) => autre.id === projet);
+  return espace?.notes.find((note) => note.id === id)?.nom === espace?.nom ? locales.trouverMandatPartage(projet) : undefined;
+}
+
+// Historique d'une note, avec la forme de la réponse du serveur : { versions }, de la plus récente à la plus ancienne, ou { erreur }. Les versions antérieures au partage suivent celles du serveur : seul l'auteur les a.
+async function listerVersionsNote(personne, { projet, id }) {
+  const { locales, liste, serveur, jeton } = personne;
+  if (estLocale(projet)) locales.relever(id);
+  const reponse = estLocale(projet) ? { versions: [] } : await demanderVersions(serveur, jeton, { projet, id });
+  const conservee = trouverConservees(personne, { projet, id });
+  if (reponse.erreur || !conservee) return reponse;
+  const auteur = liste.lireConservee().nom ?? personne.nom;
+  const anterieures = locales.versions.lister(conservee).reverse().map((version) => {
+    const { debut, fin, personnes, depart = false } = locales.versions.lire(conservee, version);
+    return { version, debut, fin, depart, personnes: personnes.map(() => auteur) };
+  });
+  const suivantes = anterieures.length > 0 ? reponse.versions.filter(({ depart, copie }) => !depart && !copie) : reponse.versions; // la première du serveur répète la dernière d'avant le partage, et une copie répète celle que les membres lisaient
+  return { versions: [...suivantes, ...anterieures] };
+}
+
+// Exclusions des conversations que l'appareil conserve (voir historique.js du serveur). recues : celles du serveur, pour une note partagée.
+// Si une version antérieure au partage a été restaurée, celles du serveur commencent avant le partage et sont complètes. Autrement, elles s'ajoutent à celles de l'appareil.
+function reunirExclusions({ locales }, conservee, recues = []) {
+  const derniere = locales.versions.lister(conservee).at(-1);
+  const partage = derniere ? locales.versions.lire(conservee, derniere).debut : "";
+  return recues.some(({ debut }) => debut <= partage) ? recues : [...locales.versions.lireExclusions(conservee), ...recues];
+}
+// Exclusions de la page d'une version que l'appareil conserve. La version qui suit la dernière est la première du serveur, si la note est partagée.
+async function situerExclusions(personne, { projet, id }, conservee, version) {
+  const { locales, serveur, jeton } = personne;
+  if (estLocale(projet) || version !== locales.versions.lister(conservee).at(-1)) return locales.versions.lireExclusionsVersion(conservee, version);
+  const { versions = [] } = await demanderVersions(serveur, jeton, { projet, id });
+  return locales.versions.lireExclusionsVersion(conservee, version, versions.findLast(({ copie }) => !copie)?.debut);
+}
+// Conversations d'une version que l'appareil conserve : les siennes, et celles que le serveur a reçues des autres membres. undefined : un serveur plus ancien n'associe pas les commentaires d'une note partagée à ses versions.
+async function lireConversationsVersion(personne, note, conservee, exclusions) {
+  const { locales, liste, serveur, jeton } = personne;
+  const { conversations = [], exclusions: recues } = !estLocale(note.projet) || trouverSuivie(personne, note) ? await demanderCommentaires(serveur, jeton, { ...note, toutes: true }) : {};
+  if (!estLocale(note.projet) && !recues) return undefined;
+  return retenirConversations(ajouterConservees(personne, note, conversations, locales.commentaires.montrer(conservee, liste.lireConservee().nom ?? personne.nom)), exclusions);
+}
+
+// Page d'une version : { texte, precedent, retabli, conversations, sortants }, ou { erreur }. Voir demanderVersion.
+// sortants : nombre de commentaires qu'une restauration retirerait de la note. Un serveur plus ancien n'associe pas les commentaires aux versions : conversations est alors absent.
+async function lirePageVersion(personne, demande) {
+  const lue = await lireVersionNote(personne, demande);
+  if (lue.erreur || !lue.conversations) return lue;
+  const { conversations: actuelles = [] } = await demanderCommentairesNote(personne, { projet: demande.projet, id: demande.id });
+  const demeurent = new Set(lue.conversations.map(({ id }) => id));
+  const sortants = actuelles.filter(({ id }) => !demeurent.has(id)).flatMap(({ commentaires }) => commentaires.filter(({ supprime }) => !supprime)).length;
+  return { ...lue, sortants };
+}
+async function lireVersionNote(personne, { projet, id, version }) {
+  const { locales, liste, serveur, jeton } = personne;
+  const conservee = trouverConservees(personne, { projet, id });
+  const versions = conservee ? locales.versions.lister(conservee) : [];
+  const rang = versions.indexOf(version);
+  if (rang === -1) {
+    if (estLocale(projet)) return { erreur: t("Cette version n'existe pas") };
+    const recue = await demanderVersion(serveur, jeton, { projet, id, version });
+    if (!conservee || !recue.conversations) return recue;
+    const siennes = locales.commentaires.montrer(conservee, liste.lireConservee().nom ?? personne.nom);
+    return { ...recue, conversations: ajouterConservees(personne, { projet, id }, recue.conversations, retenirConversations(siennes, reunirExclusions(personne, conservee, recue.exclusions))) };
+  }
+  const lue = locales.versions.lire(conservee, version);
+  const precedent = rang > 0 ? locales.versions.lire(conservee, versions[rang - 1]).texte : null;
+  const exclusions = await situerExclusions(personne, { projet, id }, conservee, version);
+  const conversations = await lireConversationsVersion(personne, { projet, id }, conservee, exclusions);
+  if (estLocale(projet)) return { texte: lue.texte, precedent, conversations, exclusions, retabli: locales.actualiserVersion(id, lue) };
+  const nom = liste.lireConservee().projets.find((autre) => autre.id === projet)?.notes.find((note) => note.id === id)?.nom ?? "";
+  return { texte: lue.texte, precedent, conversations, exclusions, ...(liste.trouverDroit(projet, id) === "modification" && { retabli: locales.actualiserVersion(conservee, lue, `${projet}/${lireDossier(nom)}`) }) };
+}
+
+// Remplace le texte d'une note par celui d'une version. Retourne un message, ou une chaîne vide.
+async function retablirVersionNote(personne, { projet, id, version }) {
+  const { locales, serveur, jeton } = personne;
+  const conservee = trouverConservees(personne, { projet, id });
+  if (!estLocale(projet) && !(conservee && locales.versions.lister(conservee).includes(version))) return retablirVersion(serveur, jeton, { projet, id, version });
+  const { retabli, conversations, exclusions, erreur } = await lireVersionNote(personne, { projet, id, version });
+  if (erreur) return erreur;
+  if (!estLocale(projet) && conversations) return retablirVersion(serveur, jeton, { projet, id, texte: retabli, exclusions }); // les commentaires des autres membres quittent aussi la note
+  const note = preparerNote(personne, { projet, note: id });
+  if (note.erreur) return note.erreur;
+  if (retabli !== note.texte) note.ecrire(retabli, { exclusions });
+  if (estLocale(projet)) suivreVisibles(personne);
+  else if (!estOuverte(personne, id)) actualiserProjets(personne); // la copie part au serveur
+  prevenirPages(personne);
+  if (estLocale(projet)) prevenirPersonne(personne, "commentaires", id);
+  return "";
+}
+
+// Ce que le serveur conserve d'une note hors projet : { id, estLisible, commentaires }, ou undefined. estLisible : tous les membres en lisent le texte et la commentent.
+const trouverSuivie = ({ liste }, { projet, id }) => (estLocale(projet) ? liste.lireConservee().suivies?.find((suivie) => suivie.id === id) : undefined);
+
+// Conversations de la note : celles du serveur et celles que l'appareil conserve, sauf celles qu'une restauration a retirées.
+// Pour une note hors projet, l'appareil a l'historique complet : ses exclusions valent aussi pour les conversations du serveur.
+function joindreConservees(personne, note, conversations) {
+  const { locales, liste } = personne;
+  const conservee = trouverConservees(personne, note);
+  if (!conservee) return conversations;
+  const exclusions = reunirExclusions(personne, conservee, estLocale(note.projet) ? [] : personne.conversations.lireExclusions(note.id));
+  const siennes = retenirConversations(locales.commentaires.montrer(conservee, liste.lireConservee().nom ?? personne.nom), exclusions);
+  return ajouterConservees(personne, note, estLocale(note.projet) ? retenirConversations(conversations, exclusions) : conversations, siennes);
+}
+// estPrivee : antérieure au partage de la note, les autres personnes ne la voient pas. estEnvoyee : sur le serveur, pour une note hors projet.
+function ajouterConservees(personne, note, conversations, siennes) {
+  const estLocaleSeulement = estLocale(note.projet) && !trouverSuivie(personne, note)?.estLisible;
+  return [...(estLocaleSeulement ? siennes : siennes.map((conversation) => ({ ...conversation, estPrivee: true }))), ...(estLocale(note.projet) ? conversations.map((conversation) => ({ ...conversation, estEnvoyee: true })) : conversations)];
+}
+// Commentaires d'une note pour sa page : { conversations, horsLigne }, ou { erreur }.
+async function demanderCommentairesNote(personne, note) {
+  let reponse = { conversations: [] };
+  if (!estLocale(note.projet) || trouverSuivie(personne, note)) reponse = await personne.conversations.demander(note);
+  if (reponse.erreur && estLocale(note.projet)) reponse = { conversations: [] }; // la liste reçue date : ceux de l'appareil restent affichés
+  return reponse.erreur ? reponse : { ...reponse, conversations: joindreConservees(personne, note, reponse.conversations) };
+}
+// Une réponse à une conversation que l'appareil conserve y demeure. Un nouveau commentaire sur une note que les membres lisent va au serveur.
+async function commenterNoteAffichee(personne, { projet, id, demande }) {
+  const { conversations, locales } = personne;
+  const conservee = trouverConservees(personne, { projet, id });
+  const connues = conservee ? locales.commentaires.lire(conservee).conversations : [];
+  const estConservee = connues.some((conversation) => [demande.id, demande.conversation].includes(conversation.id) || conversation.commentaires.some((commentaire) => commentaire.id === demande.id));
+  const suivie = trouverSuivie(personne, { projet, id });
+  const estEnvoyee = suivie !== undefined && (demande.action === "ajouter" && !demande.conversation ? suivie.estLisible : true);
+  if ((!estLocale(projet) || estEnvoyee) && !estConservee) {
+    const reponse = await conversations.commenter({ projet, id, demande });
+    return reponse.erreur ? reponse : { ...reponse, conversations: joindreConservees(personne, { projet, id }, reponse.conversations) };
+  }
+  if (estLocale(projet) && !locales.lireNom(id)) return { erreur: t("Cette note n'existe plus") };
+  const { erreur } = locales.commentaires.commenter(conservee, demande, "");
+  if (erreur) return { erreur };
+  if (estLocale(projet)) suivreVisibles(personne); // ses autres appareils les reçoivent
+  return { conversations: joindreConservees(personne, { projet, id }, estLocale(projet) && !suivie ? [] : conversations.lire(id)) };
+}
+
 // Supprime définitivement une note déjà supprimée ou, si entier est vrai, un projet ou un mandat. Retourne un message en cas d'échec.
 async function effacer(personne, { projet, id, entier = false }) {
   const refus = estLocale(projet) ? personne.locales.effacer(id) : await effacerNote(personne.serveur, personne.jeton, { projet, id, entier });
   if (refus) return refus;
+  const partagee = entier ? personne.locales.trouverMandatPartage(projet) : id;
+  if (partagee) personne.locales.versions.effacer(partagee); // celles d'avant le partage
   if (estLocale(projet)) suivreVisibles(personne); // ses autres ordinateurs l'apprennent
   else await actualiserProjets(personne);
   prevenirPages(personne);
@@ -1382,17 +1632,18 @@ async function actualiserProjets(personne) {
   if (reponse.projets) personne.versionServeur = reponse.version ?? null;
   const accessibles = reunirLisibles(reponse);
   if (reponse.equipe) personne.langueGroupe = reponse.equipe.langue; // avant les dossiers, dont elle donne les noms
+  if (reponse.equipe) clesMembres.suivre(personne, reponse.equipe).catch((erreur) => console.error("Clés des membres non vérifiées :", erreur));
   personne.dossiers.suivre(reponse, personne.fichiers.suspendre);
   suivreNoms(personne, accessibles);
   const connus = listerConnus(personne);
   for (const { id, nom, sorte, empreintes } of reponse.projetsRetires ?? []) connus.set(id, { nom, sorte, estSupprime: true, empreintes });
   if (reponse.projets || reponse.retire) copies.synchroniser(accessibles, connus, reponse.retire); // une personne retirée de l'équipe n'a plus aucun projet
   if (reponse.equipe) annoncerDeplacement(personne, reponse).catch((erreur) => console.error("Nouvelle adresse non annoncée :", erreur));
-  if (reponse.notifications) personne.conversations.synchroniser(accessibles).catch((erreur) => console.error("Commentaires non copiés :", erreur.message)); // un serveur plus ancien n'a pas de commentaires
+  if (reponse.notifications) personne.conversations.synchroniser([...accessibles, { id: ESPACE, notes: reponse.suivies ?? [] }]).catch((erreur) => console.error("Commentaires non copiés :", erreur.message)); // un serveur plus ancien n'a pas de commentaires
   if (reponse.synchronisation?.choix) personne.synchronisation.suivre(reponse.synchronisation.revision);
   const { notifications } = liste.lireConservee();
   const suivie = liste.suivre(reponse);
-  if (reponse.envoyees) personne.visibles.suivre(reponse.envoyees); // d'après l'accès que cette liste donne. Un serveur plus ancien ne conserve pas ces notes
+  if (reponse.envoyees) personne.visibles.suivre(reponse.envoyees, reponse.suivies); // d'après l'accès que cette liste donne. Un serveur plus ancien ne conserve pas ces notes
   ouvrirAuxMembres(personne); // une note qui était affichée à la dernière fermeture de Portulan
   if (JSON.stringify(suivie.notifications) !== JSON.stringify(notifications)) prevenirPersonne(personne, "notifications");
   prevenirGroupes(personne);
@@ -1407,6 +1658,7 @@ const DELAI_NOTIFICATIONS = 30_000;
 function noterNotifications(personne, { notifications, erreur }) {
   if (notifications && personne.liste.noterNotifications(notifications)) {
     prevenirPersonne(personne, "notifications");
+    for (const note of new Set(notifications.filter(({ projet }) => estLocale(projet)).map(({ note }) => note))) prevenirPersonne(personne, "commentaires", note); // la page d'une note de l'appareil n'a pas de connexion avec le serveur
     prevenirGroupes(personne);
   }
   return erreur ?? "";
@@ -1424,9 +1676,9 @@ function suivreVisibles(personne) {
   clearTimeout(personne.attenteVisibles);
   personne.attenteVisibles = setTimeout(() => {
     prevenirAnnonces(personne); // une note à partager a pu être renommée ou supprimée
-    const { envoyees, synchronisation } = personne.liste.lireConservee();
+    const { envoyees, suivies, synchronisation } = personne.liste.lireConservee();
     if (personne.veille.lire() === false) return;
-    if (envoyees) personne.visibles.suivre();
+    if (envoyees) personne.visibles.suivre(undefined, suivies);
     ouvrirAuxMembres(personne);
     if (synchronisation?.choix) personne.synchronisation.suivre();
   }, DELAI_VISIBLES);
@@ -1886,7 +2138,10 @@ repondre("liste", (evenement) => {
   return { nom: personne.nom, ...completer(personne, personne.liste.lire()) };
 });
 repondre("groupes", ({ sender }) => lireGroupes(contextes.get(sender.id).personne));
-repondre("lire-invitation", ({ sender }, lien) => lireInvitation(contextes.get(sender.id).personne, lien));
+repondre("lire-invitation", async ({ sender }, lien) => {
+  const { chiffre, ...invitation } = await lireInvitation(contextes.get(sender.id).personne, lien);
+  return invitation;
+});
 repondre("joindre-groupe", ({ sender }, demande) => joindreGroupe(sender, demande));
 repondre("creer-groupe", ({ sender }, demande) => creerGroupe(sender, demande));
 repondre("choisir-archive", ({ sender }) => choisirArchive(sender));
@@ -1913,12 +2168,35 @@ repondre("prendre-lien-recu", () => {
 });
 repondre("changer-appareils", ({ sender }, demande) => changerAppareil(sender, demande));
 repondre("changer-invitation", ({ sender }, demande) => changerInvitation(sender, demande));
-// Retourne { local, port, adresse }. local : l'application démarre le serveur du groupe sur cet appareil. adresse : celle qu'emploie cet appareil, ou une chaîne vide si aucun autre appareil ne peut la joindre.
+// Retourne { local, port, adresse, arrierePlan }. local : l'application démarre le serveur du groupe sur cet appareil. adresse : celle qu'emploie cet appareil, ou une chaîne vide si aucun autre appareil ne peut la joindre. arrierePlan : { actif, eveil }, ou undefined si le choix n'est pas offert.
 repondre("lire-hote", ({ sender }) => {
   const { dossier, serveur } = contextes.get(sender.id).personne;
   const actuelle = adresses.trouver(serveur);
-  return { local: groupesAppareil.estHote(dossier, serveur, actuelle), port: new URL(actuelle).port, adresse: estServeurLocal(actuelle) ? "" : actuelle };
+  const local = groupesAppareil.estHote(dossier, serveur, actuelle);
+  const estOffert = local || arrierePlan.lire().actif; // après un déplacement, l'ancien serveur demeure ici : le choix fait avant peut encore être retiré
+  return { local, port: new URL(actuelle).port, adresse: estServeurLocal(actuelle) ? "" : actuelle, ...(estOffert && { arrierePlan: arrierePlan.lire() }) };
 });
+// État de Tailscale, pour le propriétaire, sur l'appareil qui héberge le serveur : voir lireAccesTailscale. undefined ailleurs.
+repondre("lire-tailscale", async ({ sender }) => {
+  const port = lirePortProprietaire(sender);
+  if (!port) return undefined;
+  return lireAccesTailscale(port).catch((erreur) => { console.error("État de Tailscale non lu :", erreur); return { etat: "deconnecte" }; });
+});
+repondre("activer-adresse", ({ sender }, estPublique) => activerAdresse(sender, estPublique === true));
+repondre("annuler-adresse", ({ sender }) => activations.annuler(sender.id));
+repondre("desactiver-adresse", ({ sender }) => desactiverAdresse(sender));
+// Réglage du système qui chiffre le disque. Apple ne documente aucune adresse pour FileVault : ses réglages s'ouvrent à leur première page.
+repondre("ouvrir-reglages-chiffrement", async () => {
+  const REFUS_REGLAGES = t("Les réglages du système n'ont pas pu être ouverts.");
+  if (process.platform === "darwin") return await shell.openPath("/System/Applications/System Settings.app") ? REFUS_REGLAGES : "";
+  try {
+    await shell.openExternal("ms-settings:deviceencryption");
+    return "";
+  } catch {
+    return REFUS_REGLAGES;
+  }
+});
+repondre("choisir-arriere-plan", (_, choix) => arrierePlan.choisir(choix));
 ipcMain.on("afficher-groupe", ({ sender }, cle) => afficherGroupe(sender, cle));
 repondre("projets", (evenement) => actualiserProjets(contextes.get(evenement.sender.id).personne));
 // Une page qui s'ouvre conserve l'état de la précédente en attendant cette vérification : la note quittée a pu perdre sa connexion avant la veille.
@@ -2017,22 +2295,35 @@ ipcMain.on("saisie-raccourci", ({ sender }, enCours) => { contextes.get(sender.i
 repondre("a-propos", () => ({ ...lireAPropos(), miseAJour: miseAJour.lire() }));
 repondre("telecharger-version", () => miseAJour.telecharger());
 // Les serveurs de cet appareil écrivent d'abord leurs dernières modifications : l'installateur de Windows ferme de force ce qui est encore ouvert.
-ipcMain.on("redemarrer", async () => {
+async function installerVersion() {
   if (miseAJour.lire().etape !== PRETE) return;
   quitter();
   await serveursLocaux.fermer();
-  miseAJour.redemarrer();
-});
+  aRelancer = process.platform === "linux"; // l'outil ouvrirait l'application avec les mêmes arguments, donc sans fenêtre après une ouverture avec la session
+  if (miseAJour.redemarrer({ relancer: !aRelancer })) return;
+  // Sous Linux, la personne peut refuser de donner son mot de passe. Les serveurs sont déjà fermés : la version actuelle s'ouvre de nouveau.
+  miseAJour.reporter();
+  aRelancer = true;
+  app.quit();
+}
+ipcMain.on("redemarrer", installerVersion);
 repondre("theme", () => theme.lire());
 repondre("choisir-apparence", (_, choix) => theme.choisir(choix));
 ipcMain.on("couleurs", (evenement) => { evenement.returnValue = theme.lire(); });
 ipcMain.on("langue", (evenement) => { evenement.returnValue = lireLangue(); });
 ipcMain.on("langue-groupe", (evenement) => { evenement.returnValue = contextes.get(evenement.sender.id)?.personne.langueGroupe ?? "fr"; });
 let aRelancer = false;
-// La langue choisie vaut au prochain lancement. La personne peut redémarrer Portulan tout de suite.
+let lienRepris; // lien à offrir de nouveau après le redémarrage. Les autres sont déjà traités
+// La langue choisie vaut au prochain lancement. La personne peut redémarrer Portulan tout de suite. La première fenêtre n'a rien à perdre : Portulan redémarre sans le demander.
 repondre("choisir-langue", async ({ sender }, langue) => {
   theme.choisir({ langue });
   if ((theme.lire().langue ?? lireLangue()) === lireLangue()) return;
+  if (contextes.get(sender.id)?.estPremiere) {
+    lienRepris = lienDonne;
+    aRelancer = true;
+    app.quit();
+    return;
+  }
   const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(sender), {
     type: "info", title: "Portulan", message: t("Le changement de langue prendra effet au prochain lancement de Portulan."),
     buttons: [t("Redémarrer"), t("Plus tard")], defaultId: 0, cancelId: 1, noLink: true,
@@ -2281,7 +2572,12 @@ repondre("creer-note-equipe", ({ sender }, demande) => creerNoteEquipe(contextes
 repondre("creer", ({ sender }, demande) => ajouterNote(contextes.get(sender.id).personne, demande));
 repondre("projet", ({ sender }, demande) => creerProjet(...lireConnexion(sender), demande));
 repondre("modifier-equipe", ({ sender }, demande) => changerEquipe(sender, demande));
-repondre("modifier-role", ({ sender }, demande) => modifierRole(...lireConnexion(sender), demande));
+repondre("modifier-role", async ({ sender }, demande) => {
+  const { personne } = contextes.get(sender.id);
+  const refus = await modifierRole(personne.serveur, personne.jeton, { ...demande, ...clesMembres.signerRole(personne, demande.id, demande.role) });
+  if (!refus) await actualiserProjets(personne); // la prochaine décision suit celle-ci
+  return refus;
+});
 // Espaces ajoutés dont cet appareil a des notes, corbeille comprise : une note qui n'est ni partagée ni synchronisée est inconnue du serveur.
 const listerOccupes = ({ sender }) => {
   const { locales } = contextes.get(sender.id).personne;
@@ -2325,11 +2621,14 @@ repondre("nommer-responsable", ({ sender }, demande) => nommerResponsable(...lir
 repondre("connexion", relierPage);
 repondre("note", ({ sender }, chemin) => trouverNote(contextes.get(sender.id).personne, chemin));
 repondre("mentions", ({ sender }, note) => trouverMentions(contextes.get(sender.id).personne, note));
-repondre("commentaires", ({ sender }, note) => contextes.get(sender.id).personne.conversations.demander(note));
-repondre("commentaires-copies", ({ sender }, note) => contextes.get(sender.id).personne.conversations.lire(note));
+repondre("commentaires", ({ sender }, note) => demanderCommentairesNote(contextes.get(sender.id).personne, note));
+repondre("commentaires-copies", ({ sender }, note) => {
+  const { personne } = contextes.get(sender.id);
+  return joindreConservees(personne, note, estLocale(note.projet) && !trouverSuivie(personne, note) ? [] : personne.conversations.lire(note.id));
+});
 repondre("commenter", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
-  const reponse = await personne.conversations.commenter(demande);
+  const reponse = await commenterNoteAffichee(personne, demande);
   if (!reponse.erreur) prevenirPersonne(personne, "commentaires", demande.id); // les autres fenêtres de la note, aussi sans serveur
   return reponse;
 });
@@ -2338,9 +2637,9 @@ repondre("regler-notifications", async ({ sender }, demande) => {
   const { personne } = contextes.get(sender.id);
   return noterNotifications(personne, await demanderNotifications(personne.serveur, personne.jeton, demande));
 });
-repondre("versions", ({ sender }, note) => demanderVersions(...lireConnexion(sender), note));
-repondre("version", ({ sender }, demande) => demanderVersion(...lireConnexion(sender), demande));
-repondre("retablir-version", ({ sender }, demande) => retablirVersion(...lireConnexion(sender), demande));
+repondre("versions", ({ sender }, note) => listerVersionsNote(contextes.get(sender.id).personne, note));
+repondre("version", ({ sender }, demande) => lirePageVersion(contextes.get(sender.id).personne, demande));
+repondre("retablir-version", ({ sender }, demande) => retablirVersionNote(contextes.get(sender.id).personne, demande));
 repondre("recherche", ({ sender }, recherche) => rechercher(contextes.get(sender.id).personne, recherche));
 repondre("historique", ({ sender }) => lireHistorique(sender));
 ipcMain.on("parcourir", ({ sender }, sens) => parcourir(sender, sens));
@@ -2371,13 +2670,19 @@ function trouverFichiers({ sender }, id) {
   const { fichiers } = contextes.get(sender.id).personne;
   return fichiers.estReliee(id, sender.id) ? fichiers : null;
 }
-repondre("ouvrir", (evenement, id, modifiable, etat) => trouverFichiers(evenement, id).ouvrir(id, evenement.sender.id, modifiable, etat));
+repondre("ouvrir", (evenement, id, modifiable, etat) => {
+  const { locales } = contextes.get(evenement.sender.id).personne;
+  if (locales.lireNom(id)) locales.relever(id);
+  return trouverFichiers(evenement, id).ouvrir(id, evenement.sender.id, modifiable, etat);
+});
 ipcMain.on("ecrire", (evenement, id, contenu, etat) => dansGroupe(contextes.get(evenement.sender.id)?.personne, () => {
   const { personne } = contextes.get(evenement.sender.id);
   const fichiers = trouverFichiers(evenement, id);
-  fichiers?.ecrire(id, evenement.sender.id, contenu, etat);
+  const { locales } = personne;
+  const ecrire = () => fichiers.ecrire(id, evenement.sender.id, contenu, etat);
+  if (fichiers) locales.lireNom(id) ? locales.suivreSaisie(id, ecrire) : ecrire();
   if (fichiers) personne.entetes.noter(id, contenu);
-  if (personne.locales.lireNom(id)) suivreVisibles(personne);
+  if (locales.lireNom(id)) suivreVisibles(personne);
 }));
 // La page qui met son texte de côté se rouvre elle-même. Les autres pages de la note se rouvrent aussi.
 repondre("separer", (evenement, id, contenu) => {
@@ -2411,10 +2716,38 @@ async function ouvrirPersonne(personne) {
 const JOUR = 24 * 60 * 60_000; // entre deux vérifications des notes supprimées depuis plus de 90 jours
 const DELAI_SAUVEGARDE = 60 * 60_000; // l'archive du jour est remplacée chaque heure si une note a changé
 
+// Montre une fenêtre de l'application, ou rouvre celles du groupe affiché si le serveur fonctionnait en arrière-plan.
+let estLancee = false;
+let estSansFenetre = false; // l'application s'ouvre avec la session, pour le serveur seulement
+function ouvrirFenetre() {
+  estSansFenetre = false;
+  const fenetre = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+  if (fenetre) {
+    if (fenetre.isMinimized()) fenetre.restore();
+    fenetre.focus();
+  } else if (estLancee) for (const personne of PERSONNES.filter(({ estAffichee }) => estAffichee)) dansGroupe(personne, () => ouvrirPersonne(personne));
+}
+// Affiche un groupe, à partir de l'icône.
+function ouvrirHeberge(cle) {
+  const suivant = PERSONNES.find((personne) => personne.cle === cle);
+  const affichee = PERSONNES.find(({ dossier, estAffichee }) => estAffichee && dossier === suivant.dossier);
+  const fenetre = listerFenetres(affichee)[0];
+  if (fenetre) afficherGroupe(lirePage(fenetre), cle);
+  else {
+    affichee.estAffichee = false;
+    suivant.estAffichee = true;
+    groupesAppareil.afficher(suivant.dossier, suivant.serveur);
+  }
+  ouvrirFenetre();
+}
+app.on("activate", (_, aFenetre) => { if (estLancee && !aFenetre) ouvrirFenetre(); }); // clic sur l'icône du Dock
+
 // Electron doit finir de démarrer avant d'ouvrir une fenêtre.
 app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, "..", "..", "installateur", "icone.png")); // sans installation, macOS affiche l'icône d'Electron. Son nom demeure dans la barre des menus.
   if (app.isPackaged) app.setAsDefaultProtocolClient(new URL(LIEN_APPLICATION).protocol.slice(0, -1));
+  estSansFenetre = arrierePlan.lire().actif && (process.argv.includes(ARGUMENT_SESSION) || app.getLoginItemSettings().wasOpenedAtLogin === true);
+  suivreAlimentation();
   await groupesAppareil.preparer();
   lireArguments(process.argv);
   await Promise.all(lireDonnees(() => groupesAppareil.listerLocaux()).map(demarrerLocal));
@@ -2432,18 +2765,35 @@ app.whenReady().then(async () => {
       continue;
     }
     affichee.estAffichee = true;
-    dansGroupe(affichee, () => ouvrirPersonne(affichee));
+    if (!estSansFenetre) dansGroupe(affichee, () => ouvrirPersonne(affichee));
   }
+  estLancee = true;
+  suivreServeursLocaux();
+  arrierePlan.demarrer();
   for (const personne of PERSONNES) dansGroupe(personne, () => suivrePersonne(personne));
+  derniereVerification = Date.now();
+  powerMonitor.on("resume", verifierAuRetour);
+  app.on("browser-window-focus", verifierAuRetour);
 });
+
+// L'ordinateur sort de veille, ou la personne revient dans une fenêtre : ce qui a changé sur ses autres appareils arrive sans attendre la prochaine vérification.
+const DELAI_RETOUR = 30_000; // passer d'une fenêtre à l'autre ne répète pas la demande
+let derniereVerification;
+function verifierAuRetour() {
+  if (Date.now() - derniereVerification < DELAI_RETOUR) return;
+  derniereVerification = Date.now();
+  for (const personne of PERSONNES) dansGroupe(personne, () => actualiserProjets(personne));
+}
 
 // Tâches répétées d'une personne dans un groupe.
 function suivrePersonne(personne) {
-  if (!personne.estAffichee) actualiserProjets(personne); // les pages du groupe affiché demandent elles-mêmes leur liste
+  if (!personne.estAffichee || estSansFenetre) actualiserProjets(personne); // les pages du groupe affiché demandent elles-mêmes leur liste
   personne.sauvegarde.sauvegarder();
   personne.copieServeur.copier();
   reglerSauvegardeServeur(personne);
   personne.locales.effacerPerimees();
+  const nettoyerVersions = () => personne.locales.versions.nettoyer(personne.locales.commentaires);
+  nettoyerVersions();
   personne.locales.terminerPartages();
   personne.minuteries = [
     setInterval(() => actualiserProjets(personne), DELAI_COPIES),
@@ -2451,10 +2801,11 @@ function suivrePersonne(personne) {
     setInterval(personne.sauvegarde.sauvegarder, DELAI_SAUVEGARDE),
     setInterval(personne.copieServeur.copier, DELAI_SAUVEGARDE),
     setInterval(personne.locales.effacerPerimees, JOUR),
+    setInterval(nettoyerVersions, JOUR),
   ];
 }
 
-// La fermeture de la dernière fenêtre ferme aussi l'application. Une autre fenêtre laisse l'importation se poursuivre.
+// La fermeture de la dernière fenêtre ferme aussi l'application, sauf si le serveur fonctionne en arrière-plan. Une autre fenêtre laisse l'importation se poursuivre.
 const estDerniere = (fenetre) => BrowserWindow.getAllWindows().every((autre) => autre === fenetre);
 async function demanderFermeture() {
   const { response } = await dialog.showMessageBox(...[BrowserWindow.getFocusedWindow()].filter(Boolean), {
@@ -2464,6 +2815,26 @@ async function demanderFermeture() {
   if (response !== 1) aRelancer = false;
   return response === 1;
 }
+// À la première fermeture seulement, la personne apprend que le serveur demeure actif. Retourne vrai si la fermeture doit attendre sa réponse.
+let estAvisOuvert = false;
+function annoncerServeurActif(fenetre) {
+  if (quitte || arrierePlan.lire().avisMontre) return false;
+  if (!estAvisOuvert) montrerServeurActif(fenetre);
+  return true;
+}
+const EFFET_ICONE = process.platform === "darwin"
+  ? t("Une icône dans la barre des menus indique cet état et permet de terminer l'exécution en arrière-plan.")
+  : t("Une icône dans la barre d'état système indique cet état et permet de terminer l'exécution en arrière-plan.");
+async function montrerServeurActif(fenetre) {
+  estAvisOuvert = true;
+  await dialog.showMessageBox(fenetre, {
+    type: "info", title: "Portulan", message: listerHeberges().length > 1 ? t("Les serveurs des groupes demeureront actifs en arrière-plan.") : t("Le serveur du groupe demeurera actif en arrière-plan."),
+    detail: EFFET_ICONE, buttons: ["OK"], noLink: true,
+  });
+  estAvisOuvert = false;
+  arrierePlan.noterAvis();
+  if (!fenetre.isDestroyed()) fenetre.close();
+}
 const retenirFermeture = creerRetenue({ estEnCours: () => PERSONNES.some(({ obsidian }) => obsidian.estEnCours()), demander: demanderFermeture, quitter: () => app.quit() });
 function quitter(evenement) {
   if (retenirFermeture()) return void evenement.preventDefault();
@@ -2471,6 +2842,17 @@ function quitter(evenement) {
   quitte = true;
 }
 app.on("before-quit", quitter);
+// Windows annonce son arrêt, puis Electron ferme aussitôt l'application de force, sans attendre « app.quit » : le texte en attente est écrit dès l'annonce. Une autre application peut encore annuler l'arrêt : rien n'est fermé ici.
+app.on("browser-window-created", (_, fenetre) => {
+  fenetre.on("query-session-end", () => {
+    for (const page of webContents.getAllWebContents()) page.send("fin-session");
+    serveursLocaux.ecrire();
+  });
+  fenetre.on("session-end", () => {
+    miseAJour.reporter();
+    app.quit();
+  });
+});
 
 // Une fenêtre noire ou figée vient souvent d'un programme d'Electron qui s'est arrêté.
 app.on("render-process-gone", (_, page, { reason }) => console.error("Page arrêtée :", reason));
@@ -2478,13 +2860,15 @@ app.on("child-process-gone", (_, { type, reason }) => { if (reason !== "clean-ex
 
 // Les fenêtres sont fermées : les serveurs de cet appareil écrivent leurs dernières modifications, puis l'application s'arrête.
 app.on("will-quit", async (evenement) => {
-  if (aRelancer) app.relaunch();
+  if (aRelancer) app.relaunch({ args: [...process.argv.slice(1).filter((texte) => texte !== ARGUMENT_SESSION && !texte.startsWith(LIEN_APPLICATION)), ...(lienRepris ? [lienRepris] : [])] }); // avec une fenêtre
   aRelancer = false;
-  if (serveursLocaux.estVide()) return;
+  if (serveursLocaux.estVide() && activations.estVide()) return;
   evenement.preventDefault();
+  await activations.annulerTout(); // une adresse en cours d'activation ne demeure pas ouverte
   await serveursLocaux.fermer();
   app.quit();
 });
 
-// Quitte l'application quand toutes les fenêtres sont fermées, y compris sur macOS.
-app.on("window-all-closed", () => app.quit());
+// Quitte l'application quand toutes les fenêtres sont fermées, y compris sur macOS, sauf si le serveur fonctionne en arrière-plan.
+// Une fenêtre attend la fermeture de ses pages, ce qui interrompt « app.quit » : il est repris ici.
+app.on("window-all-closed", () => { if (quitte || !arrierePlan.lire().actif) app.quit(); });

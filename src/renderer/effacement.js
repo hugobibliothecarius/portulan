@@ -1,6 +1,5 @@
 // Suppression définitive d'éléments de la corbeille, soit des notes, des projets ou des mandats : ce que la personne peut effacer, et les conséquences à lire avant de confirmer. Ce module est sans interface : les tests le lisent.
 import { t } from "../shared/langue.js";
-import { fort } from "./effets.js";
 import { EFFACER, nommerFenetre } from "../shared/verbes.js";
 
 // Mots qui désignent des éléments, avec leur accord. nature : « projet » ou « mandat », absente pour une note. Des natures différentes sont des « éléments ».
@@ -26,10 +25,9 @@ const PORTEES = {
 // Qui peut effacer les notes d'un projet, ou celles de l'équipe : début d'une phrase, avec son verbe.
 // Le responsable d'une note de l'équipe n'est pas connu si elle a été créée avec une version antérieure du serveur : seul le propriétaire peut alors l'effacer.
 function nommerDroit([{ portee, responsable }, ...autres]) {
-  if (portee !== "equipe") return responsable ? [t`Seul le responsable du ${portee}, `, fort(responsable), t(", peut")] : [t`Seul le responsable du ${portee} peut`];
-  if (![responsable, ...autres.map((note) => note.responsable)].some(Boolean)) return [t("Seul le "), fort(t("propriétaire du groupe")), t(" peut")];
-  const nom = autres.length === 0 ? [t("le responsable de la note, "), fort(responsable), ","] : [t("le responsable de chaque note")];
-  return [t("Seuls "), ...nom, t(" et le "), fort(t("propriétaire du groupe")), t(" peuvent")];
+  if (portee !== "equipe") return responsable ? t`Seul le responsable du ${portee}, ${responsable}, peut` : t`Seul le responsable du ${portee} peut`;
+  if (![responsable, ...autres.map((note) => note.responsable)].some(Boolean)) return t("Seul le propriétaire du groupe peut");
+  return autres.length === 0 ? t`Seuls le responsable de la note, ${responsable}, et le propriétaire du groupe peuvent` : t("Seuls le responsable de chaque note et le propriétaire du groupe peuvent");
 }
 
 // Aucun élément choisi n'est disponible hors ligne. verbe : « restauré » ou « supprimé ». suite : « définitivement ».
@@ -61,9 +59,12 @@ export function annoncerEffacement(effacees, autres, estHorsLigne) {
     if (nature) return annoncerProjets(notes);
     const sujet = estMelange ? PORTEES[portee][pluriel ? "plusieurs" : "une"] : pluriel ? t("Les notes") : t("La note");
     const verbe = pluriel ? t("seront effacées") : t("sera effacée");
-    if (portee === "ordinateur") return { texte: [t`${sujet} ${verbe} de `, fort(notes.some(({ synchronisee }) => synchronisee) ? t("tous vos appareils") : t("cet appareil")), "."] };
+    if (portee === "ordinateur") {
+      const appareils = notes.some(({ synchronisee }) => synchronisee) ? t("tous vos appareils") : t("cet appareil");
+      return { texte: [t`${sujet} ${verbe} de ${appareils}.`] };
+    }
     const personnes = portee === "equipe" ? t("tous les membres du groupe") : new Set(notes.map(({ projet }) => projet)).size > 1 || portee === "partagee" ? t("tous les participants") : t`tous les participants du ${portee}`;
-    return { texte: [t`${sujet} ${verbe} pour `, fort(personnes), "."] };
+    return { texte: [t`${sujet} ${verbe} pour ${personnes}.`] };
   });
   const suite = effacees.some(({ portee }) => portee !== "ordinateur") ? [{ texte: [t("L'historique et les commentaires seront aussi effacés.")] }] : [];
   return [...lignes, ...suite, ...annoncerAutres(autres, estHorsLigne)];
@@ -74,21 +75,23 @@ function annoncerProjets(projets) {
   const [pluriel, nombre] = [projets.length > 1, projets.reduce((somme, projet) => somme + projet.nombre, 0)];
   const sujet = accorder(projets, ({ le, noms }) => (pluriel ? t`Les ${noms}` : le));
   const possessif = pluriel ? (nombre > 1 ? "leurs" : "leur") : nombre > 1 ? "ses" : "sa";
-  const suite = nombre === 0 ? [] : [t` et ${possessif} `, fort(nombre > 1 ? t`${nombre} notes` : t("note"))];
-  return { texte: [sujet, ...suite, pluriel || nombre > 0 ? t(" seront effacés pour ") : t(" sera effacé pour "), fort(t("tous les participants")), "."] };
+  const contenu = nombre === 0 ? sujet : t`${sujet} et ${possessif} ${nombre > 1 ? t`${nombre} notes` : t("note")}`;
+  return { texte: [pluriel || nombre > 0 ? t`${contenu} seront effacés pour tous les participants.` : t`${contenu} sera effacé pour tous les participants.`] };
 }
 
 // Notes qui demeurent dans la liste, une ligne par projet, avec la raison.
 function annoncerAutres(autres, estHorsLigne) {
   // Une note supprimée avec un projet l'est définitivement avec lui.
   const contenues = autres.filter(({ contenant }) => contenant);
-  const suite = contenues.length === 0 ? [] : [{ texte: contenues.length > 1 ? [fort(t`${contenues.length} notes`), t(" demeureront dans la liste, avec leur projet ou leur mandat.")] : [t("La note «\u00a0"), fort(contenues[0].titre), t`\u00a0» demeurera dans la liste, avec son ${contenues[0].portee}.`] }];
-  const demeurer = (notes) => (notes.length > 1 ? [t("Les "), fort(t`${notes.length} notes`), notes[0].portee === "equipe" ? t(" du groupe") : t` de « ${notes[0].origine} »`, t(" demeureront dans la liste.")]
-    : [accorder(notes, ({ le }) => t`${le} «\u00a0`), fort(notes[0].titre), t("\u00a0» demeurera dans la liste.")]);
+  const suite = contenues.length === 0 ? [] : [{ texte: contenues.length > 1 ? [t`${contenues.length} notes demeureront dans la liste, avec leur projet ou leur mandat.`] : [t`La note «\u00a0${contenues[0].titre}\u00a0» demeurera dans la liste, avec son ${contenues[0].portee}.`] }];
+  const demeurer = (notes) => {
+    if (notes.length === 1) return [accorder(notes, ({ le }) => t`${le} «\u00a0`), notes[0].titre, t("\u00a0» demeurera dans la liste.")];
+    return [notes[0].portee === "equipe" ? t`Les ${notes.length} notes du groupe demeureront dans la liste.` : t`Les ${notes.length} notes de « ${notes[0].origine} » demeureront dans la liste.`];
+  };
   return [...Object.values(Object.groupBy(autres.filter(({ contenant }) => !contenant), ({ projet }) => projet)).map((notes) => {
     const pronom = notes.length > 1 ? t("les") : notes[0].nature ? t("le") : t("la");
     if (estHorsLigne(notes[0].projet)) return { texte: [...demeurer(notes), t(" Le serveur est nécessaire pour "), t`${pronom} supprimer définitivement.`] };
     if (notes[0].effacable === undefined) return { texte: [...demeurer(notes), t(" Le serveur doit être mis à jour.")] };
-    return { texte: [...demeurer(notes), " ", ...nommerDroit(notes), t` ${pronom} supprimer définitivement.`] };
+    return { texte: [...demeurer(notes), " ", nommerDroit(notes), t` ${pronom} supprimer définitivement.`] };
   }), ...suite];
 }

@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { setTimeout as attendre } from "node:timers/promises";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { calculerEmpreinte } from "../src/server/acces.js";
-import { lireBitLocker, lireFileVault, lireTypes } from "../src/server/chiffrement-disque.js";
+import { conseillerChiffrement } from "../src/shared/chiffrement-disque.js";
+import { EN_ATTENTE, lireBitLocker, lireFileVault, lireTypes } from "../src/server/chiffrement-disque.js";
 import { suivreAttente } from "../src/server/connexions-en-attente.js";
 import { remplacerFichier } from "../src/server/conservation.js";
 import { lireAdresse, suivreRefus } from "../src/server/demandes-refusees.js";
@@ -240,8 +241,19 @@ test("un journal trop long est copié, puis vidé", (t) => {
 
 test("l'état du chiffrement du disque se lit dans la réponse de chaque système", () => {
   assert.deepEqual(["FileVault is On.", "FileVault is Off.", ""].map(lireFileVault), [true, false, null]);
-  assert.deepEqual(["1", "2", "5", ""].map(lireBitLocker), [true, false, null, null]);
+  assert.deepEqual(["1", "2", "7", "5", ""].map(lireBitLocker), [true, false, EN_ATTENTE, null, null]);
   assert.deepEqual(["lvm\ncrypt\npart\ndisk", "part\ndisk", ""].map(lireTypes), [true, false, null]);
+});
+
+test("les réglages du chiffrement s'ouvrent seulement pour un serveur sur cet appareil, sous macOS et Windows", () => {
+  const conseiller = (systeme, estLocal, estChiffre = false) => conseillerChiffrement({ systeme, estChiffre }, estLocal);
+  assert.deepEqual(["darwin", "win32", "linux", "freebsd"].map((systeme) => conseiller(systeme, true).aReglages), [true, true, false, false]);
+  assert.deepEqual(["darwin", "win32", "linux"].map((systeme) => conseiller(systeme, false).aReglages), [false, false, false]);
+  assert.match(conseiller("win32", true).texte, /cet appareil est volé\. Vous pouvez activer «\u00a0Chiffrement de l'appareil\u00a0» ou BitLocker\.$/);
+  assert.match(conseiller("darwin", false).texte, /Vous pouvez activer FileVault sur l'ordinateur du serveur\.$/);
+  assert.match(conseiller("linux", false).texte, /l'ordinateur du serveur est volé\. Sous Linux, vous choisissez le chiffrement à l'installation du système\.$/);
+  assert.equal(conseiller("darwin", true, null).texte, "Portulan n'a pas pu confirmer l'état du chiffrement.");
+  assert.match(conseillerChiffrement({ systeme: "win32", estChiffre: null, estEnAttente: true }, true).texte, /est volé\. Windows n'a pas terminé le chiffrement et peut demander un compte Microsoft\.$/);
 });
 
 test("le serveur répond dans la langue de chaque personne, et en français à une application plus ancienne", async (t) => {

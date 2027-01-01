@@ -53,7 +53,7 @@ html:has(.entete-fixe) { scroll-padding-top: var(--haut-note); }
 .bulle:hover { background: var(--fond-survol); }
 .bulle[aria-expanded="true"] { background: var(--fond-enfonce); }
 /* Même point que l'icône « Notifications ». */
-.bulle.non-lue::after { content: ""; position: absolute; top: -5px; right: -5px; width: 8px; height: 8px; border: 2px solid var(--fond); border-radius: 50%; background: var(--voile); }
+.bulle.non-lue::after { content: ""; position: absolute; top: 0; left: 15px; width: 8px; height: 8px; border: 2px solid var(--fond); border-radius: 50%; background: var(--voile); }
 .bulle .pictogramme { margin: 0; }
 #note .cm-scroller { overflow: visible; } /* les lignes se coupent : rien ne défile à l'horizontale */
 
@@ -75,8 +75,8 @@ html:has(.entete-fixe) { scroll-padding-top: var(--haut-note); }
 .corps-volet { min-height: 0; overflow-y: auto; }
 .corps-volet .conversation + .conversation { border-top: 1px solid var(--bordure); }
 #commentaires { grid-area: commentaires; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-m); min-width: 0; font: var(--donnees); }
-#commentaires > header { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); min-height: var(--hauteur-bouton); }
-#commentaires h2 { font: var(--corps); font-weight: var(--gras); }
+:is(#commentaires, #commentaires-version) > header { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-l); min-height: var(--hauteur-bouton); }
+:is(#commentaires, #commentaires-version) h2 { font: var(--corps); font-weight: var(--gras); }
 #commentaires .conversations { display: grid; grid-template-columns: minmax(0, 1fr); }
 #commentaires .conversations:empty { display: none; }
 .cadre-commentaires .conversation:not([hidden]) ~ .conversation:not([hidden]) { border-top: 1px solid var(--bordure-discrete); }
@@ -110,11 +110,11 @@ html:has(.entete-fixe) { scroll-padding-top: var(--haut-note); }
 .saisie-commentaire .champs p:empty { display: none; }
 .saisie-commentaire .boutons { padding-top: 0; }
 /* Sous la note, les conversations sont plus serrées que dans la fenêtre d'un passage. Les boutons sont alignés avec le texte. */
-#commentaires .conversation > ol { padding: var(--espace-xs) 0; }
-#commentaires .citation-commentaire:not([hidden]) { padding-inline: 0; padding-bottom: 0; border: 0; }
-#commentaires .mention-resolue { padding-inline: 0; }
+:is(#commentaires, #commentaires-version) .conversation > ol { padding: var(--espace-xs) 0; }
+:is(#commentaires, #commentaires-version) .citation-commentaire:not([hidden]) { padding-inline: 0; padding-bottom: 0; border: 0; }
+:is(#commentaires, #commentaires-version) .mention-resolue { padding-inline: 0; }
 #commentaires .saisie-commentaire :is(.champs, .boutons) { padding-inline: 0; }
-#commentaires .commentaire { padding: 6px 0; }
+:is(#commentaires, #commentaires-version) .commentaire { padding: 6px 0; }
 #commentaires .pied-conversation:not([hidden], :has(> form)) { gap: var(--espace-l); padding: 0 0 var(--espace-s) 32px; border: 0; }
 #commentaires .pied-conversation > .bouton { min-height: 24px; height: auto; padding: 0; border: 0; background: none; color: var(--texte-discret); font: var(--legende); }
 #commentaires .pied-conversation > .bouton:hover { color: var(--texte); }

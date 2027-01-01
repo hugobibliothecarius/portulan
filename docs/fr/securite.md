@@ -1,5 +1,7 @@
 # Sécurité
 
+[English](../security.md) | Français
+
 La sécurité de vos notes dépend de Portulan, de l'ordinateur qui sert de serveur et de chaque appareil du groupe.
 
 ## Introduction
@@ -19,7 +21,7 @@ Le groupe choisit l'ordinateur qui conserve ses notes partagées. Le projet Port
 
 Si le niveau d'accès d'un espace est « Métadonnées seulement », le serveur conserve aussi le titre et les métadonnées visibles de vos notes de cet espace.
 
-Une note supprimée peut être restaurée pendant 90 jours. Les versions d'une note partagée sont conservées pendant 12 mois. Une sauvegarde créée avant la suppression contient encore la note.
+Une note supprimée peut être restaurée pendant 90 jours. Les versions d'une note sont conservées pendant 12 mois, au même endroit que la note. Les personnes qui ont accès à une note voient aussi ses versions, sauf celles d'avant le partage. Une sauvegarde créée avant la suppression contient encore la note.
 
 ## Chiffrement
 
@@ -27,23 +29,23 @@ Le chiffrement rend un contenu illisible sans la clé qui l'ouvre.
 
 | Élément | Chiffré par Portulan |
 | --- | --- |
-| Connexion entre un appareil et le serveur | Oui, l'adresse chiffrée est obligatoire entre deux ordinateurs |
+| Connexion entre un appareil et le serveur | Oui, l'accès chiffré est obligatoire entre deux ordinateurs |
 | Accès au groupe, conservé sur votre appareil | Oui, par le système de l'appareil |
 | Sauvegardes du serveur | Oui, si le groupe a une clé de récupération |
 | Notes sur votre appareil | Non |
 | Sauvegardes de votre appareil | Non |
 | Notes sur le serveur | Non |
 
-Le chiffrement du disque protège les éléments que Portulan ne chiffre pas, si l'ordinateur est volé quand il est éteint. Il s'active dans les réglages du système : FileVault sur macOS, BitLocker ou le chiffrement de l'appareil sous Windows.
+Le chiffrement du disque protège les éléments que Portulan ne chiffre pas, si l'ordinateur est volé quand il est éteint. Les étapes pour chaque système sont dans la section [« Chiffrement du disque »](serveur.md#chiffrement-du-disque) du guide du serveur.
 
-Les notes ne sont pas chiffrées de bout en bout : le serveur peut en lire le contenu.
+Les notes ne sont pas chiffrées de bout en bout : le serveur peut en lire le contenu. Chaque membre a aussi des [clés](cles-membres.md), qui ne chiffrent pas les notes.
 
 ## Personnes qui peuvent lire vos notes
 
 | Personne | Accès |
 | --- | --- |
 | Membre | Notes que permettent les [niveaux d'accès](utilisation.md#niveaux-daccès) et les accès que vous donnez |
-| Propriétaire du groupe | Notes que voit un membre, et tous les projets et mandats partagés, même sans y participer |
+| Propriétaire du groupe | Notes que voit un membre, et tous les projets et mandats partagés, même sans y participer. Avec la clé de récupération, aussi les notes synchronisées des membres, dans une sauvegarde du serveur |
 | Personne qui gère l'ordinateur du serveur | Toutes les notes conservées sur le serveur, y compris vos notes synchronisées |
 | Personne qui utilise votre session d'ordinateur | Toutes les notes de votre appareil |
 
@@ -69,11 +71,13 @@ Un membre ou un appareil retiré perd immédiatement son accès au serveur. Les 
 
 ## Rôle de Tailscale
 
-Tailscale limite les appareils qui peuvent joindre le serveur et chiffre la connexion. Selon sa documentation, Tailscale ne peut pas déchiffrer ce qui passe entre vos appareils.
+Dans un réseau privé virtuel, Tailscale limite les appareils qui peuvent joindre le serveur et chiffre l'accès. Selon sa documentation, Tailscale ne peut pas déchiffrer ce qui passe entre vos appareils.
+
+Avec un accès par Internet, le serveur est exposé sur Internet : toute personne peut le joindre. Les accès de Portulan sont alors la seule protection des notes. Selon sa documentation, Tailscale ne déchiffre pas non plus cette connexion. Source : Tailscale, [« Tailscale Funnel »](https://tailscale.com/docs/features/tailscale-funnel).
 
 Tailscale ne protège pas les notes déjà enregistrées sur un appareil ou sur le serveur. Il ne remplace pas non plus les accès de Portulan : le serveur vérifie les droits de la personne à chaque demande.
 
-Si le serveur a une autre adresse chiffrée, la protection de la connexion dépend du service qui fournit cette adresse.
+Avec un domaine personnalisé, le serveur est hébergé et configuré par l'hôte, chiffrement compris. La protection de l'accès dépend donc de l'hôte.
 
 ## Responsabilités
 
@@ -101,7 +105,7 @@ Les protections du serveur sont décrites dans [« Serveur dédié »](serveur
 - Verrouillez votre session par un mot de passe et activez le chiffrement du disque.
 - Installez les mises à jour du système et de Portulan.
 - Retirez un appareil perdu dans vos réglages, section « Appareils ».
-- Conservez une [sauvegarde](utilisation.md#sauvegarde) ailleurs que sur votre appareil. Les sauvegardes du serveur ne contiennent pas le texte de vos notes synchronisées et non partagées.
+- Conservez une [sauvegarde](utilisation.md#sauvegarde) ailleurs que sur votre appareil. Les sauvegardes du serveur contiennent vos notes synchronisées seulement si le groupe a une clé de récupération.
 - Choisissez un emplacement privé pour vos sauvegardes : toute personne qui y a accès peut les lire.
 
 ## Limites connues

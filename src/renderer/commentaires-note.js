@@ -1,5 +1,5 @@
 // Commentaires de la note affichée, comme sur GitHub : une bulle à côté du passage, sa fenêtre, et la section « Commentaires » sous la note.
-// Le fichier .md n'en contient aucun. Le serveur décide des droits : la page montre seulement les commandes qu'il permet.
+// Le fichier .md n'en contient aucun. Le serveur décide des droits : la page montre seulement les commandes qu'il permet. Les commentaires d'une note hors projet sont sur l'appareil, avec la même forme, sauf si les membres la lisent.
 import { t } from "../shared/langue.js";
 import { EditorView } from "@codemirror/view";
 import { couperNommes } from "../shared/arobase.js";
@@ -11,6 +11,7 @@ import { creer, creerPastilleMuette, trouver } from "./commun.js";
 import { associerMenu, creerActions } from "./contexte.js";
 import { estDeplacee, rendreDeplacable } from "./fenetres.js";
 import { creerChamp, creerEntete, ouvrirFormulaire, placer } from "./formulaire.js";
+import { estLocale } from "../shared/espace.js";
 import { lireCitation } from "../shared/lien.js";
 import { decrirePassage, situerPassage, surlignage } from "./passages.js";
 import { creerSigne } from "./pictogrammes.js";
@@ -45,7 +46,7 @@ function creerBouton(classe, titre, agir) {
   return bouton;
 }
 
-// decrire() : { projet, id, estOffert, participants, estEquipe, personne }, où participants contient ceux de la note, sauf la personne : [{ id, nom, precision }], où precision distingue deux personnes du même nom. estEquipe : la note est celle de l'équipe. personne : identifiant de la personne. estOffert : la personne peut commenter cette note.
+// decrire() : { projet, id, estOffert, participants, estEquipe, personne }, où participants contient ceux de la note, sauf la personne : [{ id, nom, precision }], où precision distingue deux personnes du même nom. estEquipe : tous les membres de l'équipe lisent la note. personne : identifiant de la personne. estOffert : la personne peut commenter cette note.
 // creerLien(titre, adresse) : lien qui s'ouvre dans le navigateur. surNombre() : le nombre de commentaires a changé.
 export function creerCommentaires({ decrire, creerLien, surNombre }) {
   const section = trouver("commentaires");
@@ -80,7 +81,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     aRefaire = Boolean(demande);
     demande ??= (async () => {
       const { projet, id } = decrire();
-      if (conversations.length === 0) recevoir(await window.pont.lireCommentaires(id)); // la copie, sans attendre le serveur
+      if (conversations.length === 0) recevoir(await window.pont.lireCommentaires({ projet, id })); // la copie, sans attendre le serveur
       do {
         aRefaire = false;
         const reponse = await window.pont.demanderCommentaires({ projet, id });
@@ -97,7 +98,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
   const consultees = new Map(); // { conversation: date de son dernier commentaire vu }, jusqu'à la réponse du serveur
   let nonLues = new Set();
   async function marquerLues(demander = false) {
-    if (!decrire().estOffert) return;
+    if (!decrire().estOffert || (estLocale(decrire().projet) && !conversations.some(({ estEnvoyee }) => estEnvoyee))) return; // les commentaires de l'appareil n'ont pas de notifications
     const avis = await window.pont.lireNotifications() ?? [];
     const enAttente = conversations.filter(({ id }) => avis.some((autre) => autre.id === id && !autre.lue));
     if (document.hasFocus() && !trouver("contenu").hidden) {
@@ -175,7 +176,10 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
     enregistrer: () => envoyer({ action: "supprimer", id }),
   });
 
-  function creerCommentaire(commentaire) {
+  // Sans serveur, seules les conversations que l'appareil conserve se modifient. estPrivee : antérieure au partage de la note. estEnvoyee : sur le serveur, pour une note hors projet.
+  const estBloquee = ({ estPrivee, estEnvoyee }) => estHorsLigne(estEnvoyee ? undefined : decrire().projet) && !estPrivee;
+
+  function creerCommentaire(commentaire, horsLigne) {
     const ligne = creer("li", "commentaire");
     if (commentaire.supprime) {
       ligne.append(creer("p", "vide", t("Commentaire supprimé")));
@@ -199,13 +203,36 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       const actions = creerActions(t`Commentaire de ${nom}`);
       associerMenu(ligne, () => ({
         commandes: [
-          ...(commentaire.modifiable ? [{ titre: MODIFIER, inactif: estHorsLigne(), executer: () => modifier(commentaire, actions) }] : []),
-          ...(commentaire.supprimable ? [{ titre: SUPPRIMER, inactif: estHorsLigne(), executer: () => supprimer(commentaire, actions) }] : []),
+          ...(commentaire.modifiable ? [{ titre: MODIFIER, inactif: horsLigne, executer: () => modifier(commentaire, actions) }] : []),
+          ...(commentaire.supprimable ? [{ titre: SUPPRIMER, inactif: horsLigne, executer: () => supprimer(commentaire, actions) }] : []),
         ],
       }));
       ligne.append(actions);
     }
     return ligne;
+  }
+
+  // Commentaires d'une version de la note, en lecture seulement.
+  function creerLecture(lues) {
+    const lecture = creer("section", "");
+    lecture.id = "commentaires-version";
+    const intitule = creer("header", "");
+    intitule.append(creer("h2", "", t("Commentaires")));
+    const zone = creer("div", "cadre-commentaires");
+    zone.append(...lues.map(({ id, passage, resolution, estPrivee, commentaires }) => {
+      const element = creer("article", "conversation");
+      element.dataset.conversation = id;
+      const mention = creer("p", "mention-resolue");
+      if (resolution) mention.append(creerSigne("coche"), t`Résolue par ${resolution.nom ?? ANCIEN_MEMBRE}, ${decrireMoment(resolution.date)}`);
+      const citation = creer("div", "citation-commentaire");
+      if (passage) citation.append(creer("span", "", citer(passage)));
+      const liste = creer("ol", "");
+      liste.append(...commentaires.map((commentaire) => creerCommentaire({ ...commentaire, modifiable: false, supprimable: false }, true)));
+      element.append(...(resolution ? [mention] : []), ...(estPrivee ? [creer("p", "mention-resolue", t("Visible par vous seulement"))] : []), ...(passage ? [citation] : []), liste);
+      return element;
+    }));
+    lecture.append(intitule, zone);
+    return lecture;
   }
 
   // Champ d'un commentaire, avec ses boutons. nomme : facultatif, participant que le texte nomme d'avance. ajouter({ texte, destinataires }, bouton) : retourne la promesse d'un message en cas de refus.
@@ -265,14 +292,16 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       actualiser();
     });
     const mention = creer("p", "mention-resolue");
-    element.append(...(dansVolet ? [mention] : [resume]), ...(avecPassage ? [citation] : []), liste, pied);
+    const portee = creer("p", "mention-resolue", t("Visible par vous seulement"));
+    portee.hidden = !conversations.find((autre) => autre.id === id).estPrivee;
+    element.append(...(dansVolet ? [mention] : [resume]), portee, ...(avecPassage ? [citation] : []), liste, pied);
     let saisie;
     let empreinte;
 
     function actualiser() {
       const conversation = conversations.find((autre) => autre.id === id);
       const place = situer(conversation);
-      const horsLigne = estHorsLigne();
+      const horsLigne = estBloquee(conversation);
       const nouvelle = JSON.stringify([conversation, Boolean(place), horsLigne, estCachee(conversation), conversation.commentaires.map(({ date }) => date && decrireMoment(date))]);
       if (nouvelle === empreinte) return;
       empreinte = nouvelle;
@@ -289,7 +318,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       }
       for (const partie of [liste, pied]) partie.hidden = estRepliee;
       element.ariaLabel = t`Conversation, ${compter(compterVisibles(conversation))}`;
-      liste.replaceChildren(...conversation.commentaires.map(creerCommentaire));
+      liste.replaceChildren(...conversation.commentaires.map((commentaire) => creerCommentaire(commentaire, horsLigne)));
       if (avecPassage) {
         citation.hidden = !passage || (Boolean(resolution) && !dansVolet);
         const extrait = passage && citer(passage);
@@ -324,7 +353,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
       if (saisie) return viser(saisie); // le texte en cours d'écriture demeure
       saisie = creerSaisie({
         libelle: t("Réponse"), bouton: REPONDRE, nomme: trouverExpediteur(),
-        ...(conversations.find((autre) => autre.id === id).resoluble && { autre: { titre: REPONDRE_RESOUDRE, inactif: estHorsLigne() } }),
+        ...(conversations.find((autre) => autre.id === id).resoluble && { autre: { titre: REPONDRE_RESOUDRE, inactif: estBloquee(conversations.find((autre) => autre.id === id)) } }),
         async ajouter(contenu, estResolue) {
           const refus = await envoyer({ action: "ajouter", id: crypto.randomUUID(), conversation: id, ...contenu });
           if (refus) return refus;
@@ -468,7 +497,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
         if (!estAffichee([id])) ouvrirConversations([id]);
         volet?.montrer([id]).get(id).repondre();
       } }] : []),
-      ...(resoluble ? [{ titre: resolution ? ROUVRIR : RESOUDRE, inactif: estHorsLigne(), executer: async () => signalerCommande(await envoyer({ action: resolution ? "rouvrir" : "resoudre", id })) }] : []),
+      ...(resoluble ? [{ titre: resolution ? ROUVRIR : RESOUDRE, inactif: estBloquee(conversation), executer: async () => signalerCommande(await envoyer({ action: resolution ? "rouvrir" : "resoudre", id })) }] : []),
       ...(resolution ? [{ titre: MASQUER, executer: () => basculerMasque(id) }] : []),
     ];
   }
@@ -591,7 +620,7 @@ export function creerCommentaires({ decrire, creerLien, surNombre }) {
   };
 
   return {
-    charger, marquerLues, commenter, commenterNote, ouvrirPassage, compter: compterOuvertes, estOfferte: () => decrire().estOffert,
+    charger, marquerLues, commenter, commenterNote, ouvrirPassage, creerLecture, compter: compterOuvertes, estOfferte: () => decrire().estOffert,
     bulle: { ouvrir: basculerBulle, preparer: preparerBulle },
     actualiser: () => (decrire().estOffert ? afficher() : afficherSection()),
     // Réglages de l'éditeur de la note affichée.

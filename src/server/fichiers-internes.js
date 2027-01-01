@@ -2,7 +2,7 @@
 //   donnees/registres : réglages communs à tous les groupes, et liste des groupes de l'ordinateur (voir emplacements.js).
 //   donnees/groupes/[identifiant] : un dossier par personne et par groupe, nommé « bases » dans le code. Il contient :
 //     registres : fichiers .json, comme les noms des notes et la dernière liste reçue;
-//     notes : dernière version commune au serveur et au fichier .md de chaque note, commentaires, et textes communs aux ordinateurs de la personne;
+//     notes : dernière version commune au serveur et au fichier .md de chaque note, commentaires, textes communs aux ordinateurs de la personne, et versions des notes hors projet;
 //     corbeille : notes supprimées, pendant le délai de restauration.
 //   donnees/serveurs/[identifiant] : données du serveur d'un groupe créé sur cet appareil.
 // Les erreurs sont dans un autre dossier, prévu par le système.
@@ -17,6 +17,7 @@ export const situerServeur = (donnees, id) => join(donnees, "serveurs", id);
 export const situerVersions = (bases, projet) => join(bases, "notes", "versions", projet);
 export const situerVersion = (bases, note) => situerVersions(bases, `${note}.yjs`); // note : « projet/nom »
 export const situerCommentaires = (bases) => join(bases, "notes", "commentaires");
+export const situerAnnexes = (bases) => join(bases, "notes", "annexes");
 export const situerTexte = (bases, id) => join(bases, "notes", "synchronisation", `${id}.md`);
 export const situerCorbeille = (bases, id) => join(bases, "corbeille", id);
 
@@ -36,7 +37,7 @@ serveurs : un dossier par groupe créé sur cet appareil. Il contient les membre
 
 Le dossier d'un groupe contient :
   registres : titres et identifiants des notes, dernière liste reçue du serveur, activité et réglages de ce groupe.
-  notes : état des notes au dernier échange avec le serveur, et commentaires.
+  notes : état des notes au dernier échange avec le serveur, commentaires et versions des notes non partagées.
   corbeille : notes supprimées, que Portulan peut encore restaurer.
 
 Un fichier que Portulan n'a pas pu lire est conservé à côté du nouveau. Son nom contient « illisible ».

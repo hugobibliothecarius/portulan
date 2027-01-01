@@ -18,6 +18,7 @@ export const LOGICIELS = [
   { nom: "electron-updater", adresse: "https://github.com/electron-userland/electron-builder", role: t("Mise à jour d'une application Electron"), auteur: "Vladimir Krivosheev", licence: "MIT", paquets: ["electron-updater"] },
   { nom: "yaml", adresse: "https://github.com/eemeli/yaml", role: t("Bibliothèque pour le format YAML"), auteur: "Eemeli Aro", licence: "ISC", paquets: ["yaml"] },
   { nom: "fflate", adresse: "https://github.com/101arrowz/fflate", role: t("Bibliothèque de compression de données"), auteur: "Arjun Barrett", licence: "MIT", paquets: ["fflate"] },
+  { nom: "libsodium", adresse: "https://github.com/jedisct1/libsodium.js", role: t("Bibliothèque de chiffrement"), auteur: "Ahmad Ben Mrad, Frank Denis", licence: "ISC", paquets: ["libsodium-wrappers"] },
   { nom: "onenote.rs", adresse: "https://github.com/msiemens/onenote.rs", role: t("Lecteur de fichiers de OneNote"), auteur: "Markus Siemens", licence: "MPL-2.0", version: "2.1.1", paquets: [] },
   { nom: "Iconoir", adresse: "https://github.com/iconoir-icons/iconoir", role: t("Bibliothèque d'icônes"), auteur: "Luca Burgio", licence: "MIT", version: "7.12.2", paquets: [] },
 ];

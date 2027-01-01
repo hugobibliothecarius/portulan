@@ -1,9 +1,11 @@
 // Vérifie la synchronisation des notes personnelles entre deux ordinateurs d'une même personne, sans réseau : les règles du serveur sont appelées directement.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as attendre } from "node:timers/promises";
 import { ouvrirDossiersDirects } from "./aides/dossiers-directs.js";
 import { ouvrirActivites } from "../src/main/activites.js";
 import { ouvrirLocales } from "../src/main/locales.js";
@@ -12,8 +14,10 @@ import { reunirVersions } from "../src/main/reunion.js";
 import { ouvrirSynchronisation } from "../src/main/synchronisation.js";
 import { remplacerFichier } from "../src/server/conservation.js";
 import { situerRegistre } from "../src/server/fichiers-serveur.js";
+import { retenirConversations } from "../src/server/historique.js";
+import { conserverRecuperation, creerCle, lirePubliques } from "../src/server/recuperation.js";
 import { extraireDonnees, ouvrirSauvegardeServeur } from "../src/server/sauvegarde-serveur.js";
-import { ecrirePersonnelle, lirePersonnelle, lirePersonnelles, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "../src/server/personnelles.js";
+import { ecrireAnnexe, ecrirePersonnelle, lireAnnexe, lirePersonnelle, lirePersonnelles, listerAnnexes, reglerPersonnelles, resumerPersonnelles, supprimerPersonnelles } from "../src/server/personnelles.js";
 
 const TOUTES = { journal: true, contacts: true, idees: true, ressources: true };
 function preparer(t, { choix = TOUTES } = {}) {
@@ -30,9 +34,12 @@ function preparer(t, { choix = TOUTES } = {}) {
     return code === 200 ? contenu : { ...contenu, ...(code === 409 && { change: true }) };
   };
   const demandes = {
-    lister: repondre(() => ({ code: 200, contenu: lirePersonnelles(donnees, "alice") })),
+    lister: repondre(() => ({ code: 200, contenu: { ...lirePersonnelles(donnees, "alice"), annexes: !etat.estAncien } })),
     lire: repondre((id) => lirePersonnelle(donnees, "alice", { id })),
     ecrire: repondre((note) => ecrirePersonnelle(donnees, "alice", note)),
+    listerAnnexes: repondre((id) => listerAnnexes(donnees, "alice", { id })),
+    lireAnnexe: repondre((annexe) => lireAnnexe(donnees, "alice", annexe)),
+    ecrireAnnexe: repondre((annexe) => ecrireAnnexe(donnees, "alice", annexe)),
   };
   function ouvrirOrdinateur(nom) {
     const [textes, bases] = [join(racine, nom, "textes"), join(racine, nom, "bases")];
@@ -149,7 +156,7 @@ test("une note restaurée sur un ordinateur revient sur l'autre, et le serveur n
   const texte = un.lire("Idées/Balade");
   un.locales.supprimer(id);
   await echanger(un, deux);
-  assert.deepEqual([un.noms(), deux.noms(), readdirSync(join(donnees, "notes", "personnelles", "alice"))], [[], [], ["notes.json"]]);
+  assert.deepEqual([un.noms(), deux.noms(), readdirSync(join(donnees, "notes", "personnelles", "alice"), { recursive: true }).sort()], [[], [], ["annexes", "notes.json"]]);
   deux.locales.restaurer(id); // l'ordinateur qui n'a pas supprimé la note
   await echanger(deux, un);
   assert.deepEqual([un.locales.lister()[0].id, un.lire("Idées/Balade"), deux.lire("Idées/Balade")], [id, texte, texte]);
@@ -410,4 +417,198 @@ test("après le rétablissement du serveur à partir d'une sauvegarde, les appar
     assert.match(ordinateur.lire("Idées/Balade"), /Après la sauvegarde/);
   }
   assert.match(lirePersonnelle(donnees, "alice", { id: balade }).contenu.texte, /Après la sauvegarde/);
+});
+
+// Le serveur est rétabli à partir d'une sauvegarde chiffrée, qui contient les notes synchronisées.
+async function preparerRetablissement(donnees) {
+  const cle = creerCle();
+  for (const nom of ["acces", "notes"]) remplacerFichier(situerRegistre(donnees, nom), "{}");
+  conserverRecuperation(donnees, "alice", lirePubliques(cle));
+  const archives = join(donnees, "..", "archives");
+  mkdirSync(archives);
+  await ouvrirSauvegardeServeur({ donnees, lireDossier: () => archives, attendre: async (action) => action(), decrire: () => ({ liste: { equipe: { nom: "Équipe" }, projets: [] }, notes: {} }) }).sauvegarder();
+  return () => {
+    rmSync(donnees, { recursive: true });
+    extraireDonnees(join(archives, readdirSync(archives)[0]), donnees, cle);
+  };
+}
+
+test("une sauvegarde chiffrée rétablit une note que plus aucun appareil n'a, avec ses versions et ses commentaires", async (t) => {
+  const { donnees, un, deux } = preparer(t);
+  const id = creerIdee(un, "Balade");
+  un.locales.commentaires.commenter(id, { action: "ajouter", id: randomUUID(), texte: "À relire" }, "Alice");
+  await un.suivre();
+  const retablir = await preparerRetablissement(donnees);
+  retablir();
+  await deux.suivre(); // un nouvel appareil
+  assert.equal(deux.lire("Idées/Balade"), un.lire("Idées/Balade"));
+  assert.deepEqual([lireVersions(deux, id), lireTextes(deux, id)], [lireVersions(un, id), [["À relire"]]]);
+});
+
+test("après un rétablissement, ce qui est plus récent sur un appareil n'est pas remplacé, quel que soit l'ordre des appareils", async (t) => {
+  for (const estPremier of [true, false]) {
+    const { donnees, un, deux } = preparer(t);
+    const [id, supprimee, restauree] = [creerIdee(un, "Balade"), creerIdee(un, "Supprimée"), creerIdee(un, "Restaurée")];
+    un.locales.supprimer(restauree);
+    un.locales.commentaires.commenter(id, { action: "ajouter", id: randomUUID(), texte: "Avant" }, "Alice");
+    await echanger(un, deux);
+    const retablir = await preparerRetablissement(donnees);
+    await new Promise((resoudre) => { setTimeout(resoudre, 20); }); // les dates des fichiers diffèrent
+    un.locales.ecrireTexte(id, un.locales.lireTexte(id).replace("Premier", "Après la sauvegarde"));
+    un.locales.commentaires.commenter(id, { action: "ajouter", id: randomUUID(), texte: "Après" }, "Alice");
+    un.locales.supprimer(supprimee);
+    un.locales.restaurer(restauree);
+    await un.suivre(); // le deuxième appareil n'a rien appris
+    retablir();
+    await echanger(...(estPremier ? [un, deux] : [deux, un]));
+    await echanger(deux, un);
+    for (const ordinateur of [un, deux]) {
+      assert.match(ordinateur.lire("Idées/Balade"), /Après la sauvegarde/);
+      assert.deepEqual(ordinateur.noms(), ["Idées/Balade", "Idées/Restaurée"]);
+      assert.deepEqual(lireTextes(ordinateur, id), [["Avant"], ["Après"]]);
+    }
+  }
+});
+
+const lireVersions = ({ locales }, id) => locales.versions.lister(id).map((version) => locales.versions.lire(id, version).texte);
+
+test("les versions d'une note suivent sur l'autre ordinateur, dans les deux sens, sans double", async (t) => {
+  const { un, deux } = preparer(t);
+  const id = creerIdee(un, "Balade");
+  await echanger(un, deux);
+  un.locales.ecrireTexte(id, un.locales.lireTexte(id).replace("Premier", "Ici"));
+  await echanger(un, deux);
+  deux.locales.ecrireTexte(id, deux.locales.lireTexte(id).replace("Second", "Là"));
+  await echanger(deux, un);
+  assert.equal(lireVersions(un, id).length, 3);
+  assert.deepEqual(lireVersions(deux, id), lireVersions(un, id));
+  assert.equal(lireVersions(un, id).at(-1), un.locales.lireTexte(id));
+});
+
+test("une séance reprise après une modification reçue forme une autre version", async (t) => {
+  const { un, deux } = preparer(t);
+  const id = creerIdee(un, "Balade");
+  await echanger(un, deux);
+  const saisir = ({ locales, fichier }, avant, apres) => locales.suivreSaisie(id, () => writeFileSync(fichier("Idées/Balade"), locales.lireTexte(id).replace(avant, apres)));
+  saisir(un, "Premier", "Ici");
+  await echanger(un, deux);
+  saisir(deux, "Second", "Là");
+  await echanger(deux, un);
+  saisir(un, "Ici", "Ici encore");
+  await echanger(un, deux);
+  assert.deepEqual(lireVersions(un, id).map((texte) => texte.match(/(Premier|Ici encore|Ici)\n\n(Second|Là)/)[0]), ["Premier\n\nSecond", "Ici\n\nSecond", "Ici\n\nLà", "Ici encore\n\nLà"]);
+  assert.deepEqual(lireVersions(deux, id), lireVersions(un, id));
+});
+
+test("les versions quittent le serveur avec la note, et y reviennent avec elle", async (t) => {
+  const { un, deux, donnees } = preparer(t);
+  const id = creerIdee(un, "Balade");
+  await echanger(un, deux);
+  const dossier = join(donnees, "notes", "personnelles", "alice", "annexes", id);
+  assert.equal(existsSync(dossier), true);
+  reglerPersonnelles(donnees, "alice", { choix: { journal: true } });
+  await echanger(un, deux);
+  assert.deepEqual([existsSync(dossier), lireVersions(un, id).length, lireVersions(deux, id).length], [false, 1, 1]);
+  reglerPersonnelles(donnees, "alice", { choix: TOUTES });
+  await echanger(un, deux);
+  assert.equal(readdirSync(dossier).length, 1);
+  un.locales.supprimer(id);
+  await echanger(un, deux);
+  assert.deepEqual([existsSync(dossier), lireVersions(un, id).length], [false, 1]);
+  un.locales.restaurer(id);
+  await echanger(un, deux);
+  assert.equal(readdirSync(dossier).length, 1);
+  un.locales.supprimer(id);
+  un.locales.effacer(id);
+  await echanger(un, deux);
+  assert.deepEqual([lireVersions(un, id), lireVersions(deux, id)], [[], []]);
+});
+
+const commenter = ({ locales }, note, demande) => locales.commentaires.commenter(note, demande, "Alice");
+const lireTextes = ({ locales }, note) => locales.commentaires.montrer(note, "Alice").map(({ resolution, commentaires }) => [...commentaires.map(({ texte }) => texte), ...(resolution ? ["résolue"] : [])]);
+
+test("les commentaires suivent sur l'autre ordinateur, et ceux écrits des deux côtés hors ligne sont réunis", async (t) => {
+  const { un, deux, etat } = preparer(t);
+  const note = creerIdee(un, "Balade");
+  const [premier, deuxieme] = [randomUUID(), randomUUID()];
+  commenter(un, note, { action: "ajouter", id: premier, texte: "Premier" });
+  commenter(un, note, { action: "ajouter", id: deuxieme, texte: "Deuxième" });
+  await echanger(un, deux);
+  assert.deepEqual(lireTextes(deux, note), [["Premier"], ["Deuxième"]]);
+  etat.horsLigne = true;
+  commenter(un, note, { action: "ajouter", id: randomUUID(), conversation: premier, texte: "D'ici" });
+  commenter(un, note, { action: "supprimer", id: deuxieme });
+  commenter(deux, note, { action: "ajouter", id: randomUUID(), conversation: premier, texte: "De là" });
+  commenter(deux, note, { action: "resoudre", id: premier });
+  await echanger(un, deux);
+  etat.horsLigne = false;
+  await echanger(un, deux, un);
+  assert.deepEqual(lireTextes(un, note), [["Premier", "D'ici", "De là", "résolue"]]);
+  assert.deepEqual(lireTextes(deux, note), lireTextes(un, note));
+});
+
+test("une version restaurée sur un ordinateur retire les mêmes commentaires sur l'autre, qui peut les retrouver", async (t) => {
+  const { un, deux } = preparer(t);
+  const note = creerIdee(un, "Balade");
+  const lireNote = ({ locales }) => retenirConversations(locales.commentaires.lire(note).conversations, locales.versions.lireExclusions(note)).map(({ commentaires }) => commentaires[0].texte);
+  const restaurer = ({ locales }, version) => locales.ecrireTexte(note, locales.versions.lire(note, version).texte, { exclusions: locales.versions.lireExclusionsVersion(note, version) });
+  const commenterEnsuite = async (ordinateur, texte) => {
+    await attendre(3);
+    commenter(ordinateur, note, { action: "ajouter", id: randomUUID(), texte });
+    await attendre(3);
+  };
+  await commenterEnsuite(un, "Premier");
+  un.locales.ecrireTexte(note, `${un.locales.lireTexte(note)}\nSuite`);
+  await commenterEnsuite(un, "Deuxième");
+  await echanger(un, deux);
+  assert.deepEqual(lireNote(deux), ["Premier", "Deuxième"]);
+  const [premiere, deuxieme] = deux.locales.versions.lister(note);
+  restaurer(deux, premiere);
+  await echanger(deux, un);
+  assert.deepEqual([lireNote(deux), lireNote(un)], [["Premier"], ["Premier"]]);
+  await attendre(3);
+  restaurer(un, deuxieme);
+  await echanger(un, deux);
+  assert.deepEqual(lireNote(deux), ["Premier", "Deuxième"]);
+});
+
+test("des commentaires que l'autre ordinateur a changés entre-temps sont refusés, puis réunis", async (t) => {
+  const { un, deux, donnees } = preparer(t);
+  const note = creerIdee(un, "Balade");
+  commenter(un, note, { action: "ajouter", id: randomUUID(), texte: "Premier" });
+  await echanger(un, deux);
+  const { annexes: numero } = lirePersonnelles(donnees, "alice").notes[note];
+  assert.equal(ecrireAnnexe(donnees, "alice", { id: note, nom: "commentaires", fin: "2026-12-25T10:00:00.000Z", contenu: "[]", numero: numero - 1 }).code, 409);
+  commenter(un, note, { action: "ajouter", id: randomUUID(), texte: "D'ici" });
+  commenter(deux, note, { action: "ajouter", id: randomUUID(), texte: "De là" });
+  await Promise.all([un.suivre(), deux.suivre()]);
+  await echanger(un, deux);
+  assert.deepEqual(lireTextes(un, note).flat().toSorted(), ["D'ici", "De là", "Premier"]);
+  assert.deepEqual(lireTextes(deux, note), lireTextes(un, note));
+});
+
+test("avec un serveur plus ancien, les versions restent sur l'ordinateur et rien n'est redemandé", async (t) => {
+  const { un, deux, donnees, etat } = preparer(t);
+  etat.estAncien = true;
+  const id = creerIdee(un, "Balade");
+  await echanger(un, deux);
+  const { revision } = resumerPersonnelles(donnees, "alice");
+  const avant = etat.demandes;
+  await un.suivre(revision);
+  assert.deepEqual([etat.demandes, lireVersions(un, id).length, lireVersions(deux, id).length], [avant, 1, 0]);
+  etat.estAncien = false; // le serveur est mis à jour
+  un.locales.ecrireTexte(id, `${un.locales.lireTexte(id)}\nSuite`);
+  await echanger(un, deux);
+  assert.deepEqual(lireVersions(deux, id), lireVersions(un, id));
+});
+
+test("le serveur refuse une annexe dont le nom sort du dossier, ou dont la note n'est pas synchronisée", async (t) => {
+  const { un, donnees } = preparer(t);
+  const id = creerIdee(un, "Balade");
+  await un.suivre();
+  const [fin, nom] = ["2026-12-25T10:00:00.000Z", "2026-12-25T10-00-00-000Z"];
+  assert.equal(ecrireAnnexe(donnees, "alice", { id, nom: "../notes", fin, contenu: "{}" }).code, 400);
+  assert.equal(ecrireAnnexe(donnees, "alice", { id: "00000000-0000-0000-0000-000000000000", nom, fin, contenu: "{}" }).code, 404);
+  assert.equal(lireAnnexe(donnees, "benoit", { id, nom }).code, 404);
+  assert.equal(ecrireAnnexe(donnees, "alice", { id, nom, fin, contenu: "{}" }).code, 200);
 });

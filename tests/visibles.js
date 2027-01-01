@@ -137,5 +137,22 @@ test("l'accès du groupe limite celui d'une note, et un accès plus ouvert atten
 test("le menu et la fenêtre nomment les mêmes champs", () => {
   assert.deepEqual([decrireNiveau("idees", "titre"), nommerContenu("idees", "titre")], ["Titre, type, état et mots-clés", "le titre, le type, l'état et les mots-clés"]);
   assert.equal(decrireNiveau("projets", "titre"), "Titre, responsable, participants, état, échéance, etc.");
-  assert.deepEqual([decrireNiveau("contacts", "titre"), decrireNiveau("idees", "note"), decrireNiveau("idees", "invisible"), nommerContenu("idees", "note")], ["Nom, poste, organisation et courriel", "Consulter les notes, sans les modifier", "Aucune note n'est visible", "cette note"]);
+  assert.deepEqual([decrireNiveau("contacts", "titre"), decrireNiveau("idees", "note"), decrireNiveau("idees", "invisible"), nommerContenu("idees", "note")], ["Nom, poste, organisation et courriel", "Consulter et commenter les notes", "Aucune note n'est visible", "cette note"]);
+});
+
+test("le serveur apprend la suppression et la restauration d'une note dont il a l'historique", async (t) => {
+  const { locales, demandes, ouvrir, lire, ecrire } = preparer(t);
+  const id = creerIdee(locales, "Balade");
+  await ouvrir().suivre([], [{ id, estLisible: false }]);
+  assert.deepEqual(demandes, [], "la note existe encore : rien à annoncer");
+  await ouvrir().suivre([], [{ id, estLisible: false, estSupprimee: true }]);
+  assert.deepEqual(demandes.map(({ source, niveau, supprimee }) => [source, niveau, supprimee]), [[id, "invisible", undefined]], "restaurée");
+  ecrire("Idées/Balade", lire("Idées/Balade").replace("---\n", "---\nvisibilite: Lecture\n"));
+  await ouvrir().suivre([], []);
+  await locales.supprimer(id);
+  await ouvrir().suivre([id], [{ id, estLisible: true }]);
+  assert.deepEqual([demandes.at(-1).source, demandes.at(-1).niveau, demandes.at(-1).supprimee], [id, "invisible", true]);
+  const nombre = demandes.length;
+  await ouvrir().suivre([], [{ id, estLisible: false, estSupprimee: true }]);
+  assert.equal(demandes.length, nombre, "le serveur le sait déjà");
 });

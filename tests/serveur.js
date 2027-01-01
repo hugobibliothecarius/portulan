@@ -1076,7 +1076,7 @@ test("l'historique est offert à toute personne qui a accès à la note, et refu
   const id = await lireId("atelier/séance");
   assert.deepEqual(await demanderVersions("jeton-benoit", id), [200, ["Alice, Benoît"]], "personne en lecture");
   const [, { versions: [{ version }] }] = await envoyer("/historique", "jeton-benoit", { projet: "atelier", id });
-  assert.deepEqual(await envoyer("/versions", "jeton-benoit", { projet: "atelier", id, version }), [200, { texte: "Bonjour à tous", precedent: null }]);
+  assert.deepEqual(await envoyer("/versions", "jeton-benoit", { projet: "atelier", id, version }), [200, { texte: "Bonjour à tous", precedent: null, conversations: [], exclusions: [] }]);
   assert.equal((await envoyer("/retablissements", "jeton-benoit", { projet: "atelier", id, version }))[0], 403, "personne en lecture");
 
   const budget = await lireId("budget/Budget");
@@ -1110,8 +1110,9 @@ test("une version rétablie remplace le texte, au nom de la personne, avec les n
   await attendre(300);
   const [, { versions }] = await envoyer("/historique", "jeton-benoit", { projet: "atelier", id });
   const { version } = versions.at(-1);
-  const [, lue] = await envoyer("/versions", "jeton-benoit", { projet: "atelier", id, version });
-  assert.deepEqual(lue, { texte: "Voir [salle](salle.md) à 9 h.", precedent: null, retabli: "Voir [local](local.md) à 9 h." });
+  const [, { exclusions, ...lue }] = await envoyer("/versions", "jeton-benoit", { projet: "atelier", id, version });
+  assert.equal(exclusions.length, 1, "les commentaires écrits depuis la version suivante n'en font pas partie");
+  assert.deepEqual(lue, { conversations: [], texte: "Voir [salle](salle.md) à 9 h.", precedent: null, retabli: "Voir [local](local.md) à 9 h." });
 
   assert.deepEqual(await envoyer("/retablissements", "jeton-benoit", { projet: "atelier", id, version }), [200, {}]);
   await attendre(300);

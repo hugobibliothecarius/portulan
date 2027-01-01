@@ -1,5 +1,7 @@
 # Releasing
 
+English | [Français](docs/fr/RELEASING.md)
+
 GitHub builds a Portulan release from a tag, then the project maintainer publishes it by hand.
 
 ## Overview
@@ -40,7 +42,7 @@ This test builds the signed files without publishing anything. It shows that the
 
 ## Preparation
 
-1. In `CHANGELOG.md`, add the version's section at the top, with the release date: `## X.Y.Z (YYYY-MM-DD)`. Write the notes in English, then in French under the heading `### Français`. This text becomes the release page.
+1. Add the version's section at the top of `CHANGELOG.md`, in English, and of `docs/fr/CHANGELOG.md`, in French. In both files, the heading contains the release date: `## X.Y.Z (YYYY-MM-DD)`. The release page shows the English notes, with a link to the French notes.
 2. Change the version number in `package.json` and `package-lock.json`:
 
    ```bash
@@ -50,8 +52,8 @@ This test builds the signed files without publishing anything. It shows that the
 3. Create the commit, then push it:
 
    ```bash
-   git add CHANGELOG.md package.json package-lock.json
-   git commit -m "Préparer la version X.Y.Z"
+   git add CHANGELOG.md docs/fr/CHANGELOG.md package.json package-lock.json
+   git commit -m "Prepare version X.Y.Z"
    git push origin main
    ```
 
@@ -104,7 +106,7 @@ You can delete a draft. The files of a published release can no longer change: p
 
 The `release.yml` workflow has four steps, and a failure prevents the draft from being created:
 
-1. Preparation checks that the tag has the form `vX.Y.Z`, that its number matches `package.json`, that its commit is in `main`, and that `CHANGELOG.md` contains dated notes.
+1. Preparation checks that the tag has the form `vX.Y.Z`, that its number matches `package.json`, that its commit is in `main`, and that `CHANGELOG.md` and `docs/fr/CHANGELOG.md` contain dated notes.
 2. The automated tests run.
 3. `build-installers.yml` and `build-server.yml` build and sign the files, verify the signatures, and add an attestation. An attestation is proof that GitHub built the file from this code.
 4. The draft is created if all ten expected files are there.

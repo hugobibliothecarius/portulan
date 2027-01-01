@@ -1,5 +1,7 @@
 # Dépannage
 
+[English](../troubleshooting.md) | Français
+
 Portulan affiche un message en haut de la page quand vous devez agir. Les titres entre guillemets sont ces messages.
 
 ## Connexion
@@ -12,17 +14,29 @@ Votre appareil n'est plus connecté au serveur. Vous pouvez continuer à travail
 2. Si le groupe utilise Tailscale, vérifiez que Tailscale est ouvert et connecté sur votre appareil.
 3. Si le message demeure, communiquez avec le propriétaire du groupe. Si vous gérez le serveur, suivez la section [« Le serveur ne répond pas »](#le-serveur-ne-répond-pas).
 
+### « Tailscale ne parvient pas à se connecter à son service. »
+
+Tailscale a besoin de son service pour activer l'accès au serveur. Un autre [réseau privé virtuel](installation.md#tailscale) actif sur l'appareil peut bloquer cette connexion.
+
+1. Déconnectez l'autre réseau privé virtuel.
+2. Vérifiez votre connexion à Internet.
+3. Cliquez de nouveau sur **Activer**.
+
+### « Tailscale n'a pas obtenu le certificat de l'adresse. »
+
+Le certificat permet de chiffrer la connexion au serveur. Le service qui le délivre limite le nombre d'échecs par heure. Attendez une heure, puis cliquez de nouveau sur **Activer**. Source : Let's Encrypt, [« Rate Limits »](https://letsencrypt.org/docs/rate-limits/).
+
 ### « Le serveur du groupe est inaccessible depuis le… »
 
 Le serveur ne répond plus depuis plus de 7 jours. Vérifiez la connexion de votre appareil à Tailscale, si le groupe l'utilise, puis communiquez avec le propriétaire du groupe. Portulan conserve vos modifications sur l'appareil.
 
-### « Le serveur est sur cet appareil, sans adresse publique. »
+### « Le serveur est sur cet appareil, sans accès à distance. »
 
-Les autres membres n'ont plus accès au groupe. Cliquez sur **Ajouter** dans le message, puis inscrivez l'[adresse du serveur](serveur.md#adresse-du-serveur).
+Les autres membres n'ont plus accès au groupe. Cliquez sur **Ajouter** dans le message, puis choisissez un [accès à distance](serveur.md#choix-de-laccès-dans-lapplication).
 
 ### « Le serveur du groupe a été déplacé. »
 
-Le propriétaire doit inscrire la nouvelle adresse publique dans les réglages du groupe, section « Serveur ».
+Le propriétaire doit choisir un accès à distance dans les réglages du groupe, section « Général ».
 
 ## Accès
 
@@ -88,7 +102,7 @@ Ces étapes sont destinées à la personne qui gère le serveur. Tapez les comma
 
 Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'appareil qui sert de serveur. Suivez ensuite ces étapes sur cet ordinateur :
 
-1. Vérifiez que l'ordinateur est allumé. Sur un Mac, ouvrez une session : l'application Tailscale en a besoin.
+1. Vérifiez que l'ordinateur est allumé. Sur un Mac, ouvrez une session : l'application Tailscale en a besoin. Sous Windows, activez l'option **Run unattended** de Tailscale, selon la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
 2. Vérifiez que Tailscale est connecté :
 
    ```bash
@@ -96,13 +110,13 @@ Si le serveur est dans l'application, vérifiez que Portulan est ouvert sur l'ap
    ```
 
    Si Tailscale demande une connexion, la clé de l'appareil a peut-être expiré. Connectez-vous de nouveau, puis [désactivez son expiration](serveur.md#expiration-de-la-clé).
-3. Vérifiez que l'adresse mène au port du serveur :
+3. Vérifiez que l'adresse URL mène au port du serveur :
 
    ```bash
    tailscale serve status
    ```
 
-   Si aucune adresse n'est affichée, reliez-la de nouveau, selon la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
+   Si aucune adresse URL n'est affichée, reliez-la de nouveau, selon la section [« Configuration de Tailscale »](serveur.md#configuration-de-tailscale).
 4. Redémarrez l'ordinateur. Un serveur dédié démarre avec lui.
 5. Pour un serveur dédié, consultez le journal, où le serveur écrit ses erreurs. Son emplacement est dans la section [« Emplacements »](serveur.md#emplacements).
 

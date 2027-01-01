@@ -5,7 +5,8 @@
 // resolution : { personne, date }, ou null. commentaires : [{ id, personne, date, texte, destinataires, modification }], où modification est une date.
 // destinataires : personnes à qui le commentaire est adressé, absent s'il n'y en a pas. Tous les participants le lisent quand même.
 // nommes : { identifiant: nom écrit après « @ » }, pour les destinataires que le texte nomme. Un commentaire plus ancien a des destinataires, sans les nommer.
-// Un commentaire supprimé qui a reçu une réponse devient { id, supprime: true }.
+// Un commentaire supprimé qui a reçu une réponse devient { id, date, supprime: true }.
+// arrivee : date où la conversation a été ajoutée à la note par une fusion, absente autrement.
 import { lireRegion, t } from "../shared/langue.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,8 @@ import { remplacerFichier } from "./conservation.js";
 export const LONGUEUR = 5_000; // caractères d'un commentaire
 export const LONGUEUR_CITATION = 300;
 const LONGUEUR_POSITION = 200; // une position Yjs en a une trentaine
+// Début d'une conversation dans la note. Il dit à quelle version elle est associée (voir historique.js).
+export const lireDebut = ({ arrivee, commentaires }) => arrivee ?? commentaires.find(({ date }) => date)?.date ?? "";
 const ABSENT = { code: 404, erreur: t("Ce commentaire n'existe plus") };
 const REFUS = { code: 403, erreur: t("Accès refusé") };
 
@@ -65,6 +68,7 @@ export const lireTexteActuel = (commentaire, nommer) => renommerNommes(commentai
 export const presenter = (conversations, membre, nommer) => conversations.map((conversation) => ({
   id: conversation.id,
   ...(conversation.passage && { passage: conversation.passage }),
+  ...(conversation.arrivee && { arrivee: conversation.arrivee }),
   resolution: conversation.resolution && { nom: nommer(conversation.resolution.personne), date: conversation.resolution.date },
   resoluble: peutResoudre(membre, conversation),
   commentaires: conversation.commentaires.map((commentaire) => (commentaire.supprime ? commentaire : {
@@ -154,7 +158,7 @@ const ACTIONS = {
     const rang = commentaires.findIndex((commentaire) => commentaire.id === id);
     if (commentaires[rang].supprime) return ABSENT;
     if (!peutSupprimer(membre, commentaires[rang])) return REFUS;
-    commentaires[rang] = { id, supprime: true };
+    commentaires[rang] = { id, date: commentaires[rang].date, supprime: true };
     while (commentaires.at(-1)?.supprime) commentaires.pop();
     if (commentaires.length === 0) conversations.splice(conversations.indexOf(conversation), 1);
   },
@@ -182,9 +186,10 @@ export function appliquerDemande(conversations, membre, demande, date, estPartic
   return refus ?? { conversations: nouvelles, change: JSON.stringify(nouvelles) !== JSON.stringify(conversations) };
 }
 
-// Donne les conversations d'une note fusionnée à la note conservée, de la plus ancienne à la plus récente.
-export function transfererCommentaires(dossier, note, cible) {
-  const conversations = lireCommentaires(dossier, note);
+// Donne les conversations d'une note fusionnée à la note conservée, de la plus ancienne à la plus récente. retenir(conversations) : celles que la note affichait.
+export function transfererCommentaires(dossier, note, cible, retenir = (conversations) => conversations) {
+  const arrivee = new Date().toISOString();
+  const conversations = retenir(lireCommentaires(dossier, note)).map((conversation) => ({ ...conversation, arrivee }));
   if (conversations.length > 0) {
     const actuelles = lireCommentaires(dossier, cible);
     const ajoutees = conversations.filter(({ id }) => !actuelles.some((autre) => autre.id === id));

@@ -5,7 +5,6 @@ import { estLisible } from "../shared/visibilite.js";
 import { estHorsLigne, signalerCommande } from "./banniere.js";
 import { lireGenre, nomme, PERSONNE } from "../shared/contacts-liste.js";
 import { CONTACTS, estArchivable, estEspaceEquipe, estLocale, estMandatEquipe, estNoteArchivee, estNotePartagee, IDEES, lireDroitNote, lireSorte, MANDATS, RESSOURCES, trouverType } from "../shared/espace.js";
-import { fort } from "./effets.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { estArchiveSuivi, estFermeParEtat, estPresent } from "../shared/listes-equipe.js";
 import { lireNiveauNote } from "../shared/niveaux.js";
@@ -74,7 +73,7 @@ async function ouvrirNomContact(ancre, { projet, note, titre }, surChangement) {
     champs: estPersonne ? [{ nom: "prenom", libelle: t("Prénom"), valeur: prenom, requis: true }, { nom: "nom", libelle: t("Nom"), valeur: nom, requis: true }]
       : [{ nom: "titre", libelle: t("Nom"), valeur: titre, requis: true }],
     effets: (saisie) => (nombre === 0 || simplifier(reunir(saisie)) === simplifier(titre) ? []
-      : [{ texte: [fort(nombre > 1 ? t`${nombre} projets` : t("1 projet")), nombre > 1 ? t(" ne seront plus reliés à cette note.") : t(" ne sera plus relié à cette note.")] }]),
+      : [{ texte: [nombre > 1 ? t`${nombre} projets ne seront plus reliés à cette note.` : t("1 projet ne sera plus relié à cette note.")] }]),
     async enregistrer(saisie) {
       const refus = await (estPersonne ? window.pont.renommerPersonne({ projet: projet.id, id: note, ...saisie }) : window.pont.renommer(projet.id, note, saisie.titre));
       if (!refus) surChangement();
@@ -112,8 +111,8 @@ function ouvrirFusion(ancre, decrite, options, surChangement) {
     effets({ ajout }) {
       const choisie = options.find(({ valeur }) => valeur === ajout);
       return choisie ? [
-        { texte: [t("La note «\u00a0"), fort(choisie.titre), t("\u00a0» sera ajoutée à la fin de cette note, puis retirée de la liste.")] },
-        ...(estLue(projet, note) && !estLue(projet, ajout) ? [{ texte: [t("Son texte sera visible par "), fort(t("les membres du groupe")), "."] }] : []),
+        { texte: [t`La note «\u00a0${choisie.titre}\u00a0» sera ajoutée à la fin de cette note, puis retirée de la liste.`] },
+        ...(estLue(projet, note) && !estLue(projet, ajout) ? [{ texte: [t("Son texte sera visible par les membres du groupe.")] }] : []),
       ] : [];
     },
     bouton: t("Fusionner"),

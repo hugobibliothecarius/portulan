@@ -1,5 +1,7 @@
 # Troubleshooting
 
+English | [Français](fr/depannage.md)
+
 Portulan shows a message at the top of the page when you need to take action. Headings in quotation marks are the text of these messages.
 
 ## Connection
@@ -12,17 +14,29 @@ Your device is no longer connected to the server. You can keep working: syncing 
 2. If the group uses Tailscale, check that it's open and connected on your device.
 3. If the message doesn't go away, contact the group owner. If you manage the server, follow [The server isn't responding](#the-server-isnt-responding).
 
+### “Tailscale can't connect to its service.”
+
+Tailscale needs its service to turn on access to the server. Another [virtual private network](installation.md#tailscale) running on the device can block that connection.
+
+1. Disconnect the other virtual private network.
+2. Check your internet connection.
+3. Click **Turn on** again.
+
+### “Tailscale couldn't get the address's certificate.”
+
+The certificate encrypts the connection to the server. The service that issues it limits the number of failures per hour. Wait an hour, then click **Turn on** again. Source: Let's Encrypt, [Rate Limits](https://letsencrypt.org/docs/rate-limits/).
+
 ### “The group server has been unreachable since…”
 
 The server hasn't responded for more than 7 days. If the group uses Tailscale, check your device's connection to it, then contact the group owner. Portulan keeps your changes on your device.
 
-### “The server is on this device with no public URL.”
+### “The server is on this device with no remote access.”
 
-Other members no longer have access to the group. Click **Add** in the message, then enter the [server address](server.md#server-address).
+Other members no longer have access to the group. Click **Add** in the message, then choose a [remote access type](server.md#choosing-access-in-the-app).
 
 ### “The group server has moved.”
 
-The owner needs to enter the new public URL in the Server section of the group settings.
+The owner needs to choose a remote access type in the General section of the group settings.
 
 ## Access
 
@@ -88,7 +102,7 @@ These steps are for the person who manages the server. Type the commands in a [t
 
 If the server runs in the app, check that Portulan is open on the device that runs the server. Then follow these steps on that computer:
 
-1. Check that the computer is turned on. On a Mac, log in: the Tailscale app needs an open user session.
+1. Check that the computer is turned on. On a Mac, log in: the Tailscale app needs an open user session. On Windows, turn on Tailscale's **Run unattended** option, as described in [Setting up Tailscale](server.md#setting-up-tailscale).
 2. Check that Tailscale is connected:
 
    ```bash
@@ -96,13 +110,13 @@ If the server runs in the app, check that Portulan is open on the device that ru
    ```
 
    If Tailscale asks you to sign in, the device's key may have expired. Sign in again, then [turn off key expiry](server.md#key-expiry).
-3. Check that the address points to the server's port:
+3. Check that the URL points to the server's port:
 
    ```bash
    tailscale serve status
    ```
 
-   If no address is shown, connect it again, as described in [Setting up Tailscale](server.md#setting-up-tailscale).
+   If no URL is shown, connect it again, as described in [Setting up Tailscale](server.md#setting-up-tailscale).
 4. Restart the computer. A dedicated server starts with it.
 5. For a dedicated server, check the log, where the server records its errors. To find it, see [File locations](server.md#file-locations).
 

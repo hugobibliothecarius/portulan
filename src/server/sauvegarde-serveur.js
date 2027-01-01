@@ -6,9 +6,9 @@
 //   empreintes.txt : empreinte SHA-256 de chaque fichier, dans la forme que lit « shasum -a 256 -c »;
 //   LISEZ-MOI.txt.
 // Si le groupe a une clé de récupération, cette archive est chiffrée dans une autre, qui contient « sauvegarde-chiffree » et un LISEZ-MOI.txt lisible (voir recuperation.js). Le serveur ne peut plus l'ouvrir.
-// Les notes hors projet que les membres synchronisent n'y sont pas : leurs appareils les ont, et les envoient de nouveau.
+// Les notes hors projet que les membres synchronisent y sont seulement si l'archive est chiffrée, avec leurs versions et leurs commentaires. Sinon, toute personne qui a l'archive les lirait : leurs appareils les ont, et les envoient de nouveau.
 // Forme de registres/sauvegarde.json : { date, empreinte, dossier, archives, probleme }. archives : noms des fichiers créés dans ce dossier, du plus ancien au plus récent. Les autres fichiers ne sont jamais retirés.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { setImmediate as ceder } from "node:timers/promises";
@@ -21,7 +21,7 @@ import { simplifier } from "../shared/notes.js";
 import { remplacerFichier } from "./conservation.js";
 import { DOSSIERS_GROUPE, estPropre, lireOctets } from "./deplacement.js";
 import { situerRegistre } from "./fichiers-serveur.js";
-import { SUPPRIMEE } from "./personnelles.js";
+import { estAnnexe, estIdentifiant, SUPPRIMEE } from "./personnelles.js";
 import { dechiffrer, lireRecuperation, ouvrirChiffrement } from "./recuperation.js";
 
 const NOMBRE = 30; // archives conservées
@@ -30,21 +30,27 @@ const EMPREINTES = "empreintes.txt";
 const CHIFFREE = "sauvegarde-chiffree";
 const SAUT = 1_000_000; // après une récupération, aucun numéro de révision ne doit être celui qu'un appareil connaît déjà : il se croirait à jour
 const PERSONNELLES = "notes/personnelles/";
+const REGISTRE = /^notes\/personnelles\/[^/]+\/notes\.json$/;
+const ANNEXE = /^(notes\/personnelles\/[^/]+\/annexes)\/(.+\/.+\.json)$/;
+const ANNEXES = /^notes\/personnelles\/[^/]+\/annexes\.json$/; // dans l'archive, un seul fichier par membre : le nombre de fichiers d'une archive est limité
 const calculer = (contenu) => createHash("sha256").update(contenu).digest("hex");
 
-const LISEZ_MOI = `Sauvegarde du serveur de Portulan
+const composerLisezMoi = (estChiffree) => `Sauvegarde du serveur de Portulan
 
 notes : notes partagées du groupe, en fichiers .md. Tout éditeur de texte les ouvre.
 donnees : données internes du serveur, pour le récupérer.
 empreintes.txt : empreinte de chaque fichier, pour reconnaître un fichier abîmé.
 
 Les notes chiffrées ne sont pas lisibles : elles sont seulement dans « donnees ».
-Les notes hors projet que les membres synchronisent ne sont pas dans cette archive. Elles demeurent sur leurs appareils.
+${estChiffree ? "Les notes non partagées que les membres synchronisent sont seulement dans « donnees », avec leurs versions et leurs commentaires." : "Les notes non partagées que les membres synchronisent ne sont pas dans cette archive. Elles demeurent sur leurs appareils."}
 Cette archive contient toutes les notes partagées et les accès du groupe. La conserver dans un endroit privé.
 
 Récupérer un serveur dédié
 1. Télécharger l'exécutable du serveur sur la nouvelle machine.
-2. Lancer la commande : sudo ./portulan-serveur installer --reprendre "/chemin/de/cette/archive.zip"
+2. Ouvrir un terminal dans le dossier de l'exécutable. Sous Windows, l'ouvrir en tant qu'administrateur.
+3. Lancer la commande.
+   Windows : .\\portulan-serveur.exe installer --reprendre "C:\\chemin\\de\\cette\\archive.zip"
+   macOS et Linux : sudo ./portulan-serveur installer --reprendre "/chemin/de/cette/archive.zip"
 
 Récupérer le groupe sur un appareil
 1. Ouvrir Portulan.
@@ -54,7 +60,7 @@ Récupérer le groupe sur un appareil
 
 const LISEZ_MOI_CHIFFREE = `Sauvegarde chiffrée du serveur de Portulan
 
-sauvegarde-chiffree : notes, réglages et accès du groupe. La clé de récupération, que conserve le propriétaire du groupe, ouvre ce fichier. Sans cette clé, personne ne peut le lire.
+sauvegarde-chiffree : notes, réglages et accès du groupe, et notes synchronisées de chaque membre. La clé de récupération, que conserve le propriétaire du groupe, ouvre ce fichier. Sans cette clé, personne ne peut le lire.
 
 Récupérer le groupe sur un appareil
 1. Ouvrir Portulan.
@@ -63,21 +69,24 @@ Récupérer le groupe sur un appareil
 
 Récupérer un serveur dédié
 1. Télécharger l'exécutable du serveur sur la nouvelle machine.
-2. Lancer la commande : sudo ./portulan-serveur installer --reprendre "/chemin/de/cette/archive.zip"
-3. Inscrire la clé de récupération.
+2. Ouvrir un terminal dans le dossier de l'exécutable. Sous Windows, l'ouvrir en tant qu'administrateur.
+3. Lancer la commande.
+   Windows : .\\portulan-serveur.exe installer --reprendre "C:\\chemin\\de\\cette\\archive.zip"
+   macOS et Linux : sudo ./portulan-serveur installer --reprendre "/chemin/de/cette/archive.zip"
+4. Inscrire la clé de récupération.
 
 Lire les notes sans récupérer le groupe
-1. Lancer la commande : ./portulan-serveur dechiffrer "/chemin/de/cette/archive.zip"
+1. Lancer la commande : ./portulan-serveur dechiffrer "/chemin/de/cette/archive.zip" (sous Windows : .\\portulan-serveur.exe)
 2. Inscrire la clé de récupération. Une archive lisible est créée dans le même dossier.
 `;
 
-// Fichiers à conserver : [{ chemin, taille, date }]. chemin : relatif, avec « / » sur tous les systèmes.
-function lister(donnees) {
+// Fichiers à conserver : [{ chemin, taille, date }]. estChiffree : l'archive le sera. chemin : relatif, avec « / » sur tous les systèmes.
+function lister(donnees, estChiffree) {
   return DOSSIERS_GROUPE.filter((nom) => existsSync(join(donnees, nom))).flatMap((nom) => readdirSync(join(donnees, nom), { recursive: true, withFileTypes: true }))
     .filter((element) => element.isFile() && !element.name.endsWith(".tmp"))
     .map((element) => join(element.parentPath, element.name))
     .map((complet) => ({ chemin: relative(donnees, complet).split(sep).join("/"), ...statSync(complet) }))
-    .filter(({ chemin }) => !estPropre(chemin) && !(chemin.startsWith(PERSONNELLES) && !chemin.endsWith("/notes.json")))
+    .filter(({ chemin }) => !estPropre(chemin) && (estChiffree || !chemin.startsWith(PERSONNELLES) || REGISTRE.test(chemin)))
     .map(({ chemin, size, mtimeMs }) => ({ chemin, taille: size, date: mtimeMs })).sort((a, b) => (a.chemin < b.chemin ? -1 : 1));
 }
 
@@ -165,7 +174,7 @@ async function ecrireArchive(cible, fichiers, chiffrement) {
       await ceder(); // le serveur répond entre deux fichiers
     };
     for await (const fichier of fichiers) await ajouter(fichier);
-    await ajouter({ chemin: "LISEZ-MOI.txt", contenu: Buffer.from(LISEZ_MOI) });
+    await ajouter({ chemin: "LISEZ-MOI.txt", contenu: Buffer.from(composerLisezMoi(Boolean(chiffrement))) });
     await ajouter({ chemin: EMPREINTES, contenu: Buffer.from(`${empreintes.join("\n")}\n`) });
     zip.end();
     if (echec) throw echec;
@@ -207,6 +216,19 @@ export function dechiffrerArchive(archive, cle) {
   return dechiffrer(Buffer.from(contenu.buffer, contenu.byteOffset, contenu.length), cle);
 }
 
+// Après une récupération, un appareil peut avoir un texte plus récent que celui du serveur : il le reconnaît à cet identifiant (voir src/main/synchronisation.js). La révision change, pour qu'il compare ses notes.
+function marquerRecuperation(texte, recuperation) {
+  const registre = JSON.parse(texte);
+  return JSON.stringify({ ...registre, revision: registre.revision + SAUT, recuperation }, null, 2);
+}
+function extraireAnnexes(dossier, texte, chemin) {
+  for (const [place, contenu] of Object.entries(JSON.parse(texte))) {
+    const [id, fichier, ...reste] = place.split("/");
+    if (!estIdentifiant(id) || !estAnnexe(fichier?.replace(/\.json$/, "")) || reste.length > 0) throw new Error(t`Fichier inconnu dans la sauvegarde : ${chemin}. Rien n'est repris.`);
+    remplacerFichier(join(dossier, id, fichier), contenu);
+  }
+}
+
 // Extrait les données internes d'une archive dans ce dossier. Une archive incomplète ou abîmée est refusée.
 export function extraireDonnees(archive, dossier, cle) {
   const contenu = ouvrirZip(dechiffrerArchive(archive, cle));
@@ -214,11 +236,15 @@ export function extraireDonnees(archive, dossier, cle) {
   const attendus = new Map(Buffer.from(contenu[EMPREINTES]).toString().trim().split("\n").map((ligne) => [ligne.slice(66), ligne.slice(0, 64)]));
   const abime = [...attendus].find(([chemin, empreinte]) => !contenu[chemin] || calculer(contenu[chemin]) !== empreinte);
   if (abime) throw new Error(t`La sauvegarde est abîmée : ${abime[0]}. Rien n'est repris.`);
+  const recuperation = randomUUID();
   for (const chemin of attendus.keys()) {
     const [racine, premier, ...reste] = chemin.split("/");
     if (racine !== "donnees") continue;
     if (!DOSSIERS_GROUPE.includes(premier) || reste.length === 0 || reste.some((partie) => ["", ".", ".."].includes(partie) || /[\\:\0]/.test(partie))) throw new Error(t`Fichier inconnu dans la sauvegarde : ${chemin}. Rien n'est repris.`);
-    remplacerFichier(join(dossier, premier, ...reste), contenu[chemin]);
+    const place = [premier, ...reste].join("/");
+    const cible = join(dossier, premier, ...reste);
+    if (ANNEXES.test(place)) extraireAnnexes(cible.replace(/\.json$/, ""), Buffer.from(contenu[chemin]).toString(), chemin);
+    else remplacerFichier(cible, REGISTRE.test(place) ? marquerRecuperation(Buffer.from(contenu[chemin]).toString(), recuperation) : contenu[chemin]);
   }
 }
 
@@ -259,18 +285,23 @@ export function ouvrirSauvegardeServeur({ donnees, lireDossier, decrire, attendr
     const estMeme = etat.dossier === dossier;
     const archives = estMeme ? etat.archives ?? [] : [];
     const releve = await attendre(() => {
-      const fichiers = lister(donnees);
+      const chiffrement = lireRecuperation(donnees)?.chiffrement;
+      const fichiers = lister(donnees, Boolean(chiffrement));
       const empreinte = calculer(JSON.stringify(fichiers));
       if (estMeme && empreinte === etat.empreinte && existsSync(join(dossier, archives.at(-1) ?? ""))) return undefined;
-      return { empreinte, chiffrement: lireRecuperation(donnees)?.chiffrement, contenu: fichiers.map((fichier) => ({ ...fichier, contenu: readFileSync(join(donnees, fichier.chemin)) })), ...decrire() };
+      return { empreinte, chiffrement, contenu: fichiers.map((fichier) => ({ ...fichier, contenu: readFileSync(join(donnees, fichier.chemin)) })), ...decrire() };
     });
     if (!releve) return;
     const provisoire = mkdtempSync(join(donnees, "sauvegarde-"));
     try {
       async function* parcourir() {
+        const annexes = {}; // { chemin de leur dossier: { « identifiant/version.json »: texte } }
         for (const { chemin: place, contenu, date } of releve.contenu) {
-          yield { chemin: `donnees/${place}`, date, contenu: place.startsWith(PERSONNELLES) ? Buffer.from(retirerPersonnelles(contenu)) : contenu };
+          const [, parent, reste] = place.match(ANNEXE) ?? [];
+          if (parent) (annexes[parent] ??= {})[reste] = contenu.toString();
+          else yield { chemin: `donnees/${place}`, date, contenu: !releve.chiffrement && REGISTRE.test(place) ? Buffer.from(retirerPersonnelles(contenu)) : contenu };
         }
+        for (const [parent, fichiers] of Object.entries(annexes)) yield { chemin: `donnees/${parent}.json`, contenu: Buffer.from(JSON.stringify(fichiers)) };
         yield* convertirNotes(provisoire, releve);
       }
       const duJour = estMeme && etat.jour === jour ? archives.at(-1) : undefined; // à remplacer

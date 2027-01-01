@@ -31,6 +31,13 @@ test("une note du groupe est nommée sans son espace", () => {
   assert.equal(seule.provenance, "Rencontre de groupe");
 });
 
+test("une note qu'un membre lit seulement, ou celle de l'appareil de son auteur, est nommée par son titre", () => {
+  const espacesVisibles = [{ id: "v1", sorte: "visibles", nom: "Notes visibles", notes: [{ id: "copie", nom: "Idées/Carte sonore", niveau: "note" }] }];
+  const [copie, originale] = decrireNotifications({ ...LISTE, espacesVisibles, notifications: [creerNotification("f", { projet: "v1", note: "copie" }), creerNotification("g", { projet: "Hors projets", note: "source", nomNote: "Idées/Carte sonore" })] });
+  for (const { provenance, origine } of [copie, originale]) assert.deepEqual([provenance, origine], ["Carte sonore", "Idées"]);
+  assert.deepEqual([copie.adresse, originale.adresse], ["projet.html?id=v1&note=copie&commentaire=f", "projet.html?id=Hors%20projets&note=source&commentaire=g"]);
+});
+
 test("les portées et les filtres réduisent la liste", () => {
   const notifications = decrireNotifications(LISTE);
   const retenir = (portee, filtre = "") => retenirNotifications(notifications, { portee, filtre }).map(({ id }) => id).join("");

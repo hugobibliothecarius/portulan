@@ -27,7 +27,7 @@ test("une version est annoncée, puis téléchargée et installée à la demande
   const { outil, miseAJour, etapes } = preparer("0.1.0");
   await attendre();
   assert.deepEqual([outil.autoDownload, outil.autoInstallOnAppQuit], [false, true]);
-  miseAJour.redemarrer();
+  miseAJour.redemarrer({ relancer: true });
   assert.deepEqual(outil.installations, [], "rien n'est encore téléchargé");
   const fin = miseAJour.telecharger();
   miseAJour.telecharger();
@@ -35,9 +35,19 @@ test("une version est annoncée, puis téléchargée et installée à la demande
   assert.equal(outil.verifications, 1, "aucune vérification pendant le téléchargement");
   outil.telechargement.resolve();
   await fin;
-  miseAJour.redemarrer();
+  assert.equal(miseAJour.redemarrer({ relancer: true }), true);
   assert.deepEqual(outil.installations, [[true, true]]);
   assert.deepEqual(etapes, [[DISPONIBLE, "0.1.0"], [EN_COURS, "0.1.0"], [PRETE, "0.1.0"]]);
+});
+
+test("une installation refusée est signalée, par exemple sans le mot de passe demandé sous Linux", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { outil, miseAJour } = preparer("0.1.0");
+  await attendre();
+  outil.telechargement.resolve();
+  await miseAJour.telecharger();
+  outil.quitAndInstall = () => outil.emit("error", new Error("refus"));
+  assert.equal(miseAJour.redemarrer({ relancer: false }), false);
 });
 
 test("un téléchargement interrompu est annoncé, et un nouvel essai est offert", async () => {
@@ -65,7 +75,7 @@ test("hors ligne, rien n'est annoncé, et la vérification reprend avec la conne
 test("sans source de versions, rien n'est demandé", async () => {
   const miseAJour = ouvrirMiseAJour({ outil: undefined, surChangement: () => assert.fail() });
   await miseAJour.telecharger();
-  miseAJour.redemarrer();
+  miseAJour.redemarrer({ relancer: true });
   assert.equal(decrireMiseAJour(miseAJour.lire()), "");
 });
 
@@ -77,4 +87,11 @@ test("un serveur plus ancien est annoncé seulement au propriétaire et aux admi
   assert.equal(decrireServeur("0.0.1", "0.1.0", "proprietaire"), "Serveur à mettre à jour : la version du serveur (0.0.1) est antérieure à celle de l'application (0.1.0).");
   assert.equal(decrireServeur(null, "0.1.0", "administrateur"), "Serveur à mettre à jour : la version du serveur est antérieure à celle de l'application (0.1.0).", "un serveur qui ne donne pas sa version");
   for (const [serveur, role] of [["0.0.1", "membre"], ["0.0.1", undefined], ["0.1.0", "proprietaire"], ["0.2.0", "proprietaire"], [undefined, "proprietaire"]]) assert.equal(decrireServeur(serveur, "0.1.0", role), "");
+});
+
+test("à l'arrêt de Windows, une version téléchargée n'est pas installée", async () => {
+  const { outil, miseAJour } = preparer("0.1.0");
+  await attendre();
+  miseAJour.reporter();
+  assert.equal(outil.autoInstallOnAppQuit, false);
 });

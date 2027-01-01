@@ -60,3 +60,9 @@ test("Chaque section des pages « Réglages » a une clé différente", () => {
     assert.equal(readFileSync(new URL(`../src/renderer/${page}`, import.meta.url), "utf8").match(/<section(?![^>]*id="absence")/g).length, cles.length, page);
   }
 });
+
+test("une ancienne adresse de la section « Serveur » mène à « Général », qui contient le serveur", () => {
+  const cles = listerCles("reglages-equipe.html");
+  assert.equal(choisirSection(cles, lireSection("?section=serveur")), "identification");
+  assert.match(readFileSync(new URL("../src/renderer/reglages-equipe.html", import.meta.url), "utf8"), /data-section="identification">(?:(?!<\/section>)[^])*id="serveur"/);
+});

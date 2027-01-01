@@ -1,7 +1,8 @@
 // Page « Réglages » de l'équipe : son nom, ses membres et ses espaces (voir sections-espaces.js), avec les champs de leurs notes (voir sections-listes.js). Tous les membres la lisent. Son propriétaire et ses administrateurs la modifient, avec le serveur, qui vérifie chaque changement.
 // Un administrateur modifie le nom de l'équipe, invite et retire un membre. Le propriétaire donne aussi les rôles et choisit le niveau d'accès de chaque espace.
 import { restituerReglages } from "../shared/valeurs.js";
-import { dans, t } from "../shared/langue.js";
+import { conseillerChiffrement } from "../shared/chiffrement-disque.js";
+import { dans, estAnglais, t } from "../shared/langue.js";
 import { adresserSection, EQUIPE, REGLAGES } from "../shared/adresses.js";
 import { estHorsLigne, estSignale, signalerCommande, signalerMessage, surCoupure } from "./banniere.js";
 import { afficherFil, situerOnglet } from "./barre.js"; // barre du haut
@@ -12,6 +13,7 @@ import { ecouterMenus, trouverMenu } from "./contexte.js";
 import { creerDroits } from "./droits.js";
 import { fort } from "./effets.js";
 import { listerEspaces } from "../shared/espace.js";
+import { creerAdresse, ouvrirChoixAcces } from "./adresse-serveur.js";
 import { ouvrirAjout } from "./appareils.js";
 import { afficherAbsence, trierMembres, trouverAbsence } from "./etat-equipe.js";
 import { creerZoneDepart } from "./depart.js";
@@ -20,7 +22,7 @@ import { ouvrirChoix, ouvrirFormulaire } from "./formulaire.js";
 import { exporterProfil, ouvrirImportation } from "./importation.js";
 import { informer, informerTitres } from "./information.js";
 import { attribuerRoleInvite, creerCommandes, decrireInvitation, ouvrirInviter } from "./inviter.js";
-import { afficherAdresse } from "../shared/lien-invitation.js";
+import { afficherAdresse, trouverSorte } from "../shared/lien-invitation.js";
 import { DROITS_EQUIPE, GERE, ROLES_EQUIPE as ROLES } from "../shared/libelles.js";
 import { listerAttribuables, nommerAttribution, nommerTypeChamp, trouverAttribution, verifierConservation } from "../shared/listes-equipe.js";
 import { ACCES_MEMBRES, GROUPE, listerChoixNiveaux, nommerNiveau } from "../shared/niveaux.js";
@@ -42,7 +44,8 @@ let equipe; // { nom, role, membres, invitations, visibilite, reglages, adresse,
 
 let estCleConnue = Boolean(await window.pont.lireCle());
 let copie = await window.pont.lireCopieServeur(); // { dossier, nom, date, probleme }
-const hote = await window.pont.lireHote(); // { local, port, adresse } : où est le serveur du groupe (voir principal.js)
+let tailscale; // pour le propriétaire, sur l'appareil qui héberge le serveur (voir lireAccesTailscale). Lu après l'affichage : Tailscale peut tarder à répondre
+let hote = await window.pont.lireHote(); // { local, port, adresse, arrierePlan } : où est le serveur du groupe (voir principal.js)
 
 // Le serveur donne les accès : sans lui, l'équipe ne change pas.
 const reglerBoutons = () => { for (const bouton of document.querySelectorAll("#contenu :is(button, .champ-direct input)")) bouton.disabled = estHorsLigne() && !("sansServeur" in bouton.dataset); };
@@ -59,7 +62,7 @@ const ouvrirRetrait = ({ id, nom }, ancre) => ouvrirFormulaire({
   bouton: t("Retirer"),
   danger: true,
   champs: [],
-  effets: () => [{ texte: [fort(nom), t(" n'aura "), fort(t("plus accès")), t(" aux notes du groupe.")] }],
+  effets: () => [{ texte: [fort(nom), t(" n'aura plus accès aux notes du groupe.")] }],
   enregistrer: async () => terminer(await window.pont.retirerMembre(id)),
 });
 
@@ -74,8 +77,8 @@ function ouvrirProprietaire({ id, nom }, ancre) {
     bouton: t("Changer"),
     champs: [],
     effets: () => [
-      { texte: [fort(nom), t(" remplacera "), fort(ancien), t`, qui aura le rôle «\u00a0${ROLES.administrateur}\u00a0».`] },
-      { texte: [fort(ancien), t(" aura accès seulement à "), fort(t("ses projets et à ses mandats")), "."] },
+      { texte: [fort(nom), t` remplacera ${ancien}, qui aura le rôle «\u00a0${ROLES.administrateur}\u00a0».`] },
+      { texte: [t`${ancien} aura accès seulement à ses projets et à ses mandats.`] },
     ],
     enregistrer: () => donnerRole(id, "proprietaire"),
   });
@@ -125,14 +128,14 @@ const creerNom = () => creerTableauReglages({ titre: "titre-nom", rangees: [{ no
 // Une saisie en cours demeure quand la liste change pour une autre raison.
 const estSaisi = (zone) => trouver(zone).querySelector(".champ-direct button:not([hidden])") !== null;
 
-// Le port est celui que demande la configuration d'une adresse publique.
+// Le port est celui que demande la configuration d'une adresse.
 const nommerEmplacement = () => (hote.local ? t`Cet appareil, port ${hote.port}` : equipe.estSurAppareil ? (equipe.role === "proprietaire" ? t("Un autre appareil") : t("Appareil du propriétaire")) : t("Serveur dédié"));
 // Le propriétaire déplace le serveur : l'autre emplacement ouvre une fenêtre de confirmation.
 function creerMenuEmplacement() {
   const bouton = creerValeurReglable(nommerEmplacement());
-  bouton.ariaLabel = t`Emplacement du serveur : ${nommerEmplacement()}`;
+  bouton.ariaLabel = t`Hébergement du serveur : ${nommerEmplacement()}`;
   bouton.ariaHasPopup = "true";
-  bouton.addEventListener("click", () => ouvrirChoix(bouton, dans("serveur", "Emplacement"), [[t("Cet appareil"), hote.local], [t("Serveur dédié"), !hote.local]].map(([titre, actif]) => ({
+  bouton.addEventListener("click", () => ouvrirChoix(bouton, t("Hébergement"), [[t("Cet appareil"), hote.local], [t("Serveur dédié"), !hote.local]].map(([titre, actif]) => ({
     contenu: [titre], actif, inactif: estHorsLigne(), choisir: () => actif || ouvrirDeplacer(bouton, { groupe: equipe.nom, versDedie: hote.local, aMembres: equipe.membres.length > 1 }),
   }))));
   return bouton;
@@ -241,30 +244,67 @@ function creerCopie() {
   return partie;
 }
 // Celle qu'emploie l'appareil est affichée si le groupe n'en a pas choisi une autre : les liens d'invitation la contiennent.
-const lireAdressePublique = () => equipe.adresse || hote.adresse;
+const lireAdresseGroupe = () => equipe.adresse || hote.adresse;
 // Une adresse déjà connue se remplace, mais ne s'efface pas : elle reviendrait aussitôt.
 const creerChampAdresse = () => creerChampDirect({
-  valeur: afficherAdresse(lireAdressePublique()), libelle: t("Adresse publique du serveur"), facultatif: Boolean(equipe.adresse) || !hote.adresse, indication: "https://",
+  valeur: afficherAdresse(lireAdresseGroupe()), libelle: t("Adresse URL du serveur"), facultatif: Boolean(equipe.adresse) || !hote.adresse, indication: "https://",
   enregistrer: (adresse) => window.pont.modifierEquipe({ adresse }),
 });
+// Le propriétaire choisit l'accès sur l'appareil qui héberge le serveur. Ailleurs, l'adresse se lit ou s'écrit.
+const choisitAcces = () => equipe.role === "proprietaire" && hote.local && Boolean(tailscale);
+function creerRangeeAdresse() {
+  return choisitAcces() ? { nom: t("Accès"), cellules: [creerAdresse({ adresse: equipe.adresse, tailscale, aMembres: equipe.membres.length > 1, terminer })] } : { nom: t("Adresse URL"), cellules: [creerValeurAdresse()] };
+}
+function creerValeurAdresse() {
+  if (equipe.role === "membre") return lireAdresseGroupe() ? creer("span", "fixe", afficherAdresse(lireAdresseGroupe())) : creerAbsence(t("Aucune"));
+  return equipe.role === "proprietaire" && hote.local ? creer("span", "fixe", afficherAdresse(equipe.adresse)) : creerChampAdresse(); // Tailscale n'a pas encore répondu
+}
+// Un nouveau membre a aussi besoin d'un accès dans Tailscale.
+const estAdressePrivee = () => Boolean(tailscale) && trouverSorte(equipe.adresse, tailscale) === "privee";
 // Le serveur ne chiffre pas les notes : le chiffrement du disque les protège en cas de vol.
-const OUTILS_CHIFFREMENT = { darwin: "FileVault", win32: "BitLocker", linux: "LUKS" };
-function creerChiffrement({ estChiffre, systeme }) {
-  if (estChiffre) return creer("span", "fixe", ACTIVE);
+const CHIFFREMENT = t("Chiffrement du disque");
+const GUIDE_CHIFFREMENT = `https://github.com/portulan-org/portulan/blob/main/${estAnglais() ? "docs/server.md#disk-encryption" : "docs/fr/serveur.md#chiffrement-du-disque"}`;
+function creerChiffrement(disque) {
+  if (disque.estChiffre) return creer("span", "fixe", ACTIVE);
+  const { texte, information, aReglages } = conseillerChiffrement(disque, equipe.estSurAppareil && hote.local);
+  const commandes = [
+    ...(aReglages ? [{ titre: t("Ouvrir les réglages"), executer: async () => signalerCommande(await window.pont.ouvrirReglagesChiffrement()) }] : []),
+    { titre: t("Consulter le guide"), executer: async () => signalerCommande(await window.pont.ouvrirAdresse(GUIDE_CHIFFREMENT)) },
+  ];
   const contenu = creer("div", "");
-  const outil = OUTILS_CHIFFREMENT[systeme] ?? t("le chiffrement du système");
-  const ordinateur = equipe.estSurAppareil && hote.local ? t("cet appareil") : t("l'ordinateur du serveur");
-  contenu.append(estChiffre === false ? creerEchec(DESACTIVE, t("Chiffrement du disque"), []) : creer("div", "", t("Non vérifié")), creer("div", "detail-erreur", estChiffre === false
-    ? t`Les notes du groupe sont lisibles si ${ordinateur} est volé. Activez ${outil} sur ${ordinateur}.`
-    : t`Vérifiez que ${outil} est activé sur ${ordinateur}.`));
+  const etat = creer("span", "", disque.estEnAttente ? dans("chiffrement", "En attente") : disque.estChiffre === false ? DESACTIVE : t("Non vérifié"));
+  contenu.append(creerValeurCommandee(informer(etat, information), CHIFFREMENT, commandes), creer("div", "detail-erreur", texte));
   return contenu;
 }
+// Ces choix valent pour l'appareil, et le serveur n'a pas à répondre.
+function decrireChoixServeur(nom, cle, texte) {
+  const actuel = hote.arrierePlan[cle];
+  const bouton = creerValeurReglable(actuel ? ACTIVE : DESACTIVE);
+  bouton.ariaLabel = `${actuel ? ACTIVE : DESACTIVE}, ${nom}`;
+  bouton.ariaHasPopup = "true";
+  bouton.dataset.sansServeur = "";
+  bouton.addEventListener("click", () => ouvrirChoix(bouton, nom, [false, true].map((valeur) => ({
+    contenu: [valeur ? ACTIVE : DESACTIVE], actif: valeur === actuel,
+    async choisir() {
+      if (valeur === actuel) return;
+      await window.pont.choisirArrierePlan({ [cle]: valeur });
+      hote = await window.pont.lireHote();
+      afficher(await lireListe());
+    },
+  }))));
+  return { nom, cellules: [informer(bouton, texte)] };
+}
+const decrireArrierePlan = () => [
+  decrireChoixServeur(t("Arrière-plan"), "actif", t("Le groupe demeure disponible quand vous fermez la fenêtre de Portulan. Portulan s'ouvre aussi avec votre session.")),
+  ...(hote.arrierePlan.actif ? [decrireChoixServeur(t("Maintien en éveil"), "eveil", t("L'appareil ne se met pas en veille automatiquement quand il est branché."))] : []),
+];
 const creerServeur = () => creerTableauReglages({
   titre: "titre-serveur",
   rangees: [
-    { nom: dans("serveur", "Emplacement"), cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
-    ...(equipe.disque ? [{ nom: t("Chiffrement du disque"), cellules: [creerChiffrement(equipe.disque)] }] : []), // donné au propriétaire seulement
-    { nom: t("Adresse publique"), cellules: [equipe.role === "membre" ? (lireAdressePublique() ? creer("span", "fixe", afficherAdresse(lireAdressePublique())) : creerAbsence(t("Aucune"))) : creerChampAdresse()] },
+    { nom: t("Hébergement"), cellules: [equipe.role === "proprietaire" ? creerMenuEmplacement() : creer("span", "fixe", nommerEmplacement())] },
+    ...(hote.arrierePlan ? decrireArrierePlan() : []),
+    ...(equipe.disque ? [{ nom: CHIFFREMENT, cellules: [creerChiffrement(equipe.disque)] }] : []), // donné au propriétaire seulement
+    creerRangeeAdresse(),
   ],
 });
 // La rangée « Activité » a le même nom dans les réglages de la personne.
@@ -328,14 +368,14 @@ const choisirNiveau = async (type, niveau) => signalerCommande(await terminer(aw
 // Les notes du groupe sont sur le serveur : un niveau plus fermé les retire aussitôt des appareils des autres membres. Une confirmation dit ce qu'ils ne liront plus.
 const EFFETS_GROUPE = {
   [TITRE]: [
-    { texte: [t("Les autres membres verront seulement les "), fort(t("métadonnées")), t(" des notes du groupe.")] },
-    { texte: [t("Les "), fort(t("ressources")), t(" du groupe ne seront plus visibles.")] },
-    { texte: [t("Chaque membre conservera l'accès à "), fort(t("ses notes")), "."] },
+    { texte: [t("Les autres membres verront seulement les métadonnées des notes du groupe.")] },
+    { texte: [t("Les ressources du groupe ne seront plus visibles.")] },
+    { texte: [t("Chaque membre conservera l'accès à ses notes.")] },
   ],
   [INVISIBLE]: [
-    { texte: [t("Les autres membres ne verront "), fort(t("plus aucune note")), t(" du groupe.")] },
-    { texte: [t("Les "), fort(t("ressources")), t(" du groupe ne seront plus visibles.")] },
-    { texte: [t("Chaque membre conservera l'accès à "), fort(t("ses notes")), "."] },
+    { texte: [t("Les autres membres ne verront plus aucune note du groupe.")] },
+    { texte: [t("Les ressources du groupe ne seront plus visibles.")] },
+    { texte: [t("Chaque membre conservera l'accès à ses notes.")] },
   ],
 };
 function choisirNiveauGroupe(ancre, niveau, choisi) {
@@ -441,7 +481,7 @@ function fermerChamp() {
 let affichee;
 function afficher(liste) {
   if (!liste) return;
-  const empreinte = JSON.stringify([liste.equipe, liste.refus, liste.retire, liste.expire, estCleConnue, copie]);
+  const empreinte = JSON.stringify([liste.equipe, liste.refus, liste.retire, liste.expire, estCleConnue, copie, hote, tailscale]);
   if (empreinte === affichee) return;
   affichee = empreinte;
   equipe = liste.equipe;
@@ -464,6 +504,7 @@ async function actualiser() {
   const liste = await demanderListe(actualiser);
   estCleConnue = Boolean(await window.pont.lireCle());
   copie = await window.pont.lireCopieServeur();
+  if (hote.local) tailscale = await window.pont.lireTailscale();
   if (liste?.refus) signalerMessage("serveur", ""); // le message de la page l'annonce
   if (!liste && !estSignale("serveur")) { // une autre erreur est déjà affichée
     afficherAbsence(trouverAbsence(liste), trouver("contenu"));
@@ -491,15 +532,21 @@ suivreSurPlace(trouver("retour-espace"), fermerChamp);
 trouver("ajouter-espace").prepend(creerSigne("plus"));
 trouver("ajouter-espace").addEventListener("click", ({ currentTarget }) => creerEspaces(lireContexte()).ouvrirAjout(currentTarget));
 trouver("inviter").prepend(creerSigne("plus"));
-trouver("inviter").addEventListener("click", ({ currentTarget }) => ouvrirInviter(currentTarget, { terminer, estLocal: !lireAdressePublique() }));
+// Sans accès à distance, le propriétaire en choisit d'abord un sur l'appareil qui héberge le serveur.
+trouver("inviter").addEventListener("click", ({ currentTarget }) => {
+  const estLocal = () => !lireAdresseGroupe() && !tailscale?.adresse;
+  const inviter = () => ouvrirInviter(currentTarget, { terminer, groupe: equipe.nom, estPrivee: estAdressePrivee(), estLocal: estLocal() });
+  if (estLocal() && choisitAcces()) ouvrirChoixAcces(currentTarget, { adresse: equipe.adresse, tailscale, aMembres: equipe.membres.length > 1, terminer }, inviter);
+  else inviter();
+});
 trouver("droits").append(...creerDroits()); // les mêmes dans toutes les équipes
 ecouterMenus(trouverMenu);
 surCoupure(reglerBoutons);
 afficher(await lireListe());
-// L'avis d'un serveur sans adresse publique mène à ce champ (voir annonces.js).
+// L'avis d'un serveur sans adresse mène à ce choix (voir annonces.js).
 function montrerAdresse() {
-  sections.choisir("serveur");
-  const champ = document.querySelector("#serveur .champ-direct input");
+  sections.choisir("identification");
+  const champ = document.querySelector("#choix-adresse, #serveur .champ-direct input");
   champ?.scrollIntoView({ block: "center" });
   champ?.focus({ preventScroll: true });
 }

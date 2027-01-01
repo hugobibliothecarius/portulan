@@ -17,7 +17,7 @@ let autres = []; // { cle, texte }, un avis par autre groupe
 // Sur la page des réglages, le champ est déjà affiché.
 function ajouterAdresse() {
   if (location.pathname.endsWith(REGLAGES_EQUIPE)) window.dispatchEvent(new Event("adresse-publique"));
-  else location.href = `${adresserSection(REGLAGES_EQUIPE, "serveur")}#adresse-publique`;
+  else location.href = `${adresserSection(REGLAGES_EQUIPE, "identification")}#adresse-publique`;
 }
 const RETIRER = { titre: t("Retirer de cet appareil"), agir: () => window.pont.retirerGroupe() };
 const ACTIONS = { retire: RETIRER, appareil: RETIRER, groupe: RETIRER, sansAdresse: { titre: AJOUTER, agir: ajouterAdresse } };

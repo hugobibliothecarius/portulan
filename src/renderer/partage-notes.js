@@ -2,7 +2,6 @@
 import { t } from "../shared/langue.js";
 import { ECRITURE, estLisible } from "../shared/visibilite.js";
 import { estSynchronisable } from "../shared/choix-synchronisation.js";
-import { fort } from "./effets.js";
 import { nommerCle } from "../shared/espace.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { enumerer, nommerContenu } from "../shared/niveaux.js";
@@ -12,20 +11,20 @@ const confirmer = (partages) => window.pont.confirmerPartages(partages.map(({ ty
 const nommerFenetrePartage = (notes) => (notes.length > 1 ? t`${PARTAGER} les ${notes.length} notes` : nommerFenetre(PARTAGER, notes[0].titre));
 const decrireAcces = ({ type, niveau, notes }) => {
   const [contenu, possessif] = estLisible(niveau) && notes.length > 1 ? [t("ces notes"), "leur"] : [nommerContenu(type, niveau), "son"];
-  return { texte: [fort(t("Les membres du groupe")), t` pourront consulter ${contenu}${niveau === ECRITURE ? t` et modifier ${possessif} contenu` : ""}.`] };
+  return { texte: [t`Les membres du groupe pourront consulter ${contenu}${niveau === ECRITURE ? t` et modifier ${possessif} contenu` : ""}.`] };
 };
 const nommerEspaces = (partages) => {
   const noms = partages.map(({ type }) => t`«\u00a0${nommerCle(type)}\u00a0»`);
   return noms.length > 1 ? enumerer(noms) : noms[0];
 };
 // La même phrase, quand la fenêtre réunit plusieurs espaces. Les espaces lisibles de même niveau ont une seule phrase.
-const decrireAccesEspaces = ([{ type, niveau }, ...autres]) => ({ texte: [fort(t("Les membres du groupe")), t` pourront consulter ${estLisible(niveau) ? "" : t`${nommerContenu(type, niveau)} de `}vos notes ${nommerEspaces([{ type }, ...autres])}${niveau === ECRITURE ? t(" et modifier leur contenu") : ""}.`] });
+const decrireAccesEspaces = ([{ type, niveau }, ...autres]) => ({ texte: [t`Les membres du groupe pourront consulter ${estLisible(niveau) ? "" : t`${nommerContenu(type, niveau)} de `}vos notes ${nommerEspaces([{ type }, ...autres])}${niveau === ECRITURE ? t(" et modifier leur contenu") : ""}.`] });
 const decrireAccesChoisis = (choisis) => Object.values(Object.groupBy(choisis, ({ type, niveau }) => (estLisible(niveau) ? niveau : type))).map(decrireAccesEspaces);
 
 // Un mandat partagé et un projet sont déjà conservés sur le serveur : leur ligne serait inutile.
 function decrireServeur(partages) {
   const deplaces = partages.filter(({ type }) => estSynchronisable(type) && type !== "mandats");
-  return deplaces.length > 0 ? [{ texte: [t`Toutes vos notes ${nommerEspaces(deplaces)} seront enregistrées sur le `, fort(t("serveur")), "."] }] : [];
+  return deplaces.length > 0 ? [{ texte: [t`Toutes vos notes ${nommerEspaces(deplaces)} seront enregistrées sur le serveur.`] }] : [];
 }
 
 // partages : voir listerPartages (partages.js).

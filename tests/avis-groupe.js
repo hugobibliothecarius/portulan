@@ -26,7 +26,7 @@ test("le propriétaire apprend que les membres n'ont plus accès", () => {
 
 test("un membre apprend que le serveur est déplacé, ou inaccessible depuis plus de sept jours", () => {
   assert.equal(situer("membre", { estDeplace: true }), undefined, "le serveur répond");
-  assert.equal(decrire("membre", { joignable: false, estDeplace: true }), "Le serveur du groupe a été déplacé. Le propriétaire, Alice Martin, doit ajouter une adresse publique.");
+  assert.equal(decrire("membre", { joignable: false, estDeplace: true }), "Le serveur du groupe a été déplacé. Le propriétaire, Alice Martin, doit choisir un accès à distance.");
   assert.equal(situer("membre", { joignable: false, reception: "2026-12-22T12:00:00" }), undefined, "une coupure passagère");
   assert.equal(situer("membre", { joignable: false }), undefined, "aucune date connue");
   assert.equal(decrire("membre", { joignable: false, reception: "2026-12-14T12:00:00" }), "Le serveur du groupe est inaccessible depuis le 14 déc. 2026. Vos modifications sont enregistrées sur cet appareil. Communiquez avec le propriétaire, Alice Martin.");

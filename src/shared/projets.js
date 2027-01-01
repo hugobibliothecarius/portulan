@@ -87,7 +87,7 @@ export async function demanderVersions(serveur, jeton, note) {
   if (!reponse) return { erreur: HORS_LIGNE };
   return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: t("Historique indisponible") };
 }
-// Une version d'une note : { projet, id, version }. Retourne { texte, precedent, retabli }, ou { erreur }. retabli est absent si la personne ne peut pas la restaurer.
+// Une version d'une note : { projet, id, version }. Retourne { texte, precedent, retabli, conversations, exclusions }, ou { erreur }. retabli est absent si la personne ne peut pas la restaurer. Un serveur plus ancien n'envoie ni conversations ni exclusions.
 export async function demanderVersion(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/versions", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: HORS_LIGNE };
@@ -215,6 +215,9 @@ export const demanderSynchronisation = (serveur, jeton) => ({
   lister: () => demanderPersonnelles(serveur, jeton, "/personnelles"),
   lire: (id) => demanderPersonnelles(serveur, jeton, "/lectures-personnelles", { id }),
   ecrire: (note) => demanderPersonnelles(serveur, jeton, "/personnelles", note),
+  listerAnnexes: (id) => demanderPersonnelles(serveur, jeton, "/annexes", { id }),
+  lireAnnexe: (annexe) => demanderPersonnelles(serveur, jeton, "/lectures-annexes", annexe),
+  ecrireAnnexe: (annexe) => demanderPersonnelles(serveur, jeton, "/envois-annexes", annexe),
 });
 // Applique les notes à synchroniser : { choix, precedent }, voir personnelles.js. Retourne un message en cas d'échec.
 export const reglerSynchronisation = (serveur, jeton, demande) => modifier(serveur, jeton, "/synchronisations", demande, t("La synchronisation n'est pas modifiée"));
@@ -240,6 +243,8 @@ export async function changerAppareils(serveur, jeton, demande) {
 
 // Donne au serveur les parties publiques de la clé de récupération (voir recuperation.js). Retourne un message si le serveur refuse.
 export const modifierRecuperation = (serveur, jeton, publiques) => modifier(serveur, jeton, "/recuperation", publiques, t("La clé n'est pas créée"));
+// Inscrit les clés publiques de la personne, ou les attestations du propriétaire (voir changerCles, serveur.js). Retourne un message si le serveur refuse.
+export const modifierCles = (serveur, jeton, demande) => modifier(serveur, jeton, "/cles", demande, t("Les clés du membre ne sont pas inscrites"));
 // Accès au groupe avec cette clé, sans jeton (voir reprendreAcces, serveur.js). La demande va à l'adresse que la personne a écrite, jamais à une autre. Retourne { defi } ou { groupe }, selon l'action, ou { erreur }.
 export async function reprendreAcces(serveur, demande) {
   const reponse = await envoyerDirect(serveur, "/reprises", { method: "POST", body: JSON.stringify(demande) });
@@ -248,16 +253,16 @@ export async function reprendreAcces(serveur, demande) {
   return reponse.status === 200 && contenu ? contenu : { erreur: contenu?.erreur ?? t("Aucun serveur Portulan à jour ne répond à cette adresse.") };
 }
 
-// Change les invitations de l'équipe (voir changerInvitations, serveur.js). Retourne { code, expire } si l'action donne un lien, {} sinon, ou { erreur }.
+// Change les invitations de l'équipe (voir changerInvitations, serveur.js). Retourne { code, expire, chiffre } si l'action donne un lien, {} sinon, ou { erreur }.
 export async function changerInvitations(serveur, jeton, demande) {
   const reponse = await demander(serveur, jeton, "/invitations", { method: "POST", body: JSON.stringify(demande) });
   if (!reponse) return { erreur: HORS_LIGNE };
   return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? t("L'invitation n'est pas modifiée") };
 }
-// Requêtes d'une personne invitée, dont le code tient lieu de jeton. Retourne { groupe, auteur, nom, estExpiree }, ou { erreur }.
+// Requêtes d'une personne invitée, dont le code tient lieu de jeton. Retourne { groupe, auteur, nom, estExpiree, chiffre }, ou { erreur }.
 export async function demanderInvitation(serveur, code) {
   const reponse = await demander(serveur, "", "/invitation", { method: "POST", body: JSON.stringify({ code }) });
-  if (!reponse) return { erreur: t("Le serveur du groupe ne répond pas. Réessayez plus tard.") };
+  if (!reponse) return { erreur: URL.parse(serveur)?.hostname.endsWith(".ts.net") ? t("Le serveur du groupe ne répond pas. Si vous avez aussi reçu un lien de Tailscale, ouvrez-le et connectez Tailscale, puis réessayez.") : t("Le serveur du groupe ne répond pas. Réessayez plus tard.") };
   return reponse.statut === 200 && reponse.contenu ? reponse.contenu : { erreur: reponse.contenu?.erreur ?? t("Invitation indisponible") };
 }
 // Vrai si un serveur de Portulan répond à cette adresse. Aucun jeton n'est transmis : l'adresse est peut-être celle d'un autre site.
@@ -277,7 +282,7 @@ export const modifierPhoto = (serveur, jeton, demande) => modifier(serveur, jeto
 export const modifierAcces = (serveur, jeton, acces) => modifier(serveur, jeton, "/acces", acces, t("Les accès ne sont pas modifiés"));
 // Nomme le responsable d'un projet : { projet, responsable }. Retourne un message si le serveur refuse.
 export const nommerResponsable = (serveur, jeton, demande) => modifier(serveur, jeton, "/responsables", demande, t("Le responsable n'est pas modifié"));
-// Remplace le texte d'une note par celui d'une version : { projet, id, version }. Retourne un message si le serveur refuse.
+// Remplace le texte d'une note par celui d'une version : { projet, id, version }, ou { projet, id, texte, exclusions } si seul l'appareil a la version. Retourne un message si le serveur refuse.
 export const retablirVersion = (serveur, jeton, demande) => modifier(serveur, jeton, "/retablissements", demande, t("La version n'est pas restaurée"));
 // Classe un projet dans des mandats : { projet, ajouts, retraits }, où ajouts et retraits contiennent des identifiants de mandats. Retourne un message si le serveur refuse.
 export const classerProjet = (serveur, jeton, demande) => modifier(serveur, jeton, "/classements", demande, t("La note n'est pas classée"));

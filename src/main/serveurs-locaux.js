@@ -60,6 +60,7 @@ export function ouvrirServeursLocaux({ lancer, surPret = () => {}, reprise = DEL
     demarrer,
     arreter,
     transmettre: (id, message) => actifs.get(id)?.processus.postMessage(message), // sans effet si le serveur est arrêté
+    ecrire() { for (const { processus } of actifs.values()) processus.postMessage("ecrire"); }, // les dernières modifications, sans arrêter les serveurs
     estVide: () => actifs.size === 0,
     async fermer() {
       ferme = true;

@@ -1,5 +1,7 @@
 # Contribution
 
+[English](../../CONTRIBUTING.md) | Français
+
 Les signalements de bogues et les suggestions sont acceptés. Le code externe n'est pas accepté : une demande de fusion (*pull request*) est fermée sans être examinée.
 
 ## Signalement
