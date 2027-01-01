@@ -56,3 +56,23 @@ test("l'accueil contient seulement des fichiers du site, et sa commande les publ
     assert.ok(scripts["page-accueil"].includes(`site/accueil/${dossier}index.html `));
   }
 });
+
+test("chaque guide visuel est publié dans les deux langues, sans script ni style en ligne, et mène à l'autre langue", () => {
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const lirePage = (chemin) => readFileSync(new URL(`../site/accueil/${chemin}`, import.meta.url), "utf8");
+  for (const [anglaise, francaise] of [["access-virtual-private-network", "acces-reseau-prive-virtuel"], ["access-internet", "acces-internet"], ["access-custom-domain", "acces-domaine-personnalise"]]) {
+    for (const [chemin, langue, autre, retour] of [[`${anglaise}.html`, "en-US", `fr/${francaise}.html`, ""], [`fr/${francaise}.html`, "fr-CA", `../${anglaise}.html`, "../"]]) {
+      const page = lirePage(chemin);
+      assert.ok(page.includes(`<html lang="${langue}"`), chemin);
+      assert.doesNotMatch(page, /<script|<style|\sstyle=/, chemin); // la page refuse les scripts et les styles en ligne
+      assert.ok(page.includes(`href="${autre}"`), chemin);
+      assert.ok(page.includes(`href="${retour}accueil.css"`), chemin);
+      assert.ok(scripts["page-accueil"].includes(`site/accueil/${chemin} `), chemin);
+      assert.ok(lirePage(langue === "fr-CA" ? "fr/index.html" : "index.html").includes(`href="${chemin.replace("fr/", "")}"`), `${chemin} : la page d'accueil y mène`);
+      const accueil = lirePage(langue === "fr-CA" ? "fr/index.html" : "index.html");
+      for (const commun of [/<footer[^]*<\/footer>/, /<a [^>]*>Documentation<\/a>/]) assert.equal(page.match(commun)?.[0], accueil.match(commun)[0], `${chemin} : la navigation est celle de l'accueil`);
+      assert.equal(page.match(/<nav class="types"[^]*?<\/nav>/)[0].match(/<a /g).length, 3, chemin);
+      assert.ok(page.includes(`href="${chemin.replace("fr/", "")}" aria-current="page"`), chemin);
+    }
+  }
+});

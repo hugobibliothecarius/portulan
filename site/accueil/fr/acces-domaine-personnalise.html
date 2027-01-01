@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr-CA" data-clair="papier" data-sombre="papier">
+  <head>
+    <meta charset="utf-8">
+    <title>Domaine personnalisé – Portulan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Guide visuel d'un type d'accès au serveur, ouvert aussi par l'application. Fichiers du site seulement : aucun script, aucun fichier d'un autre site. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="description" content="Accès à distance à un serveur hébergé.">
+    <link rel="alternate" hreflang="en" href="https://portulan.org/access-custom-domain.html">
+    <link rel="alternate" hreflang="fr" href="https://portulan.org/fr/acces-domaine-personnalise.html">
+    <link rel="alternate" hreflang="x-default" href="https://portulan.org/access-custom-domain.html">
+    <link rel="icon" href="../logo.svg">
+    <link rel="stylesheet" href="../accueil.css">
+  </head>
+  <body>
+    <a class="saut" href="#contenu">Aller au contenu</a>
+    <header class="tete">
+      <a class="marque" href="./"><picture><source srcset="../logo-nom-sombre.svg" media="(prefers-color-scheme: dark)"><img src="../logo-nom.svg" alt="Portulan, accueil" height="36"></picture></a>
+      <nav aria-label="Navigation principale">
+        <a href="https://github.com/portulan-org/portulan/blob/main/docs/fr/utilisation.md">Documentation</a>
+        <a href="https://github.com/portulan-org/portulan">GitHub</a>
+        <a href="../access-custom-domain.html" lang="en" hreflang="en">English</a>
+      </nav>
+    </header>
+    <main class="guide" id="contenu">
+      <nav class="types" aria-label="Accès au serveur">
+        <a href="acces-reseau-prive-virtuel.html">Réseau privé virtuel</a>
+        <a href="acces-internet.html">Internet</a>
+        <a href="acces-domaine-personnalise.html" aria-current="page">Domaine personnalisé</a>
+      </nav>
+      <h1>Domaine personnalisé</h1>
+      <p>Accès à distance à un serveur hébergé.</p>
+      <svg class="large" viewBox="0 0 1120 470" role="img" aria-labelledby="d-large"><title id="d-large">Le serveur est seul dans l'infrastructure, à l'adresse serveur.exemple.org. Trois clients y ont accès par cette adresse. Un quatrième client n'a aucun accès.</title><rect class="zone" x="442" y="116" width="332" height="280" rx="28"/><rect class="fond" x="470" y="100" width="160" height="32"/><text class="titre" x="550.0" y="122" text-anchor="middle">Infrastructure</text><path d="M206 116C 338.0 116 358.0 250 470 250"/><path d="M206 250C 338.0 250 358.0 250 470 250"/><path d="M206 384C 338.0 384 358.0 250 470 250"/><rect class="fond" x="242.039" y="236" width="118" height="28"/><text class="petit" x="301.039" y="255" text-anchor="middle">Accès chiffré</text><rect class="poste " x="60.0" y="74.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 168.0H203.0"/><text class="nom" x="125" y="112" text-anchor="middle">Client</text><text class="petit" x="125" y="134" text-anchor="middle">Portulan</text><rect class="poste " x="60.0" y="208.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 302.0H203.0"/><text class="nom" x="125" y="246" text-anchor="middle">Client</text><text class="petit" x="125" y="268" text-anchor="middle">Portulan</text><rect class="poste " x="60.0" y="342.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 436.0H203.0"/><text class="nom" x="125" y="380" text-anchor="middle">Client</text><text class="petit" x="125" y="402" text-anchor="middle">Portulan</text><rect class="poste" x="493" y="175" width="230" height="150" rx="8"/><path class="poste" d="M493 211H723M643 193H705"/><circle cx="517" cy="193" r="9" class="port"/><path class="poste" d="M493 247H723M643 229H705"/><circle cx="517" cy="229" r="9" class="port"/><text class="nom" x="608" y="278" text-anchor="middle">Serveur</text><text class="petit" x="608" y="302" text-anchor="middle">Portulan</text><path class="coupe" d="M960 250H790"/><path class="arret" d="M790 234V266"/><rect class="fond" x="827.0" y="236" width="108" height="28"/><text class="petit" x="881.0" y="255" text-anchor="middle">Aucun accès</text><rect class="poste " x="975.0" y="208.0" width="130" height="84" rx="8"/><path class="poste" d="M962.0 302.0H1118.0"/><text class="nom" x="1040" y="246" text-anchor="middle">Client</text><text class="petit" x="1040" y="268" text-anchor="middle">Portulan</text><text class="petit" x="1040" y="330" text-anchor="middle">Non autorisé</text><text class="petit" x="608" y="360" text-anchor="middle">serveur.exemple.org</text></svg>
+      <svg class="etroit" viewBox="0 0 342 700" role="img" aria-labelledby="d-etroit"><title id="d-etroit">Le serveur est seul dans l'infrastructure, à l'adresse serveur.exemple.org. Trois clients y ont accès par cette adresse. Un quatrième client n'a aucun accès.</title><rect class="zone" x="2" y="222" width="338" height="248" rx="20"/><rect class="fond" x="30" y="454" width="160" height="32"/><text class="titre" x="110.0" y="476" text-anchor="middle">Infrastructure</text><path d="M62 138C 62 210 171 190 171 246"/><path d="M171 138C 171 210 171 190 171 246"/><path d="M280 138C 280 210 171 190 171 246"/><rect class="fond" x="117.0" y="149" width="108" height="28"/><text class="petit" x="171" y="168" text-anchor="middle">Accès chiffré</text><rect class="poste " x="22.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M14.0 138.0H110.0"/><text class="nom" x="62" y="94" text-anchor="middle">Client</text><text class="petit" x="62" y="113" text-anchor="middle">Portulan</text><rect class="poste " x="131.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M123.0 138.0H219.0"/><text class="nom" x="171" y="94" text-anchor="middle">Client</text><text class="petit" x="171" y="113" text-anchor="middle">Portulan</text><rect class="poste " x="240.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M232.0 138.0H328.0"/><text class="nom" x="280" y="94" text-anchor="middle">Client</text><text class="petit" x="280" y="113" text-anchor="middle">Portulan</text><rect class="poste" x="56" y="249" width="230" height="150" rx="8"/><path class="poste" d="M56 285H286M206 267H268"/><circle cx="80" cy="267" r="9" class="port"/><path class="poste" d="M56 321H286M206 303H268"/><circle cx="80" cy="303" r="9" class="port"/><text class="nom" x="171" y="352" text-anchor="middle">Serveur</text><text class="petit" x="171" y="376" text-anchor="middle">Portulan</text><text class="petit" x="171" y="430" text-anchor="middle">serveur.exemple.org</text><path class="coupe" d="M171 578V506"/><path class="arret" d="M155 506H187"/><rect class="fond" x="117.0" y="527" width="108" height="28"/><text class="petit" x="171" y="546" text-anchor="middle">Aucun accès</text><rect class="poste " x="131.0" y="586.0" width="80" height="64" rx="8"/><path class="poste" d="M123.0 660.0H219.0"/><text class="nom" x="171" y="616" text-anchor="middle">Client</text><text class="petit" x="171" y="635" text-anchor="middle">Portulan</text><text class="petit" x="171" y="686" text-anchor="middle">Non autorisé</text></svg>
+      <dl>
+        <div><dt>Déploiement</dt><dd>Serveur hébergé</dd><dd class="detail">Configuré par l'hôte</dd></div>
+        <div><dt>Adresse URL</dt><dd>Publique</dd><dd class="detail">Domaine de l'hôte</dd></div>
+        <div><dt>Accès au serveur</dt><dd>Adresse URL</dd><dd class="detail">Incluse dans le lien de Portulan</dd></div>
+        <div><dt>Accès au groupe</dt><dd>Lien généré par Portulan</dd><dd class="detail">Partagé par le propriétaire</dd></div>
+      </dl>
+    </main>
+    <footer class="encre">
+      <div>
+        <p class="appels"><a class="appel" href="https://github.com/portulan-org/portulan/releases/latest">Télécharger</a></p>
+        <p class="systemes">Pour macOS et Windows</p>
+      </div>
+      <div>
+        <nav aria-label="Projet">
+          <a href="https://github.com/portulan-org/portulan/blob/main/LICENSE">Licence MIT</a>
+          <a href="https://github.com/portulan-org/portulan/blob/main/docs/fr/SECURITY.md">Sécurité</a>
+        </nav>
+        <p>Configuration requise&nbsp;: Mac avec puce Apple (macOS 13 ou version ultérieure) ou PC (Windows 10 ou version ultérieure).</p>
+        <p>Ce site n'utilise ni témoin de connexion ni mesure d'audience. Son hébergeur, GitHub, enregistre l'adresse IP des visiteurs.</p>
+        <p>Conception et direction&nbsp;: <a href="https://hugobernier.info">Hugo Bernier</a> — Code généré par <a href="https://github.com/portulan-org/portulan/blob/main/docs/fr/DECLARATION-IA.md" aria-label="Claude, déclaration d'utilisation de l'IA">Claude</a> sous sa supervision</p>
+        <p>OneNote est une marque du groupe de sociétés Microsoft. Les autres marques appartiennent à leurs propriétaires.</p>
+        <p>© 2026 Hugo Bernier</p>
+      </div>
+    </footer>
+  </body>
+</html>

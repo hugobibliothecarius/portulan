@@ -24,6 +24,11 @@ h2 { font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 800; line-height: 1.08;
 h3 { margin: 0 0 4px; font-size: 1.125rem; font-weight: var(--gras); }
 p { max-width: 62ch; margin: 0; text-wrap: pretty; }
 h2 + p { margin-top: 20px; font-size: 1.125rem; }
+.serveur h3 { margin-top: 28px; }
+.serveur h3 + p { margin-top: 0; }
+.serveur ul { margin: 8px 0 0; padding-left: 24px; font-size: 1.125rem; list-style: disc; }
+.serveur ul + p { margin-top: 32px; }
+.rouge .appel { background: #fff; color: var(--rouge-voile); }
 p + p { margin-top: 16px; }
 code { font: 0.9em var(--police-code); }
 section { padding: 96px var(--bord); }
@@ -72,6 +77,27 @@ footer nav { min-height: 52px; }
 footer :is(p, .systemes) { color: #a3a3a3; font-size: 0.875rem; }
 footer p + p { margin-top: 8px; }
 footer .appels { font-size: 1rem; }
+/* Guides visuels de l'accès au serveur : un schéma, puis quatre repères. Deux dessins, un pour chaque largeur. */
+.guide { padding: 8px var(--bord) 72px; }
+.types { margin-bottom: 24px; }
+.types [aria-current] { box-shadow: inset 0 -2px var(--rouge-voile); font-weight: var(--gras); }
+.guide h1 { font-size: clamp(2.25rem, 4.4vw, 3.25rem); }
+.guide h1 + p { margin-top: 12px; font-size: 1.25rem; line-height: 1.4; }
+.guide svg { display: block; width: 100%; margin-top: 32px; fill: var(--texte); font: var(--normal) 16px var(--police); }
+.guide .etroit { display: none; }
+.guide path { fill: none; stroke: var(--texte); stroke-width: 2; }
+.guide .nom { font-size: 17px; font-weight: var(--gras); }
+.guide .titre { font: 800 18px var(--titres); }
+.guide .petit { font-size: 15px; }
+.guide .poste { fill: var(--fond); stroke: var(--texte); stroke-width: 2; stroke-linecap: round; }
+.guide .zone { fill: none; stroke: var(--rouge-voile); stroke-width: 2.5; stroke-dasharray: 8 7; }
+.guide .fond { fill: var(--fond); }
+.guide .port { fill: var(--rouge-voile); }
+.guide .coupe { stroke-dasharray: 3 7; }
+.guide dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; margin: 32px 0 0; }
+.guide dt { color: var(--gris); font-size: 0.875rem; }
+.guide dd { margin: 2px 0 0; font-weight: var(--gras); }
+.guide .detail { font-size: 0.9375rem; font-weight: var(--normal); }
 @media (max-width: 960px) {
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .escales { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 40px; }
@@ -92,4 +118,7 @@ footer .appels { font-size: 1rem; }
   .encre .capture { margin-bottom: 56px; }
   footer > :last-child { grid-column: auto; }
   footer { gap: 40px; padding-block: 64px; }
+  .guide .large { display: none; }
+  .guide .etroit { display: block; max-width: 400px; margin-inline: auto; }
+  .guide dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

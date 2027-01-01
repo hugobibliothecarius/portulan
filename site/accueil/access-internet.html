@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-US" data-clair="papier" data-sombre="papier">
+  <head>
+    <meta charset="utf-8">
+    <title>Internet – Portulan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Visual guide to a type of server access, also opened from the app. Site files only: no script, no file from another site. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="description" content="Remote access to a server exposed to the internet.">
+    <link rel="alternate" hreflang="en" href="https://portulan.org/access-internet.html">
+    <link rel="alternate" hreflang="fr" href="https://portulan.org/fr/acces-internet.html">
+    <link rel="alternate" hreflang="x-default" href="https://portulan.org/access-internet.html">
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="accueil.css">
+  </head>
+  <body>
+    <a class="saut" href="#contenu">Skip to content</a>
+    <header class="tete">
+      <a class="marque" href="./"><picture><source srcset="logo-nom-sombre.svg" media="(prefers-color-scheme: dark)"><img src="logo-nom.svg" alt="Portulan home" height="36"></picture></a>
+      <nav aria-label="Main">
+        <a href="https://github.com/portulan-org/portulan/blob/main/docs/usage.md">Documentation</a>
+        <a href="https://github.com/portulan-org/portulan">GitHub</a>
+        <a href="fr/acces-internet.html" lang="fr" hreflang="fr">Français</a>
+      </nav>
+    </header>
+    <main class="guide" id="contenu">
+      <nav class="types" aria-label="Server access">
+        <a href="access-virtual-private-network.html">Virtual private network</a>
+        <a href="access-internet.html" aria-current="page">Internet</a>
+        <a href="access-custom-domain.html">Custom domain</a>
+      </nav>
+      <h1>Internet</h1>
+      <p>Remote access to a server exposed to the internet.</p>
+      <svg class="large" viewBox="0 0 1120 470" role="img" aria-labelledby="d-large"><title id="d-large">The server is alone in the infrastructure. Three clients have access to it from outside. A fourth client has no access. The server is a computer or a dedicated server.</title><rect class="zone" x="442" y="110" width="332" height="280" rx="28"/><rect class="fond" x="470" y="94" width="160" height="32"/><text class="titre" x="550.0" y="116" text-anchor="middle">Infrastructure</text><path d="M206 116C 338.0 116 358.0 250 470 250"/><path d="M206 250C 338.0 250 358.0 250 470 250"/><path d="M206 384C 338.0 384 358.0 250 470 250"/><rect class="fond" x="242.039" y="236" width="118" height="28"/><text class="petit" x="301.039" y="255" text-anchor="middle">Encrypted</text><rect class="poste " x="60.0" y="74.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 168.0H203.0"/><text class="nom" x="125" y="112" text-anchor="middle">Client</text><text class="petit" x="125" y="134" text-anchor="middle">Portulan</text><rect class="poste " x="60.0" y="208.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 302.0H203.0"/><text class="nom" x="125" y="246" text-anchor="middle">Client</text><text class="petit" x="125" y="268" text-anchor="middle">Portulan</text><rect class="poste " x="60.0" y="342.0" width="130" height="84" rx="8"/><path class="poste" d="M47.0 436.0H203.0"/><text class="nom" x="125" y="380" text-anchor="middle">Client</text><text class="petit" x="125" y="402" text-anchor="middle">Portulan</text><rect class="poste" x="538" y="161" width="190" height="130" rx="8"/><path class="poste" d="M538 197H728M656 179H712"/><circle cx="560" cy="179" r="9" class="port"/><path class="poste" d="M538 233H728M656 215H712"/><rect class="poste " x="495.0" y="213.0" width="190" height="118" rx="8"/><path class="poste" d="M476.0 341.0H704.0"/><circle class="port" cx="590" cy="248" r="16"/><text class="nom" x="590" y="290" text-anchor="middle">Server</text><text class="petit" x="590" y="313" text-anchor="middle">Portulan</text><path class="coupe" d="M960 250H790"/><path class="arret" d="M790 234V266"/><rect class="fond" x="827.0" y="236" width="108" height="28"/><text class="petit" x="881.0" y="255" text-anchor="middle">No access</text><rect class="poste " x="975.0" y="208.0" width="130" height="84" rx="8"/><path class="poste" d="M962.0 302.0H1118.0"/><text class="nom" x="1040" y="246" text-anchor="middle">Client</text><text class="petit" x="1040" y="268" text-anchor="middle">Portulan</text><text class="petit" x="1040" y="330" text-anchor="middle">Unauthorized</text></svg>
+      <svg class="etroit" viewBox="0 0 342 692" role="img" aria-labelledby="d-etroit"><title id="d-etroit">The server is alone in the infrastructure. Three clients have access to it from outside. A fourth client has no access. The server is a computer or a dedicated server.</title><rect class="zone" x="2" y="222" width="338" height="240" rx="20"/><rect class="fond" x="30" y="446" width="160" height="32"/><text class="titre" x="110.0" y="468" text-anchor="middle">Infrastructure</text><path d="M62 138C 62 210 171 190 171 246"/><path d="M171 138C 171 210 171 190 171 246"/><path d="M280 138C 280 210 171 190 171 246"/><rect class="fond" x="117.0" y="149" width="108" height="28"/><text class="petit" x="171" y="168" text-anchor="middle">Encrypted</text><rect class="poste " x="22.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M14.0 138.0H110.0"/><text class="nom" x="62" y="94" text-anchor="middle">Client</text><text class="petit" x="62" y="113" text-anchor="middle">Portulan</text><rect class="poste " x="131.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M123.0 138.0H219.0"/><text class="nom" x="171" y="94" text-anchor="middle">Client</text><text class="petit" x="171" y="113" text-anchor="middle">Portulan</text><rect class="poste " x="240.0" y="64.0" width="80" height="64" rx="8"/><path class="poste" d="M232.0 138.0H328.0"/><text class="nom" x="280" y="94" text-anchor="middle">Client</text><text class="petit" x="280" y="113" text-anchor="middle">Portulan</text><rect class="poste" x="101" y="247" width="190" height="130" rx="8"/><path class="poste" d="M101 283H291M219 265H275"/><circle cx="123" cy="265" r="9" class="port"/><path class="poste" d="M101 319H291M219 301H275"/><rect class="poste " x="58.0" y="299.0" width="190" height="118" rx="8"/><path class="poste" d="M39.0 427.0H267.0"/><circle class="port" cx="153" cy="334" r="16"/><text class="nom" x="153" y="376" text-anchor="middle">Server</text><text class="petit" x="153" y="399" text-anchor="middle">Portulan</text><path class="coupe" d="M171 570V498"/><path class="arret" d="M155 498H187"/><rect class="fond" x="117.0" y="519" width="108" height="28"/><text class="petit" x="171" y="538" text-anchor="middle">No access</text><rect class="poste " x="131.0" y="578.0" width="80" height="64" rx="8"/><path class="poste" d="M123.0 652.0H219.0"/><text class="nom" x="171" y="608" text-anchor="middle">Client</text><text class="petit" x="171" y="627" text-anchor="middle">Portulan</text><text class="petit" x="171" y="678" text-anchor="middle">Unauthorized</text></svg>
+      <dl>
+        <div><dt>Deployment</dt><dd><a href="https://tailscale.com/">Tailscale</a></dd><dd class="detail">On the server only</dd></div>
+        <div><dt>URL</dt><dd>Public</dd><dd class="detail">Tailscale's domain</dd></div>
+        <div><dt>Server access</dt><dd>URL</dd><dd class="detail">Included in the Portulan link</dd></div>
+        <div><dt>Group access</dt><dd>Link generated by Portulan</dd><dd class="detail">Shared by the owner</dd></div>
+      </dl>
+    </main>
+    <footer class="encre">
+      <div>
+        <p class="appels"><a class="appel" href="https://github.com/portulan-org/portulan/releases/latest">Download</a></p>
+        <p class="systemes">For macOS and Windows</p>
+      </div>
+      <div>
+        <nav aria-label="Project">
+          <a href="https://github.com/portulan-org/portulan/blob/main/LICENSE">MIT License</a>
+          <a href="https://github.com/portulan-org/portulan/blob/main/SECURITY.md">Security</a>
+        </nav>
+        <p>System requirements: Mac with Apple silicon (macOS 13 or later) or PC (Windows 10 or later).</p>
+        <p>This site uses no cookies or analytics. Its host, GitHub, logs visitors' IP addresses.</p>
+        <p>Design, direction, and supervision: <a href="https://hugobernier.info">Hugo Bernier</a> — Code generated by <a href="https://github.com/portulan-org/portulan/blob/main/AI-DISCLOSURE.md" aria-label="Claude, AI disclosure">Claude</a></p>
+        <p>OneNote is a trademark of the Microsoft group of companies. Other trademarks belong to their owners.</p>
+        <p>© 2026 Hugo Bernier</p>
+      </div>
+    </footer>
+  </body>
+</html>
